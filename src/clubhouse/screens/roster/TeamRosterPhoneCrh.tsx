@@ -46,7 +46,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
     [capture, setSort],
   );
   return (
-    <main className="ch-rsm ch-rsx" data-ch-crh="on" aria-label="Roster">
+    <main className="ch-rsm ch-rsx ch-br-empty" data-ch-crh="on" aria-label="Roster">
       <PhoneTop title="Roster" start />
       <div className="ch-rsm-page">
         <header className="ch-rsm-head">
@@ -80,7 +80,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
             <RosterTeamCard viewer="player" season={data.season} players={data.players} classmates={classmatesOf(data.players)} clock={clock} />
             {/* Directly above the players it sorts, not riding over the coaches (CRH-30). */}
             {!solo && (
-              <div className="ch-stickybar ch-rsx-sort">
+              <div className="ch-stickybar ch-rsx-sort ch-br-seg">
                 <Segmented<TeamSort>
                   block
                   label="Sort by"

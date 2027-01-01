@@ -34,7 +34,7 @@ export type PartRow = (typeof ROSTER_PARTS)[number] & {
 /** A player's four parts as printed, so they add up to the total beside them, with the two ends named. Null with no figure at all. */
 export function partRows(p: Pick<ChRosterPlayer, 'sgLegs' | 'sgPerRound'>): PartRow[] | null {
   const legs = partsThatAddUp(p.sgPerRound, p.sgLegs);
-  const known = ROSTER_PARTS.flatMap((x) => (legs[x.key] == null ? [] : [{ key: x.key, value: Number(legs[x.key]!.toFixed(1)) }]));
+  const known = ROSTER_PARTS.flatMap((x) => (legs[x.key] == null ? [] : [{ key: x.key, value: Math.round(legs[x.key]! * 10) / 10 }]));
   if (known.length === 0) return null;
   const hi = Math.max(...known.map((k) => k.value));
   const lo = Math.min(...known.map((k) => k.value));

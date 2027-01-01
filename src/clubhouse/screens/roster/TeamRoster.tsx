@@ -66,7 +66,7 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
 
   return (
     // The coach's page material (P003 #1): the framed head and the Ledger, so player and coach read as one product.
-    <main className="ch-rs" data-canopy="" data-ch-crh="on">
+    <main className="ch-rs ch-br-empty" data-canopy="" data-ch-crh="on">
       <TeamDayRollover clock={data.clock} />
       <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
@@ -107,7 +107,7 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
         <>
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
-            <div className="ch-rs-bar__r">
+            <div className="ch-rs-bar__r ch-br-seg">
               <Segmented<TeamSort>
                 size="sm"
                 label="Sort players"

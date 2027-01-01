@@ -5,7 +5,7 @@ import { shortDate } from './format';
 
 /**
  * A player's scores, newest at the right and a lower score higher up, as the rows' dots are. The plot names what it holds: their average
- * as a rule with its figure, the low round in brass with its score, the latest round's score, and the first and last dates. The words
+ * as a rule with its figure, the low round on the shared brass point (`Spark` has no average, dates or scores, so the plot is ours) with its score, the latest round's score, and the first and last dates. The words
  * are text over the drawing, so they keep their size at any width. Still on first paint.
  */
 export function RosterTrend({ name, scores, dates }: { name: string; scores: readonly number[]; dates?: readonly string[] }) {
@@ -38,7 +38,7 @@ export function RosterTrend({ name, scores, dates }: { name: string; scores: rea
         </svg>
         <span className="ch-rs-trend__m" style={{ top: `${y(mean)}%` }} />
         {scores.map((v, i) => (
-          <i key={i} className={i === lowAt ? 'is-low' : i === last ? 'is-last' : undefined} style={{ left: `${x(i)}%`, top: `${y(v)}%` }} />
+          <i key={i} className={i === lowAt ? 'ch-br-pt ch-br-pt--key' : undefined} style={{ left: `${x(i)}%`, top: `${y(v)}%` }} />
         ))}
         <b className={'is-low ch-num' + end(lowAt)} style={{ left: `${x(lowAt)}%`, top: `${y(low)}%` }}>
           Low {low}

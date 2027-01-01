@@ -16,7 +16,7 @@ import { AvailabilityPanel, CoachNote, HelmPanel, insightsHref, type Availabilit
 import { RosterTrend } from './RosterTrend';
 import { partRows } from './parts';
 import { PlayerParts } from './RosterParts';
-import { PlayerWork } from './RosterPlayerCards';
+import { againstTeam, PlayerWork, PROFILE_ICON, SeatTitle } from './RosterPlayerCards';
 import { AVAILABILITY_WORD, roundDay, rowNote, yearKeyOf, yearLineOf, type RosterClock } from './format';
 
 /**
@@ -35,7 +35,10 @@ export function RosterProfileCrh({
   sgVs,
   onNoteDirty,
   sgBasisUnknown = false,
+  teamAvg = null,
 }: {
+  /** The team's season average, which theirs is read against. */
+  teamAvg?: number | null;
   p: ChRosterPlayer;
   notesLocked: boolean;
   statsError: boolean;
@@ -70,6 +73,7 @@ export function RosterProfileCrh({
     ...(p.jersey ? ([['Jersey', p.jersey]] as Array<[string, ReactNode]>) : []),
   ];
   const sg = p.sgPerRound;
+  const vsTeam = againstTeam(p.avg, teamAvg);
   return (
     <article className="ch-rsm-prof ch-rsx-prof">
       <section className="ch-rsx-head">
@@ -107,7 +111,7 @@ export function RosterProfileCrh({
       </section>
 
       <div className="ch-rsx-sec">
-        <Surface variant="card" level={2} padded={false} title="This season">
+        <Surface variant="card" level={2} padded={false} title={<SeatTitle icon={PROFILE_ICON.season}>This season</SeatTitle>}>
           <dl className="ch-rsx-figs">
             <div>
               <dt>Scoring average</dt>
@@ -115,6 +119,7 @@ export function RosterProfileCrh({
               <dd className="ch-num" data-ch-share={p.avg == null ? undefined : 'roster-avg'}>
                 {formatFixed(p.avg)}
               </dd>
+              {vsTeam && <dd className="ch-rsx-figs__f ch-num">{vsTeam}</dd>}
             </div>
             <div>
               <dt>Handicap</dt>
@@ -142,7 +147,7 @@ export function RosterProfileCrh({
         {statsError ? (
           <InlineNotice code="CH-3202" title="Season stats didn’t load" body="Averages, form and recent rounds are missing until the rounds load." onRetry={onRetry} />
         ) : (
-          <Surface variant="card" level={2} padded={false} title="Scoring trend" actions={p.trend.length > 0 ? <span className="ch-rsx-meta ch-num">Last {p.trend.length}</span> : undefined} footerNote={p.trend.length > 0 ? note?.text : undefined}>
+          <Surface variant="card" level={2} padded={false} title={<SeatTitle icon={PROFILE_ICON.trend}>Scoring trend</SeatTitle>} actions={p.trend.length > 0 ? <span className="ch-rsx-meta ch-num">Last {p.trend.length}</span> : undefined} footerNote={p.trend.length > 0 ? note?.text : undefined}>
             <div className="ch-rsx-chart">
               {p.trend.length === 0 ? (
                 <p className="ch-rsx-none" data-ch-code="CH-3305">
@@ -160,7 +165,7 @@ export function RosterProfileCrh({
 
       {partRows(p) && (
         <div className="ch-rsx-sec is-tight">
-          <Surface variant="card" level={2} padded={false} title="Where the strokes go">
+          <Surface variant="card" level={2} padded={false} title={<SeatTitle icon={PROFILE_ICON.parts}>Where the strokes go</SeatTitle>}>
             <div className="ch-rsx-pad">
               <PlayerParts p={p} vs={sgVs} />
             </div>
@@ -174,7 +179,7 @@ export function RosterProfileCrh({
             variant="card"
             level={2}
             padded={false}
-            title="Recent rounds"
+            title={<SeatTitle icon={PROFILE_ICON.rounds}>Recent rounds</SeatTitle>}
             actions={
               roundsHref && (p.roundsAll ?? p.rounds) > 0 ? (
                 <Link data-ctl="CTL-P003-045" href={roundsHref} className="ch-rsx-link ch-num" aria-label={`All ${p.roundsAll ?? p.rounds} rounds this season`}>
@@ -189,7 +194,7 @@ export function RosterProfileCrh({
       )}
 
       <div className="ch-rsx-sec is-tight">
-        <Surface variant="card" level={2} padded={false} title="Working on">
+        <Surface variant="card" level={2} padded={false} title={<SeatTitle icon={PROFILE_ICON.work}>Working on</SeatTitle>}>
           <div className="ch-rsx-pad">
             <PlayerWork p={p} />
           </div>
@@ -197,7 +202,7 @@ export function RosterProfileCrh({
       </div>
 
       <div className="ch-rsx-sec is-tight">
-        <Surface variant="card" level={2} padded={false} title="About">
+        <Surface variant="card" level={2} padded={false} title={<SeatTitle icon={PROFILE_ICON.about}>About</SeatTitle>}>
           <dl className="ch-rsx-facts">
             {facts.map(([k, v]) => (
               <div key={k}>

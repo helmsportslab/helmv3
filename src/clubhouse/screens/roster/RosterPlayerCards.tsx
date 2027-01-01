@@ -1,14 +1,43 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ChevronRight, CircleUserRound, Goal, ListChecks, TrendingUp, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ChRosterHelm, ChRosterPlayer } from '../../data/roster';
 import { coachPlayerHref } from '../../data/coachhelm-views-shape';
 import { formatToPar } from '../../lib/format';
-import { rebuiltHref } from '../../shell/nav';
+import { CH_SECTION_ICON, rebuiltHref } from '../../shell/nav';
 import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
-import { roundDay } from './format';
+import { roundDay, strokesApart } from './format';
+
+/** Each card of a player's page, named by one icon on the phone and on the desk's panel. */
+export const PROFILE_ICON = {
+  season: CH_SECTION_ICON.stats,
+  trend: TrendingUp,
+  parts: Goal,
+  rounds: CH_SECTION_ICON.rounds,
+  work: ListChecks,
+  about: CircleUserRound,
+} satisfies Record<string, LucideIcon>;
+
+/** A card's title beside its brass seat, for the cards that aren't a `Tile`. */
+export function SeatTitle({ icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="ch-rs-ttl">
+      <BrassSeat icon={icon} size="sm" />
+      {children}
+    </span>
+  );
+}
+
+/** "1.7 under the team" for a player's season average; null when either is missing or the two print level. */
+export function againstTeam(avg: number | null, teamAvg: number | null): string | null {
+  if (avg == null || teamAvg == null) return null;
+  const words = strokesApart(avg, teamAvg);
+  return words && `${words} the team`;
+}
 
 const FAILED = 'Didn\u2019t load';
 

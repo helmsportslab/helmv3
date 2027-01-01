@@ -6,7 +6,7 @@ import type { RosterClock } from '../format';
 import { partHref, partRows, teamParts } from '../parts';
 import { leaderContext, RosterLeaders } from '../RosterLeaders';
 import { PlayerParts, TeamParts } from '../RosterParts';
-import { PeekRounds, PlayerWork } from '../RosterPlayerCards';
+import { againstTeam, PeekRounds, PlayerWork } from '../RosterPlayerCards';
 import { RosterTeamCard } from '../RosterTeamCard';
 import { RosterTrend } from '../RosterTrend';
 import { classmatesOf } from '../team';
@@ -156,5 +156,17 @@ describe('the player\u2019s own season card', () => {
     const { container } = render(<RosterTeamCard viewer="player" season="2026–27" players={team} classmates={classmatesOf(team)} clock={CLOCK} />);
     expect(container.textContent).toContain('In your class Sam Lee');
     expect(container.textContent).not.toMatch(/average|avg|strokes|form|can play|waiting|lowest/i);
+  });
+});
+
+describe('a player’s average against the team’s', () => {
+  it('says how far and which way, as the two figures print', () => {
+    expect(againstTeam(73, 74.7)).toBe('1.7 under the team');
+    expect(againstTeam(80.2, 74.7)).toBe('5.5 over the team');
+  });
+  it('says nothing when level or when either is missing', () => {
+    expect(againstTeam(74.71, 74.68)).toBeNull();
+    expect(againstTeam(null, 74.7)).toBeNull();
+    expect(againstTeam(73, null)).toBeNull();
   });
 });

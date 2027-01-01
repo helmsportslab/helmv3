@@ -12,14 +12,13 @@ import { Avatar } from '../../ui/Avatar';
 import { GolfGlyph, type GolfGlyphName } from '../../ui/golf-glyphs';
 import { Icon } from '../../ui/Icon';
 import { NoData } from '../../ui/NoData';
-import { yearKeyOf, type RosterClock } from './format';
+import { nameList, yearKeyOf, type RosterClock } from './format';
 import { partHref, partRows, teamParts } from './parts';
-import { nameList } from './useJoinRequests';
 
-/** A part of the game's mark in its brass seat. */
-export function PartSeat({ name }: { name: GolfGlyphName }) {
+/** A part of the game's mark in the shared brass seat. `BrassSeat` takes a lucide icon and these glyphs are ours, so it wears the seat's classes. */
+export function PartSeat({ name, best = false }: { name: GolfGlyphName; best?: boolean }) {
   return (
-    <span className="ch-rs-seat" aria-hidden="true">
+    <span className={`ch-br-seat ch-br-seat--${best ? 'foil' : 'wash'}`} aria-hidden="true">
       <GolfGlyph name={name} size={16} />
     </span>
   );
@@ -27,7 +26,7 @@ export function PartSeat({ name }: { name: GolfGlyphName }) {
 
 /**
  * Where a player's strokes go: the four parts of the game from one zero (the Tour), on one scale, so the lengths compare. The two ends
- * are named in words and the best carries the brass edge. Each row opens that part on the player's statistics. Nothing is drawn with no
+ * are named in words and the best sits in the solid brass seat. Each row opens that part on the player's statistics. Nothing is drawn with no
  * figure: the strokes gained figure above already says so.
  */
 export function PlayerParts({ p, vs = 'vs Tour' }: { p: ChRosterPlayer; vs?: string }) {
@@ -43,7 +42,7 @@ export function PlayerParts({ p, vs = 'vs Tour' }: { p: ChRosterPlayer; vs?: str
           const href = partHref(p.id, r.section);
           const inner: ReactNode = (
             <>
-              <PartSeat name={r.glyph} />
+              <PartSeat name={r.glyph} best={r.best} />
               <span className="ch-rs-parts__b">
                 <b>{r.label}</b> {r.word && <span>{r.word}</span>}
               </span>{' '}
@@ -56,7 +55,7 @@ export function PlayerParts({ p, vs = 'vs Tour' }: { p: ChRosterPlayer; vs?: str
             </>
           );
           return (
-            <li key={r.key} className={r.best ? 'is-best' : undefined}>
+            <li key={r.key}>
               {href ? (
                 <Link data-ctl="CTL-P003-071" href={href} className="ch-rs-parts__r" {...press(href)}>
                   {inner}
@@ -84,7 +83,7 @@ export function TeamParts({ players, statsError, clock, onOpen, sgBasisUnknown =
     // Nothing to compare yet says what fills it; a failed read already has its own notice.
     if (statsError || players.filter((p) => p.status === 'active').length < 2) return null;
     return (
-      <section className="ch-rs-best" aria-labelledby={title}>
+      <section className="ch-rs-best ch-br-rim" aria-labelledby={title}>
         <header>
           <h2 id={title}>Best in each part of the game</h2>
           <p>Fills in once two players have strokes gained and three counting rounds this season.</p>
@@ -97,7 +96,7 @@ export function TeamParts({ players, statsError, clock, onOpen, sgBasisUnknown =
   const hi = Math.max(0, ...every);
   const at = (v: number) => Math.round(((v - lo) / (hi - lo || 1)) * 1000) / 10;
   return (
-    <section className="ch-rs-best" aria-labelledby={title}>
+    <section className="ch-rs-best ch-br-rim" aria-labelledby={title}>
       <header>
         <h2 id={title}>Best in each part of the game</h2>
         <p>Strokes gained a round over each player’s last 10. Each dot is an active player with 3+ counting rounds, and the line is the Tour.{sgBasisUnknown && ' SG basis unknown.'}</p>
@@ -119,7 +118,7 @@ export function TeamParts({ players, statsError, clock, onOpen, sgBasisUnknown =
               <span className="ch-rs-best__rail" aria-hidden="true">
                 <u style={{ left: `${at(0)}%` }} />
                 {x.all.map((v, i) => (
-                  <i key={i} className={i === x.all.length - 1 ? 'is-best' : undefined} style={{ left: `${at(v)}%` }} />
+                  <i key={i} className={i === x.all.length - 1 ? 'ch-br-pt ch-br-pt--key' : undefined} style={{ left: `${at(v)}%` }} />
                 ))}
               </span>
               <span className="ch-rs-best__go" aria-hidden="true">

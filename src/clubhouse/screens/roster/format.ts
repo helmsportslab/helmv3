@@ -347,3 +347,15 @@ export function availabilityQuiet(rows: ReadonlyArray<Pick<ChRosterPlayer, 'stat
   if (show === 'inactive') return true;
   return rows.every((p) => p.status === 'active' && !isOut(p));
 }
+
+/** "Grace Liu", "Grace Liu and Owen Park", "Grace Liu, Owen Park and Sam Reyes". */
+export function nameList(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** How far a scoring average sits from another, from the two as they print: "1.7 under", "0.4 over", or null when they print level. */
+export function strokesApart(avg: number, against: number): string | null {
+  const by = Math.round((Number(formatFixed(against)) - Number(formatFixed(avg))) * 10) / 10;
+  return by === 0 ? null : `${formatFixed(Math.abs(by))} ${by > 0 ? 'under' : 'over'}`;
+}

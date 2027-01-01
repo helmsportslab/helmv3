@@ -3,8 +3,7 @@ import { formatFixed } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import type { ChRosterPlayer } from '../../data/roster';
 import type { ChTeammate } from '../../data/roster-player';
-import { classMix, classOther, classUnset, teamCardFigures, yearKeyOf, type RosterClock } from './format';
-import { nameList } from './useJoinRequests';
+import { classMix, classOther, classUnset, nameList, teamCardFigures, yearKeyOf, type RosterClock } from './format';
 import { plural, pluralWord } from '../../lib/plural';
 
 /** Coach or player, the same card; a player's holds neither availability, waiting nor the top five, in the DOM or in the props. */
@@ -45,7 +44,7 @@ export function RosterTeamCard(props: Props) {
   const unset = classUnset(players);
   const mixWords = [...mix.map((m) => `${m.count} ${m.label}`), ...other.map((y) => `${y.count} ${y.label}`), unset > 0 ? `${unset} not set` : null].filter(Boolean).join(', ');
   return (
-    <section className="ch-rs-tcard" role="group" aria-label={[title ?? 'Season not set', plural(total, 'player'), counts].filter(Boolean).map((s) => `${s}.`).join(' ')}>
+    <section className="ch-rs-tcard ch-br-green ch-br-frame" role="group" aria-label={[title ?? 'Season not set', plural(total, 'player'), counts].filter(Boolean).map((s) => `${s}.`).join(' ')}>
       <div className="ch-rs-tcard__top">
         <span className="ch-rs-tcard__h">
           <b>{title ?? <NoData />}</b>

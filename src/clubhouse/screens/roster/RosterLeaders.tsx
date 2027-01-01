@@ -4,11 +4,10 @@ import { CircleAlert, TrendingUp, type LucideIcon } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import type { ChRosterPlayer } from '../../data/roster';
 import { Avatar } from '../../ui/Avatar';
-import { Icon } from '../../ui/Icon';
+import { BrassSeat } from '../../ui/Brass';
 import { formatFixed, formatSigned } from '../../lib/format';
 import { FormRange } from '../../ui/FormLine';
-import { lastFive, leaderPicks, ROSTER_EARLY_FLOOR, yearKeyOf, type RosterClock, type RosterLeader } from './format';
-import { nameList } from './useJoinRequests';
+import { lastFive, leaderPicks, nameList, ROSTER_EARLY_FLOOR, strokesApart, yearKeyOf, type RosterClock, type RosterLeader } from './format';
 
 /**
  * Each card's name and the window its figure covers, on the card itself (prod audit 2026-11-15, ROSTER-01 and ROSTER-08):
@@ -25,9 +24,8 @@ const KIND: Record<RosterLeader['kind'], { label: string; icon: LucideIcon; unit
 export function leaderContext(kind: RosterLeader['kind'], p: Pick<ChRosterPlayer, 'avg'>, value: number, teamAvg: number | null): string | null {
   const against = kind === 'low' ? teamAvg : kind === 'heater' ? p.avg : null;
   if (against == null) return null;
-  const by = Number((Number(against.toFixed(1)) - Number(value.toFixed(1))).toFixed(1));
-  if (by === 0) return null;
-  const words = `${formatFixed(Math.abs(by))} ${by > 0 ? 'under' : 'over'}`;
+  const words = strokesApart(value, against);
+  if (!words) return null;
   return kind === 'low' ? `${words} the team average` : `${words} their season average`;
 }
 
@@ -64,9 +62,7 @@ export function RosterLeaders({ players, statsError, clock, teamAvg = null, onOp
                 {/* REC-C39: players level at the figure shown share the card. */}
                 {tied.length > 1 && <span className="ch-num"> · T1</span>}
               </span>
-              <span className="ch-rs-seat">
-                <Icon icon={k.icon} size={15} />
-              </span>
+              <BrassSeat icon={k.icon} />
             </span>{' '}
             <span className={'ch-rs-ldr__v' + (kind === 'look' ? ' is-loss' : ' ch-num')}>
               {figure}

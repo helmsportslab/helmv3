@@ -496,7 +496,7 @@ export function Roster({ data }: { data: ChRoster; }) {
   const failed = rosterFailedParts(data);
   const covered = failed.length > 1;
   return (
-    <main className={'ch-rs' + ' ch-rsd'} data-canopy={undefined} data-ch-crh="on">
+    <main className={'ch-rs ch-rsd ch-br-empty'} data-canopy={undefined} data-ch-crh="on">
       <RosterDayRollover clock={data.clock} />
       <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
@@ -547,7 +547,7 @@ export function Roster({ data }: { data: ChRoster; }) {
       <PageRefreshNotice parts={failed} />
 
       {!data.playersError && players.length > 0 && (
-        <div className="ch-rs-top">
+        <div className="ch-rs-top ch-br-rim">
           <RosterTeamCard viewer="coach" season={data.season} players={players} waiting={data.requestsError ? null : jr.reqs.length} statsError={data.statsError} clock={data.clock} />
           <RosterLeaders players={players} statsError={data.statsError} clock={data.clock} teamAvg={teamAvg} onOpen={openSel} />
         </div>
@@ -606,7 +606,7 @@ export function Roster({ data }: { data: ChRoster; }) {
           {!data.statsError && <RosterQuietLine text={data.quietLine} />}
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
-            <div className="ch-rs-bar__r">
+            <div className="ch-rs-bar__r ch-br-seg">
               <Segmented<Show>
                 size="sm"
                 label="Status"
@@ -668,7 +668,7 @@ export function Roster({ data }: { data: ChRoster; }) {
             </SectionBoundary>
             </div>
             <SectionBoundary surface="roster.peek" label="The player panel" code="CH-3206">
-              <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} sgVs={data.sgVs} statsError={data.statsError} />
+              <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} sgVs={data.sgVs} statsError={data.statsError} teamAvg={teamAvg} />
             </SectionBoundary>
           </div>
         </>

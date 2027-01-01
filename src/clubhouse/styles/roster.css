@@ -2073,7 +2073,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   /* EAR-C47: the outer two carry the longer labels ("Scoring average", "Strokes gained"), so each stays on one line at 390. */
   [data-ch-crh='on'] .ch-rsx-figs {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(min-content, 0.8fr) minmax(0, 1.2fr);
     margin: 0;
   }
   [data-ch-crh='on'] .ch-rsx-figs > div {
@@ -2427,7 +2427,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
     gap: 0;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-brass-elevation-rim);
   }
   [data-ch-crh='on'].ch-rsd .ch-rs-tcard:only-child {
     grid-column: 1 / -1;
@@ -3135,24 +3135,23 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   }
 }
 
-/* More detail on every screen (Nick, 1 Jan 2027). Brass has one job each time: a part of the game's seat, the best of a set, the
-   average on green, and the reader's own row. Every brass here reads one of these four names. */
-.ch-root [data-ch-crh='on'] {
-  --ch-rs-brass: var(--ch-hn-brass);
-  --ch-rs-brass-bg: var(--ch-hn-brass-bg);
-  --ch-rs-brass-mark: color-mix(in srgb, var(--ch-hn-brass) 55%, var(--ch-champagne-500));
-  --ch-rs-brass-green: var(--ch-band-accent);
+/* More detail on every screen (Nick, 1 Jan 2027). Its brass is the shared one (tokens.css --ch-brass*, styles/brass.css): the frame on
+   the card that leads, a seat for each icon, the chosen key, the best of a set, the figures on green, and the reader's own row. */
+[data-ch-crh='on'] .ch-rs-tcard {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 }
-[data-ch-crh='on'] .ch-rs-seat {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-rs-brass-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-rs-brass-mark) 38%, transparent);
-  color: var(--ch-rs-brass);
+[data-ch-crh='on'] .ch-rs-ttl {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+}
+/* A card head's quiet ink (ui.css, with an id's weight) is for its meta: the title keeps its own, and its seat the brass. */
+:is([data-ui='clubhouse'], #ch-look) :is(#ch-look, main[data-ch-crh='on']) .ch-rs-ttl {
+  color: var(--ch-text-primary);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(#ch-look, main[data-ch-crh='on']) .ch-rs-ttl :is(span, svg) {
+  color: var(--ch-brass-ink);
 }
 
 /* Where a player's strokes go */
@@ -3166,7 +3165,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 [data-ch-crh='on'] .ch-rs-parts__r {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(64px, 32%) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(64px, 32%) auto;
   align-items: center;
   gap: 0 var(--ch-space-3);
   min-height: 48px;
@@ -3193,8 +3192,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 1px;
-  background: var(--ch-text-tertiary);
+  border-inline-start: 1px solid var(--ch-text-tertiary);
   content: '';
 }
 [data-ch-crh='on'] .ch-rs-parts__rail i {
@@ -3202,7 +3200,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   top: 5px;
   height: 10px;
   min-width: 2px;
-  border-radius: 2px;
+  border-radius: var(--ch-radius-sample);
   background: var(--ch-text-tertiary);
 }
 [data-ch-crh='on'] .ch-rs-parts__rail i.is-gain {
@@ -3210,10 +3208,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 [data-ch-crh='on'] .ch-rs-parts__rail i.is-loss {
   background: var(--ch-chart-loss);
-}
-[data-ch-crh='on'] .is-best > .ch-rs-parts__r .ch-rs-seat {
-  background: var(--ch-rs-brass-mark);
-  color: var(--ch-card-bg);
 }
 [data-ch-crh='on'] .ch-rs-parts__v {
   min-width: 36px;
@@ -3254,7 +3248,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rs-trend__p {
   position: relative;
   height: 96px;
-  margin: 26px 8px 24px;
+  margin: 24px 8px;
 }
 [data-ch-crh='on'] .ch-rs-trend__p svg {
   position: absolute;
@@ -3281,21 +3275,19 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 [data-ch-crh='on'] .ch-rs-trend__p i {
   position: absolute;
+  transform: translate(-50%, -50%);
+}
+[data-ch-crh='on'] .ch-rs-trend__p i:not(.ch-br-pt) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--ch-rs-trend);
   box-shadow: 0 0 0 2px var(--ch-card-bg);
-  transform: translate(-50%, -50%);
-}
-[data-ch-crh='on'] .ch-rs-trend__p i.is-low {
-  box-sizing: border-box;
-  width: 13px;
-  height: 13px;
-  border: 3px solid var(--ch-rs-brass-mark);
-  background: var(--ch-card-bg);
 }
 [data-ch-crh='on'] .ch-rs-trend__p b {
+  padding-inline: calc(var(--ch-space-1) / 2);
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-card-bg);
   position: absolute;
   font: var(--ch-type-footnote);
   color: var(--ch-text-primary);
@@ -3479,7 +3471,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
 }
 [data-ch-crh='on'] .ch-rs-best h2 {
   margin: 0;
@@ -3543,14 +3534,14 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   grid-area: rail;
   position: relative;
   height: 14px;
-  margin-inline: 6px;
+  margin-inline: 8px;
 }
 [data-ch-crh='on'] .ch-rs-best__rail::before {
   position: absolute;
   top: 6.5px;
-  right: -6px;
-  left: -6px;
-  height: 1px;
+  right: -8px;
+  left: -8px;
+  height: var(--ch-hairline-w);
   background: var(--ch-separator);
   content: '';
 }
@@ -3558,33 +3549,29 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 1px;
-  background: var(--ch-text-tertiary);
+  width: 2px;
+  translate: -50%;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-brass-mark);
 }
 [data-ch-crh='on'] .ch-rs-best__rail i {
   position: absolute;
-  top: 3px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+[data-ch-crh='on'] .ch-rs-best__rail i:not(.ch-br-pt) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--ch-text-tertiary) 78%, var(--ch-card-bg));
   box-shadow: 0 0 0 1px var(--ch-card-bg);
-  transform: translateX(-50%);
-}
-[data-ch-crh='on'] .ch-rs-best__rail i.is-best {
-  top: 0;
-  box-sizing: border-box;
-  width: 14px;
-  height: 14px;
-  border: 3.5px solid var(--ch-rs-brass-mark);
-  background: var(--ch-card-bg);
 }
 
 /* Brass on the season card, and a leader's line of context in plain ink (amber is kept for a loss). */
 [data-ch-crh='on'] .ch-rs-tcard__f em {
   background: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-rs-brass-green) 55%, transparent);
-  color: var(--ch-rs-brass-green);
+  box-shadow: inset 0 0 0 1px var(--ch-brass-rim-on-green);
+  color: var(--ch-brass-bright);
 }
 [data-ch-crh='on'] .ch-rs-tcard__f.is-class > span:last-child {
   display: grid;
@@ -3600,18 +3587,18 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rs-ldr__why.is-plain {
   color: var(--ch-text-secondary);
 }
-[data-ch-crh='on'] .ch-rs-ldr__k .ch-rs-seat svg {
+[data-ch-crh='on'] .ch-rs-ldr__k > span:last-child svg {
   color: inherit;
 }
 
 /* The player's page: the season beside the coaches, and their own row. */
 [data-ch-crh='on'] .ch-rsx-chip.is-you {
-  background: var(--ch-rs-brass-bg);
-  color: var(--ch-rs-brass);
+  background: var(--ch-brass-wash);
+  color: var(--ch-brass-ink);
 }
 /* Their own row, found at a glance. */
 [data-ch-crh='on'] :is(.ch-rs-row.is-you, .ch-group__row:has(.ch-rsx-chip.is-you)) {
-  background: color-mix(in srgb, var(--ch-rs-brass-bg) 42%, transparent);
+  background: color-mix(in srgb, var(--ch-brass-wash) 42%, transparent);
 }
 .ch-rs-ptop {
   display: grid;
@@ -3627,7 +3614,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 /* The team's size is the card's key number. */
 [data-ch-crh='on'] .ch-rs-tcard__n b {
-  color: var(--ch-rs-brass-green);
+  color: var(--ch-brass-bright);
 }
 [data-ch-crh='on'].ch-rsm .ch-rs-best {
   margin-top: var(--ch-space-4);
@@ -3650,8 +3637,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 
 /* The team code is what the coach came for: a plate with a brass rim. */
 .ch-rs-inv__code {
-  background: var(--ch-hn-brass-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-hn-brass) 45%, transparent);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
 }
 .ch-rs-inv__code > span {
   color: var(--ch-text-secondary);
@@ -3740,9 +3727,5 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   [data-ch-crh='on'] .ch-rs-parts__rail i:is(.is-gain, .is-loss, i) {
     background: CanvasText;
     forced-color-adjust: none;
-  }
-  [data-ch-crh='on'] :is(.ch-rs-best__rail i.is-best, .ch-rs-trend__p i.is-low) {
-    border-color: Highlight;
-    background: Canvas;
   }
 }

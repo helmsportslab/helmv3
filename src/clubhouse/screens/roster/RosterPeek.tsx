@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, MessageSquare, Sparkles } from 'lucide-react';
+import { ArrowRight, MessageSquare, Sparkles, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -29,7 +29,7 @@ import type { RosterClassLine } from './class-line';
 import { RosterTrend } from './RosterTrend';
 import { partRows } from './parts';
 import { PlayerParts } from './RosterParts';
-import { PeekRounds, PlayerWork } from './RosterPlayerCards';
+import { againstTeam, PeekRounds, PlayerWork, PROFILE_ICON, SeatTitle } from './RosterPlayerCards';
 import { Textarea } from '../../ui/Input';
 
 /** The player drawer. Esc closes it; the coach's note saves when the field loses focus. */
@@ -45,7 +45,10 @@ export function RosterPeek({
   sgBasisUnknown = false,
   sgVs,
   statsError = false,
+  teamAvg = null,
 }: {
+  /** The team's season average, which theirs is read against. */
+  teamAvg?: number | null;
   /** The season's rounds didn't load: no count and no line, and never a zero. */
   statsError?: boolean;
   /** The team's baseline name ("vs Tour"). */
@@ -93,7 +96,7 @@ export function RosterPeek({
           exit={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateX(12px)' }}
           transition={chTween('base', reduced)}
         >
-          <PeekBody p={p} notesLocked={notesLocked} onClose={onClose} onNoteSaved={onNoteSaved} availability={availability} helm={helm} classLine={classLine} clock={clock} sgBasisUnknown={sgBasisUnknown} sgVs={sgVs} statsError={statsError} />
+          <PeekBody p={p} notesLocked={notesLocked} onClose={onClose} onNoteSaved={onNoteSaved} availability={availability} helm={helm} classLine={classLine} clock={clock} sgBasisUnknown={sgBasisUnknown} sgVs={sgVs} statsError={statsError} teamAvg={teamAvg} />
         </m.aside>
       )}
     </AnimatePresence>
@@ -116,7 +119,10 @@ function PeekBody({
   sgBasisUnknown = false,
   sgVs,
   statsError = false,
+  teamAvg = null,
 }: {
+  /** The team's season average, which theirs is read against. */
+  teamAvg?: number | null;
   /** The season's rounds didn't load: no count and no line, and never a zero. */
   statsError?: boolean;
   sgVs?: string;
@@ -133,7 +139,7 @@ function PeekBody({
 }) {
   // F-0005: strokes gained reads the last ten rounds, which can start before the season "Rounds" counts; it names its window.
   const figs: Array<[string, string, (string | null)?]> = [
-    ['Scoring average', formatFixed(p.avg)],
+    ['Scoring average', formatFixed(p.avg), againstTeam(p.avg, teamAvg)],
     ['Handicap', formatHcp(p.handicap)],
     [SG_FIGURE, p.sgPerRound == null ? NO_DATA : formatSigned(p.sgPerRound), p.sgPerRound == null ? null : sgWindowLine(p.sgWindow)],
     ['Rounds', statsError ? NO_DATA : String(roundsPlayed(p))],
@@ -201,23 +207,23 @@ function PeekBody({
         ))}
       </dl>
       {(p.trend.length >= PEEK_LINE_FLOOR ? (
-          <PeekPart title="Scoring trend">
+          <PeekPart title="Scoring trend" icon={PROFILE_ICON.trend}>
             <RosterTrend name={p.name} scores={p.trend} dates={p.trendDates} />
           </PeekPart>
         ) : (
           <p className="ch-rs-peek__early">{statsError ? 'Their rounds didn’t load.' : p.trend.length > 0 ? 'Early read. Form shows at three rounds.' : 'No 18-hole rounds yet this season.'}</p>
         ))}
       {partRows(p) && (
-        <PeekPart title="Where the strokes go">
+        <PeekPart title="Where the strokes go" icon={PROFILE_ICON.parts}>
           <PlayerParts p={p} vs={sgVs} />
         </PeekPart>
       )}
       {p.recent.length > 0 && (
-        <PeekPart title="Recent rounds">
+        <PeekPart title="Recent rounds" icon={PROFILE_ICON.rounds}>
           <PeekRounds p={p} />
         </PeekPart>
       )}
-      <PeekPart title="Working on">
+      <PeekPart title="Working on" icon={PROFILE_ICON.work}>
         <PlayerWork p={p} helm={helm} />
       </PeekPart>
       {/* practice-49: attendance was taken and shown nowhere; the phone profile has it under About. */}
@@ -263,10 +269,12 @@ function PeekBody({
 }
 
 /** One part of the panel under its own heading. */
-function PeekPart({ title, children }: { title: string; children: ReactNode }) {
+function PeekPart({ title, icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
   return (
     <section className="ch-rs-peek__part" aria-label={title}>
-      <h3>{title}</h3>
+      <h3>
+        <SeatTitle icon={icon}>{title}</SeatTitle>
+      </h3>
       {children}
     </section>
   );
@@ -493,7 +501,7 @@ export function AvailabilityPanel({ p, control, block = false, tz }: { p: ChRost
       </div>
       {stale && <StaleInjuryAsk p={p} control={control} now={now} tz={tz} />}
       {/* CH-3405: while a change is in flight the control says so and refuses another for this player. */}
-      <div className="ch-rs-avail__seg" aria-busy={control.pending || undefined} data-ch-code={control.pending ? 'CH-3405' : undefined}>
+      <div className="ch-rs-avail__seg ch-br-seg" aria-busy={control.pending || undefined} data-ch-code={control.pending ? 'CH-3405' : undefined}>
         <Segmented<ChAvailability>
           size="sm"
           block={block}
