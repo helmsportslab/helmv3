@@ -21,13 +21,13 @@ import { QUIET_DAYS } from './model';
 /** Rows on the card; the rest are a tap away in Team stats. */
 const SHOWN = 5;
 
-/** How long since a player's last round, and whether it is long enough to look into (an injured or away player's never is). */
+/** How long since a player's last scoring round (practice isn't one, as on Roster), and whether it is long enough to look into (an injured or away player's never is). */
 export function lastPlayed(p: Pick<ChLeaderRow, 'availability' | 'quietDays'>): { text: string; quiet: boolean } {
   if (p.availability && isOut(p.availability)) return { text: AVAILABILITY_WORD[p.availability], quiet: false };
   const d = p.quietDays;
   if (d == null) return { text: '', quiet: false };
-  if (d >= QUIET_DAYS) return { text: `No round in ${d} days`, quiet: true };
-  return { text: d <= 0 ? 'Played today' : d === 1 ? 'Played yesterday' : `Played ${d} days ago`, quiet: false };
+  if (d >= QUIET_DAYS) return { text: `No scoring round in ${d} days`, quiet: true };
+  return { text: d <= 0 ? 'Scored today' : d === 1 ? 'Scored yesterday' : `Scored ${d} days ago`, quiet: false };
 }
 
 /** The empty card's outline: three places with nobody in them. */
@@ -45,7 +45,7 @@ function OutlinePlayers() {
 }
 
 /**
- * Players (coach): the season's scoring order, each with the shape of their last rounds and how long since they played. A row opens
+ * Players (coach): the season's scoring order, each with the shape of their last rounds and how long since they posted one. A row opens
  * that player's stats. The lines share one scale, so the same height is the same score in every row.
  */
 export function PlayersTile({ rows, years, fail }: { rows: readonly ChLeaderRow[]; years?: Record<string, ChYearKey>; fail: Fail }) {

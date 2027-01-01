@@ -88,20 +88,20 @@ const lowest = <P extends { value: number; label: string }>(points: readonly P[]
 type Common = { fail: Fail; phone: boolean; className?: string; /** A coach's one action on the empty card (Invite players), already decided by the board. */ action?: ReactNode };
 
 /** Team scoring (coach): the average, one verdict line, the line. Empty until a first 18-hole round. */
-export function TeamScoringTile({ form, win, ...c }: Common & { form: ChTeamForm | null; win: ChFormWindow }) {
+export function TeamScoringTile({ form, win, statsFailed = false, ...c }: Common & { form: ChTeamForm | null; win: ChFormWindow; /** Greens and putts come from the rounds' stats read: when it failed they say so. */ statsFailed?: boolean }) {
   const base = { tile: 'scoring', title: 'Team scoring', className: c.className } as const;
   if (c.fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.scoring.what} reassure={TILE_FAILED.scoring.reassure} quiet={c.fail === 'quiet'} />;
   if (!form || !form.line.length)
-    return <HomeTile {...base} mode="empty" visual={<OutlineLine />} line="No scoring line yet" sentence="The team line starts once players post 18-hole rounds. Each dot is a day your team played." action={c.action} />;
+    return <HomeTile {...base} mode="empty" visual={<OutlineLine />} line="No scoring line yet" sentence="The team line starts once players post 18-hole rounds. Each dot is a day your team played." action={win === 'last10' ? c.action : <HomeSpanSwitch value={win} />} />;
   const thin = win === 'last10' && form.basis.rounds < 10;
   const days = form.lineDays?.length === form.line.length ? form.lineDays : null;
-  const points = form.line.map((v, i) => ({ value: v, date: days?.[i], label: days ? shortDay(days[i]!) : '' }));
+  const points = form.line.map((v, i) => ({ value: v, date: days?.[i], rounds: form.lineCounts?.[i], label: days ? shortDay(days[i]!) : '' }));
   const best = points.length > 1 && days ? lowest(points) : null;
   const figs: Fig[] = [
-    { key: 'gir', label: 'Greens', value: form.gir.pct == null ? null : formatPct(form.gir.pct), none: form.gir.needs, ...change(form.gir.delta, form.gir.se, false, 0, ' points') },
-    { key: 'putts', label: 'Putts', value: form.putts.avg == null ? null : formatFixed(form.putts.avg), ...change(form.putts.delta, form.putts.se, true, 1) },
-    ...(best ? [{ key: 'best', label: 'Lowest day', value: formatFixed(best.value), note: best.label }] : []),
-    { key: 'week', label: 'Played this week', value: String(form.roundsThisWeek), note: form.roundsThisWeek === 1 ? 'round' : 'rounds' },
+    { key: 'gir', label: 'Greens', value: form.gir.pct == null ? null : formatPct(form.gir.pct), none: statsFailed ? 'Didn’t load' : form.gir.needs, ...change(form.gir.delta, form.gir.se, false, 0, ' points') },
+    { key: 'putts', label: 'Putts', value: form.putts.avg == null ? null : formatFixed(form.putts.avg), none: statsFailed ? 'Didn’t load' : undefined, ...change(form.putts.delta, form.putts.se, true, 1) },
+    ...(best ? [{ key: 'best', label: 'Lowest day', value: formatFixed(best.value), note: best.rounds ? `${best.label}, ${plural(best.rounds, 'round')}` : best.label }] : []),
+    { key: 'week', label: 'This week', value: String(form.roundsThisWeek), note: form.roundsThisWeek === 1 ? 'scoring round' : 'scoring rounds' },
   ];
   // Season and All time say their kinds of round in the verdict (span.ts); Last 10 says it here.
   const basis = `From ${plural(form.basis.rounds, 'round')}, ${shortDay(form.basis.from)}${form.basis.to === form.basis.from ? '' : ` to ${shortDay(form.basis.to)}`}${win === 'last10' ? '. Practice rounds aren’t counted.' : '.'}`;
@@ -135,7 +135,7 @@ export function PlayerScoringTile({ data, ...c }: Common & { data: Pick<ChPlayer
   const best = m.points.length > 1 ? lowest(m.points) : null;
   const figs: Fig[] = [
     // A figure whose basis didn't load is not called measured.
-    ...(data.sgPerRound === undefined ? [] : [{ key: 'sg', label: 'Strokes gained', value: data.sgPerRound == null ? null : formatSG(data.sgPerRound), none: 'Not yet', note: data.sgPerRound == null ? 'Needs 3 rounds hole by hole' : data.sgBasisUnknown ? 'a round, may be estimated' : 'a round, this season' }]),
+    ...(data.sgPerRound === undefined ? [] : [{ key: 'sg', label: 'Strokes gained', value: data.sgPerRound == null ? null : formatSG(data.sgPerRound), none: 'Not yet', note: data.sgPerRound == null ? 'Needs 3 rounds hole by hole' : data.sgBasisUnknown ? 'a round, may be estimated' : 'a round, last 10' }]),
     ...(data.handicap === undefined ? [] : [{ key: 'hcp', label: 'Handicap', value: data.handicap == null ? null : formatHcp(data.handicap), none: 'Not set' }]),
     ...(best ? [{ key: 'best', label: `Best of last ${m.points.length}`, value: String(best.value), note: best.label }] : []),
   ];

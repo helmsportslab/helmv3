@@ -25,6 +25,7 @@ import { TodaysPlan } from './TodaysPlan';
 import { UpNextSlot } from './UpNextSlot';
 import { upNextUnaccepted } from './UpNextUnaccepted';
 import { WeekTile } from './WeekTile';
+import { gameDidntLoad } from './game-model';
 import { TILE_FAILED, coachQueueRows, coachQueueTile } from './board-model';
 import { failMode } from './board-fail';
 import { liveNext } from './event-links';
@@ -79,7 +80,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const scoringFailed = !form && data.latestRounds.error;
   const roundsFailed = data.latestRounds.error;
   // The team's parts come from the same rounds as the form, so their card fails only when they were never worked out.
-  const gameFailed = !data.legs && data.latestRounds.error;
+  const gameFailed = (!data.legs && data.latestRounds.error) || gameDidntLoad(data.legs);
   const playersFailed = data.leaderboard.error;
   // One failed read is that card's own error; two or more are one banner and a quiet line on each card (I-4). This week and Up
   // next read the same schedule, so they count once.
@@ -88,6 +89,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
     scoringFailed && TILE_FAILED.scoring.part,
     roundsFailed && TILE_FAILED.rounds.part,
     // The same rounds fill Players: named on its own only when Recent rounds isn't.
+    gameFailed && !roundsFailed && TILE_FAILED.game.part,
     playersFailed && !roundsFailed && TILE_FAILED.players.part,
     data.week.error && TILE_FAILED.week.part,
     !data.week.error && !upE && ph.afterError && 'what’s up next',
@@ -138,7 +140,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
           <>
             {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
             <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
+              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={data.week.error ? 'quiet' : fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
             </SectionBoundary>
             {practiceOn && (
               <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
@@ -152,7 +154,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
               <QueueTile who="coach" model={queue} rows={coachQueueRows(data.queue)} fail={fail(queue.failed)} />
             </SectionBoundary>
             <SectionBoundary surface="home.form" label="Team scoring" code="CH-2212">
-              <TeamScoringTile form={form} win={win} fail={fail(scoringFailed)} phone={phone} action={acts.scoring ? <InvitePlayersButton data-ctl="CTL-P002-094" /> : undefined} />
+              <TeamScoringTile form={form} win={win} fail={fail(scoringFailed)} statsFailed={!!data.legs?.cacheError} phone={phone} action={acts.scoring ? <InvitePlayersButton data-ctl="CTL-P002-094" /> : undefined} />
             </SectionBoundary>
             <SectionBoundary surface="home.game" label="The team’s game">
               <TeamGameTile legs={data.legs} fail={fail(gameFailed)} />

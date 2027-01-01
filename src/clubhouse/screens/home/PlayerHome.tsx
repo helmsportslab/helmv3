@@ -22,6 +22,7 @@ import { TeammatesLiveCard } from './TeammatesLiveCard';
 import { TodaysPlan } from './TodaysPlan';
 import { UpNextSlot } from './UpNextSlot';
 import { WeekTile } from './WeekTile';
+import { gameDidntLoad } from './game-model';
 import { TILE_FAILED, playerAsksTile } from './board-model';
 import { failMode } from './board-fail';
 import { liveNext } from './event-links';
@@ -63,11 +64,13 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const upE = next ?? data.after ?? null;
   const asks = playerAsksTile(data.asks, !!data.asksError, data.clock?.day ?? null);
   const planFailed = practice?.status === 'failed';
+  const gameFailed = (!data.legs && data.scoring.error) || gameDidntLoad(data.legs);
   const upFailed = data.week.error || (!upE && !!data.afterError);
   const parts = [
     planFailed && TILE_FAILED.plan.part,
     data.scoring.error && TILE_FAILED.scoring.part,
     data.latest.error && 'your rounds',
+    gameFailed && !data.scoring.error && 'your game',
     data.week.error && TILE_FAILED.week.part,
     !data.week.error && !upE && data.afterError && 'what’s up next',
     asks.failed && 'what your coach is waiting on',
@@ -75,7 +78,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
     // Drawn on the phone only (SinceYouLooked), so the desk has no such part to name.
     phone && data.changesError && 'recent schedule changes',
   ].filter((p): p is string => !!p);
-  const reads = [planFailed, data.scoring.error, data.latest.error, upFailed, asks.failed].filter(Boolean).length;
+  const reads = [planFailed, data.scoring.error, data.latest.error, gameFailed && !data.scoring.error, upFailed, asks.failed].filter(Boolean).length;
   const count = Math.max(reads, parts.length);
   const fail = (failed: boolean) => failMode(failed, count);
   const welcome = !!data.newHere && isPlayerFirstRun(data);
@@ -125,7 +128,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
         <>
           {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
           <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-            <UpNextSlot who="player" e={upE} now={now} serverNow={practiceAt} frozen={frozen} fail={fail(upFailed)} />
+            <UpNextSlot who="player" e={upE} now={now} serverNow={practiceAt} frozen={frozen} fail={data.week.error ? 'quiet' : fail(upFailed)} />
           </SectionBoundary>
           {practiceOn && (
             <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
@@ -142,7 +145,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
             <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
           </SectionBoundary>
           <SectionBoundary surface="home.game" label="Your game">
-            <PlayerGameTile legs={data.legs} fail={fail(!data.legs && data.scoring.error)} />
+            <PlayerGameTile legs={data.legs} fail={fail(gameFailed)} />
           </SectionBoundary>
           <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
             <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />

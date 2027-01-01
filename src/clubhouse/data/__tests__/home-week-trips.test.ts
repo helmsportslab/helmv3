@@ -230,9 +230,28 @@ describe('the week names its events, the same ones each day counts', () => {
     const wk = await load();
     expect(names(wk)).toEqual([[], [], ['odd'], ['closed-door'], ['practice'], ['two-day'], ['two-day']]);
     expect(wk.week.days.every((d) => d.events!.length === d.eventCount)).toBe(true);
-    expect(wk.week.days[5]!.events![0]!.startLabel).toMatch(/^8:00\sAM$/);
-    expect(wk.week.days[6]!.events![0]!.startLabel).toBeNull();
+    expect(wk.week.days[5]!.events![0]!.timeLabel).toMatch(/^8:00\sAM$/);
+    expect(wk.week.days[6]!.events![0]!.timeLabel).toMatch(/^Until 5:00\sPM$/);
     expect(wk.week.days[2]!.events![0]).toMatchObject({ type: 'other', endIso: null });
+  });
+
+  it('an evening that ends at midnight is on its own day only; one past midnight says until when on the next', async () => {
+    const late = (id: string, end: string) => event(id, { start_time: '2026-11-12T23:00:00Z', end_time: end });
+    tables.current = { golf_events: eventsAnswer([late('midnight', '2026-11-13T05:00:00Z'), late('past', '2026-11-13T06:00:00Z')]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [] } };
+    const wk = await load();
+    expect(names(wk)[3]).toEqual(['midnight', 'past']);
+    expect(wk.week.days[4]!.events!.map((e) => [e.title, e.timeLabel.replace(/\s/g, ' ')])).toEqual([['past', 'Until 1:00 AM']]);
+    expect(wk.week.days[4]!.eventCount).toBe(1);
+  });
+
+  it('a trip’s days carry its id, unless its own event is on this week to stand for it', async () => {
+    const inv = event('ev-inv', { event_type: 'tournament', start_time: '2026-11-14T13:00:00Z', end_time: '2026-11-15T22:00:00Z' });
+    tables.current = { golf_events: eventsAnswer([inv]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [trip()] } };
+    expect((await load()).week.days.filter((d) => d.trip).every((d) => d.tripId === trip().id)).toBe(true);
+    tables.current = { golf_events: eventsAnswer([inv]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [trip({ event_id: 'ev-inv' })] } };
+    const wk = await load();
+    expect(wk.week.days.some((d) => d.trip)).toBe(true);
+    expect(wk.week.days.every((d) => d.tripId == null)).toBe(true);
   });
 
   it('a meeting a player isn’t invited to is not named to them', async () => {

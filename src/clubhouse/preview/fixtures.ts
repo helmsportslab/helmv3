@@ -135,11 +135,11 @@ export const PREVIEW_LEGS: ChTeamLegs = {
 
 /** The week's events by name, as many each day as the day counts; a player's preview leaves out the two meetings (Decision B). */
 type DayEvent = NonNullable<ChHomeDay['events']>[number];
-const ev = (id: string, title: string, type: DayEvent['type'], startLabel: string | null, endIso: string | null = null): DayEvent => ({ id, title, type, startLabel, endIso });
+const ev = (id: string, title: string, type: DayEvent['type'], timeLabel: string, startIso: string | null = null, endIso: string | null = null): DayEvent => ({ id, title, type, timeLabel, startIso, endIso });
 export const PREVIEW_WEEK_EVENTS: Record<number, DayEvent[]> = {
   12: [ev('w1', 'Strength and mobility', 'practice', '6:30 AM'), ev('w2', 'Range and wedges', 'practice', '3:30 PM')],
   13: [ev('w3', 'Team meeting', 'meeting', '12:00 PM'), ev('w4', 'Nine holes at Oakmont', 'practice', '3:00 PM')],
-  14: [ev('a1', 'Short-game block', 'practice', '3:30 PM', '2026-10-14T21:00:00Z'), ev('a2', '1:1 with Jonah', 'meeting', '4:45 PM', '2026-10-14T21:15:00Z'), ev('a3', 'Putting ladder', 'practice', '5:30 PM', '2026-10-14T22:30:00Z'), ev('a4', 'Parent call', 'meeting', '6:00 PM', '2026-10-14T22:30:00Z')],
+  14: [ev('a1', 'Short-game block', 'practice', '3:30 PM', '2026-10-14T19:30:00Z', '2026-10-14T21:00:00Z'), ev('a2', '1:1 with Jonah', 'meeting', '4:45 PM', '2026-10-14T20:45:00Z', '2026-10-14T21:15:00Z'), ev('a3', 'Putting ladder', 'practice', '5:30 PM', '2026-10-14T21:30:00Z', '2026-10-14T22:30:00Z'), ev('a4', 'Parent call', 'meeting', '6:00 PM', '2026-10-14T22:00:00Z', '2026-10-14T22:30:00Z')],
   15: [ev('w5', 'Strength and mobility', 'practice', '6:30 AM'), ev('w6', 'Practice round, Pinehurst No. 2', 'practice', '1:00 PM')],
   16: [ev('a5', 'Qualifier, Pinehurst No. 2', 'qualifier', '8:42 AM')],
   17: [ev('w7', 'Recovery and review', 'other', '10:00 AM')],

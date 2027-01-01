@@ -4,9 +4,11 @@ import type { ChPlayerHome } from '../../data/player-home';
 import { weekdayMonthDay } from '../../lib/dates';
 import { formatSigned, toParWords } from '../../lib/format';
 import { changeSe, deltaWords, halvesTone, type DeltaTone } from '../../lib/stats-signal';
+import { PAGE_FAILED_LINE } from '../../lib/route-error';
 import { rebuiltHref } from '../../shell/nav';
 import { queueParts, type ChQueuePart } from './CoachQueue';
 import { askNote, asksParts, firstAsk } from './asks-parts';
+import { eventEnd } from './event-links';
 import { PLAN_REASSURE } from './todays-plan-model';
 
 /**
@@ -21,8 +23,8 @@ export const TILE_FAILED = {
   scoring: { what: 'Scoring', reassure: 'Your rounds are safe.', part: 'scoring' },
   rounds: { what: 'Recent rounds', reassure: 'Posted rounds are safe.', part: 'recent rounds' },
   week: { what: 'This week’s schedule', reassure: 'Your events are safe.', part: 'this week’s schedule' },
-  game: { what: 'The team’s game', reassure: 'Posted rounds are safe.', part: 'the team’s game' },
-  players: { what: 'Players', reassure: 'Posted rounds are safe.', part: 'players' },
+  game: { what: 'The team’s game', reassure: PAGE_FAILED_LINE, part: 'the team’s game' },
+  players: { what: 'Players', reassure: PAGE_FAILED_LINE, part: 'players' },
   waiting: { what: 'Waiting on you', reassure: 'Nothing was lost.', part: 'what’s waiting on you' },
 } as const;
 
@@ -77,33 +79,35 @@ export interface WeekUpcoming {
   /** "Today", "Tomorrow" or "Fri". */
   day: string;
   today: boolean;
-  /** "3:30 PM", or "All day". */
+  /** "3:30 PM", "Until 1:00 AM", "All day", or "On the road" for a trip. */
   time: string;
   title: string;
   type: ChHomeDayEvent['type'];
+  /** A trip with no event of its own: it opens in Travel, not the calendar. */
+  tripId?: string;
 }
 
-/** An event a day holds that is already over: its end has passed, or the day has. */
-export const eventOver = (e: Pick<ChHomeDayEvent, 'endIso'>, day: Pick<ChHomeDay, 'date'>, today: string | null, now: Date | null): boolean =>
-  (!!today && day.date < today) || (day.date === today && !!e.endIso && !!now && Date.parse(e.endIso) <= now.getTime());
+/** An event a day holds that is already over: its end has passed (an hour after it starts when none is saved, as Up next has it), or the day has. */
+export const eventOver = (e: Pick<ChHomeDayEvent, 'startIso' | 'endIso'>, day: Pick<ChHomeDay, 'date'>, today: string | null, now: Date | null): boolean =>
+  (!!today && day.date < today) || (day.date === today && !!e.startIso && !!now && eventEnd({ startIso: e.startIso, endIso: e.endIso }) <= now.getTime());
 
 /**
- * What is still ahead this week, once each and in order, without the event Up next already carries (`skip`): the phone's list under
+ * What is still ahead this week, trips too, once each and in order, without the event Up next already carries (`skip`): the phone's list under
  * the seven days. Days with no named events (an older read) give nothing; the strip still says how many they hold.
  */
 export function weekAhead(days: readonly ChHomeDay[], now: Date | null, skip: string | null = null): WeekUpcoming[] {
   const at = days.findIndex((d) => d.isToday);
   const today = at < 0 ? null : days[at]!.date;
   const seen = new Set<string>(skip ? [skip] : []);
-  return days.flatMap((d, i) =>
-    at >= 0 && i < at
-      ? []
-      : (d.events ?? []).flatMap((e) => {
-          if (seen.has(e.id) || eventOver(e, d, today, now)) return [];
-          seen.add(e.id);
-          return [{ id: e.id, date: d.date, day: i === at ? 'Today' : at >= 0 && i === at + 1 ? 'Tomorrow' : d.weekday.slice(0, 3), today: i === at, time: e.startLabel ?? 'All day', title: e.title, type: e.type }];
-        }),
-  );
+  return days.flatMap((d, i) => {
+    if (at >= 0 && i < at) return [];
+    const when = { date: d.date, day: i === at ? 'Today' : at >= 0 && i === at + 1 ? 'Tomorrow' : d.weekday.slice(0, 3), today: i === at };
+    const trip = d.trip && d.tripId && !seen.has(`trip-${d.tripId}`) ? [{ ...when, id: `trip-${d.tripId}`, time: 'On the road', title: d.trip, type: 'travel' as const, tripId: d.tripId }] : [];
+    const events = (d.events ?? []).filter((e) => !seen.has(e.id) && !eventOver(e, d, today, now)).map((e) => ({ ...when, id: e.id, time: e.timeLabel, title: e.title, type: e.type }));
+    const rows: WeekUpcoming[] = [...trip, ...events];
+    for (const r of rows) seen.add(r.id);
+    return rows;
+  });
 }
 
 /* ── Waiting on you / From your coach ── */

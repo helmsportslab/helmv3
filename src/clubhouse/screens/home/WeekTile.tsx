@@ -15,16 +15,16 @@ import { chTrail } from '../../lib/track';
 import { TYPE_ICON } from '../calendar/type-icon';
 import { TILE_FAILED, eventOver, weekAhead, weekDots, weekIsEmpty, weekLine, weekRange, type WeekDot, type WeekUpcoming } from './board-model';
 import type { Fail } from './board-fail';
-import { CALENDAR } from './event-links';
+import { CALENDAR, tripHref } from './event-links';
 
 /** How many of a day's events the desk's column names before "1 more". */
 const DAY_EVENTS = 3;
 /** How many of the week's events the phone lists under its seven days. */
 const AHEAD_ROWS = 3;
 
-/** "Wednesday, Dec 23, today: 2 events, Team practice and Short game": a day in words, for its link into the calendar. */
-const dayWords = (d: WeekDot, day: ChHomeDay) => {
-  const names = (day.events ?? []).slice(0, DAY_EVENTS).map((e) => e.title);
+/** "Wednesday, Dec 23, today: 2 events, 3:30 PM Team practice, 5:00 PM Short game": a day in words, for its link into the calendar. */
+const dayWords = (d: WeekDot, day: ChHomeDay, t: (text: string) => string) => {
+  const names = (day.events ?? []).slice(0, DAY_EVENTS).map((e) => `${t(e.timeLabel)} ${e.title}`);
   return `${d.name}, ${weekdayMonthDay(d.date).split(', ')[1]}${d.today ? ', today' : ''}: ${d.events === 0 ? 'no events' : plural(d.events, 'event')}${names.length ? `, ${names.join(', ')}` : ''}${day.trip ? `, on the road for ${day.trip}` : ''}${d.ring && !day.trip ? ', a competition' : ''}`;
 };
 
@@ -60,7 +60,7 @@ function DayEvents({ day, today, now }: { day: ChHomeDay; today: string | null; 
       )}
       {events.slice(0, DAY_EVENTS).map((e) => (
         <span key={e.id} className={'ch-h-wk__e is-' + e.type + (eventOver(e, day, today, now) ? ' is-over' : '')}>
-          <span className="ch-num">{e.startLabel ? t(e.startLabel) : 'All day'}</span>
+          <span className="ch-num">{t(e.timeLabel)}</span>
           <b>{e.title}</b>
         </span>
       ))}
@@ -71,11 +71,13 @@ function DayEvents({ day, today, now }: { day: ChHomeDay; today: string | null; 
 }
 
 /** The phone's list under its seven days: what is still ahead after Up next, each opening its event. */
-function Ahead({ rows, calendar }: { rows: WeekUpcoming[]; calendar: string | null }) {
+function Ahead({ rows, calendar, who }: { rows: WeekUpcoming[]; calendar: string | null; who: 'coach' | 'player' }) {
   const t = useChClockText();
   return (
     <ul className="ch-h-wkl">
       {rows.slice(0, AHEAD_ROWS).map((r) => {
+        const href = r.tripId ? rebuiltHref(tripHref(r.tripId), who) : calendar && `${calendar}?date=${r.date}&event=${r.id}`;
+        const mark = r.tripId ? Bus : r.type === 'qualifier' || r.type === 'tournament' ? TYPE_ICON[r.type] : null;
         const body = (
           <>
             <span className="ch-h-wkl__t ch-num">
@@ -83,17 +85,17 @@ function Ahead({ rows, calendar }: { rows: WeekUpcoming[]; calendar: string | nu
               <span>{t(r.time)}</span>
             </span>
             <span className="ch-h-wkl__title">{r.title}</span>
-            {(r.type === 'qualifier' || r.type === 'tournament') && (
+            {mark && (
               <span className="ch-h-wkl__mark" aria-hidden="true">
-                <Icon icon={TYPE_ICON[r.type]} size={16} />
+                <Icon icon={mark} size={16} />
               </span>
             )}
           </>
         );
         return (
           <li key={r.id}>
-            {calendar ? (
-              <Link data-ctl="CTL-P002-113" prefetch={false} href={`${calendar}?date=${r.date}&event=${r.id}`} className="ch-h-wkl__row" onClick={() => chTrail('home open week event')}>
+            {href ? (
+              <Link data-ctl="CTL-P002-113" prefetch={false} href={href} className="ch-h-wkl__row" onClick={() => chTrail('home open week event')}>
                 {body}
               </Link>
             ) : (
@@ -135,6 +137,7 @@ export function WeekTile({
   /** The event Up next already shows: the phone's list starts after it. */
   skip?: string | null;
 }) {
+  const t = useChClockText();
   const base = { tile: 'week', title: 'This week', className } as const;
   if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.week.what} reassure={TILE_FAILED.week.reassure} quiet={fail === 'quiet'} />;
   if (weekIsEmpty(days))
@@ -152,7 +155,7 @@ export function WeekTile({
   const today = days.find((d) => d.isToday)?.date ?? null;
   const calendar = rebuiltHref(CALENDAR, who);
   const ahead = desk ? [] : weekAhead(days, now, skip);
-  const named = days.some((d) => d.events);
+  const named = days.some((d) => d.events?.length || d.tripId);
   // Without the events' names (an older read), the line for the next notable one stands in for the list.
   const line = named ? null : weekLine(note);
   const left = ahead.length - AHEAD_ROWS;
@@ -179,16 +182,16 @@ export function WeekTile({
                 </span>
               )}
               {calendar ? (
-                <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?view=day&date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d, day)} />
+                <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?view=day&date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d, day, t)} />
               ) : (
-                <span className="ch-sr-only">{dayWords(d, day)}</span>
+                <span className="ch-sr-only">{dayWords(d, day, t)}</span>
               )}
             </li>
           );
         })}
       </ol>
       {line && <p className="ch-h-wk__line">{line}</p>}
-      {!desk && named && (ahead.length > 0 ? <Ahead rows={ahead} calendar={calendar} /> : <p className="ch-h-wk__line is-quiet">Nothing else this week</p>)}
+      {!desk && named && (ahead.length > 0 ? <Ahead rows={ahead} calendar={calendar} who={who} /> : <p className="ch-h-wk__line is-quiet">Nothing else this week</p>)}
       {left > 0 && <p className="ch-h-wk__line is-quiet ch-num">{`${left} more this week`}</p>}
     </HomeTile>
   );

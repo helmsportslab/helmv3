@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
 import type { ChTeamLegs } from '../../data/home';
 import type { ChPlayerHome } from '../../data/player-home';
 import { filterFor } from '../../data/stats-filter';
-import { formatSG } from '../../lib/format';
+import { formatFixed, formatSG } from '../../lib/format';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref } from '../../shell/nav';
 import { GolfGlyph } from '../../ui/golf-glyphs';
@@ -42,19 +42,16 @@ function Bar({ sg, reach }: { sg: number | null; reach: number }) {
 }
 
 /** Who gains or loses most in a part: their name, on the way to that part of their game. */
-function Who({ p, word, row }: { p: GamePerson; word: 'Gains' | 'Loses'; row: GameRow }) {
+function Who({ p, row }: { p: GamePerson; row: GameRow }) {
   const href = rebuiltHref(legDetailHref(p.id, filterFor(), row.leg), 'coach');
   const body = (
     <>
-      <span>
-        {word}
-        <span className="ch-sr-only"> most: </span>
-      </span>
+      <span>{p.words}</span>
       <b>
         {p.name}
         {p.more > 0 && ` and ${p.more}`}
       </b>
-      <em className="ch-num">{formatSG(p.value)}</em>
+      {p.figure && <em className="ch-num">{formatSG(p.value)}</em>}
     </>
   );
   return href ? (
@@ -87,15 +84,15 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
             </span>
             {measured && <Bar sg={r.sg} reach={reach} />}
             {measured && (
-              <span className={'ch-h-gm__sg ch-num' + (r.sg != null && Number(r.sg.toFixed(1)) > 0 ? ' is-ahead' : '')}>
+              <span className={'ch-h-gm__sg ch-num' + (r.sg != null && r.sg > 0 && formatFixed(r.sg) !== '0.0' ? ' is-ahead' : '')}>
                 <span className="ch-sr-only">Strokes gained a round: </span>
                 {r.sg == null ? <span className="ch-h-gm__none">Not yet</span> : formatSG(r.sg)}
               </span>
             )}
             {people && (
               <span className="ch-h-gm__people">
-                {r.gains && <Who p={r.gains} word="Gains" row={r} />}
-                {r.loses && <Who p={r.loses} word="Loses" row={r} />}
+                {r.gains && <Who p={r.gains} row={r} />}
+                {r.loses && <Who p={r.loses} row={r} />}
               </span>
             )}
           </li>
@@ -104,7 +101,7 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
       {measured && (
         <p className="ch-h-gm__key">
           <i aria-hidden="true" />
-          The line is the Tour. Bars are strokes gained or lost a round{people ? ', with who gains and loses most' : ''}.
+          The line is the Tour. Bars are strokes gained or lost a round.
         </p>
       )}
       {note && <p className="ch-h-gm__note">{note}</p>}
@@ -112,13 +109,13 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
   );
 }
 
-const missing = (scrambling: boolean, tour: boolean) => [scrambling && 'Scrambling didn’t load.', tour && 'The Tour’s marks didn’t load.'].filter(Boolean).join(' ') || null;
+const missing = (stats: boolean, tour: boolean) => [stats && 'Fairways, greens, scrambling and putts didn’t load.', tour && 'The Tour’s marks didn’t load.'].filter(Boolean).join(' ') || null;
 
 /** The team's game (coach): each part against the Tour over every player's last ten, and who gains and loses most in it. */
 export function TeamGameTile({ legs, fail }: { legs: ChTeamLegs | null | undefined; fail: Fail }) {
   const base = { tile: 'game', title: 'The team’s game' } as const;
   if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.game.what} reassure={TILE_FAILED.game.reassure} quiet={fail === 'quiet'} />;
-  if (gameIsEmpty(legs, (i) => legs?.rows[i]?.stat.value != null))
+  if (gameIsEmpty(legs))
     return <HomeTile {...base} mode="empty" visual={<OutlineGame />} line="No parts to compare yet" sentence="Tee, approach, short game and putting fill in from rounds scored hole by hole." />;
   const rows = teamGame(legs);
   const line = gameLine(rows, 'coach');
@@ -134,7 +131,7 @@ export function TeamGameTile({ legs, fail }: { legs: ChTeamLegs | null | undefin
 export function PlayerGameTile({ legs, fail }: { legs: ChPlayerHome['legs'] | undefined; fail: Fail }) {
   const base = { tile: 'game', title: 'Your game' } as const;
   if (fail) return <HomeTile {...base} mode="failed" what="Your game" reassure={TILE_FAILED.game.reassure} quiet={fail === 'quiet'} />;
-  if (gameIsEmpty(legs, (i) => legs?.rows[i]?.value != null))
+  if (gameIsEmpty(legs))
     return <HomeTile {...base} mode="empty" visual={<OutlineGame />} line="No parts to compare yet" sentence="Tee, approach, short game and putting fill in from rounds you score hole by hole." />;
   const rows = playerGame(legs);
   const line = gameLine(rows, 'player');

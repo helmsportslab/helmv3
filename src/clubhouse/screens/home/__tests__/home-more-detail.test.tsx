@@ -13,6 +13,7 @@ import { PlayerGameTile, TeamGameTile } from '../GameTile';
 import { PlayerHome } from '../PlayerHome';
 import { PlayersTile, lastPlayed } from '../PlayersTile';
 import { roundMix } from '../RoundSheet';
+import { WeekTile } from '../WeekTile';
 import { coachQueueRows, eventOver, weekAhead, weekRange } from '../board-model';
 import { gameLine, playerGame, sgReach, teamGame, type GameRow } from '../game-model';
 
@@ -47,6 +48,32 @@ describe('the game: each part against the Tour', () => {
     expect(tile('players')).toBeNull();
   });
 
+  it('a best below zero never “gains” and a worst above it never “loses”; a zero has no figure', () => {
+    const legs = structuredClone(PREVIEW_HOME.legs)!;
+    legs.rows[0] = { ...legs.rows[0]!, gains: { ids: ['a'], names: ['Ava L.'], value: -0.8 }, loses: { ids: ['b'], names: ['Eli B.'], value: -1.4 } };
+    legs.rows[1] = { ...legs.rows[1]!, gains: { ids: ['a', 'b'], names: ['Ava L.', 'Eli B.'], value: 1.1 }, loses: { ids: ['c'], names: ['Theo M.'], value: 0.3 } };
+    legs.rows[2] = { ...legs.rows[2]!, gains: { ids: ['a'], names: ['Ava L.'], value: 0.02 }, loses: null };
+    const said = teamGame(legs).slice(0, 3).map((r) => [r.gains, r.loses].map((p) => p && [p.words, p.figure]));
+    expect(said).toEqual([[['Least behind', true], ['Loses most', true]], [['Gain most', true], ['Gains least', true]], [['Breaks even', false], null]]);
+    render(<TeamGameTile legs={legs} fail={false} />);
+    expect(screen.getByText('Breaks even').parentElement!.textContent).toBe('Breaks evenAva L.');
+  });
+
+  it('figures that didn’t load say so: never “needs more rounds”, “not available” or the empty card', () => {
+    const broken = (sg: boolean) => ({ ...PREVIEW_HOME.legs!, cacheError: true, rows: PREVIEW_HOME.legs!.rows.map((r) => ({ ...r, sg: sg ? r.sg : null, gains: null, loses: null, stat: { ...r.stat, value: null, needs: 'Needs 2 rounds' } })) });
+    render(<CoachHome data={{ ...PREVIEW_HOME, legs: broken(true), phone: { ...PREVIEW_HOME.phone, form: { ...PREVIEW_HOME.phone.form!, gir: { pct: null, needs: 'Needs 2 rounds', delta: null, se: null }, putts: { avg: null, delta: null, se: null } } } }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('game').textContent).toContain('Fairways, greens, scrambling and putts didn’t load.');
+    expect(tile('game').textContent).not.toMatch(/needs|not available/);
+    expect(tile('scoring').textContent!.match(/Didn’t load/g)).toHaveLength(2);
+    cleanup();
+    render(<CoachHome data={{ ...PREVIEW_HOME, legs: broken(false) }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('game').getAttribute('data-ch-mode')).toBe('failed');
+    cleanup();
+    const mine = { ...PREVIEW_PLAYER_HOME.legs!, cacheError: true, rows: PREVIEW_PLAYER_HOME.legs!.rows.map((r) => ({ ...r, sg: null, value: null })) };
+    render(<PlayerHome data={{ ...PREVIEW_PLAYER_HOME, legs: mine }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('game').getAttribute('data-ch-mode')).toBe('failed');
+  });
+
   it('nothing measured is the empty card and a failed read is never empty', () => {
     render(<TeamGameTile legs={null} fail={false} />);
     expect(tile('game').getAttribute('data-ch-mode')).toBe('empty');
@@ -71,8 +98,8 @@ describe('Players', () => {
   });
 
   it('a long silence is flagged, but never an injured player’s', () => {
-    expect(lastPlayed({ quietDays: 0 })).toEqual({ text: 'Played today', quiet: false });
-    expect(lastPlayed({ quietDays: 9 })).toEqual({ text: 'No round in 9 days', quiet: true });
+    expect(lastPlayed({ quietDays: 0 })).toEqual({ text: 'Scored today', quiet: false });
+    expect(lastPlayed({ quietDays: 9 })).toEqual({ text: 'No scoring round in 9 days', quiet: true });
     expect(lastPlayed({ quietDays: 30, availability: 'injured' }).quiet).toBe(false);
   });
 
@@ -85,18 +112,48 @@ describe('Players', () => {
 });
 
 describe('This week: the days and what is ahead', () => {
-  const ev = (id: string, endIso: string | null = null): ChHomeDayEvent => ({ id, title: id, type: 'practice', startLabel: '3:00 PM', endIso });
+  const ev = (id: string, startIso: string | null = '2026-10-14T19:00:00Z', endIso: string | null = null): ChHomeDayEvent => ({ id, title: id, type: 'practice', timeLabel: '3:00 PM', startIso, endIso });
   const day = (n: number, events: ChHomeDayEvent[], isToday = false) => ({ date: `2026-10-${n}`, weekday: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][n - 12]!, dayOfMonth: n, isToday, eventCount: events.length, hasCompetition: false, events }) as unknown as ChHomeDay;
   const now = new Date('2026-10-14T18:00:00Z');
-  const days = [day(12, [ev('past')]), day(13, []), day(14, [ev('over', '2026-10-14T17:00:00Z'), ev('next'), ev('later')], true), day(15, [ev('trip')]), day(16, [ev('trip'), ev('fri')])];
+  const days = [day(12, [ev('past')]), day(13, []), day(14, [ev('over', '2026-10-14T15:00:00Z', '2026-10-14T17:00:00Z'), ev('next'), ev('later')], true), day(15, [ev('trip')]), day(16, [ev('trip'), ev('fri')])];
 
   it('leaves out what is over and what Up next shows, and lists a longer event once', () => {
     expect(weekAhead(days, now, 'next').map((r) => [r.id, r.day])).toEqual([['later', 'Today'], ['trip', 'Tomorrow'], ['fri', 'Fri']]);
   });
 
-  it('an event is over by its end or its day, never by a start alone', () => {
-    expect(eventOver(ev('x'), days[2]!, '2026-10-14', now)).toBe(false);
-    expect(eventOver(ev('x'), days[0]!, '2026-10-14', now)).toBe(true);
+  it('an event is over by its end, by an hour when none is saved (as Up next has it), or by its day; an all-day one only by its day', () => {
+    const over = (e: ChHomeDayEvent, d = days[2]!) => eventOver(e, d, '2026-10-14', now);
+    expect(over(ev('x'))).toBe(false);
+    expect(over(ev('x', '2026-10-14T17:30:00Z'))).toBe(false);
+    expect(over(ev('x', '2026-10-14T17:00:00Z'))).toBe(true);
+    expect(over(ev('x', '2026-10-14T12:00:00Z', '2026-10-14T19:00:00Z'))).toBe(false);
+    expect(over(ev('x', null))).toBe(false);
+    expect(over(ev('x'), days[0]!)).toBe(true);
+  });
+
+  it('a trip ahead is listed once and opens in Travel, so the phone never says nothing else is on; Up next’s own trip is left out', () => {
+    const road = [day(14, [ev('next')], true), ...[15, 16].map((n) => ({ ...day(n, []), trip: 'Pinehurst Invitational', tripId: 't1' }))];
+    expect(weekAhead(road, now, 'next').map((r) => [r.id, r.day, r.time, r.title])).toEqual([['trip-t1', 'Tomorrow', 'On the road', 'Pinehurst Invitational']]);
+    expect(weekAhead(road, now, 'trip-t1').map((r) => r.id)).toEqual(['next']);
+    render(<WeekTile days={road} note={null} fail={false} now={now} skip="next" />);
+    expect(screen.queryByText('Nothing else this week')).toBeNull();
+    expect(tile('week').querySelector('a.ch-h-wkl__row')!.getAttribute('href')).toBe('/golf/dashboard/team-hub?tab=travel&trip=t1');
+  });
+
+  it('a day’s link says each event with its time, as the column shows it', () => {
+    render(<WeekTile days={days} note={null} fail={false} now={now} desk />);
+    expect(screen.getByRole('link', { name: /^Friday, Oct 16: 2 events, 3:00 PM trip, 3:00 PM fri$/ })).toBeTruthy();
+  });
+
+  it('a schedule that didn’t load has one Try again between This week and Up next, for a coach and a player', () => {
+    const week = { ...PREVIEW_HOME.week, error: true };
+    render(<CoachHome data={{ ...PREVIEW_HOME, week, phone: { ...PREVIEW_HOME.phone, next: null, today: [] } }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('upnext').textContent).toContain('Didn’t load');
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+    cleanup();
+    render(<PlayerHome data={{ ...PREVIEW_PLAYER_HOME, week: { ...PREVIEW_PLAYER_HOME.week, error: true }, next: null, today: [] }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('upnext').textContent).toContain('Didn’t load');
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
   });
 
   it('the title row says the week’s own dates, across a month too', () => {

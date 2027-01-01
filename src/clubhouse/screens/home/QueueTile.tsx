@@ -162,10 +162,11 @@ export function QueueTile({
         />
       ) : (
         <HomeTile {...base} onOpen={() => setOpen(true)} linkLabel={`${title}: ${model.total}. Open the list`}>
-          <p className="ch-h-q__total">
+          {/* Nothing in the part that loaded is not "0 waiting": the rows say what is clear and what didn't load. */}
+          {model.total > 0 && <p className="ch-h-q__total">
             <b className="ch-h-total ch-num">{model.total}</b>
             <span>{who === 'coach' ? 'waiting' : 'to answer'}</span>
-          </p>
+          </p>}
           {who === 'coach' ? <KindRows rows={rows} /> : <AskRows asks={asks} model={model} today={today ?? null} />}
           {model.partial && (
             <p className="ch-h-qline is-quiet" data-ch-code="CH-2220">

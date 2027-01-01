@@ -7,7 +7,9 @@ Nick, 1 January: "They need more brass. They need more widgets and detail", "I n
 - Order, both roles and both sizes: Up next, Today's plan, This week, Waiting on you or From your coach, scoring, the game,
   Players (coach), rounds.
 - This week names its events. Desktop: seven dated columns with each event by time. iPhone: seven days, then the next three
-  events after the one Up next shows.
+  events after the one Up next shows, trips too. An evening that ends at midnight is on its own day only.
+- A schedule that didn't load has one Try again, on This week. Greens, putts and the other rates say "Didn't load" when
+  their read failed, never "needs more rounds".
 - Waiting on you lists its five kinds, clear ones too, each opening its screen. A kind that didn't load says so. Its pop-up
   lists the events players haven't accepted. From your coach names the asks.
 - New: The team's game and Your game (four parts against the Tour), and Players (the five leading the season).
