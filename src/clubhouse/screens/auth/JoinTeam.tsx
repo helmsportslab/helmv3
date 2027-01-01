@@ -10,7 +10,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chReport } from '../../lib/track';
 import { Avatar } from '../../ui/Avatar';
 import { AuthNotice } from './AuthNotice';
-import { OPENING_PUSH_MS } from './auth-motion';
+import { JOINED_SEEN_MS, OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateKey } from './gate-fields';
 import { gateWrites, type GateWrites } from './gate-writes';
@@ -75,7 +75,7 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
       haptic('success');
       go(result.alreadyMember ? 'already' : 'joined');
       // As today's page: the success is seen for a moment, then the dashboard.
-      leaveTimer.current = window.setTimeout(leave, reduced ? 600 : 1400);
+      leaveTimer.current = window.setTimeout(leave, reduced ? 1200 : JOINED_SEEN_MS);
     } catch (err) {
       chReport(err, { surface: 'auth.join', action: 'join', severity: 'high' });
       haptic('error');
@@ -88,7 +88,8 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
   return (
     <GateFrame
       label={`Join ${team.name}`}
-      say={{ title: team.name, line: team.organization?.name ?? 'Your team on GolfHelm' }}
+      tall
+      say={{ title: 'You’re invited.', line: team.organization?.name ?? 'Your team on GolfHelm' }}
       back={{ href: '/golf/join', label: 'Code' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={view}
@@ -97,14 +98,15 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
     >
       {view === 'confirm' ? (
         <div className="ch-au-form" data-ch-code="CH-15934">
-          <h1>Join {team.name}</h1>
+          <h1>Join the team</h1>
           <p className="ch-au-sub">Your coach’s code opens this team.</p>
           <TeamPass team={team}>
             <Avatar name={player.name} size="lg" />
             <div>
               <span>Joining as</span>
               <b>{player.name}</b>
-              <span>{[classLabel(player.year), player.email].filter(Boolean).join(' · ')}</span>
+              {classLabel(player.year) && <span>{classLabel(player.year)}</span>}
+              {player.email && <span>{player.email}</span>}
             </div>
             <button data-ctl="CTL-P015-016"
               type="button"

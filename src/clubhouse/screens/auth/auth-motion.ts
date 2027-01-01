@@ -36,8 +36,10 @@ const SMOOTH: Bezier = [0.32, 0.72, 0, 1];
  * the rows popped in one by one; on a phone that is a tall blank card. Now the rows share the card's fade and only settle
  * a few pixels a beat apart, and the card is opaque in 0.4s (its rise still takes 0.9s), so it is not see-through over the
  * moving course for a second. Leaving, every piece is gone in 0.24s while it slides, not a ghost over the fold.
+ *
+ * The cards start with the name (1 Jan 2027): they waited until it had landed, so the page stood empty for two seconds.
  */
-export const WELCOME_AT = { scrim: 0.2, mark: 0.3, date: 0.5, line1: 0.64, name: 1.05, card: 2.25, items: 2.25, itemStep: 0.05, hint: 2.8 } as const;
+export const WELCOME_AT = { scrim: 0.2, mark: 0.3, date: 0.5, line1: 0.64, name: 1.05, card: 0.9, cardStep: 0.08, items: 0.9, itemStep: 0.05, hint: 1.4 } as const;
 export const WELCOME_TAKES = { scrim: 1.4, mark: 0.7, date: 0.7, line1: 1.0, name: 1.1, card: 0.9, cardFade: 0.4, item: 0.7, hint: 0.7, leave: 0.42, leaveFade: 0.24 } as const;
 
 /** Reduced motion: a place changes in a millisecond, and only the fade takes time. */
@@ -93,14 +95,16 @@ export const welcomeName: Variants = {
         },
   }),
 };
+/** The cards land in the order they are read: `index` is the place on the board. */
+const cardAt = (c: AuthCustom) => WELCOME_AT.card + (c.index ?? 0) * WELCOME_AT.cardStep;
 export const welcomeCard: Variants = {
   hidden: { opacity: 0, transform: 'translate(0px, 18px)' },
   show: (c: AuthCustom) => ({
     opacity: 1,
     transform: 'translate(0px, 0px)',
     transition: c.reduced
-      ? tx(WELCOME_TAKES.card, WELCOME_AT.card, SMOOTH, c)
-      : { transform: tx(WELCOME_TAKES.card, WELCOME_AT.card, SMOOTH, c), opacity: tx(WELCOME_TAKES.cardFade, WELCOME_AT.card, OUT, c) },
+      ? tx(WELCOME_TAKES.card, cardAt(c), SMOOTH, c)
+      : { transform: tx(WELCOME_TAKES.card, cardAt(c), SMOOTH, c), opacity: tx(WELCOME_TAKES.cardFade, cardAt(c), OUT, c) },
   }),
   leave,
 };
@@ -118,11 +122,14 @@ export const welcomeHint: Variants = {
 /** The hand-off's timeline, in milliseconds (the lift, then the fold; the destination is asked for as the fold lands). */
 export const HANDOFF_MS = { lift: 420, navigate: 1000, plain: 520, reducedNavigate: 240 } as const;
 /**
- * Phone: the welcome carries on by itself once the greeting and the card have landed (the hint lands at 2.8s and takes
- * 0.7s), so sign-in flows into the dashboard with the fold and no tap (owner, 2026-10-01, Q-137). Continue still goes sooner.
- * 5s, not 3.6s: the card now holds the next event and the last round, which need the time to be read. Touching it stops the clock.
+ * Phone: the welcome carries on by itself, so sign-in flows into the dashboard with the fold and no tap (owner, 2026-10-01,
+ * Q-137). Continue still goes sooner. The time is counted from when the cards are on the page and still, because they are
+ * there to be read: the next event, the last round, the news. Touching them stops the clock, and an event that is waiting
+ * for a reply never starts it. `cap` is for cards that never arrive.
  */
-export const WELCOME_PHONE_AUTO_MS = 5000;
+export const WELCOME_PHONE_AUTO_MS = 6000;
+export const WELCOME_LANDED_MS = 1700;
+export const WELCOME_PHONE_CAP_MS = 10_000;
 /** The form leaving on the sign-in page, before the welcome route takes over. */
 export const OPENING_MS = 720;
 /**
@@ -130,6 +137,8 @@ export const OPENING_MS = 720;
  * front-loaded (the auth ease), so at 430ms it is about 95% off the screen. Sign in no longer uses it (`openingDone`).
  */
 export const OPENING_PUSH_MS = 430;
+/** How long "you're on the team" is seen before the dashboard: the seal lands at 0.56s, then the team is there to be read. */
+export const JOINED_SEEN_MS = 2400;
 /** The longest sign in waits for its opening to finish before it asks for the welcome anyway (a transition that never ran). */
 export const OPENING_WAIT_MAX_MS = 900;
 

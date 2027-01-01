@@ -14,6 +14,7 @@
   --ch-au-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ch-au-cam-ease: cubic-bezier(0.22, 0.7, 0.12, 1);
   --ch-au-ivory: #f4f1e8;
+  --ch-au-ring-out: #0b3a25; /* the outer ring of a focus mark drawn over the course */
   --ch-au-brass: rgb(176 149 96 / 0.4);
 
   /* The frame: the form leaving and the course filling it. */

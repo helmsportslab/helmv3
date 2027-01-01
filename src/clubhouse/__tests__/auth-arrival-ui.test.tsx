@@ -10,7 +10,7 @@ vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSessi
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: () => null }));
 
 import { PREVIEW_ARRIVAL_COACH, PREVIEW_ARRIVAL_EMPTY, PREVIEW_ARRIVAL_FAILED, PREVIEW_ARRIVAL_PLAYER, PREVIEW_WELCOME_COACH, PREVIEW_WELCOME_PLAYER } from '../preview/fixtures-auth';
-import { HANDOFF_MS, WELCOME_PHONE_AUTO_MS } from '../screens/auth/auth-motion';
+import { HANDOFF_MS, WELCOME_PHONE_AUTO_MS, WELCOME_PHONE_CAP_MS } from '../screens/auth/auth-motion';
 import { FixedClock } from '../screens/auth/use-hour';
 import { Welcome } from '../screens/auth/Welcome';
 import { WelcomeStage } from '../screens/auth/WelcomeStage';
@@ -94,6 +94,24 @@ describe('the welcome’s widgets', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     act(() => void vi.advanceTimersByTime(HANDOFF_MS.navigate + 100));
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('on a phone, an event waiting for a reply keeps the page until the person moves on', () => {
+    media(true);
+    const next = { ...PREVIEW_ARRIVAL_PLAYER.next, status: 'event', reply: 'needed' } as ChArrival['next'];
+    const { navigate } = open({ ...PREVIEW_ARRIVAL_PLAYER, next } as ChArrival);
+    act(() => void vi.advanceTimersByTime(WELCOME_PHONE_CAP_MS * 3));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(document.querySelector('.ch-au-wl-auto')).toBeNull();
+  });
+
+  it('the news row of a short phone says how many, and opens the list', () => {
+    open(PREVIEW_ARRIVAL_COACH);
+    const more = document.querySelector<HTMLElement>('.ch-au-wl-more')!;
+    expect(more.textContent).toBe(`${document.querySelectorAll('#ch-au-wl-list li').length} new since you last signed in`);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('CH-15304 CH-15306 a new team is told what goes here, with the page that starts it', () => {

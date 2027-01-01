@@ -6,11 +6,12 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { haptic } from '../../lib/haptics';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
 import { chReport } from '../../lib/track';
-import { Check } from 'lucide-react';
+import { Check, ClipboardList } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
 import { AuthNotice } from './AuthNotice';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateKey } from './gate-fields';
+import { Pass } from './Pass';
 import { useLastHereLabel } from './use-hour';
 
 /** How often a waiting page looks again while it is in front of someone, and the least it waits between two looks. */
@@ -89,6 +90,7 @@ export function CoachPending({ programName, since = null, failed = false, signOu
       label={failed ? 'We couldn’t check your approval' : 'Waiting for approval'}
       say={failed ? { title: 'GolfHelm for college golf.', line: 'Rounds, stats, travel and qualifiers in one place' } : { title: 'Almost on the team.', line: 'Your head coach has your request' }}
       back={null}
+      tall={!failed}
       foot={
         // Web only: sign-up never happens in the app (owner, 2026-12-14), and the proxy sends the app's /golf/signup to sign in.
         <span data-ch-web-only="">
@@ -130,6 +132,11 @@ export function CoachPending({ programName, since = null, failed = false, signOu
               )}
             </p>
             {/* Where the request stands, as the three steps it really has. Only the first has a date of its own: the account's. */}
+            <Pass
+              seal={<Icon icon={ClipboardList} size={22} />}
+              team={programName ?? 'Coaching staff'}
+              fields={[['Joining as', 'Assistant coach']]}
+            >
             <ol className="ch-au-steps" aria-label="Your request">
               <li data-state="done">
                 <span className="ch-au-steps__mark" aria-hidden="true">
@@ -158,6 +165,7 @@ export function CoachPending({ programName, since = null, failed = false, signOu
                 </div>
               </li>
             </ol>
+            </Pass>
             <p className="ch-au-body">Nothing else is needed from you. We check again when you come back to this page.</p>
           </>
         )}

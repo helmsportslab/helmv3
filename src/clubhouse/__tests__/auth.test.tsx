@@ -44,7 +44,7 @@ import { Welcome } from '../screens/auth/Welcome';
 import { WelcomeStage } from '../screens/auth/WelcomeStage';
 import { FixedClock } from '../screens/auth/use-hour';
 import { GolfScene } from '../screens/auth/GolfScene';
-import { HANDOFF_MS, OPENING_MS, OPENING_PUSH_MS, OPENING_WAIT_MAX_MS, WELCOME_PHONE_AUTO_MS } from '../screens/auth/auth-motion';
+import { HANDOFF_MS, OPENING_MS, OPENING_PUSH_MS, OPENING_WAIT_MAX_MS, WELCOME_LANDED_MS, WELCOME_PHONE_AUTO_MS } from '../screens/auth/auth-motion';
 import { useGlide } from '../screens/auth/use-glide';
 
 let reduced = false;
@@ -811,7 +811,7 @@ describe('the welcome', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('Q-137 on a phone it carries on by itself once the greeting has landed, with the fold, and only once', () => {
+  it('Q-137 on a phone it carries on by itself six seconds after the cards have landed, with the fold, and only once', () => {
     // The welcome arms on the first frame, so frames are faked too.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'] });
     const real = window.matchMedia;
@@ -823,9 +823,9 @@ describe('the welcome', () => {
       act(() => void vi.advanceTimersByTime(16));
       // No Return hint on a phone.
       expect(container.querySelector('.ch-au-wl-hint')).toBeNull();
-      act(() => void vi.advanceTimersByTime(WELCOME_PHONE_AUTO_MS - 2));
+      act(() => void vi.advanceTimersByTime(WELCOME_LANDED_MS + WELCOME_PHONE_AUTO_MS - 40));
       expect(container.querySelector('.ch-au')?.getAttribute('data-phase')).not.toBe('leaving');
-      act(() => void vi.advanceTimersByTime(20));
+      act(() => void vi.advanceTimersByTime(80));
       expect(container.querySelector('.ch-au-photo')?.hasAttribute('data-fold')).toBe(true);
       act(() => void vi.advanceTimersByTime(HANDOFF_MS.navigate + 60_000));
       expect(navigate).toHaveBeenCalledTimes(1);

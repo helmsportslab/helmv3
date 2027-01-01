@@ -33,6 +33,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { IconSwap } from '../../ui/IconSwap';
 import { NoData } from '../../ui/NoData';
@@ -40,7 +41,7 @@ import { Spinner } from '../../ui/Spinner';
 import { Tooltip } from '../../ui/Tooltip';
 import { formatHcp } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
-import { NextUp } from '../auth/Arrival';
+import { NextUp, NextUpShape } from '../auth/Arrival';
 import { AuthNotice } from '../auth/AuthNotice';
 import { Pass } from '../auth/Pass';
 import { greetingWord } from '../auth/scene-sky';
@@ -185,7 +186,7 @@ export function Act({ label = 'Continue', disabled, busy, busyLabel, icon = Arro
 /** A refused answer puts the cursor in the field it names (CH-15624), as sign in does (CH-15802): after the render that marks it, so the field is read out with its error. */
 export const focusField = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
 
-const Tick = () => (
+export const Tick = () => (
   <span className="ch-ox-tick" aria-hidden="true">
     <Icon icon={Check} size={12} />
   </span>
@@ -443,6 +444,7 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
               seal={staff ? <Icon icon={ClipboardList} size={22} /> : undefined}
               team={staff ? 'Coaching staff' : d.teamName ?? 'Your team'}
               fields={[['Joining as', staff ? 'Assistant coach' : 'Player']]}
+              flat
             />
           </div>
         )}
@@ -1063,9 +1065,7 @@ const neverChanges = () => () => {};
 function GetTheApp({ place }: { place: 'iphone' | 'computer' }) {
   const words = (sub: string) => (
     <>
-      <span className="ch-ox-list__ic">
-        <Icon icon={Smartphone} size={15} />
-      </span>
+      <BrassSeat icon={Smartphone} />
       <span className="ch-ox-nextstep__t">
         <b>Get GolfHelm on your iPhone</b>
         <em>{sub}</em>
@@ -1192,9 +1192,7 @@ export function NextRow({ step: [ic, title, why, href], finish }: { step: NextSt
   return (
     <li>
       <button data-ctl="CTL-P015-085" type="button" className="ch-ox-nextstep" onClick={() => finish(href)}>
-        <span className="ch-ox-list__ic">
-          <Icon icon={ic} size={15} />
-        </span>
+        <BrassSeat icon={ic} />
         <span className="ch-ox-nextstep__t">
           <b>{title}</b>
           <em>{why}</em>
@@ -1206,7 +1204,7 @@ export function NextRow({ step: [ic, title, why, href], finish }: { step: NextSt
 }
 
 /** The new team's next event, asked for once they are on it. Its place is held while it loads, and goes only if no team could be told. */
-function FirstUp({ finish }: { finish: (href: string) => void }) {
+function FirstUp({ finish, role }: { finish: (href: string) => void; role: 'player' | 'coach' }) {
   const { firstUp } = useOnboardWrites();
   const [next, setNext] = useState<Awaited<ReturnType<typeof firstUp>> | 'loading'>('loading');
   useEffect(() => {
@@ -1219,7 +1217,7 @@ function FirstUp({ finish }: { finish: (href: string) => void }) {
     };
   }, [firstUp]);
   if (next === null) return null;
-  return <div className="ch-ox-first">{next === 'loading' ? <span className="ch-au-wg" data-shape="" data-feature="" aria-hidden="true" /> : <NextUp next={next} role="player" go={finish} />}</div>;
+  return <div className="ch-ox-first">{next === 'loading' ? <NextUpShape /> : <NextUp next={next} role={role} go={finish} />}</div>;
 }
 
 const STAFF_STEPS: NextStep[] = [
@@ -1330,12 +1328,12 @@ export function Done({ d, finish, dir }: StepProps) {
       title={d.joinedTeam ? `You’re on the roster, ${first}.` : `You’re all set, ${first}.`}
       sub="Your member card is ready."
     >
+      {d.joinedTeam && <FirstUp finish={finish} role="player" />}
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-084" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
         </Button>
       </div>
-      {d.joinedTeam && <FirstUp finish={finish} />}
       <ul className="ch-ox-list" aria-label="Next steps">
         {(place === 'iphone' || place === 'computer') && <GetTheApp place={place} />}
         {steps.map((step) => (
@@ -1364,6 +1362,7 @@ export function StaffDone({ d, finish, dir }: StepProps) {
       title={last ? `You’re on staff, Coach ${last}.` : 'You’re on staff.'}
       sub="Your head coach added you as an assistant coach. The roster, calendar and stats are ready for you."
     >
+      <FirstUp finish={finish} role="coach" />
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-086" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
@@ -1552,21 +1551,6 @@ export function Sent({ d, dir }: StepProps) {
         </>
       }
     >
-      <div className="ch-ox-sum">
-        {(
-          [
-            ['Name', `${r.first} ${r.last}`.trim()],
-            ['Title', r.who ? REQUEST_TITLE[r.who] : ''],
-            ['Program', r.school.trim()],
-            ['Email', r.email.trim()],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k}>
-            <span>{k}</span>
-            {v || '—'}
-          </div>
-        ))}
-      </div>
       {/* What happens now, in the words the questions used: nothing here is dated but what has happened. */}
       <ol className="ch-au-steps" aria-label="Your request">
         <li data-state="done">
@@ -1593,6 +1577,21 @@ export function Sent({ d, dir }: StepProps) {
           </div>
         </li>
       </ol>
+      <div className="ch-ox-sum">
+        {(
+          [
+            ['Name', `${r.first} ${r.last}`.trim()],
+            ['Title', r.who ? REQUEST_TITLE[r.who] : ''],
+            ['Program', r.school.trim()],
+            ['Email', r.email.trim()],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k}>
+            <span>{k}</span>
+            {v || '—'}
+          </div>
+        ))}
+      </div>
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-088" size="lg" href="/golf/login" replace>
           Back to sign in

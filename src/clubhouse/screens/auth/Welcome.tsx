@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, CalendarDays, ChevronRight, CircleAlert, CircleCheck, ClipboardCheck, Eye, Megaphone, MessageSquare, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, CircleAlert, CircleCheck, ClipboardCheck, Eye, Megaphone, MessageSquare, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { m } from 'motion/react';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 import { useRouter } from 'next/navigation';
@@ -15,10 +15,11 @@ import { useChMotionMode } from '../../lib/reduced-motion';
 import { useChPhone } from '../../lib/use-phone';
 import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { dropHandoffCurtain } from '../../lib/handoff';
 import { markBrandWrite } from '../../shell/BrandWord';
-import { HANDOFF_MS, WELCOME_PHONE_AUTO_MS, welcomeBody, welcomeCard, welcomeDate, welcomeHint, welcomeItem, welcomeLine1, welcomeMark, welcomeName, welcomeScrim, type AuthCustom } from './auth-motion';
+import { HANDOFF_MS, WELCOME_LANDED_MS, WELCOME_PHONE_AUTO_MS, WELCOME_PHONE_CAP_MS, welcomeBody, welcomeCard, welcomeDate, welcomeHint, welcomeItem, welcomeLine1, welcomeMark, welcomeName, welcomeScrim, type AuthCustom } from './auth-motion';
 import { Arrival, ArrivalBoundary, ArrivalShapes, handOver, type ArrivalGo } from './Arrival';
 import { greetingWord, isDarkSky } from './scene-sky';
 import { useLastHereLabel, useLocalDateLabel, useLocalHour, useSkyHour } from './use-hour';
@@ -40,9 +41,7 @@ const CATEGORY_ICON: Record<NotificationCategoryId, LucideIcon> = {
 
 function WelcomeIcon({ icon }: { icon: LucideIcon }) {
   return (
-    <span className="ch-au-wl-ic">
-      <Icon icon={icon} size={15} />
-    </span>
+    <BrassSeat icon={icon} />
   );
 }
 
@@ -121,6 +120,16 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
   // Someone who has touched the cards, or is moving through them by keyboard, is reading: the phone stops going on by itself.
   const [held, setHeld] = useState(false);
   const reading = { onPointerDown: () => setHeld(true), onFocus: () => setHeld(true) };
+  const [cards, setCards] = useState<'coming' | 'here'>(arrival ? 'coming' : 'here');
+  const onLanded = useCallback((waiting: boolean) => {
+    setCards('here');
+    // A reply is being asked for: the page waits for the person, as a desktop does.
+    if (waiting) setHeld(true);
+  }, []);
+  // On a short phone the news is one line until it is opened.
+  const [openNews, setOpenNews] = useState(false);
+  const shownAt = useRef(0);
+  const [clock, setClock] = useState<{ wait: number; run: number } | null>(null);
   const started = useRef(false);
   const timer = useRef<number | null>(null);
 
@@ -139,7 +148,10 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
 
   // Nothing starts before hydration has settled what the viewer's motion setting is: the text waits a frame.
   useEffect(() => {
-    const id = requestAnimationFrame(() => setArmed(true));
+    const id = requestAnimationFrame(() => {
+      shownAt.current = performance.now();
+      setArmed(true);
+    });
     return () => cancelAnimationFrame(id);
   }, []);
   useEffect(
@@ -178,9 +190,12 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
   // Phone: sign-in flows into the dashboard without a tap (Q-137); the fold still plays.
   useEffect(() => {
     if (!armed || !phone || held) return;
-    const id = window.setTimeout(proceed, WELCOME_PHONE_AUTO_MS);
+    const since = performance.now() - shownAt.current;
+    const wait = cards === 'here' ? Math.max(0, WELCOME_LANDED_MS - since) : 0;
+    setClock(cards === 'here' ? { wait, run: WELCOME_PHONE_AUTO_MS } : null);
+    const id = window.setTimeout(proceed, cards === 'here' ? wait + WELCOME_PHONE_AUTO_MS : WELCOME_PHONE_CAP_MS);
     return () => window.clearTimeout(id);
-  }, [armed, phone, held, proceed]);
+  }, [armed, phone, held, cards, proceed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -233,15 +248,23 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
             )}
           </h1>
         </m.div>
-        <m.div className="ch-au-wl-board" variants={welcomeCard} custom={custom} {...reading}>
-          <div className="ch-au-wl-widgets">
-            <ArrivalBoundary>
+        <div className="ch-au-wl-board" {...reading}>
+          <m.div className="ch-au-wl-widgets" variants={welcomeCard} custom={custom}>
+            <ArrivalBoundary onFailed={onLanded}>
               <Suspense fallback={<ArrivalShapes />}>
-                <Arrival load={arrival} go={leaveFor} />
+                <Arrival load={arrival} go={leaveFor} onLanded={onLanded} />
               </Suspense>
             </ArrivalBoundary>
-          </div>
-          <div className="ch-au-wl-news">
+          </m.div>
+          <m.div className="ch-au-wl-news" variants={welcomeCard} custom={{ ...custom, index: 1 }} data-open={openNews || undefined} data-rows={news.items.length || undefined}>
+            {!news.failed && news.items.length > 0 && (
+              <button data-ctl="CTL-P015-120" type="button" className="ch-au-wl-more" aria-expanded={openNews} aria-controls="ch-au-wl-list" onClick={() => setOpenNews((o) => !o)}>
+                <span>
+                  <b className="ch-num">{news.items.length}</b> new since you last signed in
+                </span>
+                <Icon icon={ChevronDown} size={16} />
+              </button>
+            )}
             <div className="ch-au-wl-news__h">
               <b>{news.first ? 'Your first time in' : 'Since you last signed in'}</b>
               {!news.first && lastHere && <span>{lastHere}</span>}
@@ -249,7 +272,7 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
             {news.failed ? (
               <NewsEmpty icon={CircleAlert} code="CH-15201" title="Updates didn’t load" body="They’ll be waiting in your notifications." custom={custom} />
             ) : news.items.length > 0 ? (
-              <ul>
+              <ul id="ch-au-wl-list">
                 {news.items.map((item, i) => (
                   <Item key={item.id} item={item} go={leaveFor} custom={{ ...custom, index: i }} />
                 ))}
@@ -259,17 +282,17 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
             ) : (
               <NewsEmpty icon={CircleCheck} code="CH-15301" title={EMPTY_COPY.feedEmpty} body="Messages, posted rounds and RSVPs since your last visit show up here." custom={custom} />
             )}
-          </div>
-        </m.div>
-        <m.div className="ch-au-wl-foot" variants={welcomeCard} custom={custom}>
+          </m.div>
+        </div>
+        <m.div className="ch-au-wl-foot" variants={welcomeCard} custom={{ ...custom, index: 2 }}>
           <div className="ch-au-wl-cta">
             <Button data-ctl="CTL-P015-043" variant="primary" size="lg" rightIcon={ArrowRight} feel={null} onClick={proceed}>
               Continue
             </Button>
-            {/* P015-B3: on the phone the welcome goes on by itself; a gilt hairline draws across Continue over the time
+            {/* P015-B3: on the phone the welcome goes on by itself; a brass line draws along Continue's foot over the time
                 left, so the page says it will continue, and a tap simply goes now. Still under reduced motion. */}
-            {phone && armed && !leaving && !held && (
-              <span className="ch-au-wl-auto" style={{ ['--ch-au-auto' as string]: `${WELCOME_PHONE_AUTO_MS}ms` }} aria-hidden="true" data-reduced={reduced ? '' : undefined} />
+            {phone && clock && !leaving && !held && (
+              <span className="ch-au-wl-auto" style={{ ['--ch-au-auto' as string]: `${clock.run}ms`, ['--ch-au-auto-wait' as string]: `${clock.wait}ms` }} aria-hidden="true" data-reduced={reduced ? '' : undefined} />
             )}
           </div>
           {!phone && (

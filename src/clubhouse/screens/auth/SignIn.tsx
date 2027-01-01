@@ -4,6 +4,7 @@ import { ChevronLeft, Flag, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { Swap } from '../../ui/Swap';
 import { AuthFrame, type AuthPhase } from './AuthFrame';
@@ -180,18 +181,14 @@ export function SignIn({
           <div className="ch-au-ways" data-ch-web-only="" data-away={view === 'signin' ? undefined : ''} inert={view !== 'signin'}>
             {!native && (
               <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-way" data-ch-press-scale=".98" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode" aria-labelledby="ch-au-way-code" aria-describedby="ch-au-way-code-s">
-                <span className="ch-au-way__ic">
-                  <Icon icon={Ticket} size={18} />
-                </span>
+                <BrassSeat icon={Ticket} />
                 <b id="ch-au-way-code">Have a team code?</b>
                 <em id="ch-au-way-code-s">Join the team your coach set up</em>
               </Link>
             )}
             {!native && (
               <Link data-ctl="CTL-P015-028" data-ch-web-only="" href={signupHref} className="ch-au-way" data-ch-press-scale=".98" aria-labelledby="ch-au-way-new" aria-describedby="ch-au-way-new-s">
-                <span className="ch-au-way__ic">
-                  <Icon icon={Flag} size={18} />
-                </span>
+                <BrassSeat icon={Flag} />
                 <b id="ch-au-way-new">Create an account</b>
                 <em id="ch-au-way-new-s">New here? Players and coaches start here</em>
               </Link>

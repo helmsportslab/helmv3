@@ -163,7 +163,8 @@ describe('the code (Q-96: a roster code is a player, a staff code an assistant)'
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
     expect(await screen.findByText('You’re on staff, Coach Whitfield.')).toBeTruthy();
     expect([...screen.getByRole('list', { name: 'Next steps' }).querySelectorAll('li b')].map((b) => b.textContent)).toEqual(['Meet the roster', 'See what’s coming up']);
-    expect(w.firstUp).not.toHaveBeenCalled();
+    // On the team now, so its next event is asked for, once.
+    expect(w.firstUp).toHaveBeenCalledTimes(1);
     expect(w.createAccount).toHaveBeenCalledWith({ kind: 'staff', email: 'd@school.edu', password: 'Fairway#26', first: 'Dana', last: 'Whitfield' });
     expect(router.push).not.toHaveBeenCalled();
   });

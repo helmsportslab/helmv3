@@ -20,12 +20,14 @@
 /* Text links only: a key that is a link (`<Button href>`, a .ch-btn) keeps its variant's ink. Unscoped, this out-ranked
    .ch-btn--primary and drew a link key's word green on green (sign up's Enter a team code, Go to sign in). The :where
    keeps the old weight, so the legal links' and the skip link's own colours still win. */
-.ch-au a:where(:not(.ch-btn)) {
+/* A card or a row that opens something is a link and not words: it keeps its own inks (on the green card the link's green
+   read 1.3:1). */
+.ch-au a:where(:not(.ch-btn, .ch-au-wg, .ch-au-wl-row, .ch-au-way)) {
   color: var(--ch-green-700);
   text-decoration: none;
 }
 @media (hover: hover) {
-  .ch-au a:where(:not(.ch-btn)):hover {
+  .ch-au a:where(:not(.ch-btn, .ch-au-wg, .ch-au-wl-row, .ch-au-way)):hover {
     color: var(--ch-green-800);
     text-decoration: underline;
   }
@@ -557,7 +559,7 @@
 .ch-au-alt a::after {
   content: '';
   position: absolute;
-  inset: -12px -8px;
+  inset: -13px -8px;
 }
 /* The countdown to another link stays on one line (CH-15923); its digits keep one width through .ch-num. */
 .ch-au-wait {
@@ -1184,6 +1186,18 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
     --ch-au-phone-sheet-top: clamp(200px, 42svh, 352px);
     --ch-au-phone-window: calc(var(--ch-au-phone-sheet-top) + 40px);
   }
+  /* A screen led by a card (an invitation, the waiting page): the course gives up some height so its button is on the first
+     screen of an iPhone in Safari. */
+  .ch-au:has(.ch-au-panel[data-tall]) {
+    --ch-au-kb-lift: calc(clamp(152px, 24svh, 220px) - var(--ch-au-kb-top));
+  }
+  .ch-au:has(.ch-au-panel[data-tall]) :is(.ch-au-panel, .ch-au-veil, .ch-au-say, .ch-au-photo > .ch-au-poster, .ch-au-photo > .ch-au-scene) {
+    --ch-au-phone-sheet-top: clamp(152px, 24svh, 220px);
+  }
+  .ch-au:has(.ch-au-panel[data-tall]) .ch-au-say h2 {
+    max-width: none;
+    font-size: min(calc(28 * var(--ch-type-k)), 36px);
+  }
   /* The course is drawn to the whole screen, framed as the welcome frames it, and shown through a responsive window with
      the camera raised (F-50). Signing in opens the window and lowers the camera together, both GPU-cheap, so the
      welcome route lands on the very picture already on screen: no green slab under the sheet, no jump in the art. */
@@ -1231,7 +1245,8 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   }
   .ch-au-say h2 {
     max-width: 11ch;
-    font-size: calc(34 * var(--ch-type-k));
+    /* Words over the course, and not the page's heading: they stop growing where they would reach the wordmark. */
+    font-size: min(calc(34 * var(--ch-type-k)), 48px);
     text-shadow: 0 1px 20px rgb(10 51 31 / 0.4);
   }
   .ch-au-say p {
@@ -1239,11 +1254,18 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   }
   .ch-au-mark {
     position: absolute;
-    top: calc(20px + env(safe-area-inset-top));
+    top: calc(12px + env(safe-area-inset-top));
     left: 20px;
     display: flex;
     align-items: center;
     gap: 8px;
+    /* On its own glass, as setup's wordmark is: the strip behind it is pine, sky and cloud by turns, and no ink reads on all three. */
+    padding: 6px 16px 6px 8px;
+    border-radius: var(--ch-radius-full);
+    background: rgb(251 250 246 / 0.88);
+    backdrop-filter: var(--ch-glass-filter);
+    -webkit-backdrop-filter: var(--ch-glass-filter);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px var(--ch-brass-rim), 0 8px 18px -12px rgb(11 38 22 / 0.4);
     transition: opacity var(--ch-au-t-fade) linear;
   }
   .ch-au-mark .ch-helm-mark {
@@ -1320,19 +1342,12 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
     opacity: 0;
     transition-duration: calc(var(--ch-au-t-kb) / 3);
   }
-  /* The strip over the course is pine and sky by turns, under the shade: the wordmark takes the dark-sky inks at rest, as
-     sign in's lockup does, and with the sheet up, or the green "Helm" sat on green foliage. */
-  .ch-au-mark span,
-  .ch-au[data-kb='up'] .ch-au-mark span {
-    color: var(--ch-au-ivory);
+  /* On its glass the wordmark keeps its daylight inks under any sky. */
+  .ch-au .ch-au-photo .ch-au-mark span {
+    color: #1c1b18;
   }
-  .ch-au-mark b,
-  .ch-au[data-kb='up'] .ch-au-mark b {
-    color: var(--ch-hero-mint);
-  }
-  /* The inks change with the move, not in its first frame. */
-  .ch-au[data-kb] .ch-au-mark :is(span, b) {
-    transition: color var(--ch-au-t-kb) var(--ch-au-ease);
+  .ch-au .ch-au-photo .ch-au-mark span b {
+    color: #1f7a4a;
   }
   .ch-au-top,
   .ch-au-lock {
@@ -1628,7 +1643,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 }
 .ch-au-wl-widgets {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: var(--ch-space-3);
   min-width: 0;
 }
@@ -1648,19 +1663,46 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   box-shadow: var(--ch-elevation-card-banded);
   color: var(--ch-text-primary);
   text-decoration: none;
+  transition: box-shadow var(--ch-dur-quick) var(--ch-au-out);
 }
+/* The card that leads: green, in a fine brass rim. */
 .ch-au-wg[data-feature] {
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card-feature);
+  box-shadow: var(--ch-brass-ring-green), var(--ch-elevation-card-feature);
   color: var(--ch-on-green-ink);
 }
+@media (hover: hover) {
+  .ch-au-wg:not([data-feature], [data-shape]):hover {
+    box-shadow: var(--ch-brass-elevation-hover);
+  }
+  a.ch-au-wg[data-feature]:hover {
+    box-shadow: inset 0 0 0 1px var(--ch-brass), var(--ch-elevation-card-feature);
+  }
+  .ch-au-wl-row:is(a):hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  :is(a.ch-au-wg, a.ch-au-wl-row):hover .ch-au-wg__go {
+    transform: translateX(2px);
+  }
+}
+/* The cards stand on the painted course, light and dark by turns: the ring is two, ivory inside and deep green outside, so
+   one of them is always seen. */
 .ch-au-wg:focus-visible,
-.ch-au-wl-row:focus-visible {
+.ch-au-wg[data-feature]:focus-visible {
+  outline: 2px solid var(--ch-au-ring-out);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ch-au-ivory);
+}
+.ch-au-wl-row:focus-visible,
+.ch-au-wl-more:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
 .ch-au-wg__main {
   flex: 1;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-1);
@@ -1695,13 +1737,42 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 }
 .ch-au-wg__go {
   flex: none;
-  align-self: center;
   color: var(--ch-text-tertiary);
+  transition: transform var(--ch-dur-quick) var(--ch-au-out);
+}
+/* What the figure means, or what is being asked, held to the card's foot on a hairline so the two cards end together. */
+.ch-au-wg__foot {
+  display: flex;
+  margin-top: auto;
+  padding-top: var(--ch-space-3);
+}
+.ch-au-wg__foot > * {
+  flex: none;
+  max-width: 100%;
 }
 .ch-au-wg__reply {
-  margin-top: var(--ch-space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  padding: var(--ch-space-1) var(--ch-space-3) var(--ch-space-1) var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-feature-icon-bg);
+  box-shadow: var(--ch-brass-ring-green);
   font: var(--ch-type-13-medium);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
+}
+.ch-au-wg__reply[data-going] {
+  color: var(--ch-on-green-ink);
+}
+.ch-au-wg__warn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ch-radius-sm);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-warning-600) 40%, transparent);
+  color: var(--ch-warning-600);
 }
 /* The day, as a leaf off the calendar: the month over the number, the number in brass. */
 .ch-au-wg__leaf {
@@ -1712,6 +1783,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   padding: var(--ch-space-2);
   border-radius: var(--ch-radius-md);
   background: var(--ch-feature-icon-bg);
+  box-shadow: var(--ch-brass-ring-green);
 }
 .ch-au-wg__leaf em {
   font: var(--ch-type-13-medium);
@@ -1719,7 +1791,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 }
 .ch-au-wg__leaf b {
   font: var(--ch-type-28-strong);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-au-wg__fig {
   display: flex;
@@ -1740,28 +1812,29 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   color: var(--ch-text-secondary);
 }
 .ch-au-wg__bars {
-  flex: none;
-  align-self: flex-end;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--ch-space-1);
+  margin-top: auto;
+  padding-top: var(--ch-space-3);
 }
 .ch-au-wg__bars > span {
   display: grid;
   justify-items: center;
   gap: var(--ch-space-1);
-  width: 14px;
 }
 .ch-au-wg__bars i {
   position: relative;
   display: block;
-  width: 10px;
-  height: 56px;
+  width: 100%;
+  max-width: 24px;
+  height: 36px;
 }
 .ch-au-wg__bars i::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: calc(4px + 52px * var(--ch-au-bar));
+  height: calc(4px + 32px * var(--ch-au-bar));
   border-radius: var(--ch-radius-xs, 3px);
   background: var(--ch-green-700);
 }
@@ -1777,9 +1850,32 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 .ch-au-wg__bars [data-today] em {
   color: var(--ch-text-primary);
 }
-.ch-au-wg[data-shape] {
-  opacity: 0.72;
+/* Today is marked in brass, at the top of its column. */
+.ch-au-wg__bars [data-today] i::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(7px + 32px * var(--ch-au-bar));
+  height: 3px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-mark);
 }
+/* The cards before their answers: the same leaf, lines and columns, held still. */
+.ch-au-wg[data-shape] i {
+  display: block;
+  height: 14px;
+  margin-block: 2px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-skel-base);
+}
+.ch-au-wg[data-shape][data-feature] i {
+  background: var(--ch-feature-icon-bg);
+}
+.ch-au-wg[data-shape] [data-w='k'] { width: 42%; }
+.ch-au-wg[data-shape] [data-w='t'] { width: 78%; height: 22px; }
+.ch-au-wg[data-shape] [data-w='s'] { width: 56%; }
+.ch-au-wg[data-shape] [data-w='fig'] { width: 30%; height: 34px; }
+.ch-au-wg[data-shape] [data-w='bars'] { height: 48px; margin-top: auto; }
+.ch-au-wg[data-shape] .ch-au-wg__leaf { width: 56px; height: 72px; }
 .ch-au-wl-news {
   display: flex;
   flex-direction: column;
@@ -1813,6 +1909,9 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 .ch-au-wl-news li + li {
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
+.ch-au-wl-more {
+  display: none;
+}
 .ch-au-wl-row,
 .ch-au-wl-empty {
   display: flex;
@@ -1824,16 +1923,6 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   border-radius: var(--ch-radius-sm);
   color: inherit;
   text-decoration: none;
-}
-.ch-au-wl-ic {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-green-50);
-  color: var(--ch-green-700);
 }
 .ch-au-wl-t {
   flex: 1;
@@ -1879,18 +1968,19 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   color: var(--ch-text-primary);
   box-shadow: inset 0 0 0 1px var(--ch-border-control);
 }
-/* P015-B3: the phone welcome's own countdown, as a 1px gilt hairline under Continue (not a loading bar): it draws across
+/* P015-B3: the phone welcome's own countdown, as a brass line inside Continue's foot (not a loading bar): it draws across
    over the time left before the welcome goes on by itself. Transform only; still with reduced motion or Animations off. */
 .ch-au-wl-auto {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: -9px;
-  height: 1px;
-  background: var(--ch-champagne-500);
+  left: 26px;
+  right: 26px;
+  bottom: 5px;
+  height: 2px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass);
   transform: scaleX(0);
   transform-origin: left center;
-  animation: chAuAuto var(--ch-au-auto) linear forwards;
+  animation: chAuAuto var(--ch-au-auto) linear var(--ch-au-auto-wait, 0ms) forwards;
   pointer-events: none;
 }
 .ch-au-wl-auto[data-reduced] {
@@ -1907,14 +1997,14 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   .ch-au-wl-board {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  .ch-au-wl-board {
+    align-items: start;
+  }
   .ch-au-wl-widgets {
     grid-template-columns: minmax(0, 1fr);
   }
   .ch-au-wg {
     min-height: 0;
-  }
-  .ch-au-wg[data-shape] {
-    min-height: 112px;
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -1948,8 +2038,20 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
     font: var(--ch-type-17-strong);
     letter-spacing: var(--ch-track-17);
   }
-  .ch-au-wg[data-shape] {
-    min-height: 96px;
+  .ch-au-wg__foot {
+    padding-top: var(--ch-space-2);
+  }
+  .ch-au-wg__bars i {
+    height: 24px;
+  }
+  .ch-au-wg__bars i::after {
+    height: calc(4px + 20px * var(--ch-au-bar));
+  }
+  .ch-au-wg__bars [data-today] i::before {
+    bottom: calc(7px + 20px * var(--ch-au-bar));
+  }
+  .ch-au-wg[data-shape] [data-w='bars'] {
+    height: 36px;
   }
   .ch-au-wl-foot {
     margin-top: 0;
@@ -1964,62 +2066,96 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   }
 }
 
+/* A short phone: the two cards and Continue fit, and the news is one row that opens. */
+@media (max-width: 820px) and (max-height: 759px) {
+  .ch-au-wl-more {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ch-space-3);
+    min-height: 44px;
+    border-radius: var(--ch-radius-sm);
+    font: var(--ch-type-15-medium);
+    color: var(--ch-text-primary);
+  }
+  .ch-au-wl-more b {
+    margin-inline-end: var(--ch-space-1);
+    font: var(--ch-type-17-strong);
+    color: var(--ch-brass-ink);
+  }
+  .ch-au-wl-more svg {
+    flex: none;
+    color: var(--ch-text-tertiary);
+    transition: transform var(--ch-dur-quick) var(--ch-au-out);
+  }
+  .ch-au-wl-news[data-rows] {
+    padding-block: var(--ch-space-1);
+  }
+  .ch-au-wl-news[data-rows] .ch-au-wl-news__h,
+  .ch-au-wl-news[data-rows]:not([data-open]) ul {
+    display: none;
+  }
+  .ch-au-wl-news[data-open] .ch-au-wl-more svg {
+    transform: rotate(180deg);
+  }
+}
+
 /* ── The guest pass: the team someone has been asked onto ─────────────────────────────────────────────────────────────
    The invitation, the team code's answer and "you're on" are one object: the program's seal and the team on the green,
    and a stub under a torn edge naming who it is made out to. Accepting stamps it. */
 .ch-au-pass {
+  position: relative;
   margin-top: var(--ch-space-5);
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
+  /* One shadow round the whole ticket, notches and all: the two parts are masked, so a box-shadow would be cut. */
+  filter: drop-shadow(0 1px 1px rgb(17 47 32 / 0.12)) drop-shadow(0 8px 12px rgb(17 47 32 / 0.14));
 }
 .ch-au-pass__face {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ch-space-4);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card-feature);
+  box-shadow: var(--ch-brass-ring-green);
   color: var(--ch-on-green-ink);
 }
-.ch-au-pass__face:not(:last-child) {
+.ch-au-pass[data-stamped] .ch-au-pass__who {
+  padding-inline-end: 56px;
+}
+.ch-au-pass:has(.ch-au-pass__stub) .ch-au-pass__face {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
+  -webkit-mask:
+    radial-gradient(circle 8px at 0 100%, transparent 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 100%, transparent 96%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 8px at 0 100%, transparent 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 100%, transparent 96%, #000) right / 51% 100% no-repeat;
 }
+/* The program's seal, on ivory in a brass ring under both themes: a school's mark is drawn for paper. */
 .ch-au-pass__seal {
-  position: relative;
+  flex: none;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--ch-band-accent);
+  background: #f7f4ec;
+  box-shadow: 0 0 0 2px var(--ch-brass);
+  color: #0b3a25;
 }
 .ch-au-pass__seal img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   object-fit: contain;
 }
-.ch-au-pass__tick {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
-  animation: chAuStamp var(--ch-au-t-shake) var(--ch-au-out) both;
-}
-@keyframes chAuStamp {
-  from {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
 .ch-au-pass__who {
+  flex: 1 1 120px;
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-1);
@@ -2035,7 +2171,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   letter-spacing: var(--ch-track-22);
 }
 .ch-au-pass__fields {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   display: flex;
   flex-wrap: wrap;
   gap: var(--ch-space-3) var(--ch-space-6);
@@ -2051,13 +2187,36 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   margin: 0;
   font: var(--ch-type-15-strong);
 }
+/* A strip: the one fact on the name's own row. */
+.ch-au-pass[data-flat] {
+  max-width: 400px;
+}
+.ch-au-pass[data-flat] .ch-au-pass__fields {
+  flex: none;
+  padding-top: 0;
+  border-top: 0;
+}
+.ch-au-pass[data-flat] .ch-au-pass__who b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
 .ch-au-pass__stub {
   display: flex;
   align-items: center;
   gap: var(--ch-space-3);
   min-width: 0;
-  margin: 0 var(--ch-space-4);
-  padding: var(--ch-space-4) 0;
+  padding: var(--ch-space-4) var(--ch-space-5);
+  border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
+  /* The perforation, between the two notches. */
+  background:
+    repeating-linear-gradient(90deg, var(--ch-border-control) 0 4px, transparent 4px 9px) 14px 0 / calc(100% - 28px) 1px no-repeat,
+    var(--ch-card-bg);
+  -webkit-mask:
+    radial-gradient(circle 8px at 0 0, transparent 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 0, transparent 96%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 8px at 0 0, transparent 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 0, transparent 96%, #000) right / 51% 100% no-repeat;
 }
 .ch-au-pass__stub > div {
   flex: 1;
@@ -2074,6 +2233,35 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   font: var(--ch-type-15-strong);
   color: var(--ch-text-primary);
 }
+.ch-au-pass__stub > .ch-au-steps {
+  flex: 1;
+  margin: 0;
+  padding: var(--ch-space-1) 0;
+  background: none;
+  box-shadow: none;
+}
+/* Joined: a brass seal is pressed onto the pass once it is on screen and still. */
+.ch-au-pass__stamp {
+  position: absolute;
+  top: var(--ch-space-4);
+  right: var(--ch-space-4);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel), inset 0 0 0 4px rgb(255 250 232 / 0.28), inset 0 0 0 5px rgb(92 66 12 / 0.38);
+  color: var(--ch-brass-on);
+  transform: rotate(-12deg);
+  animation: chAuStamp 260ms var(--ch-au-out) 300ms both;
+}
+@keyframes chAuStamp {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.35);
+  }
+}
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-au-pass {
     margin-top: var(--ch-space-4);
@@ -2086,7 +2274,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
     padding-top: var(--ch-space-3);
   }
   .ch-au-pass__stub {
-    padding: var(--ch-space-3) 0;
+    padding: var(--ch-space-3) var(--ch-space-4);
   }
 }
 
@@ -2139,14 +2327,14 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   box-shadow: none;
 }
 .ch-au-steps [data-state='now'] .ch-au-steps__mark {
-  box-shadow: inset 0 0 0 2px var(--ch-green-700);
+  box-shadow: inset 0 0 0 2px var(--ch-brass-mark);
 }
 .ch-au-steps [data-state='now'] .ch-au-steps__mark::after {
   content: '';
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--ch-green-700);
+  background: var(--ch-brass-mark);
 }
 /* The dark theme's green is a light one: the tick on it goes dark. */
 html[data-fw-theme='dark'] .ch-au-steps__mark {
@@ -2179,7 +2367,9 @@ html[data-fw-theme='dark'] .ch-au-steps__mark {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(148 * var(--ch-type-k))), 1fr));
   gap: var(--ch-space-3);
   width: 100%;
-  margin-bottom: var(--ch-space-5);
+  /* On the form's own edges. */
+  max-width: 360px;
+  margin: 0 auto var(--ch-space-5);
 }
 /* The iPhone app has neither. */
 .ch-au-ways:empty {
@@ -2193,62 +2383,45 @@ html[data-fw-theme='dark'] .ch-au-steps__mark {
   visibility: hidden;
   transition: opacity var(--ch-dur-quick) var(--ch-au-out), visibility 0s var(--ch-dur-quick);
 }
-/* Solid on the glass pane, as the fields are: glass is never laid on glass. */
+/* Solid on the glass pane, as the fields are: glass is never laid on glass. One row each: who each is for is read out. */
 .ch-au-way {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: var(--ch-space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
   min-width: 0;
-  padding: var(--ch-space-4);
+  min-height: 64px;
+  padding: var(--ch-space-2) var(--ch-space-3);
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
+  box-shadow: var(--ch-brass-elevation-rim);
   color: var(--ch-text-primary);
   text-decoration: none;
+  transition: box-shadow var(--ch-dur-quick) var(--ch-au-out);
+}
+@media (hover: hover) {
+  .ch-au-way:hover {
+    box-shadow: var(--ch-brass-elevation-hover);
+  }
 }
 .ch-au-way:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
-.ch-au-way__ic {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-bottom: var(--ch-space-1);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-green-50);
-  color: var(--ch-green-700);
-}
 .ch-au-way b {
   font: var(--ch-type-15-strong);
 }
 .ch-au-way em {
-  font: var(--ch-type-13);
-  color: var(--ch-text-secondary);
+  display: none;
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-au-ways {
+    max-width: none;
     gap: var(--ch-space-2);
     margin-bottom: var(--ch-space-2);
   }
-  /* One row each beside the other, so the sheet keeps to the screen: who each is for is still read out. */
   .ch-au-way {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    align-items: center;
     gap: var(--ch-space-2);
     min-height: 56px;
-    padding: var(--ch-space-2) var(--ch-space-3);
-  }
-  .ch-au-way__ic {
-    width: 32px;
-    height: 32px;
-    margin: 0;
-  }
-  .ch-au-way em {
-    display: none;
   }
 }
 

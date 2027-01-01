@@ -11,7 +11,7 @@ import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
 import { accountErrorFor } from '../onboard/logic';
 import { AuthNotice } from './AuthNotice';
-import { OPENING_PUSH_MS } from './auth-motion';
+import { JOINED_SEEN_MS, OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateChecking, GateInput, GateKey, PasswordInput, PasswordRules } from './gate-fields';
 import { gateWrites, type GateWrites } from './gate-writes';
@@ -82,14 +82,15 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
     leaveTimer.current = window.setTimeout(() => {
       setLeaving(true);
       leaveTimer.current = window.setTimeout(() => to('/golf/dashboard'), reduced ? 100 : Math.max(100, OPENING_PUSH_MS));
-    }, reduced ? 600 : 1400);
+    }, reduced ? 1200 : JOINED_SEEN_MS);
   };
 
   const label = preview.valid ? `Staff invitation to ${program}` : 'This invitation isn’t valid';
   return (
     <GateFrame
       label={label}
-      say={{ title: preview.valid ? program : 'GolfHelm for college golf.', line: preview.valid ? `Invited as ${roleLabel(preview.role).toLowerCase()}` : 'Rounds, stats, travel and qualifiers in one place' }}
+      tall={preview.valid}
+      say={{ title: preview.valid ? 'You’re invited.' : 'GolfHelm for college golf.', line: preview.valid ? `Invited as ${roleLabel(preview.role).toLowerCase()}` : 'Rounds, stats, travel and qualifiers in one place' }}
       back={{ href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={preview.valid ? view : 'invalid'}
@@ -209,7 +210,7 @@ function Accept({ preview, program, email, token, writes, returnTo, focusOnMount
   return (
     <div className="ch-au-form" data-ch-code="CH-15941">
       <h1 ref={titleRef} tabIndex={-1}>
-        Join {program}
+        Join the staff
       </h1>
       <p className="ch-au-sub">You’ve been invited to coach. Accept to get access.</p>
       <Offer preview={preview} program={program} />
