@@ -243,7 +243,7 @@
   cursor: pointer;
 }
 .ch-gl-next[data-selected='true'] {
-  outline: 2px solid var(--ch-band-accent);
+  outline: 2px solid var(--ch-brass);
   outline-offset: -2px;
 }
 .ch-gl-cmd[data-unlit] .ch-gl-next[data-selected='true'] {
@@ -268,7 +268,7 @@
   font: var(--ch-type-footnote);
 }
 .ch-gl-next__tx small {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   font: var(--ch-type-footnote);
 }
 .ch-gl-next__tx b {
@@ -276,7 +276,7 @@
   font: var(--ch-type-headline);
 }
 .ch-gl-next__tx span > b {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   font: inherit;
 }
 .ch-gl-next .ch-mweek {
@@ -304,16 +304,6 @@
   color: var(--ch-gl-ink);
   font: var(--ch-type-figure);
   cursor: pointer;
-}
-.ch-gl-start__i {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-bell-brass-bg);
-  color: var(--ch-bell-brass-ink);
 }
 .ch-gl-hit__fig {
   display: flex;

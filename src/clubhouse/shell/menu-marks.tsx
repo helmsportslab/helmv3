@@ -1,6 +1,7 @@
 import { Bus, CalendarDays, GraduationCap, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { formatFixed } from '../lib/format';
 import { plural } from '../lib/plural';
+import { Spark } from '../ui/Brass';
 import { Icon } from '../ui/Icon';
 import type { MenuDay, MenuScore, MenuUpNext } from './menu-data';
 
@@ -34,7 +35,7 @@ export function WeekStrip({ days }: { days: readonly MenuDay[] }) {
   return (
     <span className="ch-mweek" role="img" aria-label={`This week: ${days.filter((d) => d.events || d.mark || d.today).map(daySays).join('; ')}`}>
       {days.map((d) => (
-        <span key={d.date} className="ch-mweek__d" data-today={d.today || undefined} data-past={(today && d.date < today) || undefined} aria-hidden="true">
+        <span key={d.date} className={d.today ? 'ch-mweek__d ch-br-chosen' : 'ch-mweek__d'} data-today={d.today || undefined} data-past={(today && d.date < today) || undefined} aria-hidden="true">
           <small>{d.weekday.slice(0, 1)}</small>
           <b className="ch-num">{d.day}</b>
           <span className="ch-mweek__m">{d.mark ? <Icon icon={MARK[d.mark]} size={12} /> : Array.from({ length: Math.min(d.events, 3) }, (_, i) => <i key={i} />)}</span>
@@ -58,22 +59,13 @@ export function RepliesRing({ going, invited }: { going: number; invited: number
   );
 }
 
-const W = 64;
-const H = 28;
-const PAD = 4;
-
-/** Scores over the newest round days, oldest to newest: lower is better, so a line that falls is the good one. */
+/** Scores over the newest round days, oldest to newest, on the shared trend: it climbs as the scores come down. */
 export function FigureLine({ points }: { points: readonly MenuScore[] }) {
   if (points.length < 2) return null;
   const values = points.map((p) => p.value);
-  const low = Math.min(...values);
-  const range = Math.max(...values) - low || 1;
-  const at = values.map((v, i) => [PAD + (i / (values.length - 1)) * (W - 2 * PAD), PAD + (1 - (v - low) / range) * (H - 2 * PAD)] as const);
-  const [x, y] = at[at.length - 1]!;
   return (
-    <svg className="ch-mline" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
-      <polyline points={at.map(([a, b]) => `${formatFixed(a, 1)},${formatFixed(b, 1)}`).join(' ')} />
-      <circle cx={x} cy={y} r={3.5} />
-    </svg>
+    <span className="ch-mline">
+      <Spark values={values} lowerIsUp label={`Scoring, ${formatFixed(values[0]!, 1)} to ${formatFixed(values[values.length - 1]!, 1)}`} />
+    </span>
   );
 }

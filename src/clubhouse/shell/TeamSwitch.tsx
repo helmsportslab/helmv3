@@ -5,6 +5,7 @@ import { Check, ChevronsUpDown, Users } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CountPill } from '../ui/CountPill';
+import { BrassSeat } from '../ui/Brass';
 import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chMenuMotion } from '../lib/menu-motion';
@@ -171,9 +172,13 @@ export function TeamSwitch({
                     const waiting = on ? undefined : unread[c.id];
                     return (
                       <button data-ctl="CTL-P001-038" key={c.id} type="button" role="option" aria-selected={on} tabIndex={-1} className="ch-tsw__opt" onClick={() => choose(c.id)}>
-                        <span className="ch-tsw__ic">
-                          <Icon icon={Users} size={15} />
-                        </span>
+                        {on ? (
+                          <BrassSeat icon={Users} size="sm" />
+                        ) : (
+                          <span className="ch-tsw__ic">
+                            <Icon icon={Users} size={15} />
+                          </span>
+                        )}
                         <span className="ch-tsw__name">
                           {c.label}
                           {on && about && !sw.pending && <small>{about}</small>}

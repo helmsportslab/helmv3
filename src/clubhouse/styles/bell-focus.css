@@ -1511,7 +1511,7 @@
   justify-content: center;
   min-width: 76px;
   padding: var(--ch-space-3) var(--ch-space-3);
-  border-right: 2px dotted var(--ch-band-accent);
+  border-right: 2px dotted var(--ch-brass);
   background: var(--ch-feature-solid);
   color: var(--ch-feature-ink);
   font: var(--ch-type-footnote);
@@ -1519,7 +1519,7 @@
   text-align: center;
 }
 .ch-bs .ch-bt__stub b {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   font: var(--ch-type-display);
   font-weight: var(--ch-fw-700);
   letter-spacing: -0.02em;
@@ -1589,41 +1589,6 @@
 .ch-bs .ch-bt__faces .ch-avatar + .ch-avatar {
   margin-left: calc(-1 * var(--ch-space-1));
 }
-.ch-bs .ch-bt__share {
-  position: relative;
-  display: block;
-  height: 6px;
-  margin: var(--ch-space-1) 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-separator);
-}
-.ch-bs .ch-bt__share i {
-  display: block;
-  width: var(--ch-bt-w);
-  height: 100%;
-  border-radius: var(--ch-radius-full) 0 0 var(--ch-radius-full);
-  background: var(--ch-accent-ink);
-}
-/* Where it stands: a brass tick taller than the bar, cut clear of the green on either side. */
-.ch-bs .ch-bt__share i::after {
-  position: absolute;
-  top: -3px;
-  left: var(--ch-bt-w);
-  width: 3px;
-  height: 12px;
-  outline: 2px solid var(--ch-well-bg-flat);
-  background: var(--ch-bell-kept);
-  content: '';
-}
-.ch-bs .ch-bt__share i[data-full] {
-  border-radius: var(--ch-radius-full);
-}
-.ch-bs .ch-bt__share i[data-full]::after {
-  display: none;
-}
-.ch-bs .ch-bt__share i[data-none] {
-  display: none;
-}
 .ch-bs .ch-bt__facts {
   display: flex;
   flex-wrap: wrap;
@@ -1679,7 +1644,7 @@
   position: absolute;
   inset: 0 auto 0 50%;
   width: 1px;
-  background: var(--ch-bell-kept);
+  background: var(--ch-brass-mark);
   content: '';
 }
 .ch-bs .ch-bt__axis i {
@@ -1705,13 +1670,8 @@
 }
 @media (forced-colors: active) {
   .ch-bs .ch-bt__stub,
-  .ch-bs .ch-bt__share,
   .ch-bs .ch-bt__axis i {
     border: 1px solid CanvasText;
-  }
-  .ch-bs .ch-bt__share i {
-    background: Highlight;
-    forced-color-adjust: none;
   }
 }
 

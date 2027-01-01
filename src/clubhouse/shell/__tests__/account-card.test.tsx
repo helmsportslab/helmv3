@@ -16,9 +16,9 @@ describe('the account card', () => {
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     render(<AccountCard role="coach" user={USER} onGo={vi.fn()} />);
     expect(screen.getByRole('link', { name: /^Casey Tester Head coach · Walkthrough College/ })).toHaveAttribute('href', '/golf/dashboard/settings');
-    expect(screen.getByRole('link', { name: '74.2 team average' })).toHaveAttribute('href', '/golf/dashboard/stats');
-    expect(screen.getByRole('link', { name: '3 event days left' })).toHaveAttribute('href', '/golf/dashboard/calendar');
-    expect(screen.getByRole('link', { name: '9 players' })).toHaveAttribute('href', '/golf/dashboard/roster');
+    expect(screen.getByRole('link', { name: /team average ?74\.2/ })).toHaveAttribute('href', '/golf/dashboard/stats');
+    expect(screen.getByRole('link', { name: /event days left ?3/ })).toHaveAttribute('href', '/golf/dashboard/calendar');
+    expect(screen.getByRole('link', { name: /players ?9/ })).toHaveAttribute('href', '/golf/dashboard/roster');
   });
 
   it('with nothing read yet there is the person alone, never a dash or a time as a figure', () => {

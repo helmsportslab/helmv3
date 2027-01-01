@@ -466,7 +466,8 @@ function FocusCard({
   return (
     <article data-ctl="CTL-P001-071"
       ref={card}
-      className="ch-bf-card"
+      // The one card that leads the bell: the shared brass frame.
+      className="ch-bf-card ch-br-frame"
       data-hidden={hidden || undefined}
       data-motion={mode}
       aria-labelledby={`bf-h-${item.id}`}

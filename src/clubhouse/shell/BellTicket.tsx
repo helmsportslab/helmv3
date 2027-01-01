@@ -6,6 +6,7 @@ import type { NotificationDetail } from '@/app/golf/actions/unified-notification
 import { formatHcp, formatSG } from '../lib/format';
 import { useChClock } from '../lib/use-clock';
 import { Avatar } from '../ui/Avatar';
+import { Meter } from '../ui/Brass';
 import { Icon } from '../ui/Icon';
 import { REPLY_WORDS, dayWords, dueWords, lengthWords, ticketDay, timeWords, toParFigure, waitingWords, type TicketDay } from './bell-detail';
 
@@ -42,7 +43,7 @@ export function BellTicket({ detail: d }: { detail: NotificationDetail }) {
                   <b className="ch-num">{d.replies.going}</b> of {d.replies.invited} going
                 </span>
               </span>
-              <Share n={d.replies.going} of={d.replies.invited} />
+              <Meter value={d.replies.going} max={d.replies.invited} label={`${d.replies.going} of ${d.replies.invited}`} />
               <small>{waitingWords(d.replies.waiting)}</small>
             </div>
           ) : d.own ? (
@@ -63,7 +64,7 @@ export function BellTicket({ detail: d }: { detail: NotificationDetail }) {
               <span>
                 <b className="ch-num">{d.done}</b> of {d.of} done
               </span>
-              <Share n={d.done ?? 0} of={d.of} />
+              <Meter value={d.done ?? 0} max={d.of} label={`${d.done ?? 0} of ${d.of}`} />
             </div>
           ) : d.own ? (
             <span className="ch-bf-chip" data-warn={d.own === 'open' || undefined}>
@@ -79,7 +80,7 @@ export function BellTicket({ detail: d }: { detail: NotificationDetail }) {
             <span>
               <b className="ch-num">{d.acknowledged}</b> of {d.of} acknowledged
             </span>
-            <Share n={d.acknowledged ?? 0} of={d.of} />
+            <Meter value={d.acknowledged ?? 0} max={d.of} label={`${d.acknowledged ?? 0} of ${d.of}`} />
           </div>
         </Ticket>
       ) : d.own ? (
@@ -182,15 +183,6 @@ function Place({ children }: { children: ReactNode }) {
     <span className="ch-bt__place">
       <Icon icon={MapPin} size={14} />
       {children}
-    </span>
-  );
-}
-
-/** How much of the team: a filled length with a brass mark where it stands. The words beside it say the same. */
-function Share({ n, of }: { n: number; of: number }) {
-  return (
-    <span className="ch-bt__share" aria-hidden="true">
-      <i style={{ ['--ch-bt-w' as string]: `${(Math.min(n, of) / of) * 100}%` }} data-full={n >= of || undefined} data-none={n === 0 || undefined} />
     </span>
   );
 }

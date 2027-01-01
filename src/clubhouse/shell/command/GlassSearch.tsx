@@ -9,6 +9,7 @@ import { QcCtx } from '../quick-chat/qc-context';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref, type ChRole } from '../nav';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat } from '../../ui/Brass';
 import { HelmGlyph } from '../../ui/HelmGlyph';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -299,9 +300,7 @@ function GlassBody({
               <Command.Group heading="Start" className="ch-gl-starts">
                 {starts.map((c) => (
                   <Command.Item key={c.id} value={c.id} className="ch-gl-start" onSelect={() => go(c)}>
-                    <span className="ch-gl-start__i">
-                      <Icon icon={c.icon} size={16} />
-                    </span>
+                    <BrassSeat icon={c.icon} />
                     {c.label}
                   </Command.Item>
                 ))}

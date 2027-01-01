@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
+import { StatFigure } from '../ui/Brass';
 import { Icon } from '../ui/Icon';
 import type { ChRole } from './nav';
 import { useSectionMenu } from './section-menu-state';
@@ -22,7 +23,7 @@ export function AccountCard({ role, user, onGo }: { role: ChRole; user: { name: 
     return t?.says ? [{ id, href: t.href, value: t.figure, label: t.says }] : [];
   }).slice(0, 3);
   return (
-    <div className="ch-acard">
+    <div className="ch-acard ch-br-green">
       <Link data-ctl="CTL-P001-002" href="/golf/dashboard/settings" className="ch-acard__me" onClick={onGo}>
         <span className="ch-acard__coin">
           <Avatar name={user.name} size="lg" />
@@ -40,7 +41,7 @@ export function AccountCard({ role, user, onGo }: { role: ChRole; user: { name: 
         <div className="ch-acard__figs">
           {figures.map((f) => (
             <Link data-ctl="CTL-P001-104" key={f.id} href={f.href} className="ch-acard__fig" onClick={onGo}>
-              <b className="ch-num">{f.value}</b> <span>{f.label}</span>
+              <StatFigure label={f.label} value={f.value} />
             </Link>
           ))}
         </div>

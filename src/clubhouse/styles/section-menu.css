@@ -292,7 +292,7 @@
     font: var(--ch-type-subhead);
   }
   .ch-smenu-next__replies b {
-    color: var(--ch-band-accent);
+    color: var(--ch-brass-bright);
   }
   .ch-smenu-tile__line:has(.ch-smenu-tile__faces) {
     display: flex;
@@ -368,8 +368,7 @@
     width: 34px;
     height: 34px;
     border-radius: var(--ch-radius-sm);
-    background: var(--ch-menu-well);
-    color: var(--ch-menu-well-ink);
+
   }
   .ch-smenu-tile__label {
     flex: 1;
@@ -734,7 +733,7 @@
   stroke-width: 3;
 }
 .ch-mring [data-on] {
-  stroke: var(--ch-band-accent);
+  stroke: var(--ch-brass);
   stroke-linecap: round;
 }
 .ch-mweek {
@@ -763,10 +762,6 @@
   color: var(--ch-menu-hero-ink-2);
   font-weight: var(--ch-fw-400);
 }
-.ch-mweek__d[data-today] {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
-}
 .ch-mweek__d[data-today] small {
   color: inherit;
 }
@@ -775,7 +770,7 @@
   align-items: center;
   gap: var(--ch-space-0_5);
   height: 14px;
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-mweek__d[data-today] .ch-mweek__m {
   color: inherit;
@@ -787,21 +782,15 @@
   background: currentColor;
 }
 .ch-mline {
-  flex: 0 1 auto;
+  display: block;
+  flex: none;
   align-self: center;
-  min-width: 0;
+  width: 64px;
   margin-left: auto;
-  fill: none;
-  stroke: var(--ch-accent-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
-/* The newest round, cut out of the line by the card's own ground so the brass reads in both themes. */
-.ch-mline circle {
-  fill: var(--ch-bell-kept);
-  stroke: var(--ch-card-bg);
-  stroke-width: 1.5;
+.ch-mline .ch-br-spark {
+  height: 28px;
+  margin: 0;
 }
 
 /* Who is signed in, at the head of the account sheet (shell/AccountCard.tsx): the coin in a brass rim on the green. */
@@ -819,7 +808,7 @@
 }
 .ch-acard a:focus-visible {
   border-radius: var(--ch-radius-lg);
-  outline: 2px solid var(--ch-band-accent);
+  outline: 2px solid var(--ch-brass);
   outline-offset: -2px;
 }
 .ch-acard__me {
@@ -833,7 +822,7 @@
   display: grid;
   flex: none;
   padding: var(--ch-space-0_5);
-  border: 2px solid var(--ch-band-accent);
+  border: 2px solid var(--ch-brass);
   border-radius: var(--ch-radius-full);
   line-height: 0;
 }
@@ -872,15 +861,6 @@
   min-height: 44px;
   padding: var(--ch-space-3) 0;
 }
-.ch-acard__fig b {
-  color: var(--ch-band-accent);
-  font: var(--ch-type-display);
-  letter-spacing: -0.02em;
-}
-.ch-acard__fig span {
-  color: var(--ch-feature-ink-2);
-  font: var(--ch-type-footnote);
-}
 .ch-acard a:active {
   background: var(--ch-feature-icon-bg);
 }
@@ -893,11 +873,7 @@
   font: var(--ch-type-footnote);
   text-overflow: ellipsis;
 }
-.ch-tsw .ch-tsw__opt[aria-selected='true'] .ch-tsw__ic {
-  background: var(--ch-bell-brass-bg);
-  color: var(--ch-bell-brass-ink);
-}
 .ch-sidebar .ch-identity .ch-avatar {
-  outline: 1.5px solid var(--ch-band-accent);
+  outline: 1.5px solid var(--ch-brass);
   outline-offset: 1.5px;
 }

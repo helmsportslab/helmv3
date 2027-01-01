@@ -370,7 +370,7 @@ function Panel({
                 onClick={(e) => onGo(e, items[t.id])}
               >
                 <span className="ch-smenu-tile__head">
-                  <span className="ch-smenu-tile__well">{glyph(t.id, 21)}</span>
+                  <span className="ch-smenu-tile__well ch-br-seat">{glyph(t.id, 21)}</span>
                   <span className="ch-smenu-tile__label">{t.label}</span>
                   <Icon icon={ChevronRight} className="ch-smenu-tile__chev" size={16} stroke={1.5} />
                 </span>
