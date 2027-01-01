@@ -52,7 +52,9 @@ describe('phone targets reach 44pt (F-0021)', () => {
 });
 
 describe('an iPad’s finger gets the phone’s 44pt reach (31 Dec 2026)', () => {
-  const sheet = css('controls.css');
+  const target = /--ch-target-min:\s*([^;]+);/.exec(css('tokens.css'))?.[1]?.trim();
+  /** The token is the phone's 22px either side, so both rules read the same. */
+  const sheet = css('controls.css').replaceAll('var(--ch-target-min) / 2', target === '44px' ? '22px' : `${target} / 2`);
   const LIST = /:where\(\.ch-root[^{]*?:where\((\.ch-btn, [^)]*)\)::after\s*\{[^}]*inset: min\(0px, calc\(50% - 22px\)\)/;
   const at = sheet.indexOf('@media (pointer: coarse) and (min-width: 821px) and (min-height: 501px)');
   const wide = sheet.slice(at, sheet.indexOf('\n}', at));
