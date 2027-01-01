@@ -137,7 +137,8 @@ function MonthDay({ day, modifiers, className, children, ...rest }: DayButtonPro
       data-run={marks?.run}
       aria-label={`${dowOf(date)}, ${monthName(date)} ${dayNum(date)}${modifiers.today ? ', today' : ''}: ${n ? `${plural(n, 'event')}${marks?.major ? ', competition' : ''}` : 'no events'}`}
     >
-      <b className="ch-num">{children}</b>
+      {/* The strip's brass plate: the chosen day looks the same in Day and Month. Today keeps its green. */}
+      <b className={'ch-num' + (modifiers.selected && !modifiers.today ? ' ch-br-chosen' : '')}>{children}</b>
       {marks && (
         <span className="ch-calm-month__dots">
           {DOT_ORDER.filter((k) => marks.kinds.has(k))

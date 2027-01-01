@@ -249,8 +249,8 @@ export function CalendarPhone({
   const comp = useMemo(() => (readToday && !data.eventsError ? nextCompetition(mine, now) : null), [mine, now, readToday, data.eventsError]);
   const canFree = coach && readTo(7) && !data.eventsError && !data.classesError && !data.busyError && !data.membersError && !data.rsvpError && !data.tripsError && data.people.length > 0;
   // Everyone on the team, whatever players the page shows.
-  const free = useMemo(() => (canFree ? nextFree(data.events, data.people.map((p) => p.id), now.date, light) : null), [canFree, data.events, data.people, now.date, light]);
-  const compCard = comp && <NextComp next={comp} coach={coach} onOpen={onOpen} />;
+  const free = useMemo(() => (canFree ? nextFree({ events: data.events, people: data.people.map((p) => p.id), terms: data.classTerms ?? null, now, to: data.range.to, light }) : null), [canFree, data.events, data.people, data.classTerms, data.range.to, now, light]);
+  const compCard = comp && <NextComp next={comp} coach={coach} leads={pv === 'month'} onOpen={onOpen} />;
   // A bar turns the page to its day, and the day stands at the top: bring it into view.
   const toDay = (d: string) => {
     if (d !== anchor || pv !== 'day') {
@@ -926,7 +926,7 @@ function OnDeck({ e, now, people, phase, tally, clock, onAttend, facts }: { /** 
   const word = phase === 'now' ? 'Now' : phase === 'next' ? 'Next' : 'Just ended';
   const counts = settled ? `${tally.marked} marked · ${tally.here} here` : tally ? `${invited} invited · ${tally.marked} marked` : `${invited} invited`;
   return (
-    <section className={'ch-calm-deck' + (settled ? ' is-settled' : '')} aria-label={`${word}: ${e.title}`}>
+    <section className={'ch-calm-deck' + (settled ? ' ch-br-rim is-settled' : ' ch-br-frame')} aria-label={`${word}: ${e.title}`}>
       <div className="ch-calm-deck__when ch-num">
         <span className="ch-calm-deck__phase">{word}</span> · {rangeLabel(e, clock)}
         {e.location ? ` · ${e.location}` : ''}

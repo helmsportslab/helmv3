@@ -1,7 +1,8 @@
 // What a day, a week and the weeks ahead add up to, from the events the calendar already holds. Pure: both of the
 // Calendar's pages can say the same figures from it.
 import { isOut } from '../../data/availability';
-import { addDays, busyFor, coachBlocksOn, inBand, isMajor, isPastEvent, openTimes, rsvpCounts, weekDates, type ChCalEvent, type ChCalPerson, type ChDaylight } from './model';
+import { freeCheck, type ChClassTerms } from './free-check';
+import { addDays, busyFor, coachBlocksOn, inBand, isMajor, isPastEvent, overlaps, rsvpCounts, weekDates, type ChCalEvent, type ChCalPerson, type ChDaylight } from './model';
 
 type Span = [number, number];
 
@@ -104,22 +105,30 @@ export function nextCompetition(events: ChCalEvent[], now: { date: string; hour:
 const FREE_LEN = 2;
 const FREE_NEAR = 15;
 
-/** The next two hours, tomorrow or later in the coming week, when nobody on the team has anything on. */
-export function nextFree(events: ChCalEvent[], people: string[], today: string, lightOn?: (d: string) => ChDaylight): { date: string; from: number; to: number } | null {
-  if (!people.length) return null;
-  // An event that names nobody is the whole team's.
-  const held = events.map((e) => (counts(e) && !e.people.length ? { ...e, people } : e));
-  for (let i = 1; i <= 7; i++) {
-    const date = addDays(today, i);
-    // Away at a tournament all day is not free, and the coach's own day off is not a day to plan.
-    if (people.some((p) => busyFor(held, p, date).some((b) => b.end! - b.start! >= 24)) || coachBlocksOn(events, date).some((b) => b.allDay)) continue;
-    // Who travels on a trip isn't saved, so nobody can be called free that day.
-    if (events.some((e) => e.trip && e.date === date)) continue;
-    const day = lightOn?.(date);
-    const [rise, set] = [day?.rise ?? 0, day?.set ?? 24];
-    const open = openTimes(held, people, date, FREE_LEN, undefined, FREE_NEAR, 3).sort((a, b) => Math.abs(a[0] - FREE_NEAR) - Math.abs(b[0] - FREE_NEAR));
-    const w = open.find((x) => x[1] <= set && x[0] >= rise);
-    if (w) return { date, from: w[0], to: w[1] };
+/**
+ * The next two hours in daylight when no player has a class or an event, on a day with no practice, competition or
+ * travel yet. The desktop page's rule (week-figures.ts, openForAll), so both pages name the same time.
+ */
+export function nextFree(o: { events: ChCalEvent[]; people: readonly string[]; terms: ChClassTerms | null; now: { date: string; hour: number }; to: string; light?: (d: string) => ChDaylight }): { date: string; from: number; to: number } | null {
+  for (let i = 0; i < 7 && o.people.length; i++) {
+    const date = addDays(o.now.date, i);
+    if (date > o.to) break;
+    const team = o.events.filter((e) => e.date === date && counts(e));
+    if (team.some((e) => e.allDay || e.type === 'practice' || isMajor(e.type) || e.type === 'travel')) continue;
+    const own = coachBlocksOn(o.events, date);
+    if (own.some((b) => b.allDay)) continue;
+    const sun = o.light?.(date);
+    const first = Math.max(7, sun?.rise ?? 7, i === 0 ? o.now.hour : 0);
+    const last = Math.min(20, sun?.set ?? 20);
+    const busy = [...o.people.flatMap((p) => busyFor(o.events, p, date).filter((e) => !e.allDay)), ...own, ...team].filter((e) => e.start != null && e.end != null).map((e) => [e.start!, e.end!] as [number, number]);
+    let win: [number, number] | null = null;
+    for (let s = Math.ceil(first * 4) / 4; s + FREE_LEN <= last; s += 0.25) {
+      const w: [number, number] = [s, s + FREE_LEN];
+      if (!busy.some((b) => overlaps(w, b)) && (!win || Math.abs(s - FREE_NEAR) < Math.abs(win[0] - FREE_NEAR))) win = w;
+    }
+    if (!win) continue;
+    const held = freeCheck({ events: o.events, terms: o.terms, invited: o.people, date, win });
+    if (!held.busy.length && !held.away.length && !held.trips.length) return { date, from: win[0], to: win[1] };
   }
   return null;
 }
