@@ -4,7 +4,7 @@
 .ch-cw-brief {
   display: none;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-  min-height: 72px;
+  min-height: 76px;
   margin: 4px 16px 12px 20px;
   border-block: var(--ch-hairline-w) solid var(--ch-on-green-rule);
 }
@@ -60,16 +60,6 @@
 .ch-cw-brief__c.is-next .ch-cw-brief__t b {
   font: var(--ch-type-title);
 }
-.ch-cw-brief__c.is-next .ch-cw-seat {
-  min-width: 50px;
-  height: 50px;
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-}
-.ch-cw-brief__c.is-next .ch-cw-seat b {
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
-}
 .ch-cw-brief .ch-cw-light {
   width: 104px;
   margin: 0;
@@ -88,34 +78,6 @@
     background: var(--ch-on-green-wash-5);
     color: var(--ch-on-green-ink);
   }
-}
-/* A day or a count of days, in a seat with a brass rim; the next event's is brass all through. */
-.ch-cw-seat {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  min-width: 42px;
-  height: 42px;
-  padding: 0 8px;
-  border-radius: var(--ch-radius-md);
-  background: rgb(0 0 0 / 0.16);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-brass-rim-on-green);
-  color: var(--ch-on-green-ink);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-}
-.ch-cw-seat b {
-  color: var(--ch-brass-bright);
-  font: var(--ch-type-headline);
-  line-height: var(--ch-lead-tight);
-}
-.ch-cw-seat.is-brass {
-  background: var(--ch-brass-foil);
-  box-shadow: var(--ch-brass-bevel);
-  color: var(--ch-brass-on);
-}
-.ch-cw-seat.is-brass b {
-  color: inherit;
 }
 @container (min-width: 720px) {
   .ch-cw-brief {
@@ -473,10 +435,11 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
 }
 .ch-cw-hours__skel {
   display: flex;
-  flex: 1;
+  flex: none;
   align-items: flex-end;
   justify-content: space-around;
   height: 118px;
+  margin-top: 16px;
   padding-left: 32px;
   border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
 }
@@ -523,22 +486,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   color: var(--ch-text-tertiary);
   text-align: left;
   cursor: pointer;
-}
-.ch-cw-road__days {
-  display: grid;
-  justify-items: center;
-  min-width: 56px;
-  padding: 6px 12px 8px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-feature-bg);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-brass-rim-on-green);
-  color: var(--ch-on-green-ink);
-  font: var(--ch-type-caption);
-}
-.ch-cw-road__days b {
-  color: var(--ch-brass-bright);
-  font: var(--ch-type-display);
-  line-height: var(--ch-lead-tight);
 }
 .ch-cw-road__t {
   display: grid;
@@ -645,23 +592,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   color: var(--ch-text-secondary);
   text-align: left;
   cursor: pointer;
-}
-.ch-cw-day {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--ch-radius-md);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-  color: var(--ch-text-tertiary);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-}
-.ch-cw-day b {
-  color: var(--ch-text-primary);
-  font: var(--ch-type-headline);
-  line-height: var(--ch-lead-tight);
 }
 .ch-cw-open__t {
   display: grid;

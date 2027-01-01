@@ -2,7 +2,7 @@
 
 import { CalendarPlus, ChevronRight, Clock3, Flag, Plane } from 'lucide-react';
 import { Avatar } from '../../ui/Avatar';
-import { BrassSeat, StatFigure } from '../../ui/Brass';
+import { BrassSeat, DateSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
@@ -35,10 +35,7 @@ export function WeekBrief({ events, now, range, light, onOpen, onDay }: { events
     <div className="ch-cw-brief" role="group" aria-label="At a glance">
       {e && (
         <button data-ctl="CTL-P006-240" type="button" className="ch-cw-brief__c is-next" onClick={() => (haptic('select'), onOpen(e.id, e.date))}>
-          <span className="ch-cw-seat is-brass ch-num">
-            <b>{dayNum(e.date)}</b>{' '}
-            <span>{dowOf(e.date)}</span>
-          </span>
+          <DateSeat value={dayNum(e.date)} word={dowOf(e.date)} tone="foil" />
           <span className="ch-cw-brief__t">
             <b>{e.title}</b>
             <span className="ch-num">
@@ -66,10 +63,7 @@ export function WeekBrief({ events, now, range, light, onOpen, onDay }: { events
       )}
       {far && (
         <button data-ctl="CTL-P006-242" type="button" className="ch-cw-brief__c is-far" onClick={() => (haptic('select'), onOpen(far.event.id, far.event.date))}>
-          <span className="ch-cw-seat ch-num">
-            <b>{far.days || dayNum(now.date)}</b>
-            <span>{far.days === 0 ? dowOf(now.date) : far.days === 1 ? 'day' : 'days'}</span>
-          </span>
+          <DaysTo days={far.days} now={now} size="md" />
           <span className="ch-cw-brief__t">
             <b>{far.event.title}</b>
             <span className="ch-num">{far.days === 0 ? onNow(far) : far.leaves ? leavesWords(far.leaves, now, clock) : whenOf(far.event.date, now)}</span>
@@ -79,6 +73,13 @@ export function WeekBrief({ events, now, range, light, onOpen, onDay }: { events
       )}
     </div>
   );
+}
+
+/** How many days off a competition is; on the day, the day itself. */
+function DaysTo({ days, now, size }: { days: number; now: ChNow; size: 'md' | 'lg' }) {
+  const word = days === 0 ? dowOf(now.date) : days === 1 ? 'day' : 'days';
+  const value = days || dayNum(now.date);
+  return <DateSeat value={value} word={word} tone="green" size={size} label={days === 0 ? `${word} ${value}` : `${value} ${word}`} />;
 }
 
 const onNow = (r: Road) => (r.dayOf && r.dayOf.of > 1 ? `On today, day ${r.dayOf.n} of ${r.dayOf.of}` : 'On today');
@@ -276,10 +277,7 @@ export function RoadTo({ events, now, range, onOpen }: { events: ChCalEvent[]; n
         <span className="ch-num">{whenOf(e.date, now)}</span>
       </div>
       <button data-ctl="CTL-P006-244" type="button" className="ch-cw-road__open" onClick={() => (haptic('select'), onOpen(e.id, e.date))}>
-        <span className="ch-cw-road__days ch-num">
-          <b>{days || dayNum(now.date)}</b>
-          <span>{days === 0 ? dowOf(now.date) : days === 1 ? 'day' : 'days'}</span>
-        </span>
+        <DaysTo days={days} now={now} size="lg" />
         <span className="ch-cw-road__t">
           <b>{e.title}</b>
           <span>{[e.location, e.allDay ? null : startLabel(e, true, clock)].filter(Boolean).join(', ') || 'All day'}</span>
@@ -342,10 +340,7 @@ export function OpenTimes({ events, people, terms, now, range, light, onNew }: {
             {times.map(({ date, win }) => (
               <li key={date}>
                 <button data-ctl="CTL-P006-245" type="button" onClick={() => (haptic('select'), onNew(date, win))}>
-                  <span className="ch-cw-day ch-num">
-                    <b>{dayNum(date)}</b>{' '}
-                    <span>{dowOf(date)}</span>
-                  </span>
+                  <DateSeat value={dayNum(date)} word={dowOf(date)} size="sm" label={`${dowOf(date)} ${dayNum(date)}`} />
                   <span className="ch-cw-open__t">
                     <b className="ch-num">
                       {fmtHour(win[0], false, clock)} to {fmtHour(win[1], true, clock)}

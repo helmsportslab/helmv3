@@ -245,20 +245,19 @@ function PanelSkeleton({ player, today }: { player: boolean; today: string | nul
         {[player ? 'Your hours' : 'Team hours', 'Next competition', ...(player ? [] : ['Open for everyone'])].map((title, i) => (
           <div key={title} className={'ch-cw' + (i ? '' : ' ch-cw-hours')}>
             <div className="ch-cw__head">
+              <Skeleton width={24} height={24} radius={8} />
               <h3>{title}</h3>
-              <SkelLine line={18} bar={10} width={76} />
+              {i > 0 && <SkelLine line={18} bar={10} width={76} />}
             </div>
             <div className="ch-br-fig">
-              <Skeleton width={i ? 200 : 96} height={i ? 48 : 28} radius={10} />
+              <Skeleton width={i ? 200 : 96} height={i ? 56 : 64} radius={10} />
             </div>
             {i === 0 && (
-              <div className="ch-br-fig">
-                <span className="ch-cw-hours__skel">
-                  {[0, 46, 24, 0, 62, 46, 24].map((h, n) => (
-                    <Skeleton key={n} width={26} height={Math.max(2, h)} radius={3} />
-                  ))}
-                </span>
-              </div>
+              <span className="ch-cw-hours__skel">
+                {[0, 46, 24, 0, 62, 46, 24].map((h, n) => (
+                  <Skeleton key={n} width={26} height={Math.max(2, h)} radius={3} />
+                ))}
+              </span>
             )}
           </div>
         ))}
