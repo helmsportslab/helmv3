@@ -1,5 +1,6 @@
 import type { ChTeamStats } from '../../../data/stats-team';
-import { formatSigned, NO_DATA } from '../../../lib/format';
+import { formatSigned } from '../../../lib/format';
+import { NoData } from '../../../ui/NoData';
 import { sgTone } from './ledger-model';
 import { puttBandViews, puttCount, puttGraded } from '../putt-bands';
 
@@ -39,7 +40,7 @@ export function PuttTable({ bands }: { bands: NonNullable<ChTeamStats['putting']
               <td className="ch-num">{puttCount(b)}</td>
               <td>
                 <span className="ch-stl-putts__rate">
-                  <b className="ch-num">{b.rate == null ? NO_DATA : `${Math.round(b.rate)}%`}</b>
+                  <b className="ch-num">{b.rate == null ? <NoData /> : `${Math.round(b.rate)}%`}</b>
                   <span className="ch-stl-meter" aria-hidden="true">
                     {b.rate != null && <span className="ch-stl-meter__fill" style={{ width: `${b.rate}%` }} />}
                     {b.bench != null && <span className="ch-stl-meter__tour" style={{ left: `${Math.min(100, b.bench)}%` }} />}
@@ -47,7 +48,7 @@ export function PuttTable({ bands }: { bands: NonNullable<ChTeamStats['putting']
                   {b.bench != null && <span className="ch-sr-only">, Tour {Math.round(b.bench)}%</span>}
                 </span>
               </td>
-              {tour && <td className={'ch-num' + (off ? ` is-${sgTone(off)}` : '')}>{off == null ? NO_DATA : off === 0 ? 'Level' : `${formatSigned(off, 0)} pts`}</td>}
+              {tour && <td className={'ch-num' + (off ? ` is-${sgTone(off)}` : '')}>{off == null ? <NoData label="Not compared" /> : off === 0 ? 'Level' : `${formatSigned(off, 0)} pts`}</td>}
             </tr>
           );
         })}

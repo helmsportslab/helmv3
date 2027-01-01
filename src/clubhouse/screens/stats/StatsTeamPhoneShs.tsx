@@ -690,8 +690,10 @@ function TeamGameDetail({ data, desk, initialPin = null, ledger = false }: { dat
         </div>
         {known.length > 0 && <p className="ch-shs-anote">{!losing.length ? 'No leg is losing strokes.' : losing.length === 1 ? `${losing[0]!.label} is the only leg losing strokes.` : `${losing.length} legs are losing strokes: ${losing.map((x) => x.label).join(', ')}.`}</p>}
       </ShsCard>
-      <TheRound data={data} />
+      {/* The phone goes straight on to who; a desk keeps the two half-width cards side by side, and who runs across under them. */}
+      {desk && <TheRound data={data} />}
       {ledger && <LegWork data={data} leg={pin} />}
+      {!desk && <TheRound data={data} />}
       <ShsCard title="How strokes gained works">
         <p className="ch-shs-how-t is-open">{SG_HOW}</p>
       </ShsCard>

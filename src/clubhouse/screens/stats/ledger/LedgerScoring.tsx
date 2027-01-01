@@ -1,12 +1,12 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Flag, Grid3x3, MapPin, ShieldAlert } from 'lucide-react';
 import type { ChSaveKey, ChStrokesToSave, ChToParOver } from '../../../data/stats-ledger-detail';
 import { statsHref, withCourses, type ChFilter, type ChRoundKind } from '../../../data/stats-filter';
 import type { ChTeamStats } from '../../../data/stats-team';
-import { formatFixed, formatToPar } from '../../../lib/format';
+import { formatFixed, formatToPar, printedDelta } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { LinkPending } from '../../../shell/LinkPending';
@@ -15,6 +15,7 @@ import { Icon } from '../../../ui/Icon';
 import { legDetailHref, teamPlayerHref } from '../links';
 import { LEGS_LIST } from '../legs';
 import { ScoreMixBar } from '../ScoreMixBar';
+import { CardHead } from './LedgerParts';
 import { LEDGER_PILLARS, type OpenPillar } from './ledger-pillars';
 
 const KIND: Record<ChRoundKind, string> = { tournament: 'Tournaments', qualifier: 'Qualifying', practice: 'Practice' };
@@ -46,51 +47,38 @@ export function LedgerScoring({ data, onPillar, phone = false }: { data: ChTeamS
   );
 }
 
-function CardHead({ icon, id, title, sub, children }: { icon: typeof Flag; id: string; title: string; sub: string; children?: ReactNode }) {
-  return (
-    <div className="ch-stl-chead">
-      <span className="ch-stl-seat" aria-hidden="true">
-        <Icon icon={icon} size={16} />
-      </span>
-      <span>
-        <h2 id={id} className="ch-stl-title">
-          {title}
-        </h2>
-        <p className="ch-stl-sub">{sub}</p>
-      </span>
-      {children}
-    </div>
-  );
-}
-
-/** To par against a shared scale that always holds par, with the team's own average marked through every row. */
+/** To par by round type and course, each bar drawn from the team's own average: left of it is better, right of it is worse. */
 function WhenWhere({ data }: { data: ChTeamStats }) {
   const { kinds = [], courses = [] } = data.detail!;
   const avg = data.team.toParMean ?? null;
-  const all = [...kinds, ...courses].map((r) => r.toPar).concat(avg ?? []);
-  const lo = Math.min(0, ...all);
-  const hi = Math.max(lo + 1, ...all);
-  const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
+  // At least a stroke each way, so a tenth never fills the rail.
+  const most = avg == null ? 1 : Math.max(1, ...[...kinds, ...courses].map((r) => Math.abs(r.toPar - avg)));
   const row = (r: ChToParOver, name: string, href: string | null) => {
-    const left = Math.min(at(0), at(r.toPar));
+    // As the two figures print, so the difference is the one a coach would work out from them.
+    const off = avg == null ? null : printedDelta(printedDelta(r.toPar, 1) - printedDelta(avg, 1), 1);
+    const against = off == null ? '' : off === 0 ? 'level with the average' : `${formatFixed(Math.abs(off))} ${off < 0 ? 'better' : 'worse'}`;
+    const half = off == null ? 0 : (Math.abs(off) / most) * 50;
     const body = (
       <>
         <span className="ch-stl-when__name">
           <b>{name}</b>
-          <span>{rounds(r.rounds)}</span>
+          <span>{[rounds(r.rounds), against].filter(Boolean).join(', ')}</span>
         </span>
-        <span className="ch-stl-when__rail">
-          <span data-ch-ledger-bar="" className={r.toPar < 0 ? 'is-under' : undefined} style={{ left: `${left}%`, width: `${Math.abs(at(r.toPar) - at(0))}%`, transformOrigin: r.toPar < 0 ? 'right center' : 'left center' }} />
-          {avg != null && <i style={{ left: `${at(avg)}%` }} />}
-        </span>
+        {off != null && (
+          <span className="ch-stl-when__rail">
+            {off !== 0 && <span style={{ left: `${off < 0 ? 50 - Math.min(50, half) : 50}%`, width: `${Math.min(50, half)}%` }} />}
+            <i />
+          </span>
+        )}
         <span className="ch-stl-when__v ch-num">{formatToPar(r.toPar, 1)}</span>
+        {href ? <Icon icon={ChevronRight} size={16} className="ch-stl-when__chev" /> : <span />}
       </>
     );
-    const words = `${name}: ${formatToPar(r.toPar, 1)} a round against par, ${rounds(r.rounds)}`;
+    const words = `${name}: ${formatToPar(r.toPar, 1)} a round against par, ${rounds(r.rounds)}${against ? `, ${against}${off === 0 ? '' : ' than the average'}` : ''}`;
     return (
       <li key={name}>
         {href ? (
-          <Link data-ctl="CTL-P004-045" href={href} className="ch-stl-when__row" aria-label={`${words}. Show only these`}>
+          <Link data-ctl="CTL-P004-045" href={href} className="ch-stl-when__row" aria-label={`${words}. Narrow the page to ${name}`}>
             {body}
             <LinkPending />
           </Link>
@@ -124,7 +112,7 @@ function WhenWhere({ data }: { data: ChTeamStats }) {
       {avg != null && (
         <p className="ch-stl-when__key">
           <i aria-hidden="true" />
-          Team average {formatToPar(avg, 1)}
+          Team average {formatToPar(avg, 1)}. Bars to its left are better.
         </p>
       )}
     </section>
@@ -172,7 +160,7 @@ function StrokesToSave({ saves, filter }: { saves: ChStrokesToSave[]; filter: Ch
                 <span className="ch-num">{formatFixed(s.perRound)}</span>
               </span>
               {s.perRound > 0 && <span className="ch-stl-save__rail" style={{ '--ch-stl-at': `${(s.perRound / top) * 100}%` } as CSSProperties} aria-hidden="true">
-                <span data-ch-ledger-bar="" />
+                <span />
                 {s.most && <i style={{ left: `${(s.most.perRound / top) * 100}%` }} />}
               </span>}
               {s.most ? (
@@ -192,7 +180,7 @@ function StrokesToSave({ saves, filter }: { saves: ChStrokesToSave[]; filter: Ch
                   <LinkPending />
                 </Link>
               ) : (
-                <p className="ch-stl-sub">{s.perRound === 0 ? 'None in these rounds.' : 'No player has three rounds to compare yet.'}</p>
+                <p className="ch-stl-sub">{s.perRound === 0 ? 'None in these rounds.' : 'No player with three rounds has any.'}</p>
               )}
             </li>
           );

@@ -8,7 +8,7 @@ import { CH_EASE_IOS, CH_STATS_LEDGER, chBezier } from '../../../lib/motion';
 import { useLedgerPlaying } from './ledger-motion';
 import { formatFixed, formatSigned, formatToPar } from '../../../lib/format';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
-import { noParts, trendFacts, changeChip, changeSentence, coverageLine, figureOf, sgTone, tourChip, tourLine, trendKey } from './ledger-model';
+import { bestWeek, noParts, trendFacts, changeChip, changeSentence, coverageLine, figureOf, sgTone, tourChip, tourLine, trendKey } from './ledger-model';
 import { LedgerChip } from './LedgerParts';
 import { LedgerTrend } from './LedgerTrend';
 import { WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
@@ -75,6 +75,7 @@ function GainedHero({ data, phone }: { data: ChTeamStats; phone: boolean }) {
           hover={!phone}
           usual={data.sgUsual}
           thin={thin}
+          best={bestWeek(data.team.sg, data.sgWeekRounds)}
         />
       ) : (
         value != null && <p className="ch-stl-sub">The trend draws once the team has strokes gained in a second week.</p>
@@ -98,7 +99,10 @@ function TrendFacts({ facts }: { facts: ReturnType<typeof trendFacts> }) {
     <dl className="ch-stl-facts">
       {facts.map((f) => (
         <div key={f.label}>
-          <dt>{f.label}</dt>
+          <dt>
+            {f.mark && <i className="ch-stl-facts__best" aria-hidden="true" />}
+            {f.label}
+          </dt>
           <dd>
             <b className="ch-num">{f.value}</b>
             {f.when && <span>{f.when}</span>}

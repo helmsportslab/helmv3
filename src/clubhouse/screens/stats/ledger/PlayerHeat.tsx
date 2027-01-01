@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
-import { formatFixed, formatSigned } from '../../../lib/format';
+import { formatFixed, formatSigned, printedDelta } from '../../../lib/format';
 import { TERMS } from '../../../lib/glossary';
 import { plural, pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
@@ -159,7 +159,7 @@ function HeatTable({ data }: { data: ChTeamStats }) {
                     </Link>
                   </th>
                   {r.legs.map((v, i) => (
-                    <Cell key={i} v={v} max={max} best={v != null && v === top[i]} />
+                    <Cell key={i} v={v} max={max} best={v != null && printedDelta(v, 1) === top[i]} />
                   ))}
                   <td className={`ch-num ch-stl-heat__tot is-${sgTone(r.total)}`}>{formatSigned(r.total)}</td>
                   <td>
@@ -180,16 +180,24 @@ function HeatTable({ data }: { data: ChTeamStats }) {
   );
 }
 
-/** The phone's Players list (SPEC 2.5): a row per player, four heat swatches and the total; early reads last. */
+/** The phone's Players list (SPEC 2.5): a row per player with the total, and its four parts under it as signed figures on their shade, in the head's columns; early reads last. */
 export function PlayerList({ data }: { data: ChTeamStats }) {
   return noParts(data) ? <PlayerScoring data={data} phone /> : <LegList data={data} />;
 }
 
 function LegList({ data }: { data: ChTeamStats }) {
   const max = heatMax(data.grid);
+  const top = heatBest(data.grid);
   const rows = heatRows(data.grid);
   return (
     <section className="ch-stl-card ch-stl-plist" data-ch-ledger-card="" aria-label="Players">
+      <div className="ch-stl-plist__legs is-head" aria-hidden="true">
+        {HEADS.map((h, i) => (
+          <span key={h} className={data.biggestGap === LEDGER_LEG_PILLARS[i]!.kind.leg ? 'is-loss' : undefined}>
+            {h}
+          </span>
+        ))}
+      </div>
       <ul>
         {rows.map((r) => {
           const early = isEarlyRead(r);
@@ -197,26 +205,28 @@ function LegList({ data }: { data: ChTeamStats }) {
             <li key={r.id}>
               <Link data-ctl="CTL-P004-041"
                 href={teamPlayerHref(r.id, data.filter)}
-                className={'ch-stl-plist__row' + (early ? ' is-early' : '')}
+                className={'ch-stl-plist__row' + (early ? ' is-early' : ' is-parts')}
                 data-ch-ledger-player=""
                 onKeyDown={arrowRows}
-                aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}
+                aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. ${r.legs.map((v, i) => `${HEADS[i]} ${v == null ? 'not measured' : formatSigned(v)}`).join(', ')}. Open their stats`}
               >
                 <Avatar name={r.name} id={r.id} size="sm" />
                 <span className="ch-stl-plist__id" aria-hidden="true">
                   <b>{r.name}</b>
                   <span>{early ? `Early read · ${r.sgRounds ?? 0} of ${r.rounds} with shots` : `${plural(r.rounds, 'round')} · ${formatFixed(r.avg)} avg`}</span>
                 </span>
-                {!early && (
-                  <span className="ch-stl-plist__sw" aria-hidden="true">
-                    {r.legs.map((v, i) => (
-                      <span key={i} className={sgTone(v) === 'flat' ? undefined : `is-heat-${sgTone(v)}`} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties} />
-                    ))}
-                  </span>
-                )}
                 <span className={`ch-stl-plist__v ch-num is-${sgTone(r.total)}`} aria-hidden="true">
                   {early ? '' : formatSigned(r.total)}
                 </span>
+                {!early && (
+                  <span className="ch-stl-plist__legs" aria-hidden="true">
+                    {r.legs.map((v, i) => (
+                      <span key={i} className={['ch-stl-plist__leg ch-num', sgTone(v) !== 'flat' && `is-heat-${sgTone(v)}`, v != null && printedDelta(v, 1) === top[i] && 'is-best'].filter(Boolean).join(' ')} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties}>
+                        {formatSigned(v)}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 <LinkPending />
               </Link>
             </li>

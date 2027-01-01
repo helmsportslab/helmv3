@@ -83,7 +83,7 @@ export function trendKey({ usual, thin, pins }: { usual: boolean; thin: boolean;
 /** The Up next tile's focus line, built from the biggest gap, never typed by hand. */
 export function focusLine(biggestGap: number | null | undefined): string | null {
   const p = biggestGap == null ? null : LEDGER_PILLARS.find((x) => x.kind.type === 'sg' && x.kind.leg === biggestGap);
-  return p ? `${p.name} is the focus for the next block of practice` : null;
+  return p ? `Biggest gap: ${p.name.toLowerCase()}` : null;
 }
 
 /** A pillar's figure: its leg's strokes gained a round, or the scoring average. */
@@ -107,7 +107,7 @@ export function pillarChange(p: LedgerPillar, data: Pick<ChTeamStats, 'legHalves
   if (p.kind.type === 'score') return changeChip(figureOf(data, 'score'));
   const h = data.legHalves?.[LEGS[p.kind.leg]!];
   if (!h) return null;
-  return changeChip({ delta: h.delta, se: h.se, lowerIsBetter: false, digits: 1, context: 'vs the earlier weeks' });
+  return changeChip({ delta: h.delta, se: h.se, lowerIsBetter: false, digits: 1, context: 'vs earlier' });
 }
 
 /** A pillar's key stat: label, value and the Tour's mark when there is one. Null when the stat has no value. */
@@ -151,7 +151,7 @@ export function heatRows(grid: ChTeamStats['grid']): ChTeamStats['grid'] {
 export function footnotes(data: Pick<ChTeamStats, 'sgMix' | 'eventsError' | 'team'>): string[] {
   const out: string[] = [];
   if (data.team.sgMean != null && data.sgMix && data.sgMix.estimatedCounted && data.sgMix.estimated > 0) out.push('Some rounds are estimated from scorecards.');
-  if (data.eventsError) out.push('Tournaments didn’t load, so the chart has no event dots.');
+  if (data.eventsError) out.push('Tournaments didn’t load, so the chart has no flags.');
   return out;
 }
 
@@ -258,18 +258,26 @@ export function startHere(data: Pick<ChTeamStats, 'biggestGap' | 'gapShare' | 'l
   return { pillar, cost: Math.abs(v), share: data.gapShare ?? null, players: losingMost(data.grid, leg) };
 }
 
-/** The best on the team in a part (or at scoring, the lowest average from three rounds), named once two players can be compared. */
-export function pillarBest(p: LedgerPillar, grid: readonly GridRow[]): { id: string; name: string; value: number } | null {
+/** Whole rounds behind a row's figure, a nine as half; the plain count on a row built elsewhere. */
+const wholeRounds = (r: GridRow, of: 'sg' | 'score') => r.spread?.[of].n ?? (of === 'sg' ? (r.sgRounds ?? 0) : r.rounds);
+
+/**
+ * The best on the team in a part (or at scoring, the lowest average from three rounds), named once two players can be compared. Compared
+ * as it prints, so players level at one decimal share it (`tied`); with everyone level nobody is the best.
+ */
+export function pillarBest(p: LedgerPillar, grid: readonly GridRow[]): { id: string; name: string; value: number; tied: number } | null {
   const sg = p.kind.type === 'sg';
   const rows = grid.flatMap((r) => {
-    const v = p.kind.type === 'sg' ? r.legs[p.kind.leg] : r.rounds >= MIN_SG_ROUNDS ? r.avg : null;
-    return v == null ? [] : [{ id: r.id, name: r.name, value: v }];
+    const v = p.kind.type === 'sg' ? r.legs[p.kind.leg] : wholeRounds(r, 'score') >= MIN_SG_ROUNDS ? r.avg : null;
+    return v == null ? [] : [{ id: r.id, name: r.name, value: printedDelta(v, 1) }];
   });
   if (rows.length < 2) return null;
-  return rows.reduce((a, b) => ((sg ? b.value > a.value : b.value < a.value) ? b : a));
+  const top = rows.reduce((a, b) => ((sg ? b.value > a.value : b.value < a.value) ? b : a));
+  const tied = rows.filter((r) => r.value === top.value).length;
+  return tied === rows.length ? null : { ...top, tied };
 }
 
-/** Each leg's best value in the table, to mark its cell; null where there are not two players to compare. */
+/** Each leg's best value as it prints, to mark its cells; null where there are not two players to compare. */
 export function heatBest(grid: readonly GridRow[]): Array<number | null> {
   return LEDGER_PILLARS.filter((p) => p.kind.type === 'sg').map((p) => pillarBest(p, grid)?.value ?? null);
 }
@@ -282,21 +290,28 @@ export function noParts(data: Pick<ChTeamStats, 'legTotals' | 'team'>): boolean 
 /** Each player's rounds with shots toward the three their strokes gained needs: nearest to it first. */
 export function shotsProgress(grid: readonly GridRow[]): Array<{ id: string; name: string; have: number; rounds: number }> {
   return grid
-    .map((r) => ({ id: r.id, name: r.name, have: Math.min(MIN_SG_ROUNDS, r.sgRounds ?? 0), rounds: r.rounds }))
+    .map((r) => ({ id: r.id, name: r.name, have: Math.min(MIN_SG_ROUNDS, wholeRounds(r, 'sg')), rounds: r.rounds }))
     .sort((a, b) => b.have - a.have || b.rounds - a.rounds || a.name.localeCompare(b.name));
 }
 
-/** The trend's three facts: its best week, its latest and the usual range. Only weeks that rest on enough rounds can be the best. */
-export function trendFacts(data: Pick<ChTeamStats, 'team' | 'weekStarts' | 'weeks' | 'sgWeekRounds' | 'sgUsual'>): Array<{ label: string; value: string; when?: string }> {
+/** The trend's best week: only one that rests on enough rounds can be it, and it needs another to beat. */
+export function bestWeek(sg: ReadonlyArray<number | null>, rounds: ReadonlyArray<number> | undefined): number | null {
+  const full = sg.flatMap((v, i) => (v != null && (rounds == null || (rounds[i] ?? 0) >= WEEK_MIN_ROUNDS) ? [{ v, i }] : []));
+  return full.length < 2 ? null : full.reduce((a, b) => (b.v > a.v ? b : a)).i;
+}
+
+/** The trend's three facts: its latest week, its best and the usual range. The best is marked in brass on the chart. */
+export function trendFacts(data: Pick<ChTeamStats, 'team' | 'weekStarts' | 'weeks' | 'sgWeekRounds' | 'sgUsual'>): Array<{ label: string; value: string; when?: string; mark?: boolean }> {
   const at = data.team.sg.flatMap((v, i) => (v == null ? [] : [{ v, i }]));
   if (at.length < 2) return [];
-  const full = at.filter(({ i }) => data.sgWeekRounds == null || (data.sgWeekRounds[i] ?? 0) >= WEEK_MIN_ROUNDS);
   const when = (i: number) => (data.weekStarts?.[i] ? `Week of ${shortDay(data.weekStarts[i]!)}` : data.weeks[i]);
   const last = at[at.length - 1]!;
-  const best = full.length >= 2 ? full.reduce((a, b) => (b.v > a.v ? b : a)) : null;
+  const i = bestWeek(data.team.sg, data.sgWeekRounds);
+  const best = i == null ? null : { i, v: data.team.sg[i]! };
   return [
     { label: 'Latest week', value: formatSigned(last.v), when: when(last.i) },
-    ...(best ? [{ label: 'Best week', value: formatSigned(best.v), when: when(best.i) }] : []),
+    ...(best ? [// A week on a round or two can beat it, so then it is the best of the full ones.
+          { label: at.some((w) => w.v > best.v) ? 'Best full week' : 'Best week', value: formatSigned(best.v), when: when(best.i), mark: true }] : []),
     ...(data.sgUsual ? [{ label: 'Usual week', value: `${formatSigned(data.sgUsual.lo)} to ${formatSigned(data.sgUsual.hi)}` }] : []),
   ];
 }

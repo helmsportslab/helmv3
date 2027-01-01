@@ -9,12 +9,15 @@ from rounds the page already read (`data/stats-ledger-detail.ts`); no new read.
 - **Start here.** One green plaque: the part costing most, its strokes a round,
   its share of the gap and the three players losing most. Opens the team game at
   that part; focus comes back to it.
-- **Trend.** Latest, best and usual week under the chart. Tournaments are flags.
+- **Trend.** Latest, best and usual week under the chart, the best marked in
+  brass on the line. First and last week are dated. Tournaments are flags.
 - **Pillars** name the best player. Without strokes gained a pillar shows what
-  its holes say (fairways, greens, scrambling, putts).
-- **Every player** rings the best in each part, and the legend says so.
+  its holes say (fairways, greens, scrambling, putts). Players level at one
+  decimal share the best, and three nines are not three rounds.
+- **Every player** rings the best in each part, and the legend says so. The
+  phone's rows print the four parts as signed figures, not shades alone.
 - **Scoring row** (`LedgerScoring.tsx`, CH-4225): to par by round type and
-  course, each row narrowing the page; the scoring mix; three-putts, doubles and
+  course, drawn from the team's average, each row narrowing the page; the scoring mix; three-putts, doubles and
   penalties with who has the most.
 - **Team game** gains Who to work with (`LegWork.tsx`).
 - **Team putting** on a desk lists each distance beside the rings. **Season
@@ -23,7 +26,7 @@ from rounds the page already read (`data/stats-ledger-detail.ts`); no new read.
   weeks to par, lists players by scoring, and shows who still needs rounds with
   shots. No card only waits.
 
-Brass marks a card's seat, the best on the team, a marker on a bar and the
+Brass marks a card's seat, the best week, the best on the team, a marker on a bar and the
 plaque's figure. It is never a value's color on a light card: a loss stays amber
 with its sign.
 

@@ -3,7 +3,7 @@
  * strokes it gives away. Pure, over the rounds and the hole counts `loadTeamStats` already read; no read of its own. A part with
  * nothing behind it is absent, never zero.
  */
-import { groupCourseRounds } from './course-key';
+import { courseDisplayName, courseFilterKey } from './course-key';
 import { ROUND_KINDS, roundKind, type ChRoundKind } from './stats-filter';
 import { MIN_SG_ROUNDS } from '../lib/stat-definitions';
 import { effectiveCount, effectiveRounds, weightedMean } from './stats-weight';
@@ -87,7 +87,17 @@ export function ledgerDetail(input: {
   });
   if (kinds.length) out.kinds = kinds;
 
-  const courses = [...groupCourseRounds(par.map((r) => ({ ...r, course_id: r.course_id ?? null }))).values()]
+  // Grouped as the course filter keeps them, by the name each goes by, so a row and the page it opens hold the same rounds.
+  const byCourse = new Map<string, { name: string; rounds: DetailRound[] }>();
+  for (const r of par) {
+    const course = { course_id: r.course_id ?? null, course_name: r.course_name, course_library_name: r.course_library_name };
+    const key = courseFilterKey(course);
+    if (!key) continue;
+    const g = byCourse.get(key);
+    if (g) g.rounds.push(r);
+    else byCourse.set(key, { name: courseDisplayName(course), rounds: [r] });
+  }
+  const courses = [...byCourse.values()]
     .flatMap((g) => {
       const o = over(g.rounds);
       return o && o.rounds >= COURSE_MIN_ROUNDS ? [{ name: g.name, ...o }] : [];

@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import type { ChTeamStats } from '../../../data/stats-team';
-import { formatFixed, formatToPar, NO_DATA } from '../../../lib/format';
+import { formatFixed, formatToPar } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
 import { LinkPending } from '../../../shell/LinkPending';
 import { Avatar } from '../../../ui/Avatar';
+import { NoData } from '../../../ui/NoData';
 import { teamPlayerHref } from '../links';
 import { LedgerSpark } from './LedgerParts';
 import { scoringRows } from './ledger-model';
@@ -58,7 +59,7 @@ export function PlayerScoring({ data, phone = false }: { data: ChTeamStats; phon
                 {r.toPar == null ? '' : formatToPar(r.toPar, 1)}
               </span>
               <span className="ch-stl-plist__v ch-num" data-ch-ledger-avg="" aria-hidden="true">
-                {r.avg == null ? NO_DATA : formatFixed(r.avg)}
+                {r.avg == null ? <NoData /> : formatFixed(r.avg)}
               </span>
               <LinkPending />
             </Link>

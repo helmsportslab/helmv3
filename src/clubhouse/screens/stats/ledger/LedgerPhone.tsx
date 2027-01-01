@@ -47,7 +47,7 @@ export function LedgerPhone({ data, onPillar, covered = false }: { data: ChTeamS
       <div className="ch-stl-sech">
         <h2 className="ch-shs-sech">Players</h2>
         <span className="ch-stl-key">
-          {noParts(data) ? 'average, and against par' : 'tee · approach · short game · putting'}
+          {noParts(data) ? 'average, and against par' : 'strokes a round vs Tour, best ringed'}
         </span>
       </div>
       <SectionBoundary surface="stats.team.ledger.players" label="Players" code="CH-4223">

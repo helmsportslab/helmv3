@@ -10,7 +10,6 @@
 .ch-stl-page {
   --ch-stl-brass: color-mix(in srgb, var(--ch-hn-brass) 55%, var(--ch-brass-glyph));
   --ch-stl-brass-ink: var(--ch-hn-brass);
-  --ch-stl-brass-seat: var(--ch-hn-brass-bg);
   --ch-stl-brass-rim: var(--ch-brass-glyph);
 }
 
@@ -117,6 +116,7 @@
 
   .ch-stl-pillars > :nth-child(n + 4) {
     grid-column: span 3;
+    margin-top: var(--ch-space-2);
   }
 }
 
@@ -261,6 +261,7 @@
 .ch-stl-trend__tick,
 .ch-stl-trend__tour,
 .ch-stl-trend__pin text,
+.ch-stl-trend__week,
 .ch-stl-trend__pinname {
   font: var(--ch-type-caption);
   font-size: var(--ch-type-stl-chart);
@@ -296,6 +297,21 @@
   fill: var(--ch-bg-surface);
   stroke: var(--ch-chart-line);
   stroke-width: 1.5;
+}
+
+.ch-stl-trend__best {
+  fill: var(--ch-stl-brass);
+  stroke: var(--ch-card-bg);
+  stroke-width: 1.5;
+}
+
+.ch-stl-facts__best {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--ch-space-1);
+  border-radius: 50%;
+  background: var(--ch-stl-brass);
 }
 
 .ch-stl-trend__last circle {
@@ -426,6 +442,15 @@
 
 /* A card that opens something answers as Home's does: its edge under a mouse, a scale (data-ch-press-scale) and a well when pressed. */
 @media (hover: hover) and (pointer: fine) {
+  .ch-stl-start:hover {
+    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card-feature);
+  }
+
+  .ch-stl-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   :is(.ch-stl-pillar, a.ch-stl-tile):hover {
     box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card-banded);
   }
@@ -469,6 +494,53 @@
 .ch-stl-pillar__chev {
   margin-left: auto;
   color: var(--ch-text-secondary);
+}
+
+/* Every card in a row shares its lines, so the chip, the best and the key stat stand level whatever each card has. */
+.ch-stl-pillars {
+  row-gap: var(--ch-space-2);
+}
+
+.ch-stl-pillars > .ch-stl-card {
+  grid-row: span 7;
+}
+
+.ch-stl-pillars > .ch-stl-pillar {
+  display: grid;
+  grid-template-rows: subgrid;
+  justify-items: stretch;
+}
+
+.ch-stl-pillar > .ch-stl-pillar__head {
+  grid-row: 1;
+}
+
+.ch-stl-pillar > :is(.ch-stl-pillar__v, .ch-stl-empty) {
+  grid-row: 2;
+}
+
+.ch-stl-pillar > :is(.ch-stl-badge, .ch-stl-pillar__sub) {
+  grid-row: 3;
+  justify-self: start;
+}
+
+.ch-stl-pillar > :is(.ch-stl-spark, .ch-stl-meter) {
+  grid-row: 4;
+  align-self: center;
+}
+
+.ch-stl-pillar > .ch-stl-pillar__chip {
+  grid-row: 5;
+}
+
+.ch-stl-pillar > .ch-stl-pillar__best {
+  grid-row: 6;
+}
+
+.ch-stl-pillar > .ch-stl-pillar__key {
+  grid-row: 7;
+  margin-top: 0;
+  align-content: start;
 }
 
 /* A card this narrow wraps its chip rather than running past its edge. */
@@ -695,12 +767,15 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   position: relative;
 }
 
-.ch-stl-heat__c.is-best::after {
+:is(.ch-stl-heat__c, .ch-stl-plist__leg).is-best::after {
   content: '';
   position: absolute;
-  inset: calc(var(--ch-space-1) / 2);
+  inset: 0;
   border: 2px solid var(--ch-stl-brass);
   border-radius: var(--ch-radius-xs);
+  /* A line of the card's own paper between the ring and the fill, so brass never lies on amber. */
+  outline: 1px solid var(--ch-card-bg);
+  outline-offset: -3px;
   pointer-events: none;
 }
 
@@ -787,16 +862,24 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   box-sizing: border-box;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--ch-stl-brass-rim);
+  border: 1.5px solid var(--ch-stl-brass);
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-stl-brass-seat);
+  background: none;
   color: var(--ch-stl-brass-ink);
 }
 
-/* The movers: one row a player, each its own link. */
+/* The movers: one row a player, each its own link, a hairline between. */
+.ch-stl-mrows .ch-stl-mrow {
+  padding-block: var(--ch-space-2);
+}
+
+.ch-stl-mrows > li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+
 .ch-stl-mrows {
   display: grid;
-  gap: var(--ch-space-1);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1072,43 +1155,55 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   font: var(--ch-type-title);
 }
 
-.ch-stl-plist__sw {
-  display: flex;
+/* A player's four parts under the name, each a signed figure on its shade, under the head's names. */
+.ch-stl-plist__legs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ch-space-1);
+  flex: 1 0 100%;
 }
 
-.ch-stl-plist__sw span {
-  box-sizing: border-box;
-  width: 16px;
-  height: 22px;
+.ch-stl-plist__row.is-parts {
+  flex-wrap: wrap;
+  row-gap: var(--ch-space-2);
+  padding-block: var(--ch-space-3);
+}
+
+.ch-stl-plist__legs.is-head {
+  flex: none;
+  padding: var(--ch-space-3) var(--ch-space-4) 0;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+  text-align: center;
+}
+
+.ch-stl-plist__legs.is-head .is-loss {
+  color: var(--ch-chart-loss);
+}
+
+.ch-stl-plist__leg {
+  position: relative;
+  padding-block: var(--ch-space-1);
   border-radius: var(--ch-radius-xs);
   background: var(--ch-bg-subtle);
-  /* The swatch's edge carries the 3:1 non-text contrast against the card, light and dark (ink-400: 3.2 and 3.7); the fill's
-     strength is the size of the gain or loss, so a small one may be faint inside its edge. */
-  border: 1.5px solid var(--ch-ink-400);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-primary);
+  text-align: center;
 }
 
-.ch-stl-plist__sw .is-heat-loss {
-  border-color: var(--ch-chart-loss);
-}
-
-.ch-stl-plist__sw .is-heat-gain {
-  border-color: var(--ch-chart-gain);
-}
-
-.ch-stl-plist__sw .is-heat-loss {
+.ch-stl-plist__leg.is-heat-loss {
   background: color-mix(in srgb, var(--ch-chart-loss-fill) var(--ch-stl-mix), var(--ch-bg-surface));
 }
 
-.ch-stl-plist__sw .is-heat-gain {
+.ch-stl-plist__leg.is-heat-gain {
   background: color-mix(in srgb, var(--ch-chart-gain-fill) var(--ch-stl-mix), var(--ch-bg-surface));
 }
 
-html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-loss {
+html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-loss {
   background: color-mix(in srgb, var(--ch-chart-loss-fill) var(--ch-stl-mix-dark), var(--ch-bg-surface));
 }
 
-html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
+html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
   background: color-mix(in srgb, var(--ch-chart-gain-fill) var(--ch-stl-mix-dark), var(--ch-bg-surface));
 }
 
@@ -1129,7 +1224,6 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   margin-inline-start: auto;
 }
 
-/* On the narrowest phones the four swatches would leave a name about 60 wide, so they step under it. */
 .ch-stl-plist {
   container-type: inline-size;
 }
@@ -1139,12 +1233,8 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
     flex-wrap: wrap;
   }
 
-  .ch-stl-plist__id {
+  .ch-stl-plist__row:not(.is-parts) .ch-stl-plist__id {
     flex-basis: calc(100% - var(--ch-space-12));
-  }
-
-  .ch-stl-plist__sw {
-    margin-inline-start: calc(var(--ch-space-12) - var(--ch-space-2));
   }
 
   .ch-stl-plist__v {
@@ -1324,7 +1414,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 }
 
 .ch-stl-seat.is-on-green {
-  background: none;
+  border-color: var(--ch-stl-brass-rim);
   color: var(--ch-stl-brass-rim);
 }
 
@@ -1466,12 +1556,15 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   padding: var(--ch-space-3);
   border: var(--ch-hairline-w) solid var(--ch-border-hairline);
   border-radius: var(--ch-radius-md);
-  transition: border-color var(--ch-dur-quick) var(--ch-ease-out);
+  outline: 1px solid transparent;
+  transition:
+    border-color var(--ch-dur-quick) var(--ch-ease-out),
+    outline-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 
 .ch-stl-work__part.is-on {
   border-color: var(--ch-stl-brass);
-  outline: 1px solid var(--ch-stl-brass);
+  outline-color: var(--ch-stl-brass);
 }
 
 .ch-stl-work__part h3 {
@@ -1506,7 +1599,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 
 .ch-stl-tocome ul {
   display: grid;
-  margin-block: auto;
+  margin-top: var(--ch-space-2);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(180 * var(--ch-type-k))), 1fr));
   gap: var(--ch-space-4);
 }
@@ -1574,9 +1667,9 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 .ch-stl-when__row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) calc(44 * var(--ch-type-k));
+  grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) calc(44 * var(--ch-type-k)) 16px;
   align-items: center;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-2);
   min-height: 52px;
   padding-block: var(--ch-space-1);
   border-radius: var(--ch-radius-sm);
@@ -1620,6 +1713,14 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   left: 0;
   width: var(--ch-stl-at);
   transform-origin: left center;
+}
+
+.ch-stl-when__rail > i {
+  left: 50%;
+}
+
+.ch-stl-when__chev {
+  color: var(--ch-text-secondary);
 }
 
 /* The brass marker on a bar: the team's average, or the player with the most. The key under the rows says which. */
@@ -1739,6 +1840,11 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 .ch-stl-save__most {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
+}
+
+/* The rings print a rate in ink; the table beside them says where it gains or loses on the Tour. */
+.ch-stl-putt .ch-pg-pct:not(.is-below) {
+  fill: var(--ch-text-primary);
 }
 
 /* Team putting on a desk: the rings, and every distance's figures beside them. */

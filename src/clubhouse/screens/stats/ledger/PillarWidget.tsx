@@ -40,7 +40,7 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
         <span className="ch-stl-prow__id" aria-hidden="true">
           <b>{pillar.name}</b>
           {weakest && <span className="ch-stl-badge">Biggest gap</span>}
-          <span>{stand ? (stand.tour ?? stand.label) : key ? `${key.label} ${key.value}` : v == null ? pillar.covers : sg ? 'strokes a round vs Tour' : 'scoring average'}</span>
+          <span>{stand ? [stand.label, stand.tour].filter(Boolean).join(' · ') : key ? `${key.label} ${key.value}` : v == null ? pillar.covers : sg ? 'strokes a round vs Tour' : 'scoring average'}</span>
         </span>
         <LedgerSpark values={series} token={pillar.token} zero={sg} width={58} height={22} invert={!sg} />
         <span className="ch-stl-prow__fig" aria-hidden="true">
@@ -83,14 +83,14 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
       )}
       {!stand && <LedgerSpark values={series} token={pillar.token} zero={sg} width={180} height={28} invert={!sg} />}
       {chip && (
-        <span aria-hidden="true">
+        <span className="ch-stl-pillar__chip" aria-hidden="true">
           <LedgerChip chip={chip} />
         </span>
       )}
       {best && (
         <span className="ch-stl-pillar__best" aria-hidden="true">
           <span>Best</span>
-          <b>{best.name}</b>
+          <b>{best.tied > 1 ? `${best.tied} tied` : best.name}</b>
           <span className="ch-num">{fmt(best.value)}</span>
         </span>
       )}

@@ -937,7 +937,7 @@ export const PREVIEW_TEAM_LEDGER_NO_SHOTS: ChTeamStats = {
   team: { ...PREVIEW_TEAM_LEDGER.team, sg: PREVIEW_TEAM_LEDGER.team.sg.map(() => null), sgMean: null, sgHalves: null },
   figures: PREVIEW_TEAM_LEDGER.figures.map((f) => (f.key === 'sg' ? { ...f, value: null, delta: null, series: f.series.map(() => null) } : f)),
   legTotals: [null, null, null, null],
-  legWeeks: { 'Off the tee': [], Approach: [], 'Around green': [], Putting: [] },
+  legWeeks: Object.fromEntries(Object.keys(PREVIEW_TEAM_STATS.legWeeks).map((k) => [k, []])) as unknown as ChTeamStats['legWeeks'],
   legHalves: {},
   biggestGap: undefined,
   gapShare: undefined,

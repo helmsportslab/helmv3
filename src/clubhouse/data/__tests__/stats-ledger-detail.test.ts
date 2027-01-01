@@ -27,6 +27,12 @@ describe('ledgerDetail', () => {
     expect(d.courses).toEqual([{ name: 'Pine CC', toPar: 6, rounds: 2 }]);
   });
 
+  it('groups a course as its filter does, by the name it goes by, so a row and the page it opens hold the same rounds', () => {
+    const lib = { course_id: 'lib', course_library_name: 'UNC Finley GC', course_name: 'Finley' };
+    const d = run([round('1', lib), round('2', lib), round('3', { course_name: 'Finley' }), round('4', { course_name: 'UNC Finley GC', score_to_par: 7 })], {});
+    expect(d.courses).toEqual([{ name: 'UNC Finley GC', toPar: 5, rounds: 3 }]);
+  });
+
   it('counts holes by result only from rounds with every count, whatever their length', () => {
     const d = run([round('1'), round('2'), round('3')], { 1: holes(), 2: holes({ eagles: 1, birdies: 1, triple_plus: 1, bogeys: 4 }), 3: holes({ pars: null }) });
     expect(d.mix).toEqual({ counts: { eagle: 1, birdie: 3, par: 20, bogey: 9, double: 3 }, triple: 1, rounds: 2 });
