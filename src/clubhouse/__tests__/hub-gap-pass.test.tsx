@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { openWorkspace, workspace, workspaceTitleOf } from './hub-board-helpers';
+import { closeWorkspace, openWorkspace, workspace, workspaceTitleOf } from './hub-board-helpers';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
@@ -225,7 +225,8 @@ describe('GAP-H-14 · the Documents tile’s file is the newest across every fol
     const folders = PREVIEW_HUB_PLAYER.documents.folders.map((f, i, all) =>
       i === all.length - 1 ? { ...f, files: [...f.files, { id: 'dz', title: 'Bus seating chart', type: 'PDF', size: '12 KB', date: 'Oct 15', at: '2026-10-15T09:00:00Z', isPublic: true }] } : f,
     );
-    const docs = () => document.querySelector<HTMLElement>('[data-slips-tab="docs"]')!;
+    // The sheet on top of the stack; the two after it are listed under it.
+    const docs = () => document.querySelector<HTMLElement>('[data-slips-tab="docs"] .ch-sl-paper.is-top')!;
     show({ ...PREVIEW_HUB_PLAYER, documents: { ...PREVIEW_HUB_PLAYER.documents, folders } });
     expect(docs().textContent).toContain('Bus seating chart');
     expect(docs().textContent).not.toContain('Pairings and tee times');
@@ -246,8 +247,8 @@ describe('GAP-H-16 · a player’s finished tasks are in their own Done section'
   // SPEC 7: two sections, To do then Done; "Next up" draws Done open instead of behind a "Done (N)" key.
   it('open tasks first; the finished ones sit under Done', () => {
     show(PREVIEW_HUB_PLAYER, { tab: 'tasks' });
-    // The workspace's own title, then its two sections.
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['To do', 'To do', 'Done']);
+    // The workspace's own title, its two sections, and between them the replies and posts still open.
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['To do', 'To do', 'Also waiting on you', 'Done']);
     const todo = screen.getByRole('region', { name: 'To do' });
     const done = screen.getByRole('region', { name: 'Done' });
     expect(within(todo).getByText('Submit eligibility form')).toBeTruthy();
@@ -264,5 +265,27 @@ describe('GAP-H-16 · a player’s finished tasks are in their own Done section'
   it('a coach’s list is one list: no Done section', () => {
     show(PREVIEW_HUB_COACH, { tab: 'tasks' });
     expect(screen.queryByRole('heading', { name: 'Done' })).toBeNull();
+  });
+});
+
+describe('from one workspace to another (1 Jan 2027)', () => {
+  it('a late task in a trip’s Before you leave opens in Tasks, on the same history entry, and Close returns to the board', async () => {
+    window.history.replaceState(null, '', '/golf/dashboard/team-hub');
+    const ledger = PREVIEW_HUB_COACH.ledger!;
+    const owing = ledger.find((r) => r.tasks?.length)!;
+    const task = owing.tasks![0]!;
+    const trips = { ...PREVIEW_HUB_COACH.trips, rows: PREVIEW_HUB_COACH.trips.rows.map((t) => ({ ...t, phase: 'before' as const, wholeTeam: false, travelerIds: [owing.id] })) };
+    const { user } = show({ ...PREVIEW_HUB_COACH, trips });
+    await openWorkspace(user, 'Travel');
+    const entries = window.history.length;
+    const before = within(workspace()!).getByRole('region', { name: 'Before you leave' });
+    await user.click(within(before).getByRole('button', { name: new RegExp(owing.name) }));
+    await user.click(within(before).getByRole('button', { name: new RegExp(task.title) }));
+    expect(workspaceTitleOf()?.textContent).toBe('Tasks');
+    expect(window.history.length).toBe(entries);
+    expect(new URL(window.location.href).searchParams.get('tab')).toBe('tasks');
+    const rows = within(workspace()!).getAllByRole('button', { expanded: true });
+    expect(rows.some((r) => r.textContent?.includes(task.title))).toBe(true);
+    await closeWorkspace(user);
   });
 });

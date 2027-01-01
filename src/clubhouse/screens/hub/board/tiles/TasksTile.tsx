@@ -5,11 +5,14 @@
  * order the hub reads them, each with a meter, done of assigned ("4/6"). Player: "To do" with "3 open", up to three tasks with
  * a circle tick (the hub's one TaskTick), late first. A tick acts in place and never opens the workspace.
  */
+import { Hourglass } from 'lucide-react';
 import type { ChHubTask, ChTeamHub } from '../../../../data/hub';
 import { TaskTick } from '../../next/home';
 import { HubFigure } from '../../next/HubFigure';
 import type { HubNextProps } from '../../next/types';
 import { useBoardArrival } from '../arrival';
+import { waitingLine, waitingOn } from '../../detail/model';
+import { TileFoot } from '../../detail/TileFoot';
 import { meterShare, taskSub, tasksAside } from '../board-model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
@@ -17,6 +20,8 @@ const ROWS = 3;
 
 export function TasksTile({
   tasks,
+  ledger,
+  also,
   role,
   covered,
   open,
@@ -28,6 +33,9 @@ export function TasksTile({
   onAssign,
 }: {
   tasks: ChTeamHub['tasks'];
+  ledger?: ChTeamHub['ledger'];
+  /** A player's other open things, in words: "2 events to accept · 1 post to sign". */
+  also?: string | null;
   role: ChTeamHub['role'];
   covered: boolean;
   open: OpenTile;
@@ -66,6 +74,8 @@ export function TasksTile({
   }
   // The open ones first, as the hub orders them (late first); a player's done tasks follow so a tick stays where it was.
   const rows = [...tasks.rows.filter((t) => !isDone(t)), ...tasks.rows.filter((t) => isDone(t))].slice(0, ROWS);
+  const waiting = coach ? waitingOn(ledger) : null;
+  const owing = waitingLine(waiting, 'player');
   return (
     <Tile
       index={3}
@@ -104,6 +114,8 @@ export function TasksTile({
           );
         })}
       </ul>
+      {owing ? <TileFoot names={waiting?.rows.map((r) => r.name)}>{owing}</TileFoot> : null}
+      {!coach && also ? <TileFoot icon={Hourglass}>{`Also waiting: ${also}`}</TileFoot> : null}
     </Tile>
   );
 }

@@ -39,15 +39,21 @@ function Board() {
             <Skeleton width="100%" height={10} />
           </div>
         </div>
+        {/* The scores against par under the slips. */}
+        <Skeleton width="62%" height={16} />
+        <Skeleton width="100%" height={132} radius={14} />
       </SkelTile>
       <SkelTile tab="travel" forest head={160}>
         <Skeleton shape="feature" width="70%" height={22} />
         <Skeleton shape="feature" width="100%" height={40} />
         <Skeleton shape="feature" width={96} height={40} />
+        <Skeleton shape="feature" width="64%" height={16} />
       </SkelTile>
       <SkelTile tab="week" head={88}>
         <Skeleton width="60%" height={28} />
         <Skeleton width="100%" height={56} radius={14} />
+        <Skeleton width="72%" height={14} />
+        <Skeleton width="66%" height={14} />
       </SkelTile>
       <SkelTile tab="tasks" head={64}>
         {[0, 1, 2].map((i) => (

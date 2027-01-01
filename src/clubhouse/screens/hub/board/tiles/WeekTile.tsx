@@ -6,13 +6,35 @@
  * qualifier. Empty: EMPTY_COPY's "No events this week" with the strip drawn and no dots.
  */
 import { Flag } from 'lucide-react';
-import type { ChTeamHub } from '../../../../data/hub';
+import type { ChHubRsvp, ChRsvp, ChTeamHub } from '../../../../data/hub';
 import { EMPTY_COPY } from '../../../../ui/empty-copy';
 import { Icon } from '../../../../ui/Icon';
 import { nextEvent, nextEventWhere, splitTime, weekStrip } from '../board-model';
+import { eventsAfterNext } from '../../detail/model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
-export function WeekTile({ week, role, covered, open }: { week: ChTeamHub['week']; role: ChTeamHub['role']; covered: boolean; open: OpenTile }) {
+/** Where the next event's replies stand, in the owner's words: who has not accepted. Nothing when nobody was asked. */
+function replyWords(r: ChHubRsvp | undefined, coach: boolean, mine: ChRsvp | undefined): { text: string; open: boolean } | null {
+  if (!r) return null;
+  if (coach) {
+    if (!r.counts || !(r.counts.going + r.counts.maybe + r.counts.no + r.counts.none)) return null;
+    return r.counts.none ? { text: `${r.counts.none} not accepted`, open: true } : { text: 'All accepted', open: false };
+  }
+  return (mine ?? r.mine) === 'accepted' ? { text: 'You accepted', open: false } : { text: 'Not accepted yet', open: true };
+}
+
+export function WeekTile({
+  week,
+  rsvps,
+  replies,
+  role,
+  covered,
+  open,
+}: {
+  week: ChTeamHub['week'];
+  rsvps: ChTeamHub['rsvps'];
+  replies: ReadonlyMap<string, ChRsvp>;
+  role: ChTeamHub['role']; covered: boolean; open: OpenTile }) {
   const coach = role === 'coach';
   if (week.error) {
     return (
@@ -23,6 +45,9 @@ export function WeekTile({ week, role, covered, open }: { week: ChTeamHub['week'
   }
   const days = weekStrip(week.days);
   const next = nextEvent(week.days);
+  const asked = next && !rsvps.error ? rsvps.rows.find((r) => r.eventId === next.id) : undefined;
+  const answer = replyWords(asked, coach, asked && replies.get(asked.eventId));
+  const later = eventsAfterNext(week.days);
   return (
     <Tile index={2} tab="week" title="This week" aside="Calendar" open={open} className={'ch-sl-week' + (next ? '' : ' is-empty')}>
       {next ? (
@@ -34,6 +59,7 @@ export function WeekTile({ week, role, covered, open }: { week: ChTeamHub['week'
           <span className="ch-sl-week__what">
             <b>{next.title}</b>
             <span>{nextEventWhere(next.day, week.days[0], next.place, next.now)}</span>
+            {answer ? <em className={'ch-hd-answer ch-num' + (answer.open ? ' is-open' : '')}>{answer.text}</em> : null}
           </span>
         </div>
       ) : (
@@ -53,6 +79,16 @@ export function WeekTile({ week, role, covered, open }: { week: ChTeamHub['week'
           </li>
         ))}
       </ol>
+      {later.length ? (
+        <ul className="ch-hd-later" aria-label="After that">
+          {later.map(({ day, event }) => (
+            <li key={event.id}>
+              <span className="ch-num">{`${day.date === week.days[0]?.date ? 'Today' : day.weekday} ${event.time}`}</span>
+              <b>{event.title}</b>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </Tile>
   );
 }

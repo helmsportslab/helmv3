@@ -15,6 +15,7 @@ import { Icon } from '../../../../ui/Icon';
 import { HubFigure } from '../../next/HubFigure';
 import { readAgain } from '../../parts';
 import { useBoardArrival } from '../arrival';
+import { namesLine } from '../../detail/model';
 import { noticeTitle } from '../board-model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
@@ -101,6 +102,7 @@ export function NoticeTile({
     <Tile index={4} tab="ann" title={title} open={(tab, el) => { onFocusPost?.(a.id); open(tab, el); }} className="ch-sl-notice" label={`${title}: ${a.title}`}>
       <p className="ch-sl-notice__title">{a.title}</p>
       <p className="ch-sl-notice__by">{[a.by, a.when].filter(Boolean).join(' · ')}</p>
+      {a.body ? <p className="ch-hd-excerpt">{a.body}</p> : null}
       {/* The totals are a coach's (a player's read has none: both are zero), so a player's tile never says "0 of 0 acknowledged". */}
       {a.needAck && a.recipients > 0 ? (
         <div className="ch-sl-notice__ack">
@@ -108,6 +110,12 @@ export function NoticeTile({
           <span className="ch-sl-notice__n ch-num">
             <HubFigure value={a.ackCount + mine} slips={{ tile: 4, first }} /> of {a.recipients} acknowledged
           </span>
+          {coach ? (
+            <span className="ch-sl-meter" aria-hidden="true">
+              <i style={{ width: `${Math.min(1, a.ackCount / a.recipients) * 100}%` }} />
+            </span>
+          ) : null}
+          {coach && a.notAcked?.length ? <span className="ch-hd-still">{`Still to sign: ${namesLine(a.notAcked)}`}</span> : null}
         </div>
       ) : null}
       {!coach && a.needAck ? (

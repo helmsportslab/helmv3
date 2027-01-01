@@ -7,6 +7,10 @@
 > [changes/2026-12-23-rd-003-pr2-tile-board.md](changes/2026-12-23-rd-003-pr2-tile-board.md)
 > and [team-hub/MOTION.md](../../team-hub/MOTION.md) section 8.
 
+> 2027-01-01: the widgets added to each tile and workspace, with the data each
+> reads and where it opens, are in
+> [changes/2027-01-01-more-detail.md](changes/2027-01-01-more-detail.md).
+
 <!-- clubhouse:release-audit:start -->
 ## Current ownership audit — 2026-10-06
 

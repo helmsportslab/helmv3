@@ -17,6 +17,10 @@ import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { notDoneBy } from '../../../lib/hub-tab-logic';
 import { noOneLeft, untouchedLine } from '../hub-summary';
+import { AlsoWaiting } from '../detail/AlsoWaiting';
+import { waitingOn } from '../detail/model';
+import { categoryIcon, categoryWord, IconSeat } from '../detail/Seat';
+import { WaitingOn } from '../detail/WaitingOn';
 import { HubCard, HubFailed, HubQuiet } from './cards';
 import { TaskSaving, TaskTick, taskLine } from './home';
 import type { HubNextProps } from './types';
@@ -84,7 +88,7 @@ function Assigning({ className }: { className?: string }) {
 function TaskWords({ t }: { t: ChHubTask }) {
   return (
     <>
-      {t.category ? <span className="ch-hn-k">{t.category}</span> : null}
+      {categoryWord(t.category) ? <span className="ch-hn-k">{categoryWord(t.category)}</span> : null}
       {t.description ? <span className="ch-hn-words">{t.description}</span> : null}
     </>
   );
@@ -96,11 +100,13 @@ interface CoachRowProps {
   names?: string[];
   /** Due before August 1: it says the day it was due and is not called overdue. */
   lastSeason?: boolean;
+  /** In Done by everyone: the title and the count are enough until it is opened. */
+  brief?: boolean;
   open: boolean;
   onOpen: () => void;
 }
 
-function CoachRow({ t, p, names, lastSeason, open, onOpen }: CoachRowProps) {
+function CoachRow({ t, p, names, lastSeason, brief, open, onOpen }: CoachRowProps) {
   const done = p.taskDone(t);
   const due = dueWords(t, done, lastSeason);
   const nobody = noOneLeft(t);
@@ -110,9 +116,12 @@ function CoachRow({ t, p, names, lastSeason, open, onOpen }: CoachRowProps) {
   return (
     <PresenceRow as="div" ref={row} className={'ch-hn-trow' + (open ? ' is-open' : '')}>
       <button data-ctl="CTL-P010-094" type="button" className="ch-hn-row" aria-expanded={open} onClick={onOpen}>
+        <IconSeat icon={categoryIcon(t.category)} />
         <span className="ch-hn-row__b">
           <b>{t.title}</b>
-          {provisional ? (
+          {brief ? (
+            <span className="ch-num">{`Done by all ${t.done?.[1] ?? ''}`}</span>
+          ) : provisional ? (
             <Assigning />
           ) : (
             <span className="ch-ws-task__sub">
@@ -122,7 +131,7 @@ function CoachRow({ t, p, names, lastSeason, open, onOpen }: CoachRowProps) {
             </span>
           )}
         </span>
-        {t.done && !nobody ? (
+        {t.done && !nobody && !brief ? (
           <span className="ch-hn-meter ch-num">
             <span className="ch-hn-meter__bar" aria-hidden="true">
               <i
@@ -174,16 +183,39 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
       <TaskTick t={t} done={done} pending={pending} onToggle={p.onToggle} />
       <span className="ch-hn-row__b">
         <b>{t.title}</b>
-        <TaskWords t={t} />
+        {done ? null : <TaskWords t={t} />}
       </span>
       {pending ? <TaskSaving t={t} className="ch-hn-st ch-num" /> : <span className={'ch-hn-st ch-num' + (due.warn ? ' is-warn' : '')}>{due.text}</span>}
     </PresenceRow>
   );
 }
 
+/** How far a player has got through everything assigned this season. */
+function PlayerProgress({ rows, done }: { rows: ChHubTask[]; done: number }) {
+  if (!rows.length) return null;
+  const late = rows.filter((t) => t.status === 'overdue').length;
+  return (
+    <HubCard id="ch-hd-progress" label="Your tasks this season" className="ch-ws-sum">
+      <p>
+        <b className="ch-num">{done}</b> <span className="ch-num">of {rows.length} done this season</span>
+      </p>
+      <span className="ch-sl-meter" aria-hidden="true">
+        <i style={{ width: `${(done / rows.length) * 100}%` }} />
+      </span>
+      {late ? <p className="ch-ws-late ch-num">{late} late</p> : null}
+    </HubCard>
+  );
+}
+
 export function HubTasks({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const [open, setOpen] = useState<string | null>(p.taskToFocus);
+  // A task named while this list is on screen (Waiting on, above it) opens too.
+  const [asked, setAsked] = useState(p.taskToFocus);
+  if (p.taskToFocus !== asked) {
+    setAsked(p.taskToFocus);
+    if (p.taskToFocus) setOpen(p.taskToFocus);
+  }
   const notice = p.taskGone ? (
     <InlineNotice code="CH-10390" title="That task was removed" body={coach ? 'It’s no longer on the team’s list.' : 'It’s no longer on your list.'} />
   ) : null;
@@ -217,29 +249,45 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   if (coach) {
     const names = notDoneBy(p.data.ledger);
     const loaded = rows.length + older.length;
-    const row = (t: ChHubTask, lastSeason = false) => (
-      <CoachRow key={t.id} t={t} p={p} names={names.get(t.id)} lastSeason={lastSeason} open={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} />
+    const row = (t: ChHubTask, lastSeason = false, brief = false) => (
+      <CoachRow key={t.id} t={t} p={p} names={names.get(t.id)} lastSeason={lastSeason} brief={brief} open={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} />
     );
+    const finished = (t: ChHubTask) => !!t.done && !noOneLeft(t) && p.taskDone(t);
+    const openRows = rows.filter((t) => !finished(t));
+    const doneRows = rows.filter(finished);
+    const waiting = waitingOn(p.data.ledger);
     return (
       <div className="ch-hn-stack">
         {notice}
         <Summary p={p} rows={rows.filter((t) => !noOneLeft(t))} />
-        <HubCard id="ch-hn-tasklist" label="Tasks" className="ch-ws-tasks">
-          {rows.length ? <ListPresence>{rows.map((t) => row(t))}</ListPresence> : <HubQuiet icon={ClipboardList}>No tasks this season yet.</HubQuiet>}
-          {p.tasks.total != null && p.tasks.total > loaded ? (
-            <p className="ch-ws-note ch-num">
-              <span>
-                {loaded} of {p.tasks.total}
-              </span>{' '}
-              shown
-            </p>
-          ) : null}
+        {waiting ? <WaitingOn waiting={waiting} id="ch-hd-waiting" onOpenItem={p.openItem} /> : null}
+        <HubCard id="ch-hn-tasklist" title="Open tasks" className="ch-ws-tasks" aside={openRows.length ? <span className="ch-hn-aside ch-num">{openRows.length}</span> : null}>
+          {openRows.length ? (
+            <ListPresence>{openRows.map((t) => row(t))}</ListPresence>
+          ) : rows.length ? (
+            <HubQuiet icon={CircleCheck}>Everyone has done every task.</HubQuiet>
+          ) : (
+            <HubQuiet icon={ClipboardList}>No tasks this season yet.</HubQuiet>
+          )}
         </HubCard>
+        {doneRows.length > 0 && (
+          <HubCard title="Done by everyone" id="ch-hd-donebyall" aside={<span className="ch-hn-aside ch-num">{doneRows.length}</span>}>
+            <ListPresence>{doneRows.map((t) => row(t, false, true))}</ListPresence>
+          </HubCard>
+        )}
         {older.length > 0 && (
           <HubCard title="From last season" id="ch-hn-older">
             <ListPresence>{older.map((t) => row(t, true))}</ListPresence>
           </HubCard>
         )}
+        {p.tasks.total != null && p.tasks.total > loaded ? (
+          <p className="ch-ws-note ch-num">
+            <span>
+              {loaded} of {p.tasks.total}
+            </span>{' '}
+            shown
+          </p>
+        ) : null}
         <p className="ch-ws-note">Tasks you assign land on each player’s calendar as a deadline.</p>
       </div>
     );
@@ -250,6 +298,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   return (
     <div className="ch-hn-stack">
       {notice}
+      <PlayerProgress rows={rows} done={done.length} />
       <HubCard title="To do" id="ch-hn-todo" level={2} aside={todo.length ? <span className="ch-hn-aside ch-num">{todo.length}</span> : null}>
         {todo.length ? (
           <ListPresence>
@@ -261,6 +310,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
           <HubQuiet icon={CircleCheck}>All done. You’ve finished every task your coaches assigned.</HubQuiet>
         )}
       </HubCard>
+      <AlsoWaiting p={p} />
       {done.length > 0 && (
         <HubCard title="Done" id="ch-hn-done">
           <ListPresence>

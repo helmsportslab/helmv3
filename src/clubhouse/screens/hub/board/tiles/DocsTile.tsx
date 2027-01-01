@@ -54,6 +54,17 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
           {top.size || top.date ? <span className="ch-sl-paper__s">{[top.size, top.date].filter(Boolean).join(' · ')}</span> : null}
         </span>
       </div>
+      {files.length > 1 ? (
+        <ul className="ch-hd-files ch-sl-desk-only" aria-label="Also new">
+          {files.slice(1, 3).map((f) => (
+            <li key={f.id}>
+              <b className="ch-sl-badge">{fileBadge(f)}</b>
+              <span>{f.title}</span>
+              {f.date ? <em className="ch-num">{f.date}</em> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <p className="ch-sl-docs__n ch-num ch-sl-phone-only">
         <HubFigure value={files.length} slips={{ tile: 5, first }} /> {pluralWord(files.length, 'file')}
       </p>

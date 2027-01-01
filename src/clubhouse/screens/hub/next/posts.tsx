@@ -116,7 +116,11 @@ function Readers({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
           <span className="ch-ws-section__n">{a.ackCount}</span> of {a.recipients} acknowledged
         </h3>
       </div>
-      <PeopleChips label="Who has acknowledged" people={[...done.map((name) => ({ name })), ...waiting.map((name) => ({ name, out: 'Not yet' }))]} />
+      <span className="ch-sl-meter" aria-hidden="true">
+        <i style={{ width: `${Math.min(1, a.ackCount / a.recipients) * 100}%` }} />
+      </span>
+      {/* Whoever still has to sign leads: they are the ones a coach asks. */}
+      <PeopleChips label="Who has acknowledged" people={[...waiting.map((name) => ({ name, out: 'Not yet' })), ...done.map((name) => ({ name }))]} />
     </aside>
   );
 }
@@ -159,7 +163,12 @@ function OlderPost({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
         {open && waiting.length ? <p className="ch-hn-meta">Still to acknowledge: {waiting.join(', ')}</p> : null}
         {coach && a.needAck && a.recipients > 0 ? (
           <span className="ch-ws-earlier__n ch-num">
-            Acknowledged by {a.ackCount} of {a.recipients}
+            <span>
+              Acknowledged by {a.ackCount} of {a.recipients}
+            </span>
+            <span className="ch-sl-meter" aria-hidden="true">
+              <i style={{ width: `${Math.min(1, a.ackCount / a.recipients) * 100}%` }} />
+            </span>
           </span>
         ) : null}
         <PostFiles a={a} p={p} />
