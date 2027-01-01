@@ -56,7 +56,7 @@ export function CourseCosts({ costs: c, holes, selected, onHole }: { costs: ChCo
   const many = c.holes.length;
   const rest = c.rest.holes ? `The other ${c.rest.holes} together play ${avgToPar(c.rest.total).replace(/^E$/, 'level par')}.` : null;
   return (
-    <PieceCard className="ch-cost" flush title="Where the shots go" sub={[c.early ? `Early read, ${plural(c.early, 'play')} a hole or more.` : null, rest].filter(Boolean).join(' ') || undefined}>
+    <PieceCard className="ch-cost" rank="lead" flush title="Where the shots go" sub={[c.early ? `Early read, ${plural(c.early, 'play')} a hole or more.` : null, rest].filter(Boolean).join(' ') || undefined}>
       <p className="ch-cost__lead">
         <b className="ch-num">{formatFixed(c.total, 1)}</b>{' '}
         <span>{many === 1 ? 'shots a round over par on one hole' : `shots a round over par on ${COUNT[many]!.toLowerCase()} holes`}</span>
@@ -65,7 +65,7 @@ export function CourseCosts({ costs: c, holes, selected, onHole }: { costs: ChCo
         {c.holes.map((h) => (
           <li key={h.n}>
             <button data-ctl="CTL-P011-280" type="button" className="ch-cost__row" aria-pressed={h.n === selected} onClick={() => onHole(h.n)}>
-              <span className="ch-cost__n ch-num">
+              <span className={`ch-cost__n ch-num${h.n === selected ? ' ch-br-chosen' : ''}`}>
                 <span className="ch-sr-only">Hole</span>{' '}
                 {holeLabel(h.n)}
               </span>{' '}

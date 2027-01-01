@@ -108,7 +108,7 @@ export function CourseHistorySkeleton() {
     </PieceCard>
   );
   const costs = (
-    <PieceCard key="costs" busy flush className="ch-cost" title="Where the shots go" sub={<SkelLine line={18} bar={10} width={190} />}>
+    <PieceCard key="costs" busy flush rank="lead" className="ch-cost" title="Where the shots go" sub={<SkelLine line={18} bar={10} width={190} />}>
       <div className="ch-cost__lead">
         <SkelLine line={40} bar={28} width={52} /> <SkelLine line={20} bar={11} width={210} />
       </div>
@@ -226,7 +226,9 @@ export function CourseHistorySkeleton() {
         }
         view={
           <Held>
-            <Segmented on="green" label="Which rounds" value="all" onChange={noop} options={[{ value: 'all', label: 'All time' }, { value: 'season', label: 'This season' }]} />
+            <div className="ch-br-seg">
+              <Segmented on="green" label="Which rounds" value="all" onChange={noop} options={[{ value: 'all', label: 'All time' }, { value: 'season', label: 'This season' }]} />
+            </div>
           </Held>
         }
         figures={['Best', 'Last time', 'Putts'].map((label) => ({ label, value: '', note: '' }))}

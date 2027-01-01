@@ -5184,7 +5184,7 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   opacity: 1;
 }
 .ch-carc__quiet {
-  stroke: var(--ch-chart-gilt);
+  stroke: var(--ch-brass-mark);
   stroke-width: 1.5;
 }
 .ch-carc__quiet.is-last {
@@ -5192,7 +5192,7 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   stroke-dasharray: 5 4;
 }
 .ch-carc:not(.is-compare) .ch-carc__best {
-  stroke: var(--ch-chart-gilt);
+  stroke: var(--ch-brass-mark);
 }
 /* The line that was chosen fades in, and the one before goes. */
 .ch-carc__ov {
@@ -5298,21 +5298,8 @@ button.ch-hip__row > b {
 }
 
 /* ---------- What the course takes, and what it gives (1 Jan 2027) ---------- */
-/* Brass on this page is the best the player has done here, the hole that is chosen and the mark to measure by. On a card it
-   is the chart's gilt, which holds 3:1 there; on the green it is the masthead's accent. */
-.ch-ch-seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--ch-champagne-500);
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-champagne-100);
-  color: var(--ch-champagne-ink);
-}
-
+/* Brass on this page is the best the player has done here, the hole that is chosen and the mark to measure by. Its values
+   are the shared ones (tokens.css, --ch-brass*): the mark on a card, the fill and the bright figure on the green. */
 /* Where the shots go. */
 .ch-cost .ch-ch-card__in {
   display: flex;
@@ -5377,19 +5364,15 @@ button.ch-hip__row > b {
   box-sizing: border-box;
   min-width: calc(40 * var(--ch-type-k));
   height: calc(40 * var(--ch-type-k));
-  border: 1px solid var(--ch-champagne-500);
+  border: 1px solid var(--ch-brass-rim);
   border-radius: 50%;
-  background: var(--ch-champagne-100);
+  background: var(--ch-brass-wash);
   font: var(--ch-type-17-strong);
   letter-spacing: var(--ch-track-17);
-  color: var(--ch-champagne-ink);
+  color: var(--ch-brass-ink);
   transition:
     background-color var(--ch-dur-quick) var(--ch-ease-out),
     color var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-cost__row[aria-pressed='true'] .ch-cost__n {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
 }
 .ch-cost__w {
   display: grid;
@@ -5461,7 +5444,7 @@ button.ch-hip__row > b {
 :is(.ch-cmix__p, .ch-cmix-key i).is-double,
 .ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-three {
   background: color-mix(in srgb, var(--ch-chart-loss-fill) 70%, var(--ch-chart-loss));
-  color: var(--ch-card-bg);
+  color: var(--ch-score-fill-ink);
 }
 .ch-cmix-key,
 .ch-cscore__key {
@@ -5562,11 +5545,12 @@ button.ch-hip__row > b {
   min-height: calc(44 * var(--ch-type-k));
   padding: 0 var(--ch-space-2);
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-band-accent);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
   font: var(--ch-type-28-strong);
   letter-spacing: var(--ch-track-28);
   font-variation-settings: 'wdth' 90;
-  color: var(--ch-on-brass-ink);
+  color: var(--ch-brass-on);
   text-shadow: none;
 }
 .ch-cbest__in {
@@ -5594,7 +5578,7 @@ button.ch-hip__row > b {
   margin-inline-start: auto;
   font: var(--ch-type-20-strong);
   letter-spacing: var(--ch-track-20);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-cbest__slide {
   overflow-x: auto;
@@ -5661,7 +5645,7 @@ button.ch-hip__row > b {
   cursor: pointer;
 }
 .ch-cbest__t thead .is-sel button {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-cbest__t .is-avg :is(td) {
   font: var(--ch-type-13-medium);
@@ -5669,20 +5653,20 @@ button.ch-hip__row > b {
 }
 /* The row the card is for stands between two brass rules. */
 .ch-cbest__t tr:has(+ .is-best) > * {
-  border-bottom: 1px solid var(--ch-band-accent);
+  border-bottom: 1px solid var(--ch-brass);
 }
 .ch-cbest__t .is-best > * {
-  border-bottom: 1px solid var(--ch-band-accent);
+  border-bottom: 1px solid var(--ch-brass);
 }
 .ch-cbest__t .is-best > th {
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-cbest__t .is-best > .is-total {
   font: var(--ch-type-20-strong);
   letter-spacing: var(--ch-track-20);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 
 /* Scores here. */
@@ -5819,6 +5803,14 @@ button.ch-hip__row > b {
     opacity: 1;
   }
 }
+/* A finger finds the date it holds, as a pointer does. */
+@media (hover: none) {
+  .ch-cscore__rs > li .ch-cscore__r.ch-cscore__r[data-ch-pressed] > span:not(.ch-sr-only) {
+    z-index: 1;
+    background: var(--ch-card-bg);
+    opacity: 1;
+  }
+}
 /* A low point's score goes under it, clear of the line that climbs away. */
 .ch-cscore__r.is-low > b {
   transform: translate(-50%, 8px);
@@ -5831,8 +5823,8 @@ button.ch-hip__row > b {
   width: 18px;
   height: 18px;
   border: 2px solid var(--ch-card-bg);
-  background: var(--ch-chart-gilt);
-  box-shadow: 0 0 0 1.5px var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
+  box-shadow: 0 0 0 1.5px var(--ch-brass-mark);
 }
 .ch-cscore__r.is-best > b {
   font: var(--ch-type-15-strong);
@@ -5850,7 +5842,7 @@ button.ch-hip__row > b {
   border-radius: 50%;
 }
 .ch-cscore__key .is-best {
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
 }
 .ch-cscore__key .is-practice {
   border: 2px solid var(--ch-green-700);
@@ -5865,7 +5857,7 @@ button.ch-hip__row > b {
   width: 14px;
   height: 8px;
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
 }
 .ch-cscore__key .is-rest {
   height: 4px;
@@ -5875,7 +5867,7 @@ button.ch-hip__row > b {
   width: 3px;
   height: 14px;
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
 }
 
 /* What the best three had. */
@@ -5918,7 +5910,7 @@ button.ch-hip__row > b {
 .ch-chad__b i {
   height: 8px;
   border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
   transform-origin: 0 50%;
 }
 .ch-chad__b .is-rest {
@@ -5958,7 +5950,7 @@ button.ch-hip__row > b {
 .ch-cpart__rows > li + li {
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
-.ch-cpart__rows .ch-ch-seat {
+.ch-cpart__rows .ch-br-seat {
   grid-row: 1 / span 2;
 }
 .ch-cpart__l {
@@ -6015,7 +6007,7 @@ button.ch-hip__row > b {
   width: 3px;
   margin-left: -1.5px;
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
   box-shadow: 0 0 0 1.5px var(--ch-card-bg);
 }
 
@@ -6079,11 +6071,11 @@ button.ch-hip__row > b {
   display: inline-block;
   margin-inline-start: var(--ch-space-1);
   padding: var(--ch-space-px) var(--ch-space-1_5);
-  border: 1px solid var(--ch-champagne-500);
+  border: 1px solid var(--ch-brass-rim);
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-champagne-100);
+  background: var(--ch-brass-wash);
   font: var(--ch-type-12-medium);
-  color: var(--ch-champagne-ink);
+  color: var(--ch-brass-ink);
 }
 /* The desk's columns, each under its heading. */
 .ch-ch-row__c {
@@ -6477,7 +6469,7 @@ button.ch-hip__row > b {
   width: 18px;
   height: 18px;
   /* The chosen hole is brass on the green here as it is on a course. */
-  border: 2px solid var(--ch-band-accent);
+  border: 2px solid var(--ch-brass);
   background: var(--ch-feature-solid);
 }
 .ch-rzl__ring:not(.is-par)::after {
@@ -6895,7 +6887,7 @@ button.ch-hip__row > b {
   width: 3px;
   height: 14px;
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
 }
 .ch-says__info {
   position: absolute;
@@ -7600,7 +7592,6 @@ button.ch-hip__row > b {
 .ch-hmap-d__pill,
 .ch-hmap-d__all,
 button.ch-hip__row,
-.ch-cnext.ch-tile,
 .ch-cbest__t :is(td, th) {
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
@@ -7611,7 +7602,7 @@ button.ch-hip__row,
   transition: transform var(--ch-dur-base) var(--ch-ease-out);
 }
 @media (hover: hover) {
-  :is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off, .is-on), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list tbody tr:not(.is-sel), button.ch-hip__row, .ch-cost__row:not([aria-pressed='true']), .ch-cnext.ch-tile):hover {
+  :is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off, .is-on), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list tbody tr:not(.is-sel), button.ch-hip__row, .ch-cost__row:not([aria-pressed='true'])):hover {
     background: var(--ch-bg-subtle);
   }
   .ch-cbest__t :is(td, th):not(.is-sel, .is-total):has(> :is(a, button):hover) {
@@ -7624,7 +7615,7 @@ button.ch-hip__row,
     background: var(--ch-on-green-wash-8);
   }
 }
-:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, button.ch-hip__row, .ch-cost__row, .ch-cnext.ch-tile)[data-ch-pressed] {
+:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, button.ch-hip__row, .ch-cost__row)[data-ch-pressed] {
   background: var(--ch-sel);
 }
 .ch-hmap__step[data-ch-pressed] {

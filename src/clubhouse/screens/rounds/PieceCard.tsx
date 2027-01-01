@@ -6,7 +6,7 @@ import { Tile } from '../../ui/Tile';
  * The head's control stands beside the title and that line together, and at a large text size they fold under each other.
  * `foot` is the card's last row, drawn to its sides over a hairline.
  */
-export function PieceCard({ title, sub, action, foot, flush = false, busy = false, id, code, className, children }: {
+export function PieceCard({ title, sub, action, foot, flush = false, busy = false, id, code, rank, className, children }: {
   title: ReactNode;
   sub?: ReactNode;
   action?: ReactNode;
@@ -17,12 +17,14 @@ export function PieceCard({ title, sub, action, foot, flush = false, busy = fals
   /** An id on the card's content, for a control that points at it. */
   id?: string;
   code?: string;
+  /** `lead` for the one card that leads the page, `rim` for the next: the shared brass keylines. */
+  rank?: 'lead' | 'rim';
   className?: string;
   children?: ReactNode;
 }) {
   const has = sub != null && sub !== '';
   return (
-    <Tile title={title} action={action} flush={flush} busy={busy} code={code} className={`ch-ch-card${has ? ' has-sub' : ''}${foot != null ? ' has-foot' : ''}${className ? ` ${className}` : ''}`}>
+    <Tile title={title} action={action} flush={flush} busy={busy} code={code} rank={rank} className={`ch-ch-card${has ? ' has-sub' : ''}${foot != null ? ' has-foot' : ''}${className ? ` ${className}` : ''}`}>
       {has && <div className="ch-ch-card__sub">{sub}</div>}
       {children != null && (
         <div className="ch-ch-card__in" id={id}>

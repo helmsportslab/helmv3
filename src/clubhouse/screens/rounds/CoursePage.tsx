@@ -249,16 +249,18 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
             actions={action}
             view={
               h.windows ? (
-                <Segmented
-                  on="green"
-                  label="Which rounds"
-                  value={pickedWindow}
-                  onChange={setWindow}
-                  options={[
-                    { value: 'all', label: 'All time' },
-                    { value: 'season', label: 'This season' },
-                  ]}
-                />
+                <div className="ch-br-seg">
+                  <Segmented
+                    on="green"
+                    label="Which rounds"
+                    value={pickedWindow}
+                    onChange={setWindow}
+                    options={[
+                      { value: 'all', label: 'All time' },
+                      { value: 'season', label: 'This season' },
+                    ]}
+                  />
+                </div>
               ) : undefined
             }
             lead={lead}

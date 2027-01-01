@@ -54,7 +54,8 @@ export function CourseParts({ parts: p, statsHref }: { parts: ChCourseParts; sta
       <ul className="ch-cpart__rows">
         {p.legs.map((l) => (
           <li key={l.key}>
-            <span className="ch-ch-seat" aria-hidden="true">
+            {/* BrassSeat takes a Lucide icon; the parts of the game have their own glyphs, in the same seat. */}
+            <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true">
               <GolfGlyph name={PART[l.key].glyph} size={18} />
             </span>
             <span className="ch-cpart__l">{PART[l.key].label}</span>{' '}
