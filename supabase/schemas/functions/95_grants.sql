@@ -1919,6 +1919,8 @@ REVOKE ALL ON FUNCTION "public"."golf_hole_shot_to_green"("p_round_id" "uuid", "
 GRANT ALL ON FUNCTION "public"."golf_hole_shot_to_green"("p_round_id" "uuid", "p_hole_number" integer, "p_score" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."golf_hole_shot_to_green"("p_round_id" "uuid", "p_hole_number" integer, "p_score" integer) TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_skip_repeated_correction"() FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_skip_repeated_correction"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."golf_shots_refresh_hole_gir_fn"() FROM PUBLIC, "anon", "authenticated";
 GRANT ALL ON FUNCTION "public"."golf_shots_refresh_hole_gir_fn"() TO "service_role";
 

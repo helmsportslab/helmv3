@@ -644,6 +644,7 @@ features:
         - src/lib/golf/qualifier-exemptions.ts
       db:
         - supabase/migrations/*qualifier*.sql
+        - supabase/migrations/20261231200000_golf_same_correction_once.sql
         - supabase/migrations/20261223200000_golf_confirmed_squad_lock.sql
       tests:
         - e2e/golf-qualifier.spec.ts
