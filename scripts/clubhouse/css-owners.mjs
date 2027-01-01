@@ -47,8 +47,8 @@ export function anchorsOf(css, shared = new Set()) {
 const ownerFamily = (name) => {
   if (/^messages(?:-[a-z]+)?\.css$/.test(name)) return 'messages.css';
   if (/^(?:answer-look|coachhelm-ask(?:-[a-z]+)?)\.css$/.test(name)) return 'coachhelm-ask.css';
-  // Stats' redesigned player ledger is loaded beside stats.css by the Stats route: one page, two files.
-  if (/^stats(?:-redesign)?\.css$/.test(name)) return 'stats.css';
+  // Stats' redesigned player ledger and the player page's own cards load beside stats.css on the Stats route: one page, three files.
+  if (/^stats(?:-redesign|-player)?\.css$/.test(name)) return 'stats.css';
   // The Rounds pages share one masthead frame, and rounds.css seats it on each page: both files load with every Rounds route.
   if (/^rounds(?:-frame)?\.css$/.test(name)) return 'rounds.css';
   return name;

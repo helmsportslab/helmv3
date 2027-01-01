@@ -79,6 +79,7 @@ import {
 import { FilterEmpty, NineHint, StatsFilter } from './StatsFilter';
 import { DeskDetail, DeskOverview, scrollerOf, useDeskReturn } from './DeskPane';
 import { DetailHero, StatsDetailScreen } from './StatsDetailScreen';
+import { BrassSeat, StatFigure } from '../../ui/Brass';
 import { ByParCard, ChancesCard, KindsCard, NewestRounds, PartsByRound, RoundColumns, StartHereCard, ToughestCard } from './PlayerWidgets';
 import { glanceColumns, startHere } from './player-widgets';
 import { ShsCard, ShsChangeChip, ShsChevron, ShsIcon, ShsPill, SummaryCard, type ShsIconName } from './SummaryCard';
@@ -283,7 +284,7 @@ export function StatsPlayerPhoneShs({
     return () => cancelAnimationFrame(frame);
   }, [activeDetail]);
 
-  const controls = !firstRun && <div ref={ctlRef} className={desk ? 'ch-shs-dctl' : 'ch-shs-ctl' + (hasRange(data.filter) ? ' is-custom' : '') + (stuck ? ' is-stuck' : '')}>
+  const controls = !firstRun && <div ref={ctlRef} className={(desk ? 'ch-shs-dctl' : 'ch-shs-ctl' + (hasRange(data.filter) ? ' is-custom' : '') + (stuck ? ' is-stuck' : '')) + ' ch-br-seg'}>
           <div className="ch-shs-ctl__row">
             {/* One row for "which rounds": a window of the season, or All time at its end. */}
             <WindowSwitch value={windowShown ?? rangeOf(data.filter)} span={spanShown ?? data.filter.span ?? 'season'} onScope={(v) => onFilter(withPick(data.filter, v))} custom={hasRange(data.filter)} hook={desk ? undefined : 'stats-window-seg'} />
@@ -595,24 +596,10 @@ function ScoreFacts({ data }: { data: ChPlayerProfile }) {
   const team = data.viewer === 'coach' && !data.teamError ? data.teamAvg : null;
   if (!best && team == null) return null;
   return (
-    <dl className="ch-shp-facts">
-      {best && (
-        <div>
-          <dt>Best round</dt>
-          <dd>
-            <b>{best.value}</b> {best.date}
-          </dd>
-        </div>
-      )}
-      {team != null && (
-        <div>
-          <dt>Rest of the team</dt>
-          <dd>
-            <b>{formatAvg(team)}</b>
-          </dd>
-        </div>
-      )}
-    </dl>
+    <div className="ch-shp-facts ch-br-green">
+      {best && <StatFigure label="Best round" value={best.value} context={best.date} />}
+      {team != null && <StatFigure label="Rest of the team" value={formatAvg(team)} context="Scoring average" />}
+    </div>
   );
 }
 
@@ -633,6 +620,7 @@ function ScoringCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => vo
       go="scoring"
       onOpen={onOpen}
       icon="flag"
+      seat="green"
       title="Scoring average"
       meta={round ? [round.date, round.type ? ROUND_TYPE[round.type] : null].filter(Boolean).join(' · ') : label}
       ariaLabel={`Scoring average ${formatFixed(data.win.avg)}, ${label}. Open details`}
@@ -815,7 +803,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
   const est = ready && sgIsEstimate(data.sgMix);
   const mix = ready ? sgMixWords(data.sgMix) : null;
   return (
-    <SummaryCard go="sg" onOpen={onOpen} title="Strokes gained" meta={modelName(data)} ariaLabel={`Strokes gained ${ready ? `${formatSigned(data.win.sgPerRound)}${est ? ', an estimate,' : ''}` : 'no value'} per 18. ${modelName(data)}. Open details`}>
+    <SummaryCard go="sg" rank="rim" onOpen={onOpen} title="Strokes gained" meta={modelName(data)} ariaLabel={`Strokes gained ${ready ? `${formatSigned(data.win.sgPerRound)}${est ? ', an estimate,' : ''}` : 'no value'} per 18. ${modelName(data)}. Open details`}>
       <div className="ch-shs-sb is-one">
         <div>
           <span className={`ch-shs-bigv${tone === 'flat' ? '' : ` ch-shs-${tone}`}${ready ? '' : ' ch-shs-none'}`}>
@@ -945,7 +933,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
   const opp = s?.fairwayOpportunities ?? 0;
   const tee = part.id === 'tee' && s && opp > 0 ? teeSplit(s) : null;
   return (
-    <SummaryCard go={part.id} onOpen={onOpen} icon={part.icon} title={part.name} ariaLabel={`${part.name}: ${kf.label} ${kf.value == null ? 'no value' : `${kf.value}${kf.unit}`}. Open details`}>
+    <SummaryCard go={part.id} onOpen={onOpen} icon={part.icon} seat="wash" title={part.name} ariaLabel={`${part.name}: ${kf.label} ${kf.value == null ? 'no value' : `${kf.value}${kf.unit}`}. Open details`}>
       <div className="ch-shs-kfr">
         <div>
           <span className={'ch-shs-bigv' + (kf.value == null ? ' ch-shs-none' : '')}>
@@ -1068,9 +1056,7 @@ function FinishedAreas({ items }: { items: ChPlayerProfile['focusAreas'] }) {
         const to = f.current == null ? null : devValue(f.current, metric);
         return (
           <li key={f.id}>
-            <span className="ch-shp-seat is-best" aria-hidden="true">
-              <Icon icon={Flag} size={16} />
-            </span>
+            <BrassSeat icon={Flag} />
             <span className="c">
               <b>{devTitle(f.title)}</b>
               <span className="ch-num">{from && to ? `From ${from} to ${to}` : 'Finished'}{f.target == null ? '' : `, target ${devValue(f.target, metric)}`}</span>
@@ -1431,7 +1417,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
                     onPart(p.id);
                   }}
                 >
-                  <ShsIcon name={p.icon} />
+                  <ShsIcon name={p.icon} seat="wash" />
                   <span className="c">
                     <b>{p.name}</b>
                     <span>

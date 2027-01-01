@@ -110,7 +110,7 @@ function Skeleton({ sections, code, filter = filterFor(), head = false, ledger =
   // The player page's styles hang on `.ch-shs-player` inside the page, so the loading page nests it the way the loaded one does.
   return (
     <main className={team ? 'ch-st is-phone ch-shs' : 'ch-st is-phone'} aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
-      {team ? body : <div className="ch-shs ch-shs-player ch-num">{body}</div>}
+      {team ? body : <div className="ch-shs ch-shs-player ch-num ch-br-seg">{body}</div>}
     </main>
   );
 }

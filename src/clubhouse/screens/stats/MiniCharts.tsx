@@ -31,7 +31,7 @@ export function MiniDiverging({ rows, ready = true, fixedScale }: { rows: Readon
             <span className="ch-shs-rail" aria-hidden="true">
               <span className="ch-shs-zero" />
               {bar && <span className={`ch-shs-bar ch-shs-fill-${tone}${early ? ' is-early' : ''}`} style={{ left: `${bar.left}%`, width: `${bar.width}%`, transformOrigin: `${(r.value ?? 0) >= 0 ? '0' : '100%'} 50%` }} />}
-              {r.was != null && r.value != null && <span className="ch-shp-was" style={{ left: `${divergeAt(r.was, scale)}%` }} />}
+              {r.was != null && r.value != null && <span className="ch-br-pt ch-shp-was" style={{ left: `${divergeAt(r.was, scale)}%` }} />}
             </span>
             <span className={`val${tone === 'flat' ? '' : ` ch-shs-${tone}`}${r.value == null ? ' ch-shs-none' : ''}`}>{formatSigned(r.value)}</span>
           </div>

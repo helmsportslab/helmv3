@@ -2,31 +2,27 @@
  * The player overview's own widgets (screens/stats/PlayerWidgets.tsx). Brass marks one thing on each: the figure to act on (the green
  * Start here card), a part's seat, the Tour, the window before, and the best round. Colors are the player roles in tokens.css.
  */
+/* The chosen window is the shared brass chip; the page's older flat gold (controls.css) outweighs .ch-br-seg. */
+:is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) .ch-br-seg .ch-shs-ctl__row .ch-seg.ch-well {
+  --ch-seg-on-bg:var(--ch-brass-foil);
+  --ch-seg-on-ink:var(--ch-brass-on);
+  --ch-seg-on-shadow:var(--ch-brass-chosen-edge);
+}
 /* `.ch-num` is on every one of these pages and puts these rules past stats-redesign.css's whichever file loads last. */
 :is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) .ch-shs-player.ch-num {
-  /* A part's mark sits in a brass-rimmed seat. */
-  & .ch-shs-card .ch-shs-ah .ch-shs-pi {
-    width:calc(28 * var(--ch-type-k));
-    height:calc(28 * var(--ch-type-k));
-    border:1px solid var(--ch-player-brass);
-    border-radius:var(--ch-radius-full);
-    background:transparent;
-  }
-  & .ch-shs-card.ch-shs-feature.ch-shs-sum .ch-shs-ah .ch-shs-pi { border-color:var(--ch-player-gold); }
-  & .ch-shs-sum.ch-shs-feature .ch-shs-ah:has(h3 > .ch-shs-pi) > .ch-shs-ah__meta { margin-inline-start:calc(28 * var(--ch-type-k) + var(--ch-space-2)); }
+  & .ch-shs-sum.ch-shs-feature .ch-shs-ah:has(h3 > .ch-br-seat) > .ch-shs-ah__meta { margin-inline-start:calc(30 * var(--ch-type-k) + var(--ch-space-2)); }
 
+  /* A card's head inks its marks; a seat keeps its own. */
+  & .ch-shs-ah .ch-shp-mark.is-wash { --ch-panel-head-accent:var(--ch-brass-ink); }
+  & .ch-shs-ah .ch-shp-mark.is-foil { --ch-panel-head-accent:var(--ch-brass-on); }
+  & .ch-shs-ah .ch-shp-mark.is-green { --ch-panel-head-accent:var(--ch-brass-bright); }
   & .ch-shp-facts {
-    display:grid;
-    gap:var(--ch-space-1);
-    margin:0;
-    padding-block:var(--ch-space-2) var(--ch-space-3);
+    display:flex;
+    flex-wrap:wrap;
+    gap:var(--ch-space-3) var(--ch-space-8);
+    padding-block:var(--ch-space-3);
     border-top:1px solid var(--ch-player-line);
-    color:var(--ch-player-soft);
-    font:var(--ch-type-subhead);
   }
-  & .ch-shp-facts div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 var(--ch-space-3); }
-  & .ch-shp-facts dd { margin:0; }
-  & .ch-shp-facts b { color:var(--ch-player-gold); font:var(--ch-type-title); margin-inline-end:var(--ch-space-1); }
 
   /* One column a round, the newest solid. The brass line is the window's own rate. */
   & .ch-shp-cols {
@@ -42,7 +38,7 @@
   & .ch-shp-cols > i { flex:1 1 0; min-width:0; border-radius:var(--ch-radius-sample) var(--ch-radius-sample) 0 0; background:color-mix(in srgb, var(--ch-player-action) 62%, var(--ch-player-paper)); }
   & .ch-shp-cols > i:nth-last-of-type(1) { background:var(--ch-player-action); }
   & .ch-shp-cols > i.is-none { height:3px; background:var(--ch-player-track); }
-  & .ch-shp-cols > em { position:absolute; inset-inline:0; height:0; border-top:2px solid var(--ch-player-brass); box-shadow:0 0 0 1px var(--ch-player-paper); }
+  & .ch-shp-cols > em { position:absolute; inset-inline:0; height:0; border-top:2px solid var(--ch-brass-mark); box-shadow:0 0 0 1px var(--ch-player-paper); }
 
   & .ch-shs-glance + .ch-shp-say { margin-top:var(--ch-space-3); }
 
@@ -50,13 +46,9 @@
   & .ch-shp-was {
     position:absolute;
     top:50%;
-    width:12px;
-    height:12px;
     translate:-50% -50%;
-    border:2px solid var(--ch-player-brass);
     border-radius:var(--ch-radius-full);
-    background:var(--ch-player-paper);
-    box-shadow:0 0 0 2px var(--ch-player-paper);
+    box-shadow:var(--ch-brass-halo);
     mask:none;
     opacity:1;
   }
@@ -69,19 +61,20 @@
     gap:var(--ch-space-3);
     background:var(--ch-player-stage) var(--ch-player-key);
     color:var(--ch-player-reverse);
-    box-shadow:var(--ch-player-lift);
-    --ch-border-focus:var(--ch-player-champagne);
+    --ch-border-focus:var(--ch-brass-bright);
+    --ch-brass-mark:var(--ch-brass);
+    --ch-brass-rim:var(--ch-brass-rim-on-green);
   }
   & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah {
     --ch-panel-head-bg:transparent;
-    --ch-panel-head-ink:var(--ch-player-champagne);
+    --ch-panel-head-ink:var(--ch-brass-bright);
     --ch-panel-head-accent:var(--ch-player-soft);
     background:transparent;
     border-bottom:1px solid var(--ch-player-line);
     margin-bottom:0;
   }
-  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
-  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah :is(.ch-shs-pi,.ch-shs-chev) { --ch-panel-head-accent:var(--ch-player-gold); color:var(--ch-player-gold); border-color:var(--ch-player-gold); }
+  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
+  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah .ch-shs-chev { --ch-panel-head-accent:var(--ch-brass); color:var(--ch-brass); }
   & .ch-shs-card.ch-shs-sum[data-go='start'] p { margin:0; }
   /* Its champagne ring is drawn on the green, where it can be seen. */
   & .ch-shs-card.ch-shs-sum[data-go='start'], & .ch-shs-card.ch-shs-sum[data-go='start'] .ch-shs-sum__key { outline-offset:-2px; }
@@ -90,16 +83,16 @@
     background:linear-gradient(var(--ch-player-paper),var(--ch-player-paper)) 0 calc(372 * var(--ch-type-k)) no-repeat, var(--ch-feature-bg) var(--ch-player-key);
   }
   & .ch-shs-card.ch-shs-skel-card.ch-shs-feature > .ch-shs-ah { --ch-panel-head-bg:transparent; background:transparent; }
-  & .ch-shs-card.ch-shs-skel-card.ch-shs-feature > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
+  & .ch-shs-card.ch-shs-skel-card.ch-shs-feature > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
   & .ch-shs-skel-card[data-go='start'] {
     background:var(--ch-feature-bg) var(--ch-player-key);
   }
   & .ch-shs-skel-card[data-go='start'] > .ch-shs-ah { --ch-panel-head-bg:transparent; background:transparent; border-bottom:1px solid var(--ch-player-line); }
-  & .ch-shs-skel-card[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
+  & .ch-shs-skel-card[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
   & .ch-shs-skel-card[data-go='start'] .ch-shs-skel { background:var(--ch-feature-ink); opacity:.2; }
   & .ch-shs-skel-card[data-go='sg'] { display:flex; }
   & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah { --ch-panel-head-bg:var(--ch-feature-bg); background:var(--ch-feature-bg); }
-  & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
+  & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
   & .ch-shs-skel-card .ch-shs-skel { opacity:.4; }
   & .ch-shp-start__part { font:var(--ch-type-display); color:var(--ch-player-reverse); }
   & .ch-shp-start__fig {
@@ -107,7 +100,7 @@
     align-items:center;
     gap:var(--ch-space-3);
   }
-  & .ch-shp-start__fig > b { font:var(--ch-type-figure-hero); letter-spacing:var(--ch-track-figure-hero); color:var(--ch-player-gold); }
+  & .ch-shp-start__fig > b { font:var(--ch-type-figure-hero); letter-spacing:var(--ch-track-figure-hero); color:var(--ch-brass); }
   & .ch-shp-start__fig > span { font:var(--ch-type-headline); color:var(--ch-player-reverse); min-width:0; }
   & .ch-shp-start__fig small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-soft); }
   & .ch-shp-start__say, & .ch-shp-start__foot { font:var(--ch-type-subhead); color:var(--ch-player-soft); }
@@ -124,7 +117,7 @@
   & .ch-shp-signed > .is-none::after { content:""; position:absolute; top:50%; left:50%; width:5px; height:5px; translate:-50% -50%; border-radius:var(--ch-radius-full); background:var(--ch-player-soft); }
   & .ch-shp-parts .ch-shp-signed > .is-none::after { background:var(--ch-player-muted); }
   & .ch-shp-signed i { position:absolute; inset-inline:0; margin-inline:auto; max-width:24px; }
-  & .ch-shp-signed .is-lost { top:50%; border-radius:0 0 var(--ch-radius-sample) var(--ch-radius-sample); background:var(--ch-player-gold); }
+  & .ch-shp-signed .is-lost { top:50%; border-radius:0 0 var(--ch-radius-sample) var(--ch-radius-sample); background:var(--ch-feature-loss); }
   & .ch-shp-signed .is-won { bottom:50%; border-radius:var(--ch-radius-sample) var(--ch-radius-sample) 0 0; background:var(--ch-player-mint); }
   & .ch-shp-spot {
     display:flex;
@@ -138,13 +131,13 @@
   }
   & .ch-shp-spot dt { font:var(--ch-type-headline); color:var(--ch-player-reverse); }
   & .ch-shp-spot dd { display:flex; flex-wrap:wrap; gap:0 var(--ch-space-3); margin:0; font:var(--ch-type-subhead); color:var(--ch-player-soft); }
-  & .ch-shp-spot b { color:var(--ch-player-champagne); }
+  & .ch-shp-spot b { color:var(--ch-brass-bright); }
   & .ch-shp-pips {
     display:flex;
     gap:var(--ch-space-2);
   }
-  & .ch-shp-pips i { width:20px; height:20px; border:2px solid var(--ch-player-gold); border-radius:var(--ch-radius-full); }
-  & .ch-shp-pips i.is-have { background:var(--ch-player-gold); }
+  & .ch-shp-pips i { width:20px; height:20px; border:2px solid var(--ch-brass); border-radius:var(--ch-radius-full); }
+  & .ch-shp-pips i.is-have { background:var(--ch-brass); }
 
   /* The hole by hole cards: two across on a desk, one under another on a phone. */
   & .ch-shp-pair { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ch-space-4); }
@@ -156,13 +149,7 @@
   & .ch-shp-pair :is(.l,.v), & .ch-shp-pair .c > span, & .ch-shp-rounds :is(.c > span,.v) { font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
   & .ch-shp-pair small, & .ch-shp-rounds small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-text); }
   & .ch-shp-pair .v, & .ch-shp-rounds .v { text-align:end; }
-  & .ch-shp-rail {
-    height:10px;
-    border-radius:var(--ch-radius-sm);
-    background:var(--ch-player-track);
-    overflow:hidden;
-  }
-  & .ch-shp-rail > i { display:block; height:100%; border-radius:var(--ch-radius-sm); background:var(--ch-player-action); }
+  & .ch-shp-meter .ch-br-meter { margin-block:0; }
   & .ch-shp-chances {
     display:grid;
     gap:var(--ch-space-4);
@@ -170,7 +157,7 @@
   & .ch-shp-chances li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:var(--ch-space-1) var(--ch-space-3); }
   & .ch-shp-chances .v { font:var(--ch-type-title); color:var(--ch-player-action); }
   & .ch-shp-chances .v small { display:inline; }
-  & .ch-shp-chances .ch-shp-rail { align-self:center; }
+  & .ch-shp-chances .ch-shp-meter { align-self:center; }
   & .ch-shp-chances .n { text-align:end; min-width:8ch; }
   & .ch-shp-par {
     display:grid;
@@ -186,7 +173,7 @@
   & .ch-shp-axis::before { content:""; position:absolute; inset-inline:0; top:50%; height:1px; background:var(--ch-player-track); }
   & .ch-shp-axis > i { position:absolute; top:50%; width:14px; height:14px; translate:-50% -50%; border-radius:var(--ch-radius-full); background:var(--ch-player-action); border:2px solid var(--ch-player-action); box-shadow:0 0 0 2px var(--ch-player-paper); }
   & .ch-shp-axis > i.is-early { background:var(--ch-player-paper); }
-  & .ch-shp-axis > em { position:absolute; top:50%; width:3px; height:22px; translate:-50% -50%; background:var(--ch-player-brass); }
+  & .ch-shp-axis > em { position:absolute; top:50%; width:3px; height:22px; translate:-50% -50%; background:var(--ch-brass-mark); }
   & .ch-shp-par .is-key .ch-shp-axis {
     min-height:20px;
     background:none;
@@ -198,7 +185,7 @@
     place-items:center;
     width:calc(36 * var(--ch-type-k));
     height:calc(36 * var(--ch-type-k));
-    border:1px solid var(--ch-player-brass);
+    border:1px solid var(--ch-brass-mark);
     border-radius:var(--ch-radius-full);
     color:var(--ch-player-action);
     font:var(--ch-type-figure);
@@ -242,8 +229,8 @@
   & .ch-shp-rounds a[data-ch-pressed] { background:var(--ch-player-tint); }
   & .ch-shp-rounds a:focus-visible { outline:2px solid var(--ch-border-focus); outline-offset:2px; }
   & .ch-shp-rounds .ch-shp-seat { border-color:var(--ch-player-edge); }
-  & .ch-shp-rounds .ch-shp-seat.is-best { border:2px solid var(--ch-player-brass); }
-  & .ch-shp-rounds .ch-shs-chev { color:var(--ch-player-brass); }
+  & .ch-shp-rounds .ch-shp-seat.is-best { border:2px solid var(--ch-brass-mark); }
+  & .ch-shp-rounds .ch-shs-chev { color:var(--ch-brass-mark); }
   & .ch-shp-done {
     list-style:none;
     margin:0;
@@ -251,7 +238,6 @@
   }
   & .ch-shp-done li { display:flex; align-items:center; gap:var(--ch-space-3); min-height:56px; padding-block:var(--ch-space-2); }
   & .ch-shp-done li + li { border-top:1px solid var(--ch-player-edge); }
-  & .ch-shp-done .ch-shp-seat { flex:none; border:2px solid var(--ch-player-brass); }
   & .ch-shp-ended { margin-top:var(--ch-space-4); }
   & .ch-shp-ended > small { color:var(--ch-player-text); font:var(--ch-type-subhead); }
   & .ch-shp-ended .ch-shp-done { padding:0; }
@@ -266,15 +252,15 @@
     color:var(--ch-player-soft);
     align-content:center;
     --ch-chart-gain:var(--ch-player-mint);
-    --ch-chart-loss:var(--ch-player-gold);
-    --ch-border-focus:var(--ch-player-champagne);
+    --ch-chart-loss:var(--ch-feature-loss);
+    --ch-border-focus:var(--ch-brass-bright);
   }
-  & .ch-shs-d-sheet .ch-shs-d-hero :is(.ch-shs-d-hero__fig,.ch-shs-d-hero__fig small) { color:var(--ch-player-gold); }
+  & .ch-shs-d-sheet .ch-shs-d-hero :is(.ch-shs-d-hero__fig,.ch-shs-d-hero__fig small) { color:var(--ch-brass); }
   & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shs-ah + .ch-shs-hl) { padding-top:0; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__cap { color:var(--ch-player-reverse); flex:1 1 14ch; min-width:0; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips { color:var(--ch-player-soft); gap:var(--ch-space-1) var(--ch-space-3); }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips span:not([class*='pill'],[class*='delta'],[class*='chip']) { color:inherit; }
-  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips :is(.ch-delta,.ch-shs-pill) { background:var(--ch-player-soft); color:var(--ch-player-gold-ink); box-shadow:none; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips :is(.ch-delta,.ch-shs-pill) { background:var(--ch-player-soft); color:var(--ch-brass-on); box-shadow:none; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__gauge { max-width:320px; height:auto; min-height:26px; padding-top:var(--ch-space-3); }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__gauge::after { content:"\00a0"; font:var(--ch-type-caption); }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__track { background:var(--ch-player-line); box-shadow:none; }
@@ -294,7 +280,7 @@
   & .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h :is(h2,h3) { color:var(--ch-player-action); }
   & .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h span { color:var(--ch-player-text); }
   /* Records are the brass figures on the page that lists them. */
-  & .ch-stm-panel:has(> .ch-bestcard__act) .ch-gx-tiles dd.ch-num { color:var(--ch-player-brass); }
+  & .ch-stm-panel:has(> .ch-bestcard__act) .ch-gx-tiles dd.ch-num { color:var(--ch-brass-ink); }
   /* The toughest holes: the over-par figure stays at the end of its row on a phone too. */
   & .ch-gx-rank li {
     grid-template-columns:auto minmax(0,1fr) auto;
@@ -304,23 +290,16 @@
   }
   & .ch-gx-rank li > em { grid-column:2; grid-row:2; font:var(--ch-type-subhead); color:var(--ch-player-text); }
   & .ch-gx-rank li > :last-child { grid-column:3; grid-row:1 / span 2; font:var(--ch-type-figure); }
-  & .ch-gx-rank li > .ch-gx-rank__n { grid-row:1 / span 2; display:grid; place-items:center; width:calc(28 * var(--ch-type-k)); height:calc(28 * var(--ch-type-k)); border:1px solid var(--ch-player-brass); border-radius:var(--ch-radius-full); color:var(--ch-player-action); }
+  & .ch-gx-rank li > .ch-gx-rank__n { grid-row:1 / span 2; display:grid; place-items:center; width:calc(28 * var(--ch-type-k)); height:calc(28 * var(--ch-type-k)); border:1px solid var(--ch-brass-mark); border-radius:var(--ch-radius-full); color:var(--ch-player-action); }
   & .ch-gx-rank li b { font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
   & .ch-cmp__bar { background:var(--ch-player-track); box-shadow:none; border:0; }
   & .ch-cmp__bar > i { background:var(--ch-player-action); }
-  & .ch-shs-gbar__t::after { background:var(--ch-player-brass); }
+  & .ch-shs-gbar__t::after { background:var(--ch-brass-mark); }
   & .ch-shs-rrow.is-part { grid-template-columns:auto minmax(0,1fr) auto 13px; }
-  & .ch-shs-rrow.is-part .ch-shs-pi {
-    width:calc(36 * var(--ch-type-k));
-    height:calc(36 * var(--ch-type-k));
-    border:1px solid var(--ch-player-brass);
-    border-radius:var(--ch-radius-full);
-    background:transparent;
-  }
-  & .ch-shs-rrow .ch-shs-chev { color:var(--ch-player-brass); }
-  & .ch-shs-rrow .ch-shs-score.is-best { box-shadow:inset 0 0 0 2px var(--ch-player-brass); }
+  & .ch-shs-rrow .ch-shs-chev { color:var(--ch-brass-mark); }
+  & .ch-shs-rrow .ch-shs-score.is-best { box-shadow:inset 0 0 0 2px var(--ch-brass-mark); }
   & .ch-shs-dev .ch-shs-gbar__k { display:flex; }
-  & .ch-shs-card > .ch-btn + dialog + .ch-gs { margin-top:var(--ch-space-4); }
+  & .ch-shs-card > .ch-btn + dialog + * { margin-top:var(--ch-space-4); }
   /* The round chart's words stay caption size when a desk card stretches the drawing. */
   & .ch-sv-rt { container-type:inline-size; }
   @container (min-width:440px) {
@@ -336,7 +315,7 @@
   & .ch-shp-parts b { display:block; font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
   & .ch-shp-parts small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-text); }
   & .ch-shp-parts .ch-shp-signed { min-height:48px; height:48px; background-image:linear-gradient(var(--ch-player-muted),var(--ch-player-muted)); }
-  & .ch-shp-parts .is-lost { background:var(--ch-player-brass); }
+  & .ch-shp-parts .is-lost { background:var(--ch-chart-loss); }
   & .ch-shp-parts .is-won { background:var(--ch-player-action); }
   @media (hover: hover) {
     & .ch-shp-rounds a:hover { background:var(--ch-player-tint); }
@@ -387,7 +366,7 @@
   }
   @media (max-width:650px) {
     & .ch-shp-holes li { grid-template-columns:auto minmax(0,1fr) auto; }
-    & .ch-shp-holes .ch-shp-rail { display:none; }
+    & .ch-shp-holes .ch-shp-meter { display:none; }
     & .ch-shp-par li { grid-template-columns:5.5em minmax(0,1fr) 5em; gap:var(--ch-space-3); }
     & .ch-shp-kinds li { grid-template-columns:7em minmax(0,1fr) 4em; }
   }
@@ -398,7 +377,7 @@
     & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
   }
   @media (forced-colors:active) {
-    & :is(.ch-shp-cols > i,.ch-shp-rail > i,.ch-shp-axis > i,.ch-shp-signed i) { background:CanvasText; forced-color-adjust:none; }
-    & :is(.ch-shp-was,.ch-shp-axis > em,.ch-shp-cols > em) { background:Highlight; forced-color-adjust:none; }
+    & :is(.ch-shp-cols > i,.ch-shp-axis > i,.ch-shp-signed i) { background:CanvasText; forced-color-adjust:none; }
+    & :is(.ch-shp-axis > em,.ch-shp-cols > em) { background:Highlight; forced-color-adjust:none; }
   }
 }

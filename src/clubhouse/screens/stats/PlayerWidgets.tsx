@@ -7,6 +7,7 @@ import { formatFixed, formatSigned, formatToPar } from '../../lib/format';
 import { TERMS } from '../../lib/glossary';
 import { plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
+import { Meter } from '../../ui/Brass';
 import { NoData } from '../../ui/NoData';
 import { ROUND_TYPE } from './detail';
 import { beforeWords, byKind, byPar, chances, parScale, parSentence, partHistory, startHere, teamWords, weakestSpot, type PartId, type RoundColumn } from './player-widgets';
@@ -59,7 +60,7 @@ export function StartHereCard({ data, onOpen }: { data: ChPlayerProfile; onOpen:
   if (!s) {
     const have = data.win.effSgRounds;
     return (
-      <SummaryCard go="start" onOpen={() => onOpen('sg')} title="Start here" ariaLabel="Start here: not enough rounds with shots yet. Open strokes gained">
+      <SummaryCard go="start" rank="lead" onOpen={() => onOpen('sg')} title="Start here" ariaLabel="Start here: not enough rounds with shots yet. Open strokes gained">
         <p className="ch-shp-start__part">Three rounds with shots</p>
         <p className="ch-shp-start__say">{sgReady(data) ? 'Strokes gained has no part to rank yet.' : sgWait(data)} Then this card names the part of {coach ? `${data.firstName}’s` : 'your'} game that costs the most strokes.</p>
         <span className="ch-shp-pips" aria-hidden="true">
@@ -77,7 +78,7 @@ export function StartHereCard({ data, onOpen }: { data: ChPlayerProfile; onOpen:
   const unit = s.value < 0 ? 'strokes lost a round' : 'strokes gained a round';
   const total = Math.round(Math.abs(s.total));
   return (
-    <SummaryCard go="start" onOpen={() => onOpen(s.part)} icon={icon} title="Start here" meta={windowLabel(data.filter)} ariaLabel={`Start here: ${name}, ${fig} ${unit}. Open ${name}`}>
+    <SummaryCard go="start" onOpen={() => onOpen(s.part)} rank="lead" icon={icon} seat="foil" title="Start here" meta={windowLabel(data.filter)} ariaLabel={`Start here: ${name}, ${fig} ${unit}. Open ${name}`}>
       <p className="ch-shp-start__part">{leak ? name : `Nothing is costing ${coach ? data.firstName : 'you'} strokes`}</p>
       <div className="ch-shp-start__fig">
         <b>{fig}</b>
@@ -129,7 +130,9 @@ export function ChancesCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: (
           <li key={r.key}>
             <span className="l">{r.label}</span>
             <span className="v">{r.pct == null ? <NoData /> : <>{r.pct}<small>%</small></>}</span>
-            <span className="ch-shp-rail" aria-hidden="true">{r.pct != null && <i style={{ width: `${r.pct}%` }} />}</span>
+            <span className="ch-shp-meter" aria-hidden="true">
+              <Meter value={r.pct} label={r.label} />
+            </span>
             <span className="n">{r.needs ?? `${r.made} of ${r.of}`}</span>
           </li>
         ))}
@@ -201,8 +204,8 @@ export function ToughestCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: 
                   {h.doublePlus > 0 && `, ${h.doublePlus} double or worse`}
                 </small>
               </span>
-              <span className="ch-shp-rail" aria-hidden="true">
-                <i style={{ width: `${Math.max(0, (h.avgToPar / most) * 100)}%` }} />
+              <span className="ch-shp-meter" aria-hidden="true">
+                <Meter value={h.avgToPar} max={most} label="To par" />
               </span>
               <span className="v">{formatSigned(h.avgToPar)}</span>
             </li>
