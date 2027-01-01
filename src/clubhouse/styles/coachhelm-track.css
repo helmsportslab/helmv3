@@ -46,7 +46,7 @@
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
   box-shadow:
-    var(--ch-hv-rim),
+    var(--ch-brass-ring-green),
     var(--ch-elevation-card-feature);
 }
 .ch-htr.is-phone .ch-htr-board {
@@ -56,7 +56,7 @@
   margin: 0 0 var(--ch-space-2);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-500);
-  color: var(--ch-hv-brass);
+  color: var(--ch-brass-bright);
 }
 .ch-htr-pegs,
 .ch-htr-marks {
@@ -73,7 +73,7 @@
   border-radius: 50%;
 }
 .ch-htr-board .is-held {
-  background: var(--ch-hv-brass);
+  background: var(--ch-brass);
 }
 .ch-htr-board .is-cleared {
   background: var(--ch-feature-gain);
@@ -229,7 +229,7 @@
   font: var(--ch-type-display-xl);
   font-variation-settings: var(--ch-wdth-display);
   letter-spacing: var(--ch-track-34);
-  color: var(--ch-hv-brass);
+  color: var(--ch-brass-bright);
   white-space: nowrap;
 }
 .ch-htr-fig span {
@@ -384,7 +384,7 @@
   width: 3px;
   translate: -50% 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hv-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-htr-marks {
   grid-area: bar;
@@ -394,11 +394,11 @@
   box-sizing: border-box;
   width: 10px;
   height: 10px;
-  border: 1.5px solid var(--ch-hv-brass-mark);
+  border: 1.5px solid var(--ch-brass-mark);
   border-radius: 50%;
 }
 .ch-htr-marks i.is-checked {
-  background: var(--ch-hv-brass-mark);
+  background: var(--ch-brass-mark);
 }
 
 /* One row per family: name and count line, its reads as a bar against the busiest subject (brass for the rechecked), the counts under. */
@@ -416,7 +416,7 @@
 .ch-htr-fam__bar i {
   display: block;
   height: 100%;
-  background: var(--ch-hv-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-htr-fam {
   display: grid;

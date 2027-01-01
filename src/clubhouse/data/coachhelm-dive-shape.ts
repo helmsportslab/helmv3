@@ -1,4 +1,5 @@
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
+import { strokesBasis } from '@/lib/coachhelm/v3/support/strokes-basis';
 import { fmtShortDate } from '@/lib/coachhelm/player-hub/buildPlayerHubViewModel';
 import type { InsightEvidence, InsightMovement, InsightUnit } from '@/lib/coachhelm/core/insights/types';
 import { isPlaceholderCause } from '@/lib/coachhelm/reads/placeholder-cause';
@@ -206,7 +207,7 @@ export interface ChDeepInsight {
    * What closing the gap is worth, strokes a round ("0.4"), and what it is closed to: the team's average, or the Tour when the
    * cascade had no team average to anchor on (it then carries the whole Tour gap). Null when the cascade carries none.
    */
-  closes: { strokes: string; anchor: 'team' | 'tour' } | null;
+  closes: { strokes: string; anchor: 'team' | 'tour'; basis?: 'teammates' | 'own' | 'target' } | null;
   rounds: ChDiveRounds;
   plan: ChDivePlan;
   /** The read in four lines, What, Why, Next and When, from the fields above and the Board's card (`coachhelm-read-shape.ts`). */
@@ -446,7 +447,10 @@ export function closesFor(raw: EvidenceInsight, themes: AssembledThemes | null):
   // Worth under 0.05 prints "0.0", and "worth 0.0 strokes a round" is no claim at all: leave the sentence out (L-013).
   const strokes = formatFixed(cause.strokesSavedPerRound, 1);
   if (!(Number(strokes) > 0)) return null;
-  return { strokes, anchor: team ? 'team' : 'tour' };
+  if (team) return { strokes, anchor: 'team' };
+  // Without that average it is the read's own sizing, and a read sized on teammates or on the player's own shots is not a gap to the Tour.
+  const basis = strokesBasis(raw.evidence);
+  return basis === 'teammates' || basis === 'own' || basis === 'target' ? { strokes, anchor: 'tour', basis } : { strokes, anchor: 'tour' };
 }
 
 /** Each strokes-gained theme's leg spread (`POOLED_LEG_SD`); a theme with no leg of its own falls back to the total's. */

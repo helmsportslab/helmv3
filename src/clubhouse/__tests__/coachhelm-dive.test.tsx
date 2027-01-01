@@ -767,6 +767,22 @@ describe('the Deep dive screen', () => {
     expect(article().textContent).not.toMatch(/your team’s average/);
   });
 
+  it('a read sized on teammates or on the player’s own shots is never called a gap to the Tour', () => {
+    const on = (comparison_source: string) => {
+      const themes = { ...DIVE_THEMES, themes: [{ ...DIVE_THEMES.themes[1]!, causes: [{ ...DIVE_THEMES.themes[1]!.causes[0]!, strokesSavedPerRound: 0.6, standingTeamAvgValue: null }] }] } as AssembledThemes;
+      const raw = { ...DIVE_PENALTIES, evidence: { ...DIVE_PENALTIES.evidence, comparison_source } } as typeof DIVE_PENALTIES;
+      return diveLoad(diveOf([deep(raw, { ...FULL_INPUTS, themes })], { tour: 'Tour' }));
+    };
+    show(on('team_avg'));
+    expect(worth()).toBe('0.6 strokes a round, closing the gap to your teammates');
+    cleanup();
+    show(on('your_baseline'));
+    expect(worth()).toBe('0.6 strokes a round, closing the gap within your own game');
+    cleanup();
+    show(on('pga_baseline'));
+    expect(worth()).toBe('0.6 strokes a round, closing the gap to the Tour');
+  });
+
   it('how it has moved: since it was first seen, the category’s trend in words, and the scores in the rounds below', () => {
     show();
     const part = within(article()).getByRole('region', { name: 'How it has moved' });

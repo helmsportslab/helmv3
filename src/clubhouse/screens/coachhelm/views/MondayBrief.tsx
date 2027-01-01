@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, ChevronRight, Users } from 'lucide-react';
 import { COACH_BOARD_HREF } from '../../../data/coachhelm-track-record-shape';
 import type { ChBriefRow, ChMondayBrief } from '../../../data/coachhelm-monday-brief-shape';
 import type { ChViewLoad } from '../../../data/coachhelm-views-shape';
@@ -13,6 +13,7 @@ import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { EmptyState, Skeleton, SkelLine } from '../../../ui/States';
 import { plural, pluralWord } from '../../../lib/plural';
+import { StatFigure } from '../../../ui/Brass';
 import { Tile, TileLoading } from '../../../ui/Tile';
 import { BackLink } from '../../../ui/Section';
 import '../../../styles/coachhelm-views.css';
@@ -91,6 +92,8 @@ export function Row({ r }: { r: ChBriefRow }) {
         {r.amount && (
           <span className="ch-hmb-row__v">
             <b className="ch-num">{r.amount}</b> <small>{r.amount === '1.0' ? 'stroke' : 'strokes'} a round</small>
+            {r.against && ' '}
+            {r.against && <small>{r.against}</small>}
           </span>
         )}
         <Icon icon={ChevronRight} size={16} />
@@ -154,9 +157,9 @@ function Week({ d }: { d: ChMondayBrief }) {
 
 /**
  * The week's board: what the whole team needs (the pattern enough players share, who they are, and the practice block for it) beside
- * the rounds it was read from. With no pattern it says so, and the week still stands.
+ * the rounds it was read from. With no pattern the player with the most strokes at stake leads, and the board says there is none.
  */
-function Board({ d, lead }: { d: ChMondayBrief; lead: ChBriefRow | null }) {
+function Board({ d, lead, first }: { d: ChMondayBrief; lead: ChBriefRow | null; first: ChBriefRow | null }) {
   return (
     <section className="ch-hmb-board ch-scoreboard" aria-labelledby="ch-hmb-week">
       <div className="ch-hmb-board__w">
@@ -187,6 +190,25 @@ function Board({ d, lead }: { d: ChMondayBrief; lead: ChBriefRow | null }) {
               </Link>
             </div>
           </div>
+        ) : first ? (
+          <div className="ch-hmb-lead">
+            <span className="ch-hmb-lead__k">Start with {first.who}</span>
+            <h3 className="ch-hmb-lead__t ch-num">
+              <Figures text={first.title} />
+            </h3>
+            {first.amount && (
+              <div className="ch-hmb-lead__f ch-br-green">
+                <StatFigure size="lg" label="Worth" value={first.amount} unit={first.amount === '1.0' ? 'stroke a round' : 'strokes a round'} context={first.against} />
+              </div>
+            )}
+            <div className="ch-hmb-lead__a">
+              <Link data-ctl="CTL-P013-388" href={first.href}>
+                Open the read
+                <Icon icon={ArrowRight} size={16} />
+              </Link>
+            </div>
+            <p className="ch-hmb-lead__m">No team pattern this week: no read is shared by enough players to call one.</p>
+          </div>
         ) : (
           <div className="ch-hmb-lead">
             <h3 className="ch-hmb-lead__t">No team pattern this week</h3>
@@ -205,7 +227,7 @@ function Board({ d, lead }: { d: ChMondayBrief; lead: ChBriefRow | null }) {
 /** The week's four counts as figures, then what cleared and what is out of date, each under the count it explains. */
 function Reads({ d }: { d: ChMondayBrief }) {
   return (
-    <Tile title="Reads this week" className="ch-hmb-also">
+    <Tile title="Reads this week" icon={BookOpenCheck} className="ch-hmb-also">
       <dl className="ch-hmb-counts" data-ch-code="CH-13939">
         {d.tally.map((t) => (
           <div key={t.id} className={'is-' + t.id + (t.n === 0 ? ' is-none' : '')}>
@@ -244,10 +266,10 @@ function Ready({ d }: { d: ChMondayBrief }) {
   const players = d.rows.filter((r) => r !== lead);
   return (
     <div className="ch-hmb-body ch-tiles is-split">
-      <Board d={d} lead={lead} />
+      <Board d={d} lead={lead} first={players[0] ?? null} />
       <div className="ch-hmb-players">
         {d.rows.length === 0 ? (
-          <Tile title="By player">
+          <Tile title="By player" icon={Users} rank="rim" className="ch-br-empty">
             <EmptyState
               size="section"
               code="CH-13935"
@@ -257,7 +279,7 @@ function Ready({ d }: { d: ChMondayBrief }) {
             />
           </Tile>
         ) : (
-          <Tile title="By player" meta={players.length > 1 ? 'Most strokes first' : undefined} flush>
+          <Tile title="By player" icon={Users} rank="rim" meta={players.length > 1 ? 'Most strokes first' : undefined} flush>
             {players.length > 0 ? (
               <ol className="ch-hmb-rows">
                 {players.map((r) => (
@@ -306,7 +328,7 @@ export function MondayBriefSkeleton({ chained = false }: { chained?: boolean }) 
           </div>
         </div>
         <div className="ch-hmb-players">
-          <TileLoading title="By player" flush>
+          <TileLoading title="By player" icon={Users} rank="rim" flush>
             <ol className="ch-hmb-rows">
               {[0, 1, 2, 3].map((i) => (
                 <li key={i} className="ch-hmb-row">
@@ -324,7 +346,7 @@ export function MondayBriefSkeleton({ chained = false }: { chained?: boolean }) 
             </ol>
           </TileLoading>
         </div>
-        <TileLoading title="Reads this week" className="ch-hmb-also">
+        <TileLoading title="Reads this week" icon={BookOpenCheck} className="ch-hmb-also">
           <div className="ch-hmb-counts">
             {[0, 1, 2, 3].map((i) => (
               <div key={i}>
@@ -348,13 +370,15 @@ export function MondayBrief({ load }: { load: ChViewLoad<ChMondayBrief> }) {
   if (load.status === 'off') {
     return (
       <BriefFrame>
-        <EmptyState
-          size="page"
-          code="CH-13936"
-          kind="restricted"
-          title="CoachHelm is off for your team"
-          body={load.reason ? `It was turned off: “${load.reason}”. The Monday brief comes back when CoachHelm does.` : 'The Monday brief comes back when CoachHelm is turned on again.'}
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            size="page"
+            code="CH-13936"
+            kind="restricted"
+            title="CoachHelm is off for your team"
+            body={load.reason ? `It was turned off: “${load.reason}”. The Monday brief comes back when CoachHelm does.` : 'The Monday brief comes back when CoachHelm is turned on again.'}
+          />
+        </div>
       </BriefFrame>
     );
   }

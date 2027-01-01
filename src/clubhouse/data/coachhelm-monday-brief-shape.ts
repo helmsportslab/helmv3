@@ -1,5 +1,6 @@
 import { briefCountsLine, briefTeamLine, type MondayBrief } from '@/lib/coachhelm/v3/monday-brief/brief';
 import { LADDER_RUNG_WORD } from '@/lib/coachhelm/v3/monday-brief/words';
+import type { StrokesBasis } from '@/lib/coachhelm/v3/support/strokes-basis';
 import { formatFixed } from '../lib/format';
 import { pluralWord } from '../lib/plural';
 import { BRIEF_FROM, readHref } from './coachhelm-views-shape';
@@ -24,6 +25,8 @@ export interface ChBriefRow {
   strokes: string | null;
   /** The same figure on its own ("0.8"), and its bar: 0 to 100 of the list's largest, 0 when all are level. Null on the pattern, which is the team's sum. */
   amount: string | null;
+  /** What the figure is measured against, in words ("against teammates"); null when the read names nothing. */
+  against: string | null;
   pct: number;
   /** How sure the read is, 1 to 3, as its word says: Likely, Observed, Seen repeatedly. Null on the pattern. */
   level: 1 | 2 | 3 | null;
@@ -76,6 +79,9 @@ function weekWords(start: string, end: string): string {
 const strokesWords = (n: number) => `${n.toFixed(1)} ${n === 1 ? 'stroke' : 'strokes'} a round`;
 
 const WEEK: ReadonlyArray<readonly [string, string]> = [['Monday', 'Mon'], ['Tuesday', 'Tue'], ['Wednesday', 'Wed'], ['Thursday', 'Thu'], ['Friday', 'Fri'], ['Saturday', 'Sat'], ['Sunday', 'Sun']];
+/** Each read is sized on its own comparison, so the figure says which. */
+const AGAINST: Record<StrokesBasis, string> = { tour: 'against the Tour', lpga: 'against the LPGA Tour', teammates: 'against teammates', own: 'against their own game', target: 'against a set target' };
+
 const LEVEL: Record<string, 1 | 2 | 3> = { likely: 1, observed: 2, seen_repeatedly: 3 };
 
 const BOARD = '/golf/dashboard/coachhelm';
@@ -97,6 +103,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
           tag: it.members,
           strokes: it.strokes !== null ? `about ${strokesWords(it.strokes)} across the team` : null,
           amount: null,
+          against: null,
           pct: 0,
           level: null,
           members: it.member_names ?? [],
@@ -113,6 +120,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
           tag: LADDER_RUNG_WORD[it.ladder],
           strokes: strokesWords(it.strokes),
           amount: formatFixed(it.strokes),
+          against: it.basis ? AGAINST[it.basis] : null,
           pct: differ ? (it.strokes / most) * 100 : 0,
           level: LEVEL[it.ladder] ?? 1,
           members: [],

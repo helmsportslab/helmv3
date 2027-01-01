@@ -653,7 +653,7 @@ describe('the Standing screen', () => {
     expect(document.activeElement).toBe(document.getElementById(`ch-hs-part-${s.parts[0]!.id}`));
     // The board leads with the part its headline names, and its one action goes there.
     const costly = s.ladder.rows.find((r) => r.id === s.ladder.top)!;
-    expect(board.querySelector('.ch-hs-hero__tot dd')!.textContent).toBe(costly.strokes);
+    expect(board.querySelector('.ch-hs-hero__tot .ch-br-fig__v')!.textContent).toBe(costly.strokes);
     await userEvent.click(within(board).getByRole('button', { name: 'See approach' }));
     expect(document.activeElement).toBe(document.getElementById('ch-hs-part-approach'));
   });

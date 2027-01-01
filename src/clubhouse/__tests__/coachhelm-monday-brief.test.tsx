@@ -66,6 +66,20 @@ describe('Monday brief (chs-28)', () => {
     expect(document.body.textContent).not.toMatch(/\d%/);
   });
 
+  it('each figure says what it is measured against, and a week with no pattern leads with the player who has the most at stake', () => {
+    const d = PREVIEW_MONDAY_BRIEF;
+    const { unmount } = render(<MondayBrief load={{ status: 'ready', data: d }} />);
+    expect(screen.getByRole('link', { name: /Three-putts.*0\.8 strokes a round against teammates/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /penalties.*0\.7 strokes a round against the Tour/ })).toBeTruthy();
+    expect(screen.queryByText(/Start with/)).toBeNull();
+    unmount();
+    const rows = d.rows.filter((r) => r.kind === 'read');
+    render(<MondayBrief load={{ status: 'ready', data: { ...d, rows } }} />);
+    expect(screen.getByText(`Start with ${rows[0]!.who}`)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open the read' }).getAttribute('href')).toBe(rows[0]!.href);
+    expect(screen.getByText(/No team pattern this week/)).toBeTruthy();
+  });
+
   it('CH-13935 empty: says nothing reached Likely and still prints the counts', () => {
     render(<MondayBrief load={{ status: 'ready', data: PREVIEW_MONDAY_BRIEF_EMPTY }} />);
     expect(screen.getByText('Nothing to raise this week')).toBeTruthy();

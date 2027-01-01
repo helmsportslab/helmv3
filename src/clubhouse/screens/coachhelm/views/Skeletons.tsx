@@ -1,5 +1,6 @@
 'use client';
 
+import { Flag, TrendingDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
@@ -143,10 +144,13 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
           </span>
         </div>
         <div className="ch-hs-hero__tot">
-          <span>
-            <SkelLine line={20} bar={12} width={168} />
-            <SkelLine line={40} bar={30} width={92} />
-          </span>
+          {[92, 64, 64].map((w, i) => (
+            <span key={i}>
+              <SkelLine line={18} bar={12} width={w} />
+              <SkelLine line={i === 0 ? 44 : 34} bar={i === 0 ? 30 : 22} width={w} />
+              <SkelLine line={16} bar={10} width={w + 16} />
+            </span>
+          ))}
         </div>
         <div className="ch-hs-parts">
           <SkelLine line={24} bar={12} width="100%" />
@@ -161,7 +165,7 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
         </div>
       </div>
       <div className="ch-hs-pair">
-        <TileLoading title="Where strokes go" className="ch-hs-g ch-hs-ld ch-hs-sk__g">
+        <TileLoading title="Where strokes go" icon={Flag} className="ch-hs-g ch-hs-ld ch-hs-sk__g">
           <span className="ch-hs-g__p">
             <SkelLine line={20} bar={12} width="84%" />
             {phone && <SkelLine line={20} bar={12} width="36%" />}
@@ -175,7 +179,7 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
         </TileLoading>
         <div className="ch-hs-pair__c ch-tiles">
           <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked about />
-          <TileLoading title="Worth the most" className="ch-hs-g ch-hs-sk__g">
+          <TileLoading title="Worth the most" icon={TrendingDown} rank="rim" className="ch-hs-g ch-hs-sk__g">
             <span className="ch-hs-g__p">
               <SkelLine line={20} bar={12} width="92%" />
               <SkelLine line={20} bar={12} width="58%" />

@@ -22,6 +22,7 @@
  *
  * Pure: reads, rounds and the pattern in, the brief out.
  */
+import { strokesBasis, type StrokesBasis } from '../support/strokes-basis';
 import type { LadderRung } from '@/lib/coachhelm/v3/support/ladder';
 import type { TeamPattern } from '@/lib/coachhelm/v3/team-pattern/pattern';
 
@@ -108,6 +109,8 @@ export interface MondayBriefReadItem {
   ladder: LadderRung;
   /** Raw strokes a round, one decimal, unsigned (cards print raw strokes). */
   strokes: number;
+  /** What those strokes are measured against; absent on a brief made before it was written, null when the read names nothing. */
+  basis?: StrokesBasis | null;
   /** Countable rounds played since the read was last refreshed (0 or 1 here). */
   rounds_behind: number;
 }
@@ -289,7 +292,7 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
     if (!title || strokes === null) continue;
 
     const cand: Candidate = {
-      item: { kind: 'read', insight_id: read.id, player_id: read.player_id, player_name: name, title, ladder: rung, strokes, rounds_behind: behind },
+      item: { kind: 'read', insight_id: read.id, player_id: read.player_id, player_name: name, title, ladder: rung, strokes, basis: strokesBasis(ev), rounds_behind: behind },
       rank: rankStrokes(ev, strokes),
       rung: RUNG_ORDER[rung] ?? 0,
     };

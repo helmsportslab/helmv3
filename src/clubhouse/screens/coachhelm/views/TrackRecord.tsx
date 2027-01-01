@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ChevronRight, History } from 'lucide-react';
+import { ArrowRight, ChevronRight, Flag, History, Layers, ListChecks, PencilLine } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -239,7 +239,7 @@ function Ready({ d }: { d: Season }) {
       <Board d={d} />
       <div className="ch-htr-col ch-tiles">
         {d.checks.length > 0 && (
-          <Tile title="Latest checks" flush list>
+          <Tile title="Latest checks" icon={ListChecks} rank="rim" flush list>
             <ul className="ch-htr-checks">
               {d.checks.map((c) => (
                 <CheckRow key={c.id} c={c} />
@@ -247,7 +247,7 @@ function Ready({ d }: { d: Season }) {
             </ul>
           </Tile>
         )}
-        <Tile title="By level">
+        <Tile title="By level" icon={Layers}>
           <p className="ch-htr-lead">
             {LEVELS}
             {d.rungs.some((r) => r.bar?.target != null) && TARGET}
@@ -260,7 +260,7 @@ function Ready({ d }: { d: Season }) {
         </Tile>
       </div>
       <div className="ch-htr-col ch-tiles">
-        <Tile title="By subject">
+        <Tile title="By subject" icon={Flag}>
           <p className="ch-htr-lead">Each bar is the reads shown, the brass part the ones rechecked.</p>
           <ul className="ch-htr-fams" data-ch-code="CH-13964">
             {d.families.map((f) => (
@@ -268,7 +268,7 @@ function Ready({ d }: { d: Season }) {
             ))}
           </ul>
         </Tile>
-        <Tile title="Your corrections">
+        <Tile title="Your corrections" icon={PencilLine}>
           <Corrections d={d} />
         </Tile>
       </div>
@@ -299,7 +299,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
           </div>
         </div>
         <div className="ch-htr-col ch-tiles">
-          <TileLoading title="Latest checks" flush list>
+          <TileLoading title="Latest checks" icon={ListChecks} rank="rim" flush list>
             <ul className="ch-htr-checks">
               {[150, 190, 168, 204, 176].map((w) => (
                 <li key={w} className="ch-htr-check">
@@ -316,7 +316,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
               ))}
             </ul>
           </TileLoading>
-          <TileLoading title="By level">
+          <TileLoading title="By level" icon={Layers}>
             <p className="ch-htr-lead">{LEVELS}</p>
             <ol className="ch-htr-rungs">
               {TRACK_RECORD_RUNGS.map((r, i) => (
@@ -337,7 +337,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
           </TileLoading>
         </div>
         <div className="ch-htr-col ch-tiles">
-          <TileLoading title="By subject">
+          <TileLoading title="By subject" icon={Flag}>
             <ul className="ch-htr-fams">
               {[92, 74, 88, 62, 80].map((w) => (
                 <li key={w} className="ch-htr-fam">
@@ -350,7 +350,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
               ))}
             </ul>
           </TileLoading>
-          <TileLoading title="Your corrections">
+          <TileLoading title="Your corrections" icon={PencilLine}>
             <SkelLine line={21} bar={13} width="88%" />
             <SkelLine line={21} bar={13} width="84%" />
             <SkelLine line={21} bar={13} width="40%" />
@@ -370,13 +370,15 @@ export function TrackRecord({ load }: { load: ChViewLoad<ChTrackRecord> }) {
   if (load.status === 'off') {
     return (
       <TrackFrame>
-        <EmptyState
-          size="page"
-          code="CH-13965"
-          kind="restricted"
-          title="CoachHelm is off for your team"
-          body={load.reason ? `It was turned off: “${load.reason}”. The track record comes back when CoachHelm does.` : 'The track record comes back when CoachHelm is turned on again.'}
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            size="page"
+            code="CH-13965"
+            kind="restricted"
+            title="CoachHelm is off for your team"
+            body={load.reason ? `It was turned off: “${load.reason}”. The track record comes back when CoachHelm does.` : 'The track record comes back when CoachHelm is turned on again.'}
+          />
+        </div>
       </TrackFrame>
     );
   }
@@ -391,28 +393,32 @@ export function TrackRecord({ load }: { load: ChViewLoad<ChTrackRecord> }) {
   if (d.state === 'unavailable') {
     return (
       <TrackFrame>
-        <EmptyState
-          size="page"
-          next="none"
-          icon={History}
-          code="CH-13967"
-          title="The track record isn’t switched on yet"
-          body="CoachHelm is not counting how its reads held for your team yet. Nothing is wrong with your players’ reads."
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            size="page"
+            next="none"
+            icon={History}
+            code="CH-13967"
+            title="The track record isn’t switched on yet"
+            body="CoachHelm is not counting how its reads held for your team yet. Nothing is wrong with your players’ reads."
+          />
+        </div>
       </TrackFrame>
     );
   }
   if (d.empty) {
     return (
       <TrackFrame>
-        <EmptyState
-          size="page"
-          next="none"
-          icon={History}
-          code="CH-13968"
-          title={`No reads shown since ${d.since}`}
-          body="The track record starts once CoachHelm has shown your players reads and their next rounds come in."
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            size="page"
+            next="none"
+            icon={History}
+            code="CH-13968"
+            title={`No reads shown since ${d.since}`}
+            body="The track record starts once CoachHelm has shown your players reads and their next rounds come in."
+          />
+        </div>
       </TrackFrame>
     );
   }

@@ -160,7 +160,7 @@
   width: 2px;
   margin-left: -1px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hv-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-hs-tr__team {
   top: -3px;
@@ -210,7 +210,7 @@
   width: 3px;
   height: 11px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hv-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-hs-r__f .is-you dt::before {
   width: 8px;
@@ -761,42 +761,15 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-5);
   box-shadow:
-    var(--ch-hv-rim),
+    var(--ch-brass-ring-green),
     var(--ch-elevation-card-feature);
 }
 .ch-hs-hero__tot {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--ch-space-4) var(--ch-space-5);
-  margin: 0;
+  gap: var(--ch-space-4);
 }
-.ch-hs-hero__tot > div {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: var(--ch-space-1);
-}
-.ch-hs-hero__tot dt {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
-.ch-hs-hero__tot dd {
-  margin: 0;
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-22);
-  color: var(--ch-text-primary);
-}
-.ch-hs-hero__tot > div:first-child {
-  margin-right: var(--ch-space-4);
-}
-.ch-hs-hero__tot > div:first-child dd {
-  font: var(--ch-type-display-xl);
-  font-variation-settings: var(--ch-wdth-display);
-  letter-spacing: var(--ch-track-34);
-  color: var(--ch-hv-brass);
-}
-
 .ch-hs-parts {
   min-width: 0;
 }
@@ -816,7 +789,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   padding-bottom: var(--ch-space-2);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-500);
-  color: var(--ch-hv-brass);
+  color: var(--ch-brass-bright);
 }
 .ch-hs-parts li {
   box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-board-rule);
@@ -870,7 +843,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   border-radius: 50%;
 }
 .ch-hs-hero .is-ahead:is(i) {
-  background: var(--ch-hv-brass);
+  background: var(--ch-brass);
 }
 .ch-hs-hero .is-behind:is(i) {
   border: 1.5px solid color-mix(in srgb, var(--ch-text-primary) 62%, transparent);
@@ -924,6 +897,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     min-height: 36px;
   }
   .ch-hs-hero .ch-hs-hero__tot {
+    column-gap: var(--ch-space-8);
     align-self: end;
   }
   .ch-hs-hero.ch-scoreboard h2 {
@@ -980,7 +954,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   width: 3px;
   translate: -50% 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hv-brass-mark);
+  background: var(--ch-brass-mark);
 }
 
 /* Worth the most: the average each stat would leave, with how much it takes off. */
@@ -1047,13 +1021,6 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 }
 .ch-hs-worth__b {
   grid-area: b;
-  height: 6px;
-  background: var(--ch-chart-track);
-}
-.ch-hs-worth__b > i {
-  display: block;
-  height: 100%;
-  background: var(--ch-hv-brass-mark);
 }
 @media (hover: hover) {
   .ch-hs-worth__r:hover {
@@ -1104,7 +1071,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   fill: var(--ch-text-tertiary);
 }
 .ch-hs-viz__hatch {
-  stroke: color-mix(in srgb, var(--ch-hv-brass-mark) 45%, transparent);
+  stroke: color-mix(in srgb, var(--ch-brass-mark) 45%, transparent);
   stroke-width: 1.5;
 }
 .ch-hs-viz__line {
@@ -1117,7 +1084,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   stroke: var(--ch-chart-gain-fill);
 }
 .ch-hs-viz__line.is-tour {
-  stroke: var(--ch-hv-brass-mark);
+  stroke: var(--ch-brass-mark);
 }
 .ch-hs-viz__line.is-team {
   stroke: var(--ch-ink-400);
@@ -1130,7 +1097,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   stroke-width: 2;
 }
 .ch-hs-viz__dot.is-tour {
-  fill: var(--ch-hv-brass-mark);
+  fill: var(--ch-brass-mark);
 }
 .ch-hs-viz__key {
   display: flex;
@@ -1152,7 +1119,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   border-top: 3px solid var(--ch-chart-gain-fill);
 }
 .ch-hs-viz__key .is-tour::before {
-  border-top-color: var(--ch-hv-brass-mark);
+  border-top-color: var(--ch-brass-mark);
 }
 .ch-hs-viz__key .is-team::before {
   border-top: 2px dotted var(--ch-ink-400);
@@ -1170,7 +1137,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   margin: var(--ch-space-0_5);
 }
 .ch-hs-viz__key.is-rings .is-tour::before {
-  border-color: var(--ch-hv-brass);
+  border-color: var(--ch-brass);
 }
 .ch-hs-viz__key.is-rings .is-team::before {
   border: 2px dotted var(--ch-on-fill-50);
@@ -1215,7 +1182,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 }
 .ch-hs-greens__tour {
   fill: none;
-  stroke: var(--ch-hv-brass);
+  stroke: var(--ch-brass);
   stroke-width: 2;
 }
 .ch-hs-greens__team {
@@ -1229,7 +1196,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   stroke-width: 1.5;
 }
 .ch-hs-greens__flag {
-  fill: var(--ch-hv-brass);
+  fill: var(--ch-brass);
 }
 .ch-hs-greens__cup {
   fill: var(--ch-on-fill-50);
@@ -1294,8 +1261,8 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   padding: 0 var(--ch-space-4);
   border: 0;
   border-radius: var(--ch-radius-full);
-  background: color-mix(in srgb, var(--ch-hv-brass) 12%, transparent);
-  box-shadow: var(--ch-hv-rim);
+  background: color-mix(in srgb, var(--ch-brass) 12%, transparent);
+  box-shadow: var(--ch-brass-ring-green);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
@@ -1305,15 +1272,15 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 }
 @media (hover: hover) {
   .ch-hs-hero .ch-hs-hero__go:hover {
-    background: color-mix(in srgb, var(--ch-hv-brass) 22%, transparent);
+    background: color-mix(in srgb, var(--ch-brass) 22%, transparent);
   }
 }
 .ch-hs-hero .ch-hs-hero__go[data-ch-pressed] {
-  background: color-mix(in srgb, var(--ch-hv-brass) 30%, transparent);
+  background: color-mix(in srgb, var(--ch-brass) 30%, transparent);
 }
 @media (hover: hover) {
   .ch-hs-hero .ch-hs-hero__go:active {
-    background: color-mix(in srgb, var(--ch-hv-brass) 30%, transparent);
+    background: color-mix(in srgb, var(--ch-brass) 30%, transparent);
   }
 }
 .ch-hs-hero .ch-hs-hero__go:focus-visible {

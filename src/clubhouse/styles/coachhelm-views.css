@@ -1,12 +1,5 @@
 /* The player's CoachHelm views (Standing, Deep dive): what they share. Spec docs/clubhouse/pages/P013-coachhelm/DESIGN.md */
 
-/* Brass on these views, in one place: on the green boards, and as a mark on paper (never text). They read the app's own brass until
-   the shared brass values land. */
-.ch-hl {
-  --ch-hv-brass: var(--ch-brass-glyph);
-  --ch-hv-brass-mark: var(--ch-chart-gilt);
-  --ch-hv-rim: inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass) 45%, transparent);
-}
 
 /* A coach's head in waiting is drawn at its loaded lines (Skeletons.tsx), so it takes no floor from coachhelm.css. */
 .ch-hl.ch-hv[aria-busy='true'][data-canopy] > .ch-hl-h {

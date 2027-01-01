@@ -1,7 +1,7 @@
 'use client';
 
 import { FAILURE_COPY } from '../../../ui/Notices';
-import { ArrowRight, ChevronDown, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, Flag, Plus, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ladderHeadlineFor, type ChLadderRow } from '../../../data/coachhelm-ladder-shape';
@@ -14,6 +14,7 @@ import { Icon } from '../../../ui/Icon';
 import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { EmptyState } from '../../../ui/States';
+import { Meter, StatFigure } from '../../../ui/Brass';
 import { Tile } from '../../../ui/Tile';
 import { coachHelmLinks } from '../links';
 import { Figures } from './Figures';
@@ -151,7 +152,7 @@ function Worth({ s, voice, readHref }: { s: ChStanding; voice: ChViewVoice; read
   if (list.length === 0 || !s.scoringAverage) return null;
   const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   return (
-    <Tile title="Worth the most" meta={`From ${s.scoringAverage}`} className="ch-hs-worth" flush>
+    <Tile title="Worth the most" icon={TrendingDown} rank="rim" meta={`From ${s.scoringAverage}`} className="ch-hs-worth" flush>
       <p className="ch-hs-worth__p">
         {voice.role === 'coach' ? `${voice.first}’s` : 'Your'} scoring average if one stat matched {tourName}. These are single stats, not whole parts of the game, so they don’t add up.
       </p>
@@ -170,7 +171,7 @@ function Worth({ s, voice, readHref }: { s: ChStanding; voice: ChViewVoice; read
                 </em>
               </span>
               <span className="ch-hs-worth__b" aria-hidden="true">
-                <i style={{ width: `${r.pct}%` }} />
+                <Meter value={r.pct} label="" />
               </span>
               <span className="ch-hs-worth__v ch-num">
                 <span className="ch-sr-only">would be </span>
@@ -360,24 +361,15 @@ function Hero({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice 
         )}
       </div>
       {total?.vsTour && (
-        <dl className="ch-hs-hero__tot">
+        <div className="ch-hs-hero__tot">
           {costly?.strokes && (
-            <div>
-              <dt>{costly.label}, strokes a round</dt>
-              <dd className="ch-num">{costly.strokes}</dd>
+            <div className="ch-br-green">
+              <StatFigure size="lg" label={costly.label} value={costly.strokes} context="strokes a round" />
             </div>
           )}
-          <div>
-            <dt>{costly ? 'All four parts' : `Strokes a round against ${tourName}`}</dt>
-            <dd className="ch-num">{total.you}</dd>
-          </div>
-          {total.team && (
-            <div>
-              <dt>{voice.role === 'coach' ? 'Team average, all four' : 'Your team’s average, all four'}</dt>
-              <dd className="ch-num">{total.team.text}</dd>
-            </div>
-          )}
-        </dl>
+          <StatFigure label="All four parts" value={total.you} context={`against ${tourName}`} />
+          {total.team && <StatFigure label="Team average" value={total.team.text} context="all four parts" />}
+        </div>
       )}
       {s.parts.length > 0 && <Parts parts={s.parts} tourName={tourName} teamName={w.team} />}
     </section>
@@ -466,7 +458,7 @@ function Ladder({ s, voice = PLAYER_VOICE, covered = false }: { s: ChStanding; v
   const zero = zeroOf(s.ladder.rows);
   return (
     <div id={partId('sg')} tabIndex={-1} className="ch-hs-part">
-    <Tile title="Where strokes go" className="ch-hs-g ch-hs-ld">
+    <Tile title="Where strokes go" icon={Flag} className="ch-hs-g ch-hs-ld">
       <p className="ch-hs-g__p">
         Strokes a round against {tourName}, from {voice.role === 'coach' ? `${voice.first}’s` : 'your'} strokes gained.
         {thin && ` Hollow bars stand on fewer than ${THIN_ROUNDS} rounds, so read them as a first look.`}
@@ -583,26 +575,28 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           <PageRefreshNotice parts={s.baselineFailed && game?.status === 'failed' ? (f ? [`${f}’s scoring average`, `how ${f} plays`] : ['your scoring average', 'how you play']) : []} />
           {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." covered={game?.status === 'failed'} />}
           {/* The whole view is empty, so it is the page's empty state. A coach has nothing to press: the player's rounds fill it. */}
-          <EmptyState
-            code="CH-13370"
-            size="page"
-            shape="rows"
-            title="Standing starts with a few rounds"
-            body={
-              f
-                ? `Standing puts ${f}’s stats next to the Tour and the team, and refreshes overnight.${s.rounds ? ` ${f} has posted ${plural(s.rounds, 'round')} so far.` : ''} It fills in once ${f}’s first rounds are in.`
-                : `Standing puts your stats next to the Tour and your team. It fills in once your first rounds are in, and refreshes overnight.${s.rounds ? ` You have posted ${plural(s.rounds, 'round')}.` : ''}`
-            }
-            {...(startHref
-              ? {
-                  action: (
-                    <Button data-ctl="CTL-P013-296" variant="primary" leftIcon={Plus} href={startHref.href}>
-                      {startHref.label}
-                    </Button>
-                  ),
-                }
-              : { next: 'none' as const })}
-          />
+          <div className="ch-br-empty">
+            <EmptyState
+              code="CH-13370"
+              size="page"
+              shape="rows"
+              title="Standing starts with a few rounds"
+              body={
+                f
+                  ? `Standing puts ${f}’s stats next to the Tour and the team, and refreshes overnight.${s.rounds ? ` ${f} has posted ${plural(s.rounds, 'round')} so far.` : ''} It fills in once ${f}’s first rounds are in.`
+                  : `Standing puts your stats next to the Tour and your team. It fills in once your first rounds are in, and refreshes overnight.${s.rounds ? ` You have posted ${plural(s.rounds, 'round')}.` : ''}`
+              }
+              {...(startHref
+                ? {
+                    action: (
+                      <Button data-ctl="CTL-P013-296" variant="primary" leftIcon={Plus} href={startHref.href}>
+                        {startHref.label}
+                      </Button>
+                    ),
+                  }
+                : { next: 'none' as const })}
+            />
+          </div>
           {/* With no stats yet the page is its empty state; how they play is drawn under it once a measure has a read, or when its
               read failed, so a failed read is said (CH-13260) and never shown as nothing to read. */}
           {game && (game.status === 'failed' || game.data.state !== 'empty') && <HowYouPlay load={game} voice={voice} covered={s.baselineFailed} />}

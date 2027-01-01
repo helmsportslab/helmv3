@@ -128,6 +128,15 @@ function Strip({ rounds }: { rounds: readonly ChDiveRound[] }) {
 const toPar = (v: number) => (Math.round(v) === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v)));
 const inWords = (n: number) => (n === 0 ? 'even' : n > 0 ? `${n} over` : `${-n} under`);
 
+/** What the worth is closed to, always named: another page's figure for the same read can be sized on something else. */
+function closesTo(c: NonNullable<ChDeepInsight['closes']>, coach: boolean, tour: string): string {
+  if (c.anchor === 'team') return coach ? 'to the team’s average' : 'to your team’s average';
+  if (c.basis === 'teammates') return coach ? 'to their teammates' : 'to your teammates';
+  if (c.basis === 'own') return coach ? 'within their own game' : 'within your own game';
+  if (c.basis === 'target') return 'to a set target';
+  return tour === 'Tour' ? 'to the Tour' : 'to the LPGA Tour';
+}
+
 const paint = (t: ChDiveTone) => 'is-' + t;
 
 function Section({ id, title, aside, children, code }: { id: string; title: string; aside?: string; children: React.ReactNode; code?: string }) {
@@ -541,7 +550,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
         </h2>
         {i.closes && (
           <p className="ch-hd-worth">
-            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap to {i.closes.anchor === 'team' ? (coach ? 'the team’s average' : 'your team’s average') : d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour'}
+            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap {closesTo(i.closes, !!coach, d.tour)}
           </p>
         )}
         {/* The four lines are what is read first; the parts below are their evidence. */}
@@ -877,30 +886,32 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
     const none = d.rounds === 0;
     return (
       <PlayerHelmFrame view="deep-dive" line={LINE} voice={voice}>
-        <EmptyState
-          code={none ? 'CH-13380' : 'CH-13381'}
-          size="page"
-          icon={Compass}
-          title={none ? (f ? `${f}’s Deep dive starts with a round` : 'Your Deep dive starts with a round') : 'No insight to open yet'}
-          body={
-            f
-              ? none
-                ? `CoachHelm reads ${f}’s rounds for patterns worth time, and each one lands here with its evidence. The first reads follow ${f}’s first round.`
-                : `CoachHelm writes an insight when a pattern in ${f}’s rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} ${f} has posted` : ''}. It checks again as ${f} posts more.`
-              : none
-                ? 'CoachHelm reads your rounds for patterns worth your time, and each one lands here with its evidence. Post a round and the first reads follow.'
-                : `CoachHelm writes an insight when a pattern in your rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} you have posted` : ''}. It checks again as you post more.`
-          }
-          {...(startHref
-            ? {
-                action: (
-                  <Button data-ctl="CTL-P013-281" variant="primary" leftIcon={Plus} href={startHref.href}>
-                    {startHref.label}
-                  </Button>
-                ),
-              }
-            : { next: 'none' as const })}
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            code={none ? 'CH-13380' : 'CH-13381'}
+            size="page"
+            icon={Compass}
+            title={none ? (f ? `${f}’s Deep dive starts with a round` : 'Your Deep dive starts with a round') : 'No insight to open yet'}
+            body={
+              f
+                ? none
+                  ? `CoachHelm reads ${f}’s rounds for patterns worth time, and each one lands here with its evidence. The first reads follow ${f}’s first round.`
+                  : `CoachHelm writes an insight when a pattern in ${f}’s rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} ${f} has posted` : ''}. It checks again as ${f} posts more.`
+                : none
+                  ? 'CoachHelm reads your rounds for patterns worth your time, and each one lands here with its evidence. Post a round and the first reads follow.'
+                  : `CoachHelm writes an insight when a pattern in your rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} you have posted` : ''}. It checks again as you post more.`
+            }
+            {...(startHref
+              ? {
+                  action: (
+                    <Button data-ctl="CTL-P013-281" variant="primary" leftIcon={Plus} href={startHref.href}>
+                      {startHref.label}
+                    </Button>
+                  ),
+                }
+              : { next: 'none' as const })}
+          />
+        </div>
         {/* CH-13992: a read cleared at its last check stays listed in its area for two more, even when no open read is left. */}
         {d.cleared && d.cleared.length > 0 && (
           <nav className="ch-hd-list ch-tiles" aria-label="Cleared reads" data-ch-code="CH-13890">
