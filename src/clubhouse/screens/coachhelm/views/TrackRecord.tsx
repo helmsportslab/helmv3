@@ -1,26 +1,36 @@
 'use client';
 
-import { History } from 'lucide-react';
+import { ArrowRight, ChevronRight, History } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { TRACK_RECORD_RUNGS } from '@/lib/coachhelm/v3/track-record/track-record';
-import { COACH_BOARD_HREF, RUNG_WORD, TRACK_NOT_ENOUGH, type ChTrackFamily, type ChTrackRecord, type ChTrackRung } from '../../../data/coachhelm-track-record-shape';
+import { TRACK_RECORD_MIN_RECHECKED, TRACK_RECORD_RUNGS } from '@/lib/coachhelm/v3/track-record/track-record';
+import { COACH_BOARD_HREF, RUNG_WORD, TRACK_NOT_ENOUGH, type ChTrackCheck, type ChTrackFamily, type ChTrackMarks, type ChTrackRecord, type ChTrackRung } from '../../../data/coachhelm-track-record-shape';
 import type { ChViewLoad } from '../../../data/coachhelm-views-shape';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
+import { Avatar } from '../../../ui/Avatar';
+import { Button } from '../../../ui/Button';
+import { Icon } from '../../../ui/Icon';
 import { EmptyState, SkelLine } from '../../../ui/States';
 import { Tile, TileLoading } from '../../../ui/Tile';
 import { BackLink } from '../../../ui/Section';
 import { LargeTitle } from '../../../ui/LargeTitle';
 // Its own sheet, as MondayBrief carries its own, so the page's skeleton (drawn by the route's loading.tsx) is styled on a first load.
+import '../../../styles/coachhelm-views.css';
 import '../../../styles/coachhelm-track.css';
+import { Figures } from './Figures';
 
 /** The page's context line is its scope, one line on a phone (#2902). */
 const LINE = 'Each read against the rounds that followed';
 /** What the levels card counts, said as its first line. */
 const LEVELS = 'How often reads at each level were not wrong on the next rounds.';
 /** Said only while a level draws its bar, and so its target. */
-const TARGET = ' The thin line is the target.';
+const TARGET = ' The brass line is the target.';
+/** The most marks drawn one by one; past it a row is a bar. */
+const MARKS_MAX = 24;
+/** The board's own, where the marks are the picture. */
+const BOARD_MAX = 120;
 
 /**
  * The page the Track record is drawn in: on the phone a pushed screen's bar (back to CoachHelm, "Track record"), on desktop a back
@@ -67,6 +77,18 @@ function NotEnough() {
   );
 }
 
+/** Reads as marks: brass once rechecked, hollow until then. The words beside them say the same counts. */
+function Marks({ m }: { m: ChTrackMarks }) {
+  if (m.shown === 0 || m.shown > MARKS_MAX) return null;
+  return (
+    <span className="ch-htr-marks" aria-hidden="true">
+      {Array.from({ length: m.shown }, (_, i) => (
+        <i key={i} className={i < m.rechecked ? 'is-checked' : undefined} />
+      ))}
+    </span>
+  );
+}
+
 /** One claim level: its word, how many of those rechecked were not wrong (or a dash), the bar with the target, and what that stands on. */
 function RungRow({ r }: { r: ChTrackRung }) {
   return (
@@ -79,6 +101,7 @@ function RungRow({ r }: { r: ChTrackRung }) {
           {r.bar.target != null && <i className="ch-htr-bar__target" style={{ left: `${r.bar.target * 10}%` }} />}
         </span>
       )}
+      {!r.bar && <Marks m={r.marks} />}
       <span className="ch-htr-rung__s ch-num">{r.sub}</span>
     </li>
   );
@@ -90,29 +113,140 @@ function FamilyRow({ f }: { f: ChTrackFamily }) {
     <li className={'ch-htr-fam' + (none ? ' is-none' : '')}>
       <span className="ch-htr-fam__n">{f.label}</span>
       <b className="ch-htr-fam__l ch-num">{none ? <NotEnough /> : f.line}</b>
+      <span className="ch-htr-fam__bar" aria-hidden="true">
+        <span style={{ width: `${f.pct}%` }}>
+          <i style={{ width: `${f.marks.shown > 0 ? (f.marks.rechecked / f.marks.shown) * 100 : 0}%` }} />
+        </span>
+      </span>
       <span className="ch-htr-fam__s ch-num">{f.sub}</span>
     </li>
   );
 }
 
-/** Desktop: two columns (the season and its levels; the subjects and the staff's corrections). The phone is one column in that order. */
-function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
+type Season = Extract<ChTrackRecord, { state: 'ready' }>;
+
+/**
+ * The board: the season's one figure, and every read shown as a mark. Until there are enough checks for a score the figure is how many
+ * are in, a checked read is only checked, and how the checks went is not split (CH-C61).
+ */
+function Board({ d }: { d: Season }) {
+  const t = d.tally;
+  const groups = (
+    t.split
+      ? [
+          { id: 'held', n: t.split.held, word: 'Still true' },
+          { id: 'cleared', n: t.split.cleared, word: 'Got better' },
+          { id: 'contradicted', n: t.split.contradicted, word: 'Was wrong' },
+          { id: 'waiting', n: t.waiting, word: 'Not rechecked yet' },
+        ]
+      : [
+          { id: 'held', n: t.rechecked, word: 'Rechecked' },
+          { id: 'waiting', n: t.waiting, word: 'Not rechecked yet' },
+        ]
+  ).filter((g) => g.n > 0);
+  return (
+    <section className="ch-htr-board ch-scoreboard" aria-labelledby="ch-htr-season">
+      <div className="ch-htr-board__w">
+        <h2 id="ch-htr-season">This season</h2>
+        <p className="ch-htr-fig">
+          <b className="ch-num">{d.score ? `${d.score.notWrong} of ${d.score.rechecked}` : `${t.rechecked} of ${TRACK_RECORD_MIN_RECHECKED}`}</b>
+          <span>{d.score ? 'reads were not wrong when rechecked' : 'checks in before this record has a score'}</span>
+        </p>
+        <p className="ch-htr-prog ch-num">{d.program}</p>
+        {d.unrated && <p className="ch-htr-note ch-num">{d.unrated}</p>}
+      </div>
+      <div className="ch-htr-board__m">
+        {t.shown <= BOARD_MAX ? (
+          <div className="ch-htr-pegs" aria-hidden="true">
+            {groups.flatMap((g) => Array.from({ length: g.n }, (_, i) => <i key={`${g.id}${i}`} className={'is-' + g.id} />))}
+          </div>
+        ) : (
+          <div className="ch-htr-run" aria-hidden="true">
+            {groups.map((g) => (
+              <i key={g.id} className={'is-' + g.id} style={{ flexGrow: g.n }} />
+            ))}
+          </div>
+        )}
+        <ul className="ch-htr-key">
+          {groups.map((g) => (
+            <li key={g.id}>
+              <i className={'is-' + g.id} aria-hidden="true" />
+              <b className="ch-num">{g.n}</b> {g.word}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The newest checks by name, each opening its player's file. */
+function CheckRow({ c }: { c: ChTrackCheck }) {
+  return (
+    <li>
+      <Link data-ctl="CTL-P013-384" className="ch-htr-check" href={c.href}>
+        <Avatar name={c.who} size="md" />
+        <span className="ch-htr-check__b">
+          <span>{c.who}</span>
+          <b className="ch-num">
+            <Figures text={c.title} />
+          </b>
+        </span>
+        <span className={'ch-htr-check__w is-' + c.tone}>
+          <b>{c.word}</b>
+          <span className="ch-num">{c.when}</span>
+        </span>
+        <Icon icon={ChevronRight} size={16} />
+      </Link>
+    </li>
+  );
+}
+
+/** What the staff said about these reads, by kind, and what became of the ones they called wrong. */
+function Corrections({ d }: { d: Season }) {
+  return (
+    <div className="ch-htr-corr" data-ch-code="CH-13963">
+      {d.marked === null ? (
+        <p>Corrections are not recorded yet, so Not this and Good read are not counted here.</p>
+      ) : d.marked.length === 0 ? (
+        <>
+          <p>{d.corrections}</p>
+          <Button data-ctl="CTL-P013-385" variant="secondary" size="sm" href={COACH_BOARD_HREF} rightIcon={ArrowRight}>
+            Open the reads
+          </Button>
+        </>
+      ) : (
+        <>
+          <dl>
+            {d.marked.map((m) => (
+              <div key={m.id}>
+                <dt>{m.label}</dt>
+                <dd className="ch-num">{m.n}</dd>
+              </div>
+            ))}
+          </dl>
+          {d.later && <p className="ch-num">{d.later}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The season's board across the page; then the levels and the newest checks, beside the subjects and the staff's corrections. The phone is one column in that order. */
+function Ready({ d }: { d: Season }) {
   return (
     <div className="ch-htr-body ch-tiles">
+      <Board d={d} />
       <div className="ch-htr-col ch-tiles">
-        <Tile title="This season">
-          {/* The season's one figure, as the Team view's record card says it; the sentence under it carries the rest. */}
-          {d.score && (
-            <p className="ch-htr-fig">
-              <b className="ch-num">
-                {d.score.notWrong} of {d.score.rechecked}
-              </b>
-              <span>reads were not wrong when rechecked</span>
-            </p>
-          )}
-          <p className={'ch-htr-prog ch-num' + (d.score ? ' is-under' : '')}>{d.program}</p>
-          {d.unrated && <p className="ch-htr-note ch-num">{d.unrated}</p>}
-        </Tile>
+        {d.checks.length > 0 && (
+          <Tile title="Latest checks" flush list>
+            <ul className="ch-htr-checks">
+              {d.checks.map((c) => (
+                <CheckRow key={c.id} c={c} />
+              ))}
+            </ul>
+          </Tile>
+        )}
         <Tile title="By level">
           <p className="ch-htr-lead">
             {LEVELS}
@@ -134,9 +268,7 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
           </ul>
         </Tile>
         <Tile title="Your corrections">
-          <p className="ch-htr-corr ch-num" data-ch-code="CH-13963">
-            {d.corrections ?? 'Corrections are not recorded yet, so Not this and Good read are not counted here.'}
-          </p>
+          <Corrections d={d} />
         </Tile>
       </div>
     </div>
@@ -152,18 +284,20 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
   return (
     <TrackFrame wait={{ chained }}>
       <div className="ch-htr-body ch-tiles" aria-hidden="true">
+        <div className="ch-htr-board ch-scoreboard ch-sk-on-green">
+          <div className="ch-htr-board__w">
+            <SkelLine line={20} bar={12} width={92} />
+            <SkelLine line={41} bar={30} width={150} />
+            <SkelLine line={21} bar={13} width="62%" />
+            <SkelLine line={21} bar={13} width="88%" />
+            <SkelLine line={21} bar={13} width="74%" />
+          </div>
+          <div className="ch-htr-board__m">
+            <SkelLine line={72} bar={54} width="100%" />
+            <SkelLine line={20} bar={12} width="70%" />
+          </div>
+        </div>
         <div className="ch-htr-col ch-tiles">
-          <TileLoading title="This season">
-            <div className="ch-htr-fig">
-              <SkelLine line={41} bar={28} width={120} />
-              <SkelLine line={21} bar={13} width={240} />
-            </div>
-            <div className="ch-htr-prog">
-              <SkelLine line={21} bar={13} width="88%" />
-              <SkelLine line={21} bar={13} width="82%" />
-              <SkelLine line={21} bar={13} width="34%" />
-            </div>
-          </TileLoading>
           <TileLoading title="By level">
             <p className="ch-htr-lead">{LEVELS}</p>
             <ol className="ch-htr-rungs">

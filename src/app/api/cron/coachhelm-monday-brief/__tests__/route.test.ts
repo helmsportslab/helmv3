@@ -36,7 +36,7 @@ const brief = (items: number): MondayBrief => ({
   week_end: '2026-10-18',
   roster_total: 8,
   with_enough_rounds: 6,
-  rounds_last_week: 10,
+  rounds_last_week: 10, rounds_by_day: [10, 0, 0, 0, 0, 0, 0],
   items: Array.from({ length: items }, (_, i) => ({ kind: 'read' as const, insight_id: `i${i}`, player_id: `p${i}`, player_name: 'A Player', title: 'Three-putts', ladder: 'observed' as const, strokes: 0.8, rounds_behind: 0 })),
   counts: { new: 0, cleared: 0, contradicted: 0, out_of_date: 0 },
   cleared: [],

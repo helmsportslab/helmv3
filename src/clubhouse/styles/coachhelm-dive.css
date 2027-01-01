@@ -1563,3 +1563,12 @@ button.ch-hd-game__p:focus-visible {
     outline-offset: -2px;
   }
 }
+
+/* A column of the board in waiting: its bar, its strokes and its name, at the loaded column's height. */
+.ch-hd-sk__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}

@@ -92,6 +92,8 @@ export interface MondayBriefPatternItem {
   title: string;
   /** "5 of 6 players with enough rounds". */
   members: string;
+  /** The members by name, as the roster has them; one no longer on it is left out. */
+  member_names: string[];
   /** Summed shrunk strokes a round across the members; null when under 0.1. */
   strokes: number | null;
   next: string | null;
@@ -137,6 +139,8 @@ export interface MondayBrief {
   with_enough_rounds: number;
   /** Countable rounds the roster played in the week. */
   rounds_last_week: number;
+  /** The same rounds by the day they were played, Monday to Sunday: seven counts that add up to `rounds_last_week`. */
+  rounds_by_day: number[];
   items: MondayBriefItem[];
   counts: MondayBriefCounts;
   /** "Cleared this week" below the fold: name and the read. */
@@ -301,6 +305,7 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
       kind: 'team_pattern',
       id: p.family,
       title: p.label,
+      member_names: p.members.map((id) => names.get(id)).filter((n): n is string => n !== undefined),
       members: `${p.members.length} of ${p.roster_with_reads} players with enough rounds`,
       strokes: p.strokes_sum >= 0.1 ? p.strokes_sum : null,
       next: p.common_next,
@@ -321,6 +326,10 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
     roster_total: input.roster.length,
     with_enough_rounds: input.withEnoughRounds,
     rounds_last_week: input.rounds.filter((r) => r.day >= weekStart && r.day <= weekEnd).length,
+    rounds_by_day: Array.from({ length: MONDAY_BRIEF_WEEK_DAYS }, (_, i) => {
+      const day = daysBefore(monday, MONDAY_BRIEF_WEEK_DAYS - i);
+      return input.rounds.filter((r) => r.day === day).length;
+    }),
     items,
     counts,
     cleared,

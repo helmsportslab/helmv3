@@ -18,6 +18,10 @@ import {
   type TrackRecord,
 } from '@/lib/coachhelm/v3/track-record/track-record';
 import type { LadderRung } from '@/lib/coachhelm/v3/support/ladder';
+import type { CorrectionKind } from '@/lib/coachhelm/v3/corrections/types';
+import type { ReadLifecycleMeta } from '@/lib/coachhelm/v3/lifecycle/types';
+import { readOutcomeFromLifecycle } from '@/lib/coachhelm/v3/track-record/outcome';
+import { playerFileHref } from './coachhelm-views-shape';
 import { TERMS } from '../lib/glossary';
 import { plural, pluralWord } from '../lib/plural';
 
@@ -68,6 +72,7 @@ export const TRACK_NOT_ENOUGH = 'Not enough yet';
 export type ChTrackTone = 'good' | 'warn' | 'plain';
 
 export interface ChTrackRung {
+  marks: ChTrackMarks;
   id: LadderRung;
   word: string;
   /** "13 of 14 not wrong", or "Not enough yet". */
@@ -79,7 +84,39 @@ export interface ChTrackRung {
   bar: { judged: number; of: number; target: number | null } | null;
 }
 
+/** What a row was made from, as marks: the reads shown and how many of them have been rechecked. */
+export interface ChTrackMarks {
+  shown: number;
+  rechecked: number;
+}
+
+/** One read's newest check, for "Latest checks". */
+export interface ChTrackCheck {
+  id: string;
+  who: string;
+  title: string;
+  /** The recheck's own answer, in the page's words. */
+  word: 'Still true' | 'Got better' | 'Was wrong';
+  tone: 'plain' | 'good' | 'warn';
+  /** "Dec 28". */
+  when: string;
+  /** The player's file: a read that got better has left the list of open reads, so the read's own page may not hold it. */
+  href: string;
+}
+
+/** A shown read as the loader knows it, beyond its counts. */
+export interface ShownReadName {
+  insight_id: string;
+  title: string | null;
+  player_id: string | null;
+  player_name: string | null;
+  lifecycle: ReadLifecycleMeta | null;
+}
+
 export interface ChTrackFamily {
+  marks: ChTrackMarks;
+  /** Its reads against the subject with the most, 0 to 100. */
+  pct: number;
   id: string;
   label: string;
   line: string;
@@ -106,6 +143,17 @@ export type ChTrackRecord =
       unrated: string | null;
       /** The staff's corrections, 03 §7.3; null when corrections are not recorded yet. */
       corrections: string | null;
+      /** The same corrections by kind, as figures, the ones made only; null when corrections are not recorded yet. */
+      marked: { id: CorrectionKind; n: number; label: string }[] | null;
+      /** "2 of the not this and wrong cause reads cleared on their own later."; null with none to follow. */
+      later: string | null;
+      /**
+       * Every shown read as a mark on the page's board. `split`: the three answers, only once there are enough checks for a score
+       * (CH-C61); before that a checked read is only "checked".
+       */
+      tally: { shown: number; rechecked: number; waiting: number; split: { held: number; cleared: number; contradicted: number } | null };
+      /** The newest checks, newest first, up to `TRACK_CHECKS_SHOWN`. */
+      checks: ChTrackCheck[];
       rungs: ChTrackRung[];
       families: ChTrackFamily[];
       /** Nothing shown in the window. */
@@ -129,7 +177,7 @@ function rungView(row: RungRow, sinceWord: string): ChTrackRung {
       row.shown === 0
         ? `None shown since ${sinceWord}`
         : `${row.rechecked} of ${row.shown} rechecked so far`;
-    return { id: row.rung, word, line: TRACK_NOT_ENOUGH, sub, tone: 'plain', bar: null };
+    return { marks: { shown: row.shown, rechecked: row.rechecked }, id: row.rung, word, line: TRACK_NOT_ENOUGH, sub, tone: 'plain', bar: null };
   }
   // Every level prints the page's one measure, not wrong. The lowest level's own aim (few of its reads should hold) sets the engine's
   // bar for speaking up, so it is never a target or a verdict here (CH-C63).
@@ -139,6 +187,7 @@ function rungView(row: RungRow, sinceWord: string): ChTrackRung {
   const below = aim != null && row.standing === 'below_target';
   const tone: ChTrackTone = aim == null ? 'plain' : below ? 'warn' : 'good';
   return {
+    marks: { shown: row.shown, rechecked: row.rechecked },
     id: row.rung,
     word,
     line: `${judged} of ${row.rechecked} not wrong`,
@@ -174,7 +223,7 @@ function subjectRows(rows: readonly FamilyRow[]): FamilyRow[] {
   return [...byLabel.values()].sort((a, b) => b.shown - a.shown || familyLabel(a.family).localeCompare(familyLabel(b.family)));
 }
 
-function familyView(row: FamilyRow): ChTrackFamily {
+function familyView(row: FamilyRow, most: number): ChTrackFamily {
   const parts = [`${row.shown} shown`];
   const enough = row.standing !== 'not_enough';
   if (!enough) parts.push(`${row.rechecked} rechecked`);
@@ -184,6 +233,8 @@ function familyView(row: FamilyRow): ChTrackFamily {
   if (row.not_this) parts.push(`${row.not_this} not this`);
   if (row.confirm) parts.push(plural(row.confirm, 'good read'));
   return {
+    marks: { shown: row.shown, rechecked: row.rechecked },
+    pct: most > 0 ? (row.shown / most) * 100 : 0,
     id: row.family,
     label: familyLabel(row.family),
     line: enough ? `${notWrongCount(row)} of ${row.rechecked} not wrong` : TRACK_NOT_ENOUGH,
@@ -200,6 +251,42 @@ function programLine(tr: TrackRecord, sinceWord: string): string {
   return `${shown} ${checked}.${waiting > 0 ? ` ${waiting} not rechecked yet.` : ''}`;
 }
 
+/** What became of the reads the staff said were wrong. */
+function laterLine(tr: TrackRecord): string | null {
+  const c = tr.corrections;
+  return c.not_this + c.wrong_cause > 0
+    ? `${tr.correctedThenCleared} of the not this and wrong cause ${pluralWord(tr.correctedThenCleared, 'read')} cleared on ${pluralWord(tr.correctedThenCleared, 'its', 'their')} own later.`
+    : null;
+}
+
+const MARK_LABEL: ReadonlyArray<readonly [CorrectionKind, string]> = [
+  ['confirm', 'Good read'],
+  ['not_this', 'Not this'],
+  ['wrong_cause', 'Wrong cause'],
+  ['already_on_it', 'Already on it'],
+  ['snooze', 'Show later'],
+];
+
+/** The most checks listed. */
+export const TRACK_CHECKS_SHOWN = 5;
+const CHECK_WORD = { held: ['Still true', 'plain'], cleared: ['Got better', 'good'], contradicted: ['Was wrong', 'warn'] } as const;
+
+/** The newest checks by name. A check with no day, title or player the page may name is left out, never guessed. */
+export function latestChecks(reads: readonly ShownReadName[], tz: string): ChTrackCheck[] {
+  return reads
+    .flatMap((r) => {
+      const o = readOutcomeFromLifecycle(r.lifecycle);
+      const t = o?.at ? Date.parse(o.at) : NaN;
+      const title = r.title?.trim();
+      if (!o || Number.isNaN(t) || !title || !r.player_id || !r.player_name) return [];
+      const [word, tone] = CHECK_WORD[o.outcome];
+      return [{ t, check: { id: r.insight_id, who: r.player_name, title, word, tone, when: new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }), href: playerFileHref(r.player_id) } }];
+    })
+    .sort((a, b) => b.t - a.t || a.check.id.localeCompare(b.check.id))
+    .slice(0, TRACK_CHECKS_SHOWN)
+    .map((x) => x.check);
+}
+
 function correctionsLine(tr: TrackRecord): string {
   const c = tr.corrections;
   const parts = [
@@ -210,10 +297,8 @@ function correctionsLine(tr: TrackRecord): string {
     c.confirm ? plural(c.confirm, 'good read') : null,
   ].filter((s): s is string => s != null);
   if (parts.length === 0) return 'Your staff has not marked any of these reads yet.';
-  const later =
-    c.not_this + c.wrong_cause > 0
-      ? `; ${tr.correctedThenCleared} of the not this and wrong cause ${pluralWord(tr.correctedThenCleared, 'read')} cleared on ${pluralWord(tr.correctedThenCleared, 'its', 'their')} own later`
-      : '';
+  const tail = laterLine(tr);
+  const later = tail ? `; ${tail.slice(0, -1)}` : '';
   return `Your staff marked ${parts.join(', ')}${later}.`;
 }
 
@@ -224,10 +309,13 @@ export function sinceWord(isoDate: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-export function toChTrackRecord(tr: TrackRecord, opts: { since: string; correctionsAvailable: boolean }): ChTrackRecord {
+export function toChTrackRecord(tr: TrackRecord, opts: { since: string; correctionsAvailable: boolean; checks?: ChTrackCheck[] }): ChTrackRecord {
   const since = sinceWord(opts.since);
   const unratedShown = tr.unrated.shown;
   const progress = progressLine(tr.program);
+  const p = tr.program;
+  const families = subjectRows(tr.families);
+  const most = Math.max(0, ...families.map((f) => f.shown));
   return {
     state: 'ready',
     since,
@@ -240,7 +328,16 @@ export function toChTrackRecord(tr: TrackRecord, opts: { since: string; correcti
         : null,
     corrections: opts.correctionsAvailable ? correctionsLine(tr) : null,
     rungs: tr.rungs.map((r) => rungView(r, since)),
-    families: subjectRows(tr.families).map(familyView),
+    marked: opts.correctionsAvailable ? MARK_LABEL.flatMap(([id, label]) => (tr.corrections[id] > 0 ? [{ id, n: tr.corrections[id], label }] : [])) : null,
+    later: opts.correctionsAvailable ? laterLine(tr) : null,
+    tally: {
+      shown: p.shown,
+      rechecked: p.rechecked,
+      waiting: p.shown - p.rechecked,
+      split: progress == null ? { held: p.held, cleared: p.cleared, contradicted: p.contradicted } : null,
+    },
+    checks: opts.checks ?? [],
+    families: families.map((f) => familyView(f, most)),
     empty: tr.program.shown === 0,
   };
 }

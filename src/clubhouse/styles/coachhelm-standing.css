@@ -318,13 +318,13 @@ span.ch-hs-g__p {
   column-gap: var(--ch-space-8);
   align-items: center;
 }
-/* The board at its loaded height: 226 on a desk, 207 on the phone. */
+/* The board at its loaded height: 350 on a desk, 756 on the phone. */
 .ch-hs-sk__hero {
   align-content: start;
-  min-height: 226px;
+  min-height: 350px;
 }
 .ch-hl.is-phone .ch-hs-sk__hero {
-  min-height: 207px;
+  min-height: 756px;
 }
 .ch-hs-sk__l {
   display: flex;

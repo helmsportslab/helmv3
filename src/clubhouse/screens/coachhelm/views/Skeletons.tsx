@@ -122,24 +122,43 @@ function GroupSkeleton({ title, rows, stacked, about = false }: { title: string;
   );
 }
 
-/** Standing: the green board with the headline, Where strokes go beside Strokes gained, then the groups of stats, each card under its own title (CH-13470). */
+/** Standing: the green board with the headline, the total and the parts of the game, Where strokes go beside Strokes gained and Worth the most, then the groups of stats, each card under its own title (CH-13470). */
 export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?: ChSkeletonCoach } = {}) {
   const phone = useChPhone();
   return (
     <Chrome label={labelFor('standing', coach)} code="CH-13470" view="standing" chained={chained} coach={coach}>
-      <div className="ch-hs-hero is-solo ch-scoreboard ch-sk-on-green ch-hs-sk__hero">
-        <span className="ch-hs-sk__c">
-          <SkelLine line={20} bar={12} width={phone ? '34%' : 110} />
-          <SkelLine line={phone ? 20 : 28} bar={12} width={phone ? '82%' : 290} />
-        </span>
-        <span>
-          <SkelLine line={28} bar={20} width={phone ? '92%' : 330} />
-          <SkelLine line={28} bar={20} width={phone ? '56%' : 210} />
-        </span>
-        <span>
-          <SkelLine line={20} bar={12} width={phone ? '96%' : 380} />
-          <SkelLine line={20} bar={12} width={phone ? '70%' : 240} />
-        </span>
+      <div className="ch-hs-hero ch-scoreboard ch-sk-on-green ch-hs-sk__hero">
+        <div className="ch-hs-hero__main">
+          <span className="ch-hs-sk__c">
+            <SkelLine line={20} bar={12} width={phone ? '34%' : 110} />
+            <SkelLine line={phone ? 20 : 28} bar={12} width={phone ? '82%' : 290} />
+          </span>
+          <span>
+            <SkelLine line={phone ? 28 : 34} bar={phone ? 20 : 24} width={phone ? '92%' : 330} />
+            <SkelLine line={phone ? 28 : 34} bar={phone ? 20 : 24} width={phone ? '56%' : 210} />
+          </span>
+          <span>
+            <SkelLine line={20} bar={12} width="96%" />
+            <SkelLine line={20} bar={12} width="62%" />
+          </span>
+        </div>
+        <div className="ch-hs-hero__tot">
+          <span>
+            <SkelLine line={20} bar={12} width={168} />
+            <SkelLine line={40} bar={30} width={92} />
+          </span>
+        </div>
+        <div className="ch-hs-parts">
+          <SkelLine line={24} bar={12} width="100%" />
+          <ul>
+            {Array.from({ length: 7 }, (_, i) => (
+              <li key={i} className="ch-hs-sk__l" style={{ height: phone ? 44 : 36 }}>
+                <Skeleton width={i % 2 ? 72 : 96} height={12} />
+                <Skeleton width="52%" height={10} radius={5} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       <div className="ch-hs-pair">
         <TileLoading title="Where strokes go" className="ch-hs-g ch-hs-ld ch-hs-sk__g">
@@ -154,7 +173,20 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
             <LadderRowSkeleton h={107} last />
           </ol>
         </TileLoading>
-        <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked about />
+        <div className="ch-hs-pair__c ch-tiles">
+          <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked about />
+          <TileLoading title="Worth the most" className="ch-hs-g ch-hs-sk__g">
+            <span className="ch-hs-g__p">
+              <SkelLine line={20} bar={12} width="92%" />
+              <SkelLine line={20} bar={12} width="58%" />
+            </span>
+            <ul className="ch-hs-rows">
+              {[72, 72, 72].map((h, i) => (
+                <StatRowSkeleton key={i} h={h} stacked />
+              ))}
+            </ul>
+          </TileLoading>
+        </div>
       </div>
       <GroupSkeleton title="Putting" rows={phone ? [241, 222, 172, 156] : [124, 124, 76, 60]} stacked={phone} />
       <GroupSkeleton title="Approach" rows={phone ? [238, 222, 206] : [123, 124, 108]} stacked={phone} />
@@ -185,18 +217,33 @@ function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly nu
   );
 }
 
-/** Deep dive: the one-sentence summary, the areas of reads and, on desktop, the open read beside them (CH-13480). */
+/** Deep dive: the green board with its sentence and a column a part, the areas of reads and, on desktop, the open read beside them (CH-13480). */
 export function DiveSkeleton({ chained, coach }: { chained?: boolean; coach?: ChSkeletonCoach } = {}) {
   const phone = useChPhone();
   return (
     <Chrome label={labelFor('deep dive', coach)} code="CH-13480" view="deep-dive" chained={chained} coach={coach}>
-      <div className="ch-hd-sum">
-        <SkelLine line={28} bar={18} width={phone ? '94%' : 420} />
-        {phone && <SkelLine line={28} bar={18} width="70%" />}
+      <div className="ch-hd-sum ch-scoreboard ch-sk-on-green">
+        <div className="ch-hd-sum__w">
+          <SkelLine line={28} bar={18} width={phone ? '94%' : '90%'} />
+          <SkelLine line={28} bar={18} width="64%" />
+          <SkelLine line={20} bar={12} width="82%" />
+          <SkelLine line={20} bar={12} width="48%" />
+        </div>
+        <ul className="ch-hd-game">
+          {[46, 84, 62, 58].map((h, i) => (
+            <li key={i}>
+              <span className="ch-hd-sk__col" style={{ height: phone ? 189 : 170 }}>
+                <Skeleton width={phone ? 24 : 32} height={h} radius={2} />
+                <Skeleton width={38} height={18} />
+                <Skeleton width={56} height={12} />
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="ch-hd">
         <div className="ch-hd-list ch-tiles">
-          <AreaSkeleton title={62} rows={phone ? [79, 79] : [104, 106]} phone={phone} />
+          <AreaSkeleton title={62} rows={phone ? [79, 79] : [106, 106]} phone={phone} />
           <AreaSkeleton title={148} rows={phone ? [64, 64, 64] : [86, 86, 86]} phone={phone} />
         </div>
         {!phone && (
