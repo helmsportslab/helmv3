@@ -8,9 +8,11 @@ import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { entryPosition, playerForm } from '../../data/team-events';
+import { behindTheScore, courseScoring, lowestRounds, movers, scoringRounds, seasonLine, weeksOut, type ChSeasonPoint } from '../../data/team-rounds-insight';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
-import { formatFixed, formatToPar, toParWords } from '../../lib/format';
+import { formatFixed, formatSigned, formatToPar, printedDelta, toParWords } from '../../lib/format';
 import { formatClock } from '../../lib/dates';
+import { localToday } from '../../ui/date-time';
 import { NoData } from '../../ui/NoData';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
@@ -45,6 +47,7 @@ import { EventSuggestion } from './EventSuggestion';
 import { NotSentIn } from './NotSentIn';
 import { WaitingCorrections } from './WaitingCorrections';
 import { FormChart, PlayerForm } from './PlayerForm';
+import { Behind, BeenOut, Courses, Lowest, Moving, SeasonLine } from './TeamRoundsWidgets';
 import { ALL_PLAYERS, FindRounds, ViewSwitch, type TeamView } from './TeamRoundsSkeleton';
 import { DeskBar, useDeskKeys } from './frame/DeskBar';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
@@ -75,6 +78,7 @@ const landed = (d: ChTeamRounds) => !d.rounds.error && !d.rosterError;
 export const teamRoundsLinks = {
   review: (id: string) => rebuiltHref(`/golf/dashboard/rounds/${id}?from=rounds`, 'coach'),
   stats: (playerId: string) => rebuiltHref(`/golf/dashboard/stats?player=${playerId}&tab=rounds`, 'coach'),
+  team: () => rebuiltHref('/golf/dashboard/stats', 'coach'),
 };
 
 /** Lower case with the accents taken off, so "Perez" finds "Pérez": how every tab matches its search. */
@@ -154,6 +158,18 @@ function Score({ r }: { r: ChTeamRound }) {
       <em>{r.toPar == null ? <NoData /> : <RoundPlate toPar={r.toPar} />}</em>
       {r.toPar != null && <span className="ch-sr-only">{toParWords(r.toPar)}</span>}
     </span>
+  );
+}
+
+/** One of the lowest rounds: opens as every other row does. */
+function LowLink({ r, className, children }: { r: ChTeamRound; className: string; children: ReactNode }) {
+  const open = useOpenRound(r);
+  return open.href ? (
+    <Link data-ctl="CTL-P011-308" prefetch={false} href={open.href} className={className + ' is-link'} {...roundIds([r.id])} {...open.press} onClick={open.onClick}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
   );
 }
 
@@ -258,6 +274,12 @@ function RoundCells({ r, own, as }: { r: ChTeamRound; own: boolean; /** Null ins
           {r.event?.name}
         </span>
       )}
+      <span {...cell} className="r ch-num ch-trd-td--part">
+        {r.greens?.of ? `${r.greens.hit} of ${r.greens.of}` : <NoData />}
+      </span>
+      <span {...cell} className="r ch-num ch-trd-td--part">
+        {r.putts ?? <NoData />}
+      </span>
       <span {...cell} className="r ch-num ch-trd-td--score" data-ch-share="round-score">
         {r.score}
       </span>
@@ -269,7 +291,9 @@ function RoundCells({ r, own, as }: { r: ChTeamRound; own: boolean; /** Null ins
 }
 
 const rowClass = (r: ChTeamRound) => 'ch-trd-tr is-link' + (r.former ? ' is-former' : '');
-const COLUMNS = ['Date', 'Player', 'Course', 'Tees', 'Type', 'Event', 'Score', 'To par'] as const;
+const COLUMNS = ['Date', 'Player', 'Course', 'Tees', 'Type', 'Event', 'Greens', 'Putts', 'Score', 'To par'] as const;
+/** Figures stand at the right of their column; greens and putts only where there is room for them. */
+const headClass = (c: (typeof COLUMNS)[number]) => (c === 'Greens' || c === 'Putts' ? 'r ch-trd-td--part' : c === 'Score' || c === 'To par' ? 'r' : undefined);
 const columnsFor = (own: boolean) => COLUMNS.filter((c) => c !== (own ? 'Player' : 'Event'));
 
 /**
@@ -283,7 +307,7 @@ function TeamRoundsTable({ groups, by, own, earlierAt }: { groups: Array<{ group
       <div role="rowgroup">
         <div className="ch-trd-tr ch-trd-tr--head" role="row">
           {columns.map((c) => (
-            <span key={c} role="columnheader" className={c === 'Score' || c === 'To par' ? 'r' : undefined}>
+            <span key={c} role="columnheader" className={headClass(c)}>
               {c}
             </span>
           ))}
@@ -510,7 +534,8 @@ function PracticeRoundRow({ r }: { r: ChTeamRound }) {
 }
 
 /** Desktop: one earlier event, with its leading three across; it opens in place to its board. */
-function EarlierEvent({ event, children }: { event: ChTeamEvent; children: ReactNode }) {
+function EarlierEvent({ event, team, season, children }: { event: ChTeamEvent; /** The team's average there; absent with fewer than two counted rounds. */ team?: ChSeasonPoint; season: number | null; children: ReactNode }) {
+  const better = team && season != null ? printedDelta(printedDelta(season, 1) - printedDelta(team.avg, 1), 1) : 0;
   const [open, setOpen] = useRowOpen(`event:${event.key}`);
   const id = useId();
   return (
@@ -534,6 +559,14 @@ function EarlierEvent({ event, children }: { event: ChTeamEvent; children: React
             <span key={i} />
           );
         })}
+        <span className="ch-trl-ev__team ch-num">
+          {team && (
+            <>
+              <span className="ch-sr-only">team average </span>
+              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={better > 0 ? 'is-better' : better < 0 ? 'is-worse' : undefined}>{better === 0 ? 'As the season' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
+            </>
+          )}
+        </span>
         <Icon icon={ChevronDown} size={16} className={'ch-trl-go' + (open ? ' is-open' : '')} />
       </button>
       <Opens open={open} id={id} keep>
@@ -845,6 +878,18 @@ export function TeamRounds({
     },
   });
   const form = useMemo(() => (picked ? playerForm(list, picked, phone ? 6 : 12, data.seasonStart) : null), [list, picked, phone, data.seasonStart]);
+  // What the rounds already here say: the season event by event, who is moving and why (data/team-rounds-insight.ts).
+  const line = useMemo(() => seasonLine(list, data.events, data.seasonStart), [list, data.events, data.seasonStart]);
+  const moving = useMemo(() => movers(list, data.players, data.seasonStart), [list, data.players, data.seasonStart]);
+  const behind = useMemo(() => {
+    const team = scoringRounds(list, data.seasonStart);
+    if (picked) return behindTheScore(team.filter((r) => r.playerId === picked), team);
+    const last = data.events.find((e) => e.key === line.points.at(-1)?.key);
+    return last ? behindTheScore(team.filter((r) => r.event?.id === last.id), team) : [];
+  }, [list, data.seasonStart, data.events, picked, line]);
+  const courses = useMemo(() => courseScoring(list, data.seasonStart, picked), [list, data.seasonStart, picked]);
+  const lowest = useMemo(() => lowestRounds(picked ? list.filter((r) => r.playerId === picked) : list, data.seasonStart, phone ? 3 : 5), [list, data.seasonStart, picked, phone]);
+  const today = liveNow != null ? localToday(new Date(liveNow)) : ticking ? localToday(ticking) : null;
   const clearAll = (
     <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={(e) => clearFilters(e.detail === 0)}>
       Clear all filters
@@ -912,6 +957,31 @@ export function TeamRounds({
       head.current?.scrollIntoView?.({ block: 'start' });
     });
   };
+
+  /** A course's row: every round there, on the All tab. */
+  const openCourse = (course: string) => {
+    setQ(course);
+    openTab('all');
+  };
+  /** A player's row: the same page, theirs, from its top. */
+  const openPlayer = (id: string) => {
+    pick(id);
+    requestAnimationFrame(() => {
+      page.current?.querySelector<HTMLElement>('select')?.focus({ preventScroll: true });
+      head.current?.scrollIntoView?.({ block: 'start' });
+    });
+  };
+  const behindCard = (
+    <Behind
+      parts={behind}
+      sub={picked ? `${firstName(pickedName ?? '')} against the team, a round, since August 1` : `${line.points.at(-1)?.name ?? ''} against the season, a round`}
+      against={picked ? 'Team' : 'Season'}
+      href={picked ? teamRoundsLinks.stats(picked) : teamRoundsLinks.team()}
+      hrefLabel={picked ? `${firstName(pickedName ?? '')}’s stats` : 'Team stats'}
+    />
+  );
+  const coursesCard = <Courses rows={courses} name={picked ? firstName(pickedName ?? '') : null} onCourse={openCourse} />;
+  const movingCard = <Moving rows={moving} phone={phone} onPick={openPlayer} />;
 
   /** Rounds as one card: a player's, a search's or every one, by month. */
   const roundsCard = () => {
@@ -987,7 +1057,7 @@ export function TeamRounds({
             !phone && (
               <div className="ch-trd-tr ch-trd-tr--head" aria-hidden="true">
                 {columnsFor(false).map((c) => (
-                  <span key={c} className={c === 'Score' || c === 'To par' ? 'r' : undefined}>
+                  <span key={c} className={headClass(c)}>
                     {c}
                   </span>
                 ))}
@@ -1041,7 +1111,7 @@ export function TeamRounds({
       <EventBoard key={event.key} event={event} limit={BOARD_ROWS} desk={!phone} folded={Math.max(event.roundsPlanned ?? 0, event.roundsPlayed) >= 5} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
     );
     const latest = first && (single ? board(first.event) : <div className="ch-trb-feat ch-trl-latest">{board(first.event, { as: 'latest' })}</div>);
-    const line = single && first && (
+    const firstLine = single && first && (
       <p className="ch-trl-line" data-ch-code="CH-11925">
         {season.length === 1 ? 'The first round of the season. Boards fill in as the team plays.' : 'The first event of the season. Boards fill in as the team plays.'}
       </p>
@@ -1053,11 +1123,14 @@ export function TeamRounds({
       return (
         <div className="ch-tiles">
           {latest}
-          {line}
+          {firstLine}
           {none}
+          {movingCard}
+          {behindCard}
           {rest[0] && board(rest[0].event, { limit: LATER_ROWS })}
           {prac}
           {rest.slice(1).map((b) => board(b.event, { limit: LATER_ROWS }))}
+          {coursesCard}
           {other.length > 0 && otherCard()}
         </div>
       );
@@ -1072,9 +1145,15 @@ export function TeamRounds({
         ) : (
           latest
         )}
-        {line}
+        {firstLine}
         {none}
         {!latest && prac}
+        {!none && (
+          <div className="ch-trw-pair">
+            {movingCard}
+            {behindCard}
+          </div>
+        )}
         {rest.length > 0 && (
           <Tile flush list className="ch-trl-card" title="Earlier events">
             <CardSub>
@@ -1082,17 +1161,19 @@ export function TeamRounds({
             </CardSub>
             <div className="ch-trl-ev is-head" aria-hidden="true">
               <span>Event</span>
-              <span>Leading three</span>
+              <span className="ch-trl-ev__lead">Leading three</span>
+              <span className="ch-trl-ev__team">Team average</span>
             </div>
             <ul className="ch-trl-rows" aria-label="Earlier events">
               {rest.map((b) => (
-                <EarlierEvent key={b.event.key} event={b.event}>
+                <EarlierEvent key={b.event.key} event={b.event} team={line.points.find((p) => p.key === b.event.key)} season={line.avg}>
                   {board(b.event, { as: 'inside' })}
                 </EarlierEvent>
               ))}
             </ul>
           </Tile>
         )}
+        {coursesCard}
         {other.length > 0 && otherCard()}
       </div>
     );
@@ -1121,11 +1202,14 @@ export function TeamRounds({
             }
           />
         )}
+        {picked && view === 'events' && !needle && groups.length > 0 && (phone ? behindCard : <div className="ch-trw-pair is-even">{behindCard}{coursesCard}</div>)}
+        {view === 'all' && !needle && <Lowest rounds={lowest} name={picked ? firstName(pickedName ?? '') : null} link={(r, cls, face) => <LowLink r={r} className={cls}>{face}</LowLink>} />}
         {groups.length > 0
           ? roundsCard()
           : !noEvent && (
               <QuietEmpty kind="filtered" code="CH-11321" icon={Search} title={needle ? `No rounds for “${q.trim()}”` : 'No rounds for this player'} body={needle ? 'Check the spelling, or search part of a name or course.' : 'They haven’t posted a round yet.'} action={needle ? clearAll : undefined} />
             )}
+        {phone && picked && view === 'events' && !needle && coursesCard}
       </div>
     );
   };
@@ -1137,6 +1221,7 @@ export function TeamRounds({
     return (
       <div className="ch-tiles">
         {phone && pickedName && form && !needle && <PlayerForm name={pickedName} form={form} />}
+        {!picked && !needle && today && <BeenOut {...weeksOut(list, data.players, today, phone ? 6 : 8)} phone={phone} onPick={openPlayer} />}
         {practiceCard(null)}
       </div>
     );
@@ -1166,7 +1251,13 @@ export function TeamRounds({
             </span>
           ),
         };
-  const chart = !phone && whole && form && form.plates.length > 0 ? <FormChart key={playerId} form={form} /> : undefined;
+  const chart = !whole ? undefined : picked ? (
+    !phone && form && form.plates.length > 0 ? <FormChart key={playerId} form={form} /> : undefined
+  ) : line.points.length > 1 && line.avg != null ? (
+    <SeasonLine points={line.points} avg={line.avg} limit={phone ? 6 : 10} />
+  ) : undefined;
+  const lowRound = lowestRounds(list, data.seasonStart, 1)[0];
+  const lowHref = lowRound && s.best && lowRound.score === s.best.score && lowRound.toPar === s.best.toPar ? teamRoundsLinks.review(lowRound.id) : null;
   const masthead = (
     <RoundsHead
       headRef={head}
@@ -1193,8 +1284,8 @@ export function TeamRounds({
         whole && !phone && !picked && avg != null
           ? [
               { label: 'Counted rounds', value: s.scored },
-              { label: 'Under par', value: s.underPar },
-              ...(s.best ? [{ label: `Low, ${firstName(s.best.player)}`, value: s.best.score }] : []),
+              { label: `Under par, ${Math.round((100 * s.underPar) / s.scored)}%`, value: s.underPar },
+              ...(s.best ? [{ label: `Low, ${firstName(s.best.player)}`, value: s.best.score, ...(lowHref && lowRound ? { href: lowHref, onPick: () => opened(lowRound.id, lowHref) } : null) }] : []),
             ]
           : undefined
       }

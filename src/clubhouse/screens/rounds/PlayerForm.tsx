@@ -30,11 +30,11 @@ export function formTrend(form: Pick<ChPlayerForm, 'counted' | 'trend'>): { text
 
 /** The bars grow 96 after the page arrives, 280 each, at most 22 apart and all in place by 450: the same as every chart of rounds (Rounds plan, section 7). */
 const ARRIVE = { ms: 280, last: 450, step: 22, wait: 96 } as const;
-const GROW = { '--ch-trl-wait': `${ARRIVE.wait}ms`, '--ch-trl-grow': `${ARRIVE.ms}ms` };
+export const GROW = { '--ch-trl-wait': `${ARRIVE.wait}ms`, '--ch-trl-grow': `${ARRIVE.ms}ms` };
 const noSubscribe = () => () => {};
 
 /** The bars grow from the par line once, as the chart arrives: never over a page the server drew, on Back, or with motion reduced. */
-function useBarsGrow() {
+export function useBarsGrow() {
   const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
   const box = useRef<HTMLDivElement>(null);
   const first = useRef(true);

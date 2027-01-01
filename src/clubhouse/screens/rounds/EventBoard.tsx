@@ -9,7 +9,7 @@ import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import { entryPosition } from '../../data/team-events';
 import { holeLabel } from '../../data/hole-label';
 import type { ChEventEntry, ChEventRound, ChTeamEvent } from '../../data/team-rounds-shape';
-import { formatToPar, toParWords } from '../../lib/format';
+import { formatSigned, formatToPar, printedDelta, toParWords } from '../../lib/format';
 import { CH_DUR_MS, CH_EASE_OUT_CSS } from '../../lib/motion';
 import { firstName } from '../../lib/names';
 import { useChMotionMode } from '../../lib/reduced-motion';
@@ -217,6 +217,15 @@ export function dateRange(start: string, end: string): string {
 
 const isNine = (r: Pick<ChEventRound, 'holes'>) => r.holes === 9;
 
+/** The team's mean to par in each round of the event, over the players who finished it; null under two of them. */
+export function roundAverages(event: ChTeamEvent, n: number): (number | null)[] {
+  return Array.from({ length: n }, (_, i) => {
+    const pars = event.board.flatMap((e) => e.rounds.filter((r) => r.n === i + 1 && r.toPar != null && !isNine(r) && !walkedOff(e, r)).map((r) => r.toPar!));
+    return pars.length < 2 ? null : pars.reduce((a, b) => a + b, 0) / pars.length;
+  });
+}
+const avgText = (v: number | null) => (v == null ? '–' : printedDelta(v, 1) === 0 ? 'E' : formatSigned(v, 1));
+
 /**
  * The lowest round on the board: "Team low −2, Theo, round 2" (a tie keeps the later round). A nine counts only when nobody has a
  * full round, and then says so: 1 under for nine holes doesn't beat even par for eighteen. Null when no round has a to par.
@@ -364,6 +373,9 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
   const lead = event.board.find((e) => e.status === 'ok' && e.position === 1)?.playerId ?? null;
   const columns = { '--ch-trl-n': n } as CSSProperties;
   const numbers = Array.from({ length: n }, (_, i) => i + 1);
+  // The team's own line under its players: not under a search, whose rows are only some of them.
+  const averages = filter ? [] : roundAverages(event, n);
+  const averaged = averages.some((v) => v != null);
 
   const roundName = (r: ChEventRound, e: ChEventEntry) => `Round ${r.n}, ${e.player}, ${walkedOff(e, r) ? 'withdrew' : r.toPar == null ? (r.score ?? 'no score') : formatToPar(r.toPar)}${isNine(r) ? ', 9 holes' : ''}`;
   const facts = (e: ChEventEntry) => {
@@ -539,6 +551,22 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
           )}
         </ListPresence>
       </tbody>
+      {averaged && (
+        <tfoot role="rowgroup">
+          <tr role="row" className="ch-trl-br is-avg">
+            <td role="cell" />
+            <th role="rowheader" scope="row">
+              Team average
+            </th>
+            {averages.map((v, i) => (
+              <td role="cell" key={i} className="ch-trl-cell ch-num">
+                {avgText(v)}
+              </td>
+            ))}
+            <td role="cell" />
+          </tr>
+        </tfoot>
+      )}
     </table>
   ) : (
     <div className={cls} style={columns} data-n={n}>
@@ -568,6 +596,21 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
           )}
         </ListPresence>
       </ol>
+      {averaged && !folds && (
+        <div className="ch-trl-br is-avg">
+          <span />
+          <span>Team average</span>
+          <span className="ch-trl-cells">
+            {averages.map((v, i) => (
+              <span key={i} className="ch-trl-cell ch-num">
+                <span className="ch-sr-only">round {i + 1} </span>
+                {avgText(v)}
+              </span>
+            ))}
+          </span>
+          <span />
+        </div>
+      )}
     </div>
   );
 

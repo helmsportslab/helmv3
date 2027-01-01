@@ -144,6 +144,59 @@ function PracticeWaiting({ rows }: { rows: number }) {
   );
 }
 
+/** Who's moving and Behind the score: the same heads and rows, with a bar for each name, track and figure. */
+function MovingWaiting({ rows }: { rows: number }) {
+  return (
+    <Tile flush list className="ch-trl-card ch-trw-moving" title="Who’s moving">
+      <div className="ch-trl-sub">
+        <Line w={260} line={17} h={10} />
+      </div>
+      <div className="ch-trl-rows">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="ch-trw-mv ch-trl-li">
+            <span className="ch-trw-mv__who">
+              <Bar w={28} h={28} round />
+              <span>
+                <Line w={NAMES[i % NAMES.length]!} line={21} h={13} />
+                <Line w={64} line={17} h={10} />
+              </span>
+            </span>
+            <span className="ch-trw-track" />
+            <Bar w={38} h={14} />
+            <span />
+          </div>
+        ))}
+      </div>
+    </Tile>
+  );
+}
+function BehindWaiting() {
+  return (
+    <Tile flush list className="ch-trl-card ch-trw-behind" title="Behind the score">
+      <div className="ch-trl-sub">
+        <Line w={220} line={17} h={10} />
+      </div>
+      <div className="ch-trw-parts">
+        {['Greens hit', 'Fairways hit', 'Putts', 'Front nine', 'Back nine'].map((l) => (
+          <div key={l} className="ch-trw-part ch-trl-li">
+            <span className="ch-trw-part__l">{l}</span>
+            <span className="ch-trw-part__n">
+              <Bar w={44} h={16} />
+            </span>
+            <span className="ch-trw-track is-mid" />
+            <span className="ch-trw-part__a">
+              <Bar w={70} h={10} />
+            </span>
+            <span className="ch-trw-part__d">
+              <Line w={80} line={17} h={10} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </Tile>
+  );
+}
+
 /**
  * Loading Team rounds (CH-11413): the finished page with only its words missing, in the same boxes, so nothing moves as the
  * page lands. The masthead, the switch and the card titles that never change are real; nothing here can be pressed yet.
@@ -165,7 +218,17 @@ export function TeamRoundsSkeleton() {
         title={phone ? 'This season' : 'Rounds'}
         titleId="ch-trd-title"
         sub="Since August 1"
-        layout="row"
+        layout="side"
+        chart={
+          <div className="ch-trw-line" aria-hidden="true">
+            <p className="ch-trw-line__h">
+              <span>Team average at each event</span>
+            </p>
+            <div className="ch-trw-line__in">
+              <div className="ch-trw-line__plot" />
+            </div>
+          </div>
+        }
         actions={
           phone ? (
             <div inert>
@@ -193,6 +256,8 @@ export function TeamRoundsSkeleton() {
         {phone ? (
           <>
             <BoardWaiting rows={5} desk={false} />
+            <MovingWaiting rows={5} />
+            <BehindWaiting />
             <BoardWaiting rows={3} desk={false} />
             <PracticeWaiting rows={3} />
           </>
@@ -204,6 +269,12 @@ export function TeamRoundsSkeleton() {
                 <PracticeWaiting rows={5} />
               </div>
             </div>
+            <div className="ch-trb-main">
+              <div className="ch-trw-pair">
+                <MovingWaiting rows={9} />
+                <BehindWaiting />
+              </div>
+            </div>
             <Tile flush list className="ch-trl-card" title="Earlier events">
               <div className="ch-trl-sub">
                 <Line w={176} line={17} h={10} />
@@ -211,7 +282,8 @@ export function TeamRoundsSkeleton() {
               <div className="ch-trl-rows">
                 <div className="ch-trl-ev is-head">
                   <span>Event</span>
-                  <span>Leading three</span>
+                  <span className="ch-trl-ev__lead">Leading three</span>
+                  <span className="ch-trl-ev__team">Team average</span>
                 </div>
                 {NAMES.map((w, i) => (
                   <div key={i} className="ch-trl-ev">
@@ -222,6 +294,9 @@ export function TeamRoundsSkeleton() {
                     {[0, 1, 2].map((n) => (
                       <Bar key={n} w="70%" h={12} />
                     ))}
+                    <span className="ch-trl-ev__team">
+                      <Bar w={48} h={12} />
+                    </span>
                   </div>
                 ))}
               </div>
