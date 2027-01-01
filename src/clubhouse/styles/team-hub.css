@@ -1313,7 +1313,7 @@
     display: none;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='rounds'] {
-    min-height: 597px;
+    min-height: 601px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='travel'] {
     min-height: 339px;
@@ -1329,7 +1329,7 @@
     min-height: 349px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='rounds'] {
-    min-height: 677px;
+    min-height: 681px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='tasks'] {
     min-height: 312px;
@@ -2827,8 +2827,8 @@ html[data-motion='off'] .ch-sl-tile {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: max(32px, 2.4em);
+  block-size: max(32px, 2.4em);
   border-radius: var(--ch-radius-full);
   background: var(--ch-hn-fill);
   font: var(--ch-type-caption);
@@ -3054,40 +3054,6 @@ html[data-motion='off'] .ch-sl-tile {
    Brass marks what leads, what is chosen or newest, and what still waits. Values and parts: tokens.css --ch-brass* and
    ui/Brass. */
 /* Seats: what kind of thing a row is, or the day it falls on. */
-.ch-hd-date {
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-brass-wash);
-  border: 1px solid var(--ch-brass-rim);
-  color: var(--ch-brass-ink);
-}
-.ch-hd-date {
-  align-content: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding: var(--ch-space-1);
-}
-.ch-hd-date small {
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-}
-.ch-hd-date b {
-  font: var(--ch-type-headline);
-  font-weight: var(--ch-fw-700);
-}
-.ch-hd-seat {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  inline-size: min(calc(30 * var(--ch-type-k)), 45px);
-  aspect-ratio: 1;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-hn-fill);
-  color: var(--ch-hn-ink-3);
-}
-
 /* Scores against par */
 .ch-hd-run,
 .ch-hd-runbody {
@@ -3488,8 +3454,12 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
 }
-.ch-ws-trips__b > span:not(.ch-hd-date) {
-  flex: 1;
+/* At the largest text the name drops under its date, so no word is split. */
+.ch-ws-trips__b {
+  flex-wrap: wrap;
+}
+.ch-ws-trips__b > span:not(.ch-br-date) {
+  flex: 1 1 10em;
 }
 .ch-hd-doctop {
   display: flex;
@@ -3510,9 +3480,7 @@ html[data-motion='off'] .ch-sl-tile {
   gap: var(--ch-space-1);
   max-inline-size: 16rem;
 }
-.ch-hd-date b,
-.ch-hd-date small,
-.ch-ws-trips__b .ch-hd-date b {
+.ch-ws-trips__b .ch-br-date b {
   color: inherit;
 }
 .ch-hn .ch-hd-quietly {
@@ -3577,7 +3545,7 @@ html[data-motion='off'] .ch-sl-tile {
   }
 }
 
-.ch-hd-dayhead > .ch-hd-date {
+.ch-hd-dayhead > .ch-br-date {
   order: -1;
 }
 /* At the largest text a label and its value stack, and nothing runs past its card. */
@@ -3741,7 +3709,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 /* A half-width card on the phone has room for its name alone. */
 @media (max-width: 1023px) {
-  .ch-sl-tile:is([data-slips-tab='ann'], [data-slips-tab='docs']) > .ch-sl-h > .ch-br-seat {
+  .ch-sl-tile:is([data-slips-tab='ann'], [data-slips-tab='docs']) > .ch-sl-h > :first-child:not(h2, h3) {
     display: none;
   }
 }
@@ -3750,7 +3718,7 @@ html[data-motion='off'] .ch-sl-tile {
 :is([data-ui='clubhouse'], #ch-look) .ch-sl-tile.ch-sl-t-rounds.ch-br-frame.ch-br-frame.ch-br-frame {
   box-shadow: var(--ch-brass-elevation-frame);
 }
-.ch-sl-tile.ch-br-frame {
+.ch-sl-tile.ch-sl-t-rounds {
   padding-block-end: var(--ch-space-5);
 }
 /* Room for the first card's edge under the panel's head, which cuts what scrolls. */

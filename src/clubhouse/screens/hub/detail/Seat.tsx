@@ -1,28 +1,17 @@
-/** The seats a row leads with: what kind of thing it is (the shared BrassSeat, plain once settled), or the day it falls on. */
+/** The seats a row leads with, in the shared brass: what kind of thing it is, or the day it falls on. */
 import type { LucideIcon } from 'lucide-react';
 import { BookOpen, ClipboardList, Dumbbell, Flag, HeartPulse, Plane } from 'lucide-react';
-import { BrassSeat } from '../../../ui/Brass';
-import { Icon } from '../../../ui/Icon';
+import { BrassSeat, DateSeat as SharedDateSeat } from '../../../ui/Brass';
 import { monthDay } from '../board/board-model';
 
 export function IconSeat({ icon, quiet = false }: { icon: LucideIcon; /** Settled: nothing here waits, so it is not brass. */ quiet?: boolean }) {
-  if (!quiet) return <BrassSeat icon={icon} />;
-  return (
-    <span className="ch-hd-seat" aria-hidden="true">
-      <Icon icon={icon} size={16} />
-    </span>
-  );
+  return <BrassSeat icon={icon} tone={quiet ? 'quiet' : 'wash'} />;
 }
 
 /** A month over its day, from a `YYYY-MM-DD`. Decoration: the row says the date in words. */
-export function DateSeat({ iso, top, today = false }: { iso: string; /** In place of the month, such as a weekday. */ top?: string; today?: boolean }) {
+export function DateSeat({ iso, top, today = false }: { iso: string; /** In place of the month, such as a weekday. */ top?: string; /** Today, or the one chosen. */ today?: boolean }) {
   const [month, day] = monthDay(iso).split(' ');
-  return (
-    <span className={'ch-hd-date' + (today ? ' ch-br-chosen' : '')} aria-hidden="true">
-      <small>{top ?? month}</small>
-      <b className="ch-num">{day}</b>
-    </span>
-  );
+  return <SharedDateSeat value={day} word={top ?? month} wordFirst size="sm" tone={today ? 'foil' : 'wash'} />;
 }
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
