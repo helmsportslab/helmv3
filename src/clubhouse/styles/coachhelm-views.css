@@ -5,6 +5,7 @@
 .ch-hl {
   --ch-hv-brass: var(--ch-brass-glyph);
   --ch-hv-brass-mark: var(--ch-chart-gilt);
+  --ch-hv-rim: inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass) 45%, transparent);
 }
 
 /* A coach's head in waiting is drawn at its loaded lines (Skeletons.tsx), so it takes no floor from coachhelm.css. */

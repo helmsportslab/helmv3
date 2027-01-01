@@ -111,8 +111,8 @@ function Members({ names }: { names: readonly string[] }) {
   return (
     <div className="ch-hmb-who">
       <span aria-hidden="true">
-        {names.slice(0, 6).map((n) => (
-          <Avatar key={n} name={n} size="sm" />
+        {names.slice(0, 6).map((n, i) => (
+          <Avatar key={`${n}${i}`} name={n} size="sm" />
         ))}
       </span>
       <p>{first.length > 1 ? `${first.slice(0, -1).join(', ')} and ${first.at(-1)}` : first[0]}</p>
@@ -227,6 +227,10 @@ function Reads({ d }: { d: ChMondayBrief }) {
         </>
       )}
       {d.outOfDate && <p className="ch-hmb-ood ch-num">{d.outOfDate}</p>}
+      <Link data-ctl="CTL-P013-386" className="ch-hmb-all" href={COACH_BOARD_HREF}>
+        All open reads
+        <Icon icon={ArrowRight} size={16} />
+      </Link>
     </Tile>
   );
 }

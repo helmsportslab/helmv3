@@ -191,8 +191,8 @@ export async function readGame(playerId: string): Promise<ChDeepDive['game']> {
   try {
     const [map, zone] = await Promise.all([readStandingRows(playerId), createClient().then((sb) => loadPlayerTeamZone(sb, playerId, 'coachhelm.standing'))]);
     if (!map.ok) return 'failed';
-    const { rows } = toChLadder(currentRows(map, zone));
-    return rows.some((r) => r.strokes) ? { rows, window: map.window } : undefined;
+    const { rows, top } = toChLadder(currentRows(map, zone));
+    return rows.some((r) => r.strokes) ? { rows, top, window: map.window } : undefined;
   } catch (err) {
     log('dive.game', err);
     return 'failed';

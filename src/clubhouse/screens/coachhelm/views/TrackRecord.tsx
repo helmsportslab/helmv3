@@ -152,7 +152,7 @@ function Board({ d }: { d: Season }) {
           <b className="ch-num">{d.score ? `${d.score.notWrong} of ${d.score.rechecked}` : `${t.rechecked} of ${TRACK_RECORD_MIN_RECHECKED}`}</b>
           <span>{d.score ? 'reads were not wrong when rechecked' : 'checks in before this record has a score'}</span>
         </p>
-        <p className="ch-htr-prog ch-num">{d.program}</p>
+        <p className="ch-htr-prog ch-num">{t.rechecked === 0 ? d.program : d.shownLine}</p>
         {d.unrated && <p className="ch-htr-note ch-num">{d.unrated}</p>}
       </div>
       <div className="ch-htr-board__m">
@@ -261,6 +261,7 @@ function Ready({ d }: { d: Season }) {
       </div>
       <div className="ch-htr-col ch-tiles">
         <Tile title="By subject">
+          <p className="ch-htr-lead">Each bar is the reads shown, the brass part the ones rechecked.</p>
           <ul className="ch-htr-fams" data-ch-code="CH-13964">
             {d.families.map((f) => (
               <FamilyRow key={f.id} f={f} />

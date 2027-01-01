@@ -241,7 +241,7 @@ export interface ChDeepDive {
    * The four parts of the game against the Tour, for the page's board: Standing's own rows (`readGame`), so the two pages never state
    * two figures for one part. `failed`: they did not load, and the board says so. Absent with no standing to draw.
    */
-  game?: { rows: ChLadderRow[]; window: 'season' | 'all_time' } | 'failed';
+  game?: { rows: ChLadderRow[]; /** The part Standing's headline names, the costliest; null when none loses. */ top: ChLadderRow['id'] | null; window: 'season' | 'all_time' } | 'failed';
   /** Reads the recheck found cleared, each kept in its area (04 example 5, D6). Absent when none. */
   cleared?: ChDiveCleared[];
 }
@@ -631,9 +631,7 @@ export interface ChDivePart {
 }
 
 /** The board's parts, in the order a hole is played. A part with no figure and no read is left out. */
-export function diveParts(list: readonly ChDeepInsight[], rows: readonly ChLadderRow[]): ChDivePart[] {
-  const losses = rows.filter((r) => r.sense === 'loss');
-  const worst = Math.max(0, ...losses.map((r) => r.pct));
+export function diveParts(list: readonly ChDeepInsight[], rows: readonly ChLadderRow[], top: ChLadderRow['id'] | null): ChDivePart[] {
   return DIVE_AREAS.map((a): ChDivePart => {
     const row = rows.find((r) => areaOf(r.id) === a.id);
     const reads = list.filter((i) => i.area === a.id);
@@ -643,7 +641,7 @@ export function diveParts(list: readonly ChDeepInsight[], rows: readonly ChLadde
       sg: row?.strokes ?? null,
       pct: row?.strokes ? row.pct : 0,
       gain: row?.sense === 'gain',
-      most: row?.sense === 'loss' && row.pct === worst && losses.filter((r) => r.pct === worst).length === 1,
+      most: row != null && row.id === top,
       reads: reads.length,
       first: reads[0]?.base.id ?? null,
     };

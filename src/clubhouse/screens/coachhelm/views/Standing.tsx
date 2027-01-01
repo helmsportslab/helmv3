@@ -99,7 +99,7 @@ function Marks({ of, against }: { of: readonly ChStandSense[]; against: string }
   return (
     <span className="ch-hs-marks">
       <span className="ch-sr-only">
-        {of.length === 0 ? `Nothing to compare with ${against}` : `${n('ahead')} of ${of.length} ahead of ${against}`}
+        {of.length === 0 ? `Nothing to compare with ${against}` : `Against ${against}: ${order.filter((s) => n(s) > 0).map((s) => `${n(s)} ${s}`).join(', ')}`}
       </span>
       {of.length === 0 ? (
         <i className="is-none" aria-hidden="true" />
@@ -153,7 +153,7 @@ function Worth({ s, voice, readHref }: { s: ChStanding; voice: ChViewVoice; read
   return (
     <Tile title="Worth the most" meta={`From ${s.scoringAverage}`} className="ch-hs-worth" flush>
       <p className="ch-hs-worth__p">
-        {voice.role === 'coach' ? `${voice.first}’s` : 'Your'} scoring average if one stat matched {tourName}. Each stands alone; they don’t add up.
+        {voice.role === 'coach' ? `${voice.first}’s` : 'Your'} scoring average if one stat matched {tourName}. These are single stats, not whole parts of the game, so they don’t add up.
       </p>
       <ol>
         {list.map((r) => {
@@ -225,6 +225,8 @@ function Tally({ rows, by }: { rows: ChStandRow[]; by: 'vsTour' | 'vsTeam' }) {
 
 function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voice?: ChViewVoice; readHref?: string | null }) {
   const sense = senseOf(r);
+  // Better is always to the right: a stat where lower is better is drawn turned.
+  const at = (pct: number) => (r.lowerBetter ? 100 - pct : pct);
   const w = wordsFor(voice);
   return (
     <li id={rowId(r.id)} tabIndex={-1} className={'ch-hs-r is-' + sense}>
@@ -243,11 +245,11 @@ function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voic
       <div className="ch-hs-tr" aria-hidden="true">
         {/* The gap to the Tour, filled in the row's colour so how far you sit from it reads at a glance (owner, 2026-10-16). */}
         {r.tour && (
-          <i className="ch-hs-tr__gap" style={{ left: `${Math.min(r.tour.pct, r.youPct)}%`, width: `${Math.abs(r.youPct - r.tour.pct)}%` }} />
+          <i className="ch-hs-tr__gap" style={{ left: `${Math.min(at(r.tour.pct), at(r.youPct))}%`, width: `${Math.abs(r.youPct - r.tour.pct)}%` }} />
         )}
-        {r.team && <i className="ch-hs-tr__team" style={{ left: `${r.team.pct}%` }} />}
-        {r.tour && <i className="ch-hs-tr__tour" style={{ left: `${r.tour.pct}%` }} />}
-        <i className="ch-hs-tr__you" style={{ left: `${r.youPct}%` }} />
+        {r.team && <i className="ch-hs-tr__team" style={{ left: `${at(r.team.pct)}%` }} />}
+        {r.tour && <i className="ch-hs-tr__tour" style={{ left: `${at(r.tour.pct)}%` }} />}
+        <i className="ch-hs-tr__you" style={{ left: `${at(r.youPct)}%` }} />
       </div>
       <dl className="ch-hs-r__f">
         <div className="is-you">
@@ -314,8 +316,11 @@ function Hero({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice 
   ].filter(Boolean);
   const { tour, team } = s.counts;
   const top = s.ladder.top;
+  const go = useGoTo();
   const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   // The round's total against the Tour, in brass: the figure the four rows of Where strokes go add up to.
+  const costly = s.ladder.rows.find((r) => r.id === top) ?? null;
+  const seeId = top === 'approach' || top === 'putting' ? partId(top) : top ? partId('sg') : null;
   const total = s.groups.find((g) => g.id === 'sg')?.rows.find((r) => r.id === 'sg_total') ?? null;
   return (
     // On the team board's green (Nick, 2026-10-16: "same with standing"): one sentence, then the ladder under it.
@@ -347,16 +352,28 @@ function Hero({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice 
           {top && tour.of > 0 ? `Ahead of ${tourName} on ${tour.ahead} of ${tour.of} stats. ` : top && team.of > 0 ? `Ahead of ${w.team} on ${team.ahead} of ${team.of} stats. ` : ''}
           Every stat, strokes gained included, is measured against {tourName}.
         </p>
+        {costly && seeId && (
+          <button type="button" data-ctl="CTL-P013-387" className="ch-hs-hero__go" onClick={() => go(seeId)}>
+            {seeId === partId('sg') ? 'See where strokes go' : `See ${costly.label.toLowerCase()}`}
+            <Icon icon={ArrowRight} size={16} />
+          </button>
+        )}
       </div>
       {total?.vsTour && (
         <dl className="ch-hs-hero__tot">
+          {costly?.strokes && (
+            <div>
+              <dt>{costly.label}, strokes a round</dt>
+              <dd className="ch-num">{costly.strokes}</dd>
+            </div>
+          )}
           <div>
-            <dt>Strokes a round against {tourName}</dt>
+            <dt>{costly ? 'All four parts' : `Strokes a round against ${tourName}`}</dt>
             <dd className="ch-num">{total.you}</dd>
           </div>
           {total.team && (
             <div>
-              <dt>{voice.role === 'coach' ? 'Team average' : 'Your team’s average'}</dt>
+              <dt>{voice.role === 'coach' ? 'Team average, all four' : 'Your team’s average, all four'}</dt>
               <dd className="ch-num">{total.team.text}</dd>
             </div>
           )}
@@ -479,7 +496,9 @@ function Group({ g, by, voice, readHref, about, tour }: { tour: string; g: ChSta
     // Strokes gained's part of the board is Where strokes go; the id is that card's.
     <div id={g.id === 'sg' ? undefined : partId(g.id)} tabIndex={-1} className={'ch-hs-part' + (chart ? ' has-viz' : '')}>
     <Tile title={g.label} meta={<Tally rows={g.rows} by={by} />} className="ch-hs-g">
-      <p className="ch-hs-g__p">{g.description}</p>
+      <p className="ch-hs-g__p">
+        {g.description} {g.rows.length > 1 && <span className="ch-hs-dir">Better is to the right.</span>}
+      </p>
       <div className={chart ? 'ch-hs-split' : undefined}>
       {chart}
       <ol className="ch-hs-rows">

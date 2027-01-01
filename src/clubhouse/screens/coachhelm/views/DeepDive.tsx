@@ -469,13 +469,13 @@ interface ChAnswersHere {
 }
 
 /** The read's comparison as bars from zero on one scale: the player's own in what it means, the Tour in brass, anyone else plain. */
-function Against({ a, tone, who }: { a: ChDiveAgainst; tone: ChDiveTone; who: string }) {
+function Against({ a, tone, who, tour }: { a: ChDiveAgainst; tone: ChDiveTone; who: string; tour: string }) {
   return (
     <div className={'ch-hd-vs ' + paint(tone)}>
       <ul>
         {a.marks.map((m) => (
           <li key={m.who} className={'is-' + m.who}>
-            <span className="ch-hd-vs__k">{m.who === 'you' ? who : <Figures text={m.label} />}</span>
+            <span className="ch-hd-vs__k">{m.who === 'you' ? who : m.who === 'tour' ? tour : <Figures text={m.label} />}</span>
             <b className="ch-num">{minusesIn(m.text)}</b>
             <span className="ch-hd-vs__t" aria-hidden="true">
               <i style={{ width: `${m.pct}%` }} />
@@ -583,7 +583,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
           </div>
           {i.measured.span && <p className="ch-hd-meas__s ch-num">{i.measured.span}</p>}
         </div>
-        {i.against && <Against a={i.against} tone={tone} who={coach?.first ?? 'You'} />}
+        {i.against && <Against tour={d.tour} a={i.against} tone={tone} who={coach?.first ?? 'You'} />}
         <Evidence ev={{ ...b.evidence, label: '', ...(i.against ? { gauge: null } : {}) }} who={coach?.first} />
       </Section>
 
@@ -712,7 +712,7 @@ export function heroLine(d: Pick<ChDeepDive, 'counts' | 'plansFailed'>, first: s
 function Hero({ d, list, voice = PLAYER_VOICE, onPick }: { d: ChDeepDive; list: readonly ChDeepInsight[]; voice?: ChViewVoice; onPick: (id: string) => void }) {
   const first = voice.role === 'coach' ? voice.first : null;
   const game = d.game && d.game !== 'failed' ? d.game : null;
-  const parts = diveParts(list, game?.rows ?? []);
+  const parts = diveParts(list, game?.rows ?? [], game?.top ?? null);
   const drawn = parts.some((a) => a.sg != null);
   const gains = parts.some((a) => a.gain);
   const tourName = d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
@@ -725,11 +725,17 @@ function Hero({ d, list, voice = PLAYER_VOICE, onPick }: { d: ChDeepDive; list: 
         {game && (
           <p>
             Strokes a round against {tourName}
-            {game.window === 'season' ? ' this season' : ''}, and the reads behind each part.
+            {game.window === 'season' ? ' this season' : ` on ${first ? 'the' : 'your'} rounds on file`}, and the reads behind each part.
           </p>
         )}
         {d.game === 'failed' && <p>The strokes behind each part didn’t load. The reads are all here.</p>}
       </div>
+      <div className="ch-hd-sum__g">
+      {drawn && (
+        <span className="ch-hd-sum__t" aria-hidden="true">
+          {d.tour}
+        </span>
+      )}
       <ul className={'ch-hd-game' + (gains ? ' has-gains' : '')} aria-label="Reads by part of the game">
         {parts.map((a) => {
           const body = (
@@ -759,6 +765,7 @@ function Hero({ d, list, voice = PLAYER_VOICE, onPick }: { d: ChDeepDive; list: 
           );
         })}
       </ul>
+      </div>
     </section>
   );
 }

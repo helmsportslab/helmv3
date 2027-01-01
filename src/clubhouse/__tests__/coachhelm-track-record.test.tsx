@@ -212,6 +212,8 @@ describe('the screen', () => {
     cleanup();
     const early = ready(PREVIEW_TRACK_RECORD_EARLY);
     expect(early.split).toBeNull();
+    // Nor can the split be counted from the newest checks: under the minimum each is only rechecked.
+    expect(PREVIEW_TRACK_RECORD_EARLY.state === 'ready' && PREVIEW_TRACK_RECORD_EARLY.checks.every((c) => c.word === 'Rechecked' && c.tone === 'plain')).toBe(true);
     render(wrap(<TrackRecord load={trackLoad(PREVIEW_TRACK_RECORD_EARLY)} />));
     expect(document.querySelectorAll('.ch-htr-pegs i')).toHaveLength(early.shown);
     expect(document.querySelector('.ch-htr-board')!.textContent).not.toMatch(/Still true|Got better|Was wrong/);

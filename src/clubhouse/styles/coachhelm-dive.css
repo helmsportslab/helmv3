@@ -4,6 +4,7 @@
 .ch-hd-screen {
   --ch-hv-brass: var(--ch-brass-glyph);
   --ch-hv-brass-mark: var(--ch-chart-gilt);
+  --ch-hv-rim: inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass) 45%, transparent);
 }
 
 /* The board: what CoachHelm has found, and the game it found it in, each part a column from the Tour's brass line. */
@@ -16,7 +17,7 @@
   color: var(--ch-text-primary);
   background: var(--ch-feature-bg);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass) 45%, transparent),
+    var(--ch-hv-rim),
     var(--ch-elevation-card-feature);
 }
 .ch-hd-sum h2 {
@@ -33,6 +34,16 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
   text-wrap: pretty;
+}
+/* The line the columns hang from is the Tour: named once, at its start. */
+.ch-hd-sum__g {
+  min-width: 0;
+}
+.ch-hd-sum__t {
+  display: block;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-hv-brass);
 }
 .ch-hd-game {
   display: flex;
@@ -56,7 +67,7 @@
   width: 100%;
   height: 100%;
   min-height: 44px;
-  padding: 0 2px var(--ch-space-2);
+  padding: 0 var(--ch-space-0_5) var(--ch-space-2);
   border: 0;
   border-radius: var(--ch-radius-md);
   background: none;
@@ -91,7 +102,7 @@ button.ch-hd-game__p {
 }
 .ch-hd-game__c i {
   width: min(44px, 56%);
-  background: color-mix(in srgb, var(--ch-on-fill-50) 34%, transparent);
+  background: color-mix(in srgb, var(--ch-on-fill-50) 58%, transparent);
 }
 .ch-hd-game__up i {
   background: var(--ch-feature-gain);
@@ -108,7 +119,7 @@ button.ch-hd-game__p {
   color: var(--ch-hv-brass);
 }
 .ch-hd-game__l {
-  margin-top: 2px;
+  margin-top: var(--ch-space-0_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   text-wrap: balance;
@@ -146,7 +157,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-dos .ch-hd-worth {
   align-self: flex-start;
   margin: 0;
-  padding: 6px 12px 6px 10px;
+  padding: var(--ch-space-1_5) var(--ch-space-3) var(--ch-space-1_5) 10px;
   border-radius: var(--ch-radius-sm);
   background: color-mix(in srgb, var(--ch-champagne-500) 20%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass-mark) 55%, transparent);
@@ -180,7 +191,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-vs li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 12px;
+  gap: var(--ch-space-1_5) var(--ch-space-3);
   align-items: baseline;
 }
 .ch-hd-vs__k {
@@ -226,7 +237,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd {
   display: grid;
   grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
-  gap: 32px;
+  gap: var(--ch-space-8);
   align-items: start;
 }
 .ch-hl:not(.ch-hr) .ch-hd {
@@ -240,7 +251,7 @@ button.ch-hd-game__p:focus-visible {
   align-content: start;
   max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-6));
   margin: -4px -12px -24px;
-  padding: 4px 12px 24px;
+  padding: var(--ch-space-1) var(--ch-space-3) var(--ch-space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -258,11 +269,11 @@ button.ch-hd-game__p:focus-visible {
   top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--ch-space-6);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 20px 16px 8px;
+  padding: var(--ch-space-5) var(--ch-space-4) var(--ch-space-2);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
@@ -270,13 +281,13 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-grp {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ch-space-1);
 }
 .ch-hd-grp__h {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 6px;
+  padding: 0 var(--ch-space-1_5);
 }
 .ch-hd-grp h3 {
   font: var(--ch-type-subhead);
@@ -304,10 +315,10 @@ button.ch-hd-game__p:focus-visible {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto 16px;
-  gap: 12px;
+  gap: var(--ch-space-3);
   align-items: center;
   width: 100%;
-  padding: 12px 8px;
+  padding: var(--ch-space-3) var(--ch-space-2);
   border-radius: var(--ch-radius-lg);
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
@@ -361,7 +372,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-it__b {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ch-space-1);
   min-width: 0;
 }
 .ch-hd-it__b em {
@@ -388,7 +399,7 @@ button.ch-hd-game__p:focus-visible {
 /* What the number counts ("gap", "a round"), under it, so the column keeps its width. */
 .ch-hd-it__v small {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--ch-space-1);
   font: var(--ch-type-caption);
   color: var(--ch-text-tertiary);
 }
@@ -409,19 +420,19 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-cl {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--ch-space-3);
   align-items: start;
-  padding: 12px 8px;
+  padding: var(--ch-space-3) var(--ch-space-2);
 }
 .ch-hd-cl .ch-hd-it__d {
-  margin-top: 6px;
+  margin-top: var(--ch-space-1_5);
   background: transparent;
   box-shadow: var(--ch-ring-accent-inset);
 }
 .ch-hd-cl__b {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ch-space-1);
   min-width: 0;
 }
 .ch-hd-cl__b b {
@@ -460,7 +471,7 @@ button.ch-hd-game__p:focus-visible {
   box-sizing: border-box;
   align-self: flex-start;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 0 var(--ch-space-1_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-green-700);
@@ -489,8 +500,8 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-dos {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 32px 32px 32px;
+  gap: var(--ch-space-6);
+  padding: var(--ch-space-8) var(--ch-space-8) var(--ch-space-8);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
@@ -510,7 +521,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-dos__h {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ch-space-4);
 }
 .ch-hd-dos h2 {
   font: var(--ch-type-title);
@@ -528,15 +539,15 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-read > div {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
-  gap: 16px;
-  padding: 12px 0;
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-3) 0;
   border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
 }
 .ch-hd-read > div:last-child {
   padding-bottom: 0;
 }
 .ch-hd-read dt {
-  padding-top: 2px;
+  padding-top: var(--ch-space-0_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
@@ -554,17 +565,17 @@ button.ch-hd-game__p:focus-visible {
 }
 .ch-hd-read__lvl {
   display: inline-block;
-  margin-right: 4px;
+  margin-right: var(--ch-space-1);
   vertical-align: 1px;
 }
 /* The drill on its own line above its description, as one run of text: a name that wraps never splits into two columns. */
 .ch-hd-read__drill {
   display: block;
-  margin-bottom: 2px;
+  margin-bottom: var(--ch-space-0_5);
 }
 .ch-hd-read__drill svg {
   display: inline-block;
-  margin-right: 6px;
+  margin-right: var(--ch-space-1_5);
   vertical-align: -2px;
   color: var(--ch-green-700);
 }
@@ -577,22 +588,22 @@ button.ch-hd-game__p:focus-visible {
 }
 .ch-hd-read__stale {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--ch-space-1);
   font: var(--ch-type-detail);
   color: var(--ch-text-secondary);
 }
 .ch-hd-sec {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-top: 20px;
+  gap: var(--ch-space-4);
+  padding-top: var(--ch-space-5);
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-hd-sec__h {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ch-space-3);
 }
 .ch-hd-sec h3 {
   color: var(--ch-text-primary);
@@ -609,7 +620,7 @@ button.ch-hd-game__p:focus-visible {
   --ch-hd-fig: var(--ch-ink-700);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 .ch-hd-meas.is-good {
   --ch-hd-fig: var(--ch-green-700);
@@ -621,7 +632,7 @@ button.ch-hd-game__p:focus-visible {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: var(--ch-space-1) var(--ch-space-4);
 }
 .ch-hd-meas__v b {
   font: 600 calc(44 * var(--ch-type-k))/1 var(--ch-font-sans);
@@ -639,7 +650,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-meas__s {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: var(--ch-space-1) var(--ch-space-4);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
@@ -655,9 +666,9 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-tr > li {
   display: grid;
   grid-template-columns: 168px minmax(0, 1fr);
-  gap: 4px 16px;
+  gap: var(--ch-space-1) var(--ch-space-4);
   align-items: baseline;
-  padding: 12px 0;
+  padding: var(--ch-space-3) 0;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-hd-tr > li:first-child {
@@ -698,7 +709,7 @@ button.ch-hd-game__p:focus-visible {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   height: 148px;
-  margin: 24px 0;
+  margin: var(--ch-space-6) 0;
   padding: 0;
   list-style: none;
 }
@@ -771,7 +782,7 @@ button.ch-hd-game__p:focus-visible {
   color: var(--ch-hd-fig);
 }
 .ch-hd-strip__c em {
-  margin-left: 6px;
+  margin-left: var(--ch-space-1_5);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-400);
   font-style: normal;
@@ -787,10 +798,10 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-where__i {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--ch-space-4);
   align-items: center;
   min-height: 52px;
-  padding: 8px 8px;
+  padding: var(--ch-space-2) var(--ch-space-2);
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   color: inherit;
   text-decoration: none;
@@ -823,7 +834,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-where__b {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ch-space-1);
   min-width: 0;
 }
 .ch-hd-where__b b {
@@ -849,10 +860,10 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-r {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) auto 54px;
-  gap: 16px;
+  gap: var(--ch-space-4);
   align-items: center;
   min-height: 52px;
-  padding: 8px 8px;
+  padding: var(--ch-space-2) var(--ch-space-2);
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   color: inherit;
   text-decoration: none;
@@ -886,7 +897,7 @@ button.ch-hd-game__p:focus-visible {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: var(--ch-space-0_5) var(--ch-space-2);
   min-width: 0;
   font: var(--ch-type-detail);
 }
@@ -932,15 +943,15 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-dx {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4) var(--ch-space-5);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-ivory-50);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
 }
 .ch-hd-dx__lvl {
   align-self: flex-start;
-  padding: 4px 8px;
+  padding: var(--ch-space-1) var(--ch-space-2);
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
@@ -962,8 +973,8 @@ button.ch-hd-game__p:focus-visible {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-2) 0;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-hd-dx__d dt {
@@ -993,7 +1004,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-full {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 .ch-hd-full__k {
   font: var(--ch-type-footnote);
@@ -1011,7 +1022,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-plan {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ch-space-2);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1019,10 +1030,10 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-plan__i {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
-  gap: 16px;
+  gap: var(--ch-space-4);
   align-items: center;
   min-height: 64px;
-  padding: 16px 16px;
+  padding: var(--ch-space-4) var(--ch-space-4);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-ivory-50);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
@@ -1060,7 +1071,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-plan__b {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ch-space-1);
   min-width: 0;
 }
 .ch-hd-plan__b em {
@@ -1080,7 +1091,7 @@ button.ch-hd-game__p:focus-visible {
   color: var(--ch-text-secondary);
 }
 .ch-hd-plan__w {
-  padding: 4px 8px;
+  padding: var(--ch-space-1) var(--ch-space-2);
   border-radius: var(--ch-radius-full);
   background: var(--ch-ivory-150);
   font: var(--ch-type-caption);
@@ -1125,10 +1136,10 @@ button.ch-hd-game__p:focus-visible {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     align-items: start;
-    gap: 16px 32px;
+    gap: var(--ch-space-4) var(--ch-space-8);
     max-height: none;
     overflow: visible;
-    padding-bottom: 16px;
+    padding-bottom: var(--ch-space-4);
   }
   .ch-hd-list {
     position: static;
@@ -1145,8 +1156,8 @@ button.ch-hd-game__p:focus-visible {
     padding: var(--ch-space-4);
   }
   .ch-hd-dos {
-    padding: 20px;
-    gap: 24px;
+    padding: var(--ch-space-5);
+    gap: var(--ch-space-6);
     border-radius: var(--ch-radius-xl);
   }
   .ch-hd-dos h2 {
@@ -1163,7 +1174,7 @@ button.ch-hd-game__p:focus-visible {
   }
   .ch-hd-r {
     grid-template-columns: 52px minmax(0, 1fr) auto 48px;
-    gap: 8px;
+    gap: var(--ch-space-2);
     min-height: 56px;
   }
   .ch-hd-r.is-link {
@@ -1178,19 +1189,19 @@ button.ch-hd-game__p:focus-visible {
   max-height: none;
   overflow: visible;
   padding: 0;
-  gap: 16px;
+  gap: var(--ch-space-4);
   background: none;
   box-shadow: none;
 }
 :is(.ch-hl.is-phone) .ch-hd-grp {
-  padding: 16px 16px 6px;
+  padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-1_5);
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
 :is(.ch-hl.is-phone) .ch-hd-it {
   min-height: 64px;
-  padding: 8px 6px;
+  padding: var(--ch-space-2) var(--ch-space-1_5);
   border-radius: 0;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
@@ -1264,7 +1275,7 @@ button.ch-hd-game__p:focus-visible {
   /* The open read: its head is the Board's ruled category line; its parts on soft rules; the plan as rows, as the
      rounds are. */
   main[data-canopy] .ch-hd-dos__h {
-    gap: 16px;
+    gap: var(--ch-space-4);
   }
   main[data-canopy] :is(.ch-hd-sec, .ch-hd-tr > li, .ch-hd-r, .ch-hd-where__i, .ch-hd-dx__d > div) {
     border-top-color: var(--ch-ledger-rule-soft);
@@ -1289,7 +1300,7 @@ button.ch-hd-game__p:focus-visible {
     gap: 0;
   }
   main[data-canopy] .ch-hd-plan__i {
-    padding: 12px 8px;
+    padding: var(--ch-space-3) var(--ch-space-2);
     border-radius: var(--ch-radius-md);
   }
   main[data-canopy] .ch-hd-plan > li + li .ch-hd-plan__i {
@@ -1324,14 +1335,14 @@ button.ch-hd-game__p:focus-visible {
   /* The list: each group a section; its reads rows. */
   :is(.ch-hl.is-phone) .ch-hd-rail {
     align-items: stretch;
-    gap: 24px;
+    gap: var(--ch-space-6);
   }
   :is(.ch-hl.is-phone) .ch-hd-grp {
     gap: 0;
   }
   :is(.ch-hl.is-phone) .ch-hd-grp__h {
     align-items: baseline;
-    padding: 0 0 4px;
+    padding: 0 0 var(--ch-space-1);
   }
   :is(.ch-hl.is-phone) .ch-hd-grp h3 {
     font: var(--ch-type-title);
@@ -1339,7 +1350,7 @@ button.ch-hd-game__p:focus-visible {
     font-variation-settings: 'wdth' 88;
   }
   :is(.ch-hl.is-phone) .ch-hd-it {
-    padding: 8px 0;
+    padding: var(--ch-space-2) 0;
     border-top-color: var(--ch-ledger-rule-soft);
   }
   :is(.ch-hl.is-phone) .ch-hd-it[data-ch-pressed] {
@@ -1363,15 +1374,15 @@ button.ch-hd-game__p:focus-visible {
     box-shadow: none;
   }
   .ch-hd-dos__h {
-    gap: 8px;
-    padding: 16px;
+    gap: var(--ch-space-2);
+    padding: var(--ch-space-4);
     border-radius: var(--ch-radius-card);
     color: var(--ch-on-green-ink);
     background: var(--ch-feature-bg);
     box-shadow: var(--ch-elevation-card-feature);
   }
   .ch-hd-dos__h .ch-hl-focus__k {
-    margin-bottom: 4px;
+    margin-bottom: var(--ch-space-1);
     font: var(--ch-type-footnote);
     color: var(--ch-on-green-ink-muted);
   }
@@ -1399,8 +1410,8 @@ button.ch-hd-game__p:focus-visible {
     color: var(--ch-on-green-ink);
   }
   .ch-hd-sec {
-    gap: 12px;
-    padding: 16px;
+    gap: var(--ch-space-3);
+    padding: var(--ch-space-4);
     border-top: 0;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
@@ -1445,7 +1456,7 @@ button.ch-hd-game__p:focus-visible {
     gap: 0;
   }
   .ch-hd-plan__i {
-    padding: 12px 0;
+    padding: var(--ch-space-3) 0;
     border-radius: 0;
     background: none;
     box-shadow: none;
@@ -1510,9 +1521,9 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-msg {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ch-space-1_5);
   min-height: 40px;
-  padding: 0 6px;
+  padding: 0 var(--ch-space-1_5);
   font: var(--ch-type-detail);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-secondary);

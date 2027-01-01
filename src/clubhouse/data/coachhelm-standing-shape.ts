@@ -53,6 +53,8 @@ export interface ChStandRow {
   you: string;
   /** Where the player's marker, and the other two, sit on the row's scale (0 to 100). */
   youPct: number;
+  /** A lower figure is the better one (putts a round, distance left): the row's track is drawn turned, so better is always to the right. */
+  lowerBetter: boolean;
   /** The Tour's value ("Tour" or "LPGA Tour", strokes gained included); null when it is not comparable, with `tourNote` saying why. */
   tour: { label: string; /** How a sentence names it: "the Tour", "the LPGA Tour". */ ref: string; text: string; pct: number } | null;
   tourNote: string | null;
@@ -352,6 +354,7 @@ function toRow(s: PlayerStanding, id: MetricId, baseline: number | null, attempt
     label: LABEL[id],
     you: figure(id, cfg.unit, s.player_value),
     youPct: toScalePct(s.player_value, scale),
+    lowerBetter: cfg.direction === 'lower_better',
     tour: tourShown ? { label: tourLabel, ref: tourRef, text: figure(id, cfg.unit, s.pga_value), pct: toScalePct(s.pga_value, scale) } : null,
     // A reference that is not comparable says why (the StandingBar's own captions); a metric whose Tour value is simply absent says nothing.
     tourNote: !tourShown ? pgaOmissionNote({ pga_omitted: s.pga_omitted, pga_omitted_reason: s.pga_omitted_reason, is_womens: womens }) : null,

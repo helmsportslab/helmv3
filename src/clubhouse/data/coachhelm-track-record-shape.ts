@@ -96,7 +96,7 @@ export interface ChTrackCheck {
   who: string;
   title: string;
   /** The recheck's own answer, in the page's words. */
-  word: 'Still true' | 'Got better' | 'Was wrong';
+  word: 'Still true' | 'Got better' | 'Was wrong' | 'Rechecked';
   tone: 'plain' | 'good' | 'warn';
   /** "Dec 28". */
   when: string;
@@ -130,6 +130,8 @@ export type ChTrackRecord =
       state: 'ready';
       /** "Aug 1": where the window starts. */
       since: string;
+      /** The program line's first sentence: the reads shown and since when. The board's marks and key say the rest. */
+      shownLine: string;
       /** The program line, 02 §9. */
       program: string;
       /**
@@ -242,9 +244,11 @@ function familyView(row: FamilyRow, most: number): ChTrackFamily {
   };
 }
 
+const shownLine = (tr: TrackRecord, sinceWord: string) => `Since ${sinceWord} CoachHelm showed ${plural(tr.program.shown, 'read')} on this team.`;
+
 function programLine(tr: TrackRecord, sinceWord: string): string {
   const p = tr.program;
-  const shown = `Since ${sinceWord} CoachHelm showed ${plural(p.shown, 'read')} on this team.`;
+  const shown = shownLine(tr, sinceWord);
   if (p.rechecked === 0) return `${shown} None has been rechecked yet: a read is rechecked only on rounds played after it was made, once they hold 20 new shots of its kind.`;
   const waiting = p.shown - p.rechecked;
   const checked = progressLine(p) ?? `${p.rechecked} rechecked on later rounds: ${splitWords(p)}`;
@@ -319,6 +323,7 @@ export function toChTrackRecord(tr: TrackRecord, opts: { since: string; correcti
   return {
     state: 'ready',
     since,
+    shownLine: shownLine(tr, since),
     program: programLine(tr, since),
     score: progress == null ? { notWrong: notWrongCount(tr.program), rechecked: tr.program.rechecked, split: splitWords(tr.program) } : null,
     progress,
@@ -336,7 +341,8 @@ export function toChTrackRecord(tr: TrackRecord, opts: { since: string; correcti
       waiting: p.shown - p.rechecked,
       split: progress == null ? { held: p.held, cleared: p.cleared, contradicted: p.contradicted } : null,
     },
-    checks: opts.checks ?? [],
+    // Under the minimum a check is only a check: its answer would let the split the page holds back be counted from this list (CH-C61).
+    checks: (opts.checks ?? []).map((c) => (progress == null ? c : { ...c, word: 'Rechecked', tone: 'plain' })),
     families: families.map((f) => familyView(f, most)),
     empty: tr.program.shown === 0,
   };

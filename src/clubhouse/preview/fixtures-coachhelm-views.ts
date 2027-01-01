@@ -307,7 +307,7 @@ const FAILED_INPUTS: Inputs = { rounds: new Map(), focusAreas: [], goals: [], th
 
 export const deep = (raw: EvidenceInsight, inputs: Inputs, drillText: string | null = null) => toChDeepInsight(raw, diveBase(raw, drillText), inputs, diveSay);
 /** The board's four parts: Standing's own rows, so the two previews state one figure. */
-const DIVE_GAME: ChDeepDive['game'] = { rows: toChLadder(SEASON_STANDING_ROWS).rows, window: 'season' };
+const DIVE_GAME: ChDeepDive['game'] = { ...toChLadder(SEASON_STANDING_ROWS), window: 'season' };
 export const diveOf = (list: ChDeepInsight[], over: Partial<ChDeepDive> = {}): ChDeepDive => {
   const ordered = orderDive(list);
   return { list: ordered, tour: 'Tour', rounds: null, themes: themesByCategory(DIVE_THEMES), roundsFailed: false, plansFailed: false, themesFailed: false, counts: diveCounts(ordered), game: DIVE_GAME, ...over };

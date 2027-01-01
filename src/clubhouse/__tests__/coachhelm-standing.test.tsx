@@ -647,10 +647,26 @@ describe('the Standing screen', () => {
     }
     show();
     const board = document.querySelector<HTMLElement>('.ch-hs-hero')!;
-    const keys = within(board).getAllByRole('button');
+    const keys = within(within(board).getByRole('list', { name: 'Part by part' })).getAllByRole('button');
     expect(keys).toHaveLength(s.parts.length);
     await userEvent.click(keys[0]!);
     expect(document.activeElement).toBe(document.getElementById(`ch-hs-part-${s.parts[0]!.id}`));
+    // The board leads with the part its headline names, and its one action goes there.
+    const costly = s.ladder.rows.find((r) => r.id === s.ladder.top)!;
+    expect(board.querySelector('.ch-hs-hero__tot dd')!.textContent).toBe(costly.strokes);
+    await userEvent.click(within(board).getByRole('button', { name: 'See approach' }));
+    expect(document.activeElement).toBe(document.getElementById('ch-hs-part-approach'));
+  });
+
+  it('better is to the right on every track: a stat where lower is better is drawn turned', () => {
+    show();
+    const rows = PREVIEW_STANDING.groups.flatMap((g) => g.rows).filter((r) => r.vsTour?.sense === 'behind' && r.tour && r.tour.pct !== r.youPct);
+    expect(rows.some((r) => r.lowerBetter)).toBe(true);
+    for (const r of rows) {
+      const li = document.getElementById(`ch-hs-row-${r.id}`)!;
+      const x = (c: string) => parseFloat(li.querySelector<HTMLElement>(c)!.style.left);
+      expect(x('.ch-hs-tr__you')).toBeLessThan(x('.ch-hs-tr__tour'));
+    }
   });
 
   it('Worth the most: the three largest single-stat projections, never strokes gained or a par average; each goes to its stat', async () => {
