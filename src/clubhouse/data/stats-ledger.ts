@@ -5,6 +5,7 @@
  * (`ChTeamStats.tour`), never D1 or college.
  */
 import { deltaTone, diffSe, POOLED_LEG_SD, sampleSd, standardError, WEEK_MIN_ROUNDS } from '../lib/stats-signal';
+import type { ChLedgerDetail } from './stats-ledger-detail';
 import { effectiveCount, weightedMean, windowChangeSe, type HoleCount } from './stats-weight';
 
 /** The fewest such weeks before the trend says what a usual week is. */
@@ -49,6 +50,8 @@ export interface ChLedgerEvent {
 
 /** The ledger's fields on `ChTeamStats`. Present only when the flag is on and the field has data. */
 export interface ChTeamLedgerFields {
+  /** When and where the team scores, its holes by result and the strokes it gives away (stats-ledger-detail.ts). */
+  detail?: ChLedgerDetail;
   /** Fairways hit over fairways played in the window's rounds, whole percent. */
   fairwaysRate?: number;
   /** The team's Tour's fairways hit rate (golf_pga_standards `fairway_pct`), whole percent; absent when the Tour publishes none. */

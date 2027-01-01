@@ -29,6 +29,7 @@ export function puttingNote(bands: NonNullable<ChTeamStats['putting']>['bands'])
   // The rings draw every band and grade on the Putting bands chart's rule (CH-18): 30 putts, the rate against the Tour.
   const graded = bands.filter(puttGraded);
   const below = graded.filter(puttBelowTour);
+  if (bands.every((b) => b.bench == null)) return 'There are no Tour make rates to compare with here.';
   if (!graded.length) return `Bands grade against the Tour once they have ${PUTT_GRADE_FLOOR} or more putts.`;
   if (!below.length) return 'Every graded band is at or above the Tour make rate.';
   // A no-break space keeps each distance's unit on its line ("5–10 ft", never "5–10" then "ft").

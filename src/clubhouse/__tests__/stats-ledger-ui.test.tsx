@@ -20,7 +20,7 @@ vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import
 
 import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
-import { PREVIEW_TEAM_LEDGER as LEDGER, PREVIEW_TEAM_STATS as TEAM } from '../preview/fixtures-stats';
+import { PREVIEW_TEAM_LEDGER as LEDGER, PREVIEW_TEAM_LEDGER_NO_SHOTS as NO_SHOTS, PREVIEW_TEAM_STATS as TEAM } from '../preview/fixtures-stats';
 import { StatsTeam } from '../screens/stats/StatsTeam';
 import { ShsTeamSkeleton } from '../screens/stats/ShsSkeleton';
 import { StatsTeamBentoSkeleton } from '../screens/stats/StatsBentoSkeleton';
@@ -172,7 +172,7 @@ describe('the ledger’s states (SCREENS.md)', () => {
     show({ ...LEDGER, events: [], nextEvent: null, eventsError: true }, true);
     expect(document.querySelector('[data-ch-ledger-pin]')).toBeNull();
     expect(text()).toContain('Next event didn’t load');
-    expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
+    expect(text()).toContain('Tournaments didn’t load, so the chart has no flags.');
   });
 
   it.each([
@@ -337,7 +337,8 @@ describe('the ledger’s states (SCREENS.md)', () => {
     ['CH-4222', { fairwaysRate: boom }],
     ['CH-4223', { players: boom }],
     ['CH-4224', { movers: boom }],
-  ] as const)('CH-4220 CH-4221 CH-4222 CH-4223 CH-4224, %s: a section that crashes stays in its section; the page stands', async (c, bad) => {
+    ['CH-4225', { detail: boom }],
+  ] as const)('CH-4220 CH-4221 CH-4222 CH-4223 CH-4224 CH-4225, %s: a section that crashes stays in its section; the page stands', async (c, bad) => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     show({ ...LEDGER, ...(bad as object) }, true);
     await waitFor(() => expect(code(c)?.textContent ?? '').toMatch(/couldn’t be shown/));
@@ -347,6 +348,133 @@ describe('the ledger’s states (SCREENS.md)', () => {
     quiet.mockRestore();
   });
 
+});
+
+describe('more detail (packages/more-detail): what to work on, who with, and how the team scores', () => {
+  const both = [['desktop', asDesktop], ['phone', asPhone]] as const;
+
+  it.each(both)('%s: one plaque says where to start and opens that part', async (kind, as) => {
+    as();
+    show(LEDGER, true);
+    const plaque = document.querySelectorAll<HTMLElement>('[data-ch-ledger-start]');
+    expect(plaque).toHaveLength(1);
+    expect(plaque[0]!.getAttribute('aria-label')).toMatch(/^Start with Approach: it costs \d\.\d strokes a round, 55% of the gap\. Losing most: /);
+    fireEvent.click(plaque[0]!);
+    if (kind === 'desktop') await waitFor(() => expect(document.querySelector('[data-ch-ledger="desk"]')).toBeNull());
+    else await detailShown();
+  });
+
+  it('a team losing nowhere is not told to start anywhere', () => {
+    show({ ...LEDGER, biggestGap: undefined, gapShare: undefined, legTotals: [0.2, 0.4, 0.1, 0.2] }, true);
+    expect(document.querySelector('[data-ch-ledger-start]')).toBeNull();
+  });
+
+  it.each(both)('%s: scoring by round type narrows the page; the most three-putts opens that player', (_k, as) => {
+    as();
+    show(LEDGER, true);
+    const q = new URL(screen.getByRole('link', { name: /^Qualifying: \+2\.2 a round against par, 12 rounds/ }).getAttribute('href')!, 'http://x').searchParams;
+    expect(q.get('type')).toBe('qualifier');
+    const c = new URL(screen.getByRole('link', { name: /^Old Town Club: / }).getAttribute('href')!, 'http://x').searchParams;
+    expect(c.get('course')).toBe('Old Town Club');
+    expect(screen.getByRole('link', { name: /^Jonah Okafor has the most three-putts, 2\.1 a round/ }).getAttribute('href')).toContain('player=jonah');
+    expect(screen.getByRole('button', { name: 'Open team scoring' })).toBeTruthy();
+  });
+
+  it('with no detail read there is no scoring row, never an empty card', () => {
+    show({ ...LEDGER, detail: {} }, true);
+    expect(document.querySelector('[data-ch-ledger-scoring]')).toBeNull();
+    cleanup();
+    show({ ...LEDGER, detail: { kinds: [{ kind: 'practice', toPar: -1, rounds: 4 }] } }, true);
+    expect(document.querySelector('[data-ch-ledger-scoring="1"]')).not.toBeNull();
+    // The only round type on the page has nowhere narrower to go.
+    expect(screen.queryByRole('link', { name: /^Practice:/ })).toBeNull();
+  });
+
+  it.each(both)('%s: rounds without shots lead with scoring, say who needs shots, and never draw a card that only waits', (_k, as) => {
+    as();
+    show(NO_SHOTS, true);
+    expect(screen.getByRole('heading', { name: 'Team scoring average' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Rounds with shots' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /of 3 rounds with shots\. Open their stats/ }).length).toBeGreaterThan(0);
+    expect(ledgerText()).not.toMatch(/Fills in/);
+    // The players are listed by what they have, their scoring, lowest first; not as a table of dashes.
+    const avgs = [...document.querySelectorAll('[data-ch-ledger-avg]')].map((e) => Number(e.textContent));
+    expect(avgs).toHaveLength(NO_SHOTS.grid.length);
+    expect(avgs).toEqual([...avgs].sort((a, b) => a - b));
+    expect(ledgerText()).not.toMatch(/Early read/);
+    expect(document.querySelector('[data-ch-ledger-line]')).not.toBeNull();
+    // A part with no strokes gained still shows what its holes say.
+    expect(document.querySelector('[data-ch-pillar="putting"]')!.textContent).toMatch(/Putts a round/);
+  });
+
+  it('the best on the team in each part is named on its pillar and ringed in the table', () => {
+    show(LEDGER, true);
+    expect(document.querySelectorAll('.ch-stl-heat__t .is-best').length).toBeGreaterThanOrEqual(4);
+    expect(document.querySelector('.ch-stl-legend')!.textContent).toContain('Best');
+    expect(document.querySelector('[data-ch-pillar="approach"] .ch-stl-pillar__best')!.textContent).toMatch(/^Best/);
+  });
+
+  it.each(both)('%s: the team game names who loses most in each part, and each opens that part of their game', async (_k, as) => {
+    as();
+    show(LEDGER, true);
+    fireEvent.click(document.querySelector<HTMLElement>('[data-ch-pillar="approach"]')!);
+    const card = await screen.findByRole('region', { name: 'Who to work with' });
+    expect(card.querySelectorAll('[data-ch-legwork]')).toHaveLength(4);
+    expect(card.querySelector('[data-ch-legwork].is-on')!.textContent).toContain('Approach');
+    const worst = LEDGER.grid.filter((g) => g.legs[1] != null).sort((a, b) => a.legs[1]! - b.legs[1]!)[0]!;
+    const link = card.querySelector('[data-ch-legwork].is-on a')!;
+    expect(link.getAttribute('aria-label')).toContain(worst.name);
+    expect(link.getAttribute('href')).toMatch(/tab=game#gm-approach$/);
+  });
+
+  it('the team game opens on the costliest part when none is picked, and a part nobody is measured in says so', async () => {
+    show({ ...LEDGER, grid: LEDGER.grid.map((g) => ({ ...g, legs: [null, ...g.legs.slice(1)] })) }, true);
+    fireEvent.click(document.querySelector<HTMLElement>('[data-ch-pillar="scoring"]')!);
+    cleanup();
+    const { LegWork } = await import('../screens/stats/ledger/LegWork');
+    render(<LegWork data={{ ...LEDGER, grid: LEDGER.grid.map((g) => ({ ...g, legs: [null, ...g.legs.slice(1)] })) }} leg={null} />);
+    expect(document.querySelector('[data-ch-legwork].is-on')!.textContent).toContain('Approach');
+    expect(document.querySelector('[data-ch-legwork="tee"]')!.textContent).toContain('No player is measured here yet.');
+  });
+
+  it('phone: each player’s four parts are figures with signs, not shades alone, and the best is marked', () => {
+    asPhone();
+    show(LEDGER, true);
+    const first = document.querySelector('.ch-stl-plist__row[data-ch-ledger-player]')!;
+    const cells = [...first.querySelectorAll('.ch-stl-plist__leg')].map((e) => e.textContent);
+    expect(cells).toHaveLength(4);
+    expect(cells.every((t) => /^([+−]\d+\.\d|0\.0|—)$/.test(t!))).toBe(true);
+    expect(document.querySelectorAll('.ch-stl-plist__leg.is-best').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('phone: with no strokes gained, a part’s own figure keeps its name beside the Tour’s', () => {
+    asPhone();
+    show({ ...NO_SHOTS, fairwaysRate: 58, fairwaysTour: 62 }, true);
+    expect(document.querySelector('[data-ch-pillar="tee"]')!.textContent).toMatch(/Fairways.*Tour 62%/);
+  });
+
+  it('when and where sets each row against the team’s average, under par or over it, always on its rail', () => {
+    show({ ...LEDGER, team: { ...LEDGER.team, toParMean: -1.5 }, detail: { kinds: [{ kind: 'tournament', toPar: -2, rounds: 4 }, { kind: 'practice', toPar: -1.5, rounds: 4 }] } }, true);
+    const bars = [...document.querySelectorAll<HTMLElement>('.ch-stl-when__rail > span')];
+    expect(bars.length).toBeGreaterThan(0);
+    for (const b of bars) {
+      expect(parseFloat(b.style.left)).toBeGreaterThanOrEqual(0);
+      expect(parseFloat(b.style.left) + parseFloat(b.style.width)).toBeLessThanOrEqual(100);
+    }
+    expect(document.querySelector('.ch-stl-when')!.textContent).toMatch(/0\.5 better.*level/i);
+  });
+
+  it('the trend names its first and last week, and marks the best one', () => {
+    show(LEDGER, true);
+    expect(document.querySelectorAll('.ch-stl-trend__week')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-ch-ledger-best]')).toHaveLength(1);
+  });
+
+  it('desktop: Team putting lists every distance beside the rings, made, tried and against the Tour', () => {
+    show(LEDGER, true);
+    const rows = document.querySelectorAll('.ch-stl-putt tbody tr');
+    expect(rows).toHaveLength(LEDGER.putting!.bands.length);
+  });
 });
 
 describe('loading: the ledger’s own shape, only with the flag on', () => {
@@ -465,7 +593,11 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     // The cards' rise is the page's shared cascade (lib/cascade.ts, RD-011).
     expect(of('data-ch-ledger-card')).toEqual([]);
     expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 60, duration: 525 });
-    expect(of('data-ch-ledger-bar').length).toBe(5);
+    // Only the bars in the first view grow; the rows further down are drawn, since nobody would see them move.
+    const bars = document.querySelectorAll('[data-ch-ledger-bar]').length;
+    expect(bars).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-ch-ledger-scoring] [data-ch-ledger-bar]')).toHaveLength(0);
+    expect(of('data-ch-ledger-bar').length).toBe(bars);
     expect(calls.every((c) => c.opts.fill === 'backwards')).toBe(true);
     // The figure counts from 0 and names its final value throughout.
     expect(hero().getAttribute('aria-label')).toBe(formatSigned(LEDGER.team.sgMean));
@@ -494,6 +626,13 @@ describe('opening and closing a pillar’s detail', () => {
     fireEvent.click(pillar('Around the green'));
     fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
     await waitFor(() => expect(document.activeElement).toBe(pillar('Around the green')));
+  });
+
+  it.each([['the plaque', '[data-ch-ledger-start]'], ['Open team scoring', '[data-ctl="CTL-P004-046"]']])('desktop: %s gets the keyboard back too, not the pillar it shares a detail with', async (_n, sel) => {
+    show(LEDGER, true);
+    fireEvent.click(document.querySelector<HTMLElement>(sel)!);
+    fireEvent.click(await screen.findByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector(sel)));
   });
 
   it('desktop: so does Escape', async () => {

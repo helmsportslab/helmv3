@@ -145,7 +145,7 @@ afterEach(() => {
   tables.current = {};
 });
 
-const LEDGER_KEYS = ['fairwaysRate', 'fairwaysTour', 'doublesPerRound', 'sgWeekRounds', 'sgUsual', 'biggestGap', 'gapShare', 'movers', 'events', 'nextEvent', 'eventsError', 'ledgerToday'];
+const LEDGER_KEYS = ['detail', 'fairwaysRate', 'fairwaysTour', 'doublesPerRound', 'sgWeekRounds', 'sgUsual', 'biggestGap', 'gapShare', 'movers', 'events', 'nextEvent', 'eventsError', 'ledgerToday'];
 
 describe('loadTeamStats and the ledger flag', () => {
   it('flag off: no ledger field and no tournaments read, so the page reads as today', async () => {
@@ -211,6 +211,7 @@ describe('loadTeamStats and the ledger flag', () => {
     expect(on.nextEvent!.name).toBe('Spring Open');
     expect(on.eventsError).toBe(false);
     expect(on.ledgerToday).toBe('2026-12-14');
+    expect(on.detail!.courses).toEqual([{ name: 'Pines', toPar: 4, rounds: 24 }]);
     // Strokes gained against the team's own Tour: a women's team is graded on the women's baseline.
     expect(on.tour).toBe('lpga');
     const strip = (d: object) => Object.fromEntries(Object.entries(d).filter(([k]) => !LEDGER_KEYS.includes(k)));
