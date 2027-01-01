@@ -3474,8 +3474,9 @@ a.ch-trw-line__pt:focus-visible {
   line-clamp: 3;
   max-width: 100%;
   text-align: center;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  /* Narrow, so a long word in a course's name ("Whispering") stays whole in a fifth of the card. */
+  font-variation-settings: 'wdth' 82;
+  overflow-wrap: break-word;
 }
 
 /* One flowing line for the head and every row, with the same widths, so all of them drop the change to a second line together
