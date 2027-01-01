@@ -340,7 +340,7 @@ function Courses({ story, onAll }: { story: SeasonStoryData; onAll: () => void }
             <Go data-ctl="CTL-P011-306" href={c.href} className="ch-rd-crs">
               <span className="ch-rd-crs__n">{c.name}</span>{' '}
               <span className="ch-rd-crs__r ch-num">
-                {plural(c.rounds, 'round')}, best {c.best}
+                {plural(c.rounds, 'full round')}, best {c.best}
               </span>{' '}
               {c.toPar != null && (
                 <b className="ch-num">

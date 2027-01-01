@@ -53,7 +53,7 @@ describe('the last rounds', () => {
   it('one counted round is its own plaque and nothing is compared; none at all draws no card', () => {
     show(season([74]));
     expect(screen.getByRole('heading', { name: 'First counted round' })).toBeTruthy();
-    expect(document.querySelector('.ch-rd-recent')).toBeNull();
+    expect(document.querySelector('.ch-rd-recent, .ch-rd-parts, .ch-rd-lowmark')).toBeNull();
     cleanup();
     show(PREVIEW_ROUNDS_NO_SEASON);
     expect(document.querySelector('.ch-rd-story, .ch-rd-parts')).toBeNull();
@@ -104,5 +104,5 @@ describe('what the season is made of', () => {
 it('a row says which event its round was in', () => {
   const data = season([72, 69]);
   show({ ...data, extras: { ...data.extras!, events: { [data.rounds.list[0]!.id]: { name: 'Fall qualifying', round: 2 } } } });
-  expect(document.querySelector('.ch-rd-book a')!.textContent).toContain('Qualifier, Fall qualifying, round 2');
+  expect(document.querySelector('.ch-rd-book a')!.textContent).toContain('Qualifier, Fall qualifying, round\u00a02');
 });

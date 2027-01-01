@@ -3139,6 +3139,35 @@ a.ch-rd-low__go:focus-visible {
 }
 
 /* The same round in the list. */
+/* A season's first counted round has the row to itself: a low, wide plaque, the figure, the round and its counts side by side. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-rd-story[data-n='1'] .ch-rd-low__go {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--ch-space-6);
+    align-items: center;
+  }
+  .ch-rd-story[data-n='1'] :is(.ch-rd-low__n, .ch-rd-low__f) {
+    grid-row: 1 / span 2;
+  }
+  .ch-rd-story[data-n='1'] .ch-rd-low__f {
+    grid-column: 3;
+    margin: 0;
+    padding: 0;
+  }
+  .ch-rd-story[data-n='1'] .ch-rd-low__c {
+    align-self: end;
+  }
+  .ch-rd-story[data-n='1'] .ch-rd-low__m {
+    align-self: start;
+  }
+  .ch-rd-story[data-n='1'] .ch-rd-low__w {
+    grid-column: 1 / -1;
+  }
+  .ch-rd-story[data-n='1'] .ch-rd-marks.is-low {
+    display: none;
+  }
+}
 .ch-rd-lowmark {
   display: inline-flex;
   align-items: center;
@@ -3840,6 +3869,8 @@ a.ch-rd-sc:focus-visible {
   }
   .ch-rd-lib .ch-rd-tools {
     padding: var(--ch-space-2) var(--ch-space-3);
+    /* "All courses" brings the list here: clear of the phone's top bar. */
+    scroll-margin-top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
   }
   .ch-rd-lib .ch-rd-tools > .ch-search {
     flex: 1 1 calc(94 * var(--ch-type-k));

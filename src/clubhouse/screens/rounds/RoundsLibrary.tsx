@@ -430,7 +430,9 @@ export function RoundsLibrary({
       .at(-1)
       ?.focus({ preventScroll: true });
   };
-  const partCards = told && (
+  // One round has no usual, no spread and nothing to compare: its plaque says it all.
+  const many = story.recent != null;
+  const partCards = many && (
     <SectionBoundary surface="rounds.parts" label="What your season is made of" code="CH-11203">
       <SeasonParts story={story} phone={phone} onAll={showCourses} onRetry={refresh} retrying={refreshing} />
     </SectionBoundary>
@@ -439,8 +441,8 @@ export function RoundsLibrary({
   useEffect(() => {
     openRoundSeen.current = hasPanel;
     groupSeen.current = group;
-    storySeen.current = told;
-  }, [hasPanel, group, told]);
+    storySeen.current = many;
+  }, [hasPanel, group, many]);
   const idle = !current && !data.unfinished.error;
   const listed = season.listed ?? season.rounds;
   const roll = (what: string, value: string | number) => <DigitRoll value={value} persistKey={`${seenKey}:${what}`} delay={rollDelay} />;
@@ -679,7 +681,7 @@ export function RoundsLibrary({
                         </div>
                         <div className="ch-rd-book">
                           {rows.map((r) => (
-                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} event={data.extras?.events?.[r.id]} mark={r.id === story.low?.round.id ? <LowMark /> : undefined} href={roundsLinks.review(r.id)} onOpen={() => openingRound(r, roundsLinks.review(r.id))} bind={postedCtx.bind(r)} />
+                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} event={data.extras?.events?.[r.id]} mark={many && r.id === story.low?.round.id ? <LowMark /> : undefined} href={roundsLinks.review(r.id)} onOpen={() => openingRound(r, roundsLinks.review(r.id))} bind={postedCtx.bind(r)} />
                           ))}
                         </div>
                       </section>
