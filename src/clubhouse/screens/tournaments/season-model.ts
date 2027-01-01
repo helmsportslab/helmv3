@@ -2,7 +2,7 @@
  * What the season's widgets say (Events, History and a player's list), read from the events the loader already shaped. Pure
  * and client-safe. A team figure takes complete, uncancelled events only, and a round that was cancelled is never in one.
  */
-import { scoreCounts } from './scoring';
+import { roundCounted, scoreCounts } from './scoring';
 import type { ChTourCandidate, ChTourEvent, ChTourLivePlayer, ChTourPlayer, ChTourPlayerData, ChTourRecord } from './types';
 
 /** One event's place on a scoring chart: its team score against par, a round. */
@@ -60,14 +60,15 @@ export interface CarryRow {
   marks: CarryMark[];
 }
 
-/** Who the team score rests on: each lineup player's finished rounds this season and whether each counted, a tie for the last score included. */
+/** Who the team score rests on: each lineup player's finished rounds this season and whether each counted, by the event page's own rule (`roundCounted`). */
 export function carryRows(events: readonly ChTourEvent[], players: readonly ChTourPlayer[], seasonId: string): CarryRow[] {
   const rows = new Map<string, CarryMark[]>();
   for (const e of events.filter((x) => x.seasonId === seasonId && finished(x)).sort((a, b) => a.startDate.localeCompare(b.startDate))) {
     for (const p of [...e.playerRounds].sort((a, b) => a.roundNumber - b.roundNumber)) {
-      if (p.role !== 'lineup' || (p.count !== 'counted' && p.count !== 'tie' && p.count !== 'dropped')) continue;
+      const counted = roundCounted(p.count);
+      if (p.role !== 'lineup' || counted == null) continue;
       const list = rows.get(p.playerId) ?? [];
-      list.push({ key: `${e.id}:${p.roundNumber}`, eventId: e.id, roundNumber: p.roundNumber, counted: p.count !== 'dropped', total: p.total });
+      list.push({ key: `${e.id}:${p.roundNumber}`, eventId: e.id, roundNumber: p.roundNumber, counted, total: p.total });
       rows.set(p.playerId, list);
     }
   }

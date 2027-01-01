@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tourFixture } from '../../../preview/fixtures-tournaments';
+import { deskRows } from '../desk-model';
+import { candidateStats } from '../lineup-model';
 import { parScale } from '../ParChart';
 import { carryRows, countEdge, eventFacts, fieldAround, holeMix, holesLeft, lineupForm, myFigures, myRounds, pointsAverage, roundSpread, seasonBefore, seasonField, seasonLines, seasonPoints, shownSeason } from '../season-model';
 import type { ChTourCandidate, ChTourEvent, ChTourLivePlayer } from '../types';
@@ -40,13 +42,28 @@ describe('the season in team rounds', () => {
 });
 
 describe('who counts', () => {
-  it('counts a tie for the last score as counted, and never an individual', () => {
+  it('leaves out a score tied with the last one in, as the event page does, and never lists an individual', () => {
     const rounds = oakmont.playerRounds.map((p, i) => (i === 0 ? { ...p, count: 'tie' as const } : p));
     const tied = rounds[0]!;
     const row = carryRows([change(oakmont, { playerRounds: rounds })], home.players, '2026-27').find((r) => r.player.id === tied.playerId)!;
-    expect(row.marks.find((m) => m.roundNumber === tied.roundNumber)!.counted).toBe(true);
+    expect(row.marks.find((m) => m.roundNumber === tied.roundNumber)!.counted).toBe(false);
     const solo = carryRows([oakmont], home.players, '2026-27').map((r) => r.player.id);
     expect(solo).not.toContain('priya');
+  });
+  it('gives a player the same tally on Events, on the event and in the lineup when a score ties for the last spot', () => {
+    // The round's dropped score becomes level with the last one in: the page that lists the round and the two that add it up.
+    const out = oakmont.playerRounds.find((p) => p.count === 'dropped')!;
+    const tied = change(oakmont, { playerRounds: oakmont.playerRounds.map((p) => (p === out ? { ...p, count: 'tie' as const } : p)) });
+    const events = carryRows([tied], home.players, '2026-27');
+    const event = deskRows(tied, home.players).filter((r) => !r.individual);
+    expect(events.length).toBeGreaterThan(3);
+    for (const r of events) {
+      const row = event.find((x) => x.entry.playerId === r.player.id)!;
+      const lineup = candidateStats(r.player.id, [tied], 'none', []);
+      expect([row.counted, row.played], r.player.id).toEqual([r.counted, r.played]);
+      expect(Math.round(lineup.countRate! * lineup.countRounds), r.player.id).toBe(r.counted);
+    }
+    expect(events.reduce((n, r) => n + r.counted, 0)).toBe(tied.team.rounds.length * tied.format.counting);
   });
   it('splits a round into the scores it took and the first one it left out', () => {
     expect(roundSpread(oakmont, 1)).toEqual({ counted: [70, 71, 72, 74], out: 75 });

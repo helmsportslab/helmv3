@@ -5,7 +5,7 @@
  * many of their rounds counted, the nine sums on a scorecard, and the average of the team's holes against par.
  */
 import { pluralWord } from '../../lib/plural';
-import { scoreCounts } from './scoring';
+import { roundCounted, scoreCounts } from './scoring';
 import type { ChTourEntry, ChTourEvent, ChTourHoleCard, ChTourHoleLedger, ChTourPlayer, ChTourPlayerRound } from './types';
 
 /** One player's line on Who counted: their entry, their score in each round (null where none was entered), the totals. */
@@ -63,7 +63,7 @@ export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): 
       cells,
       total: scored.length ? scored.reduce((s, c) => s + (c?.total ?? 0), 0) : null,
       scored: scored.length,
-      counted: cells.filter((c) => c?.count === 'counted').length,
+      counted: cells.filter((c) => c != null && roundCounted(c.count)).length,
       played: cells.filter((c, i) => c != null && !event.rounds[i]?.cancelled && (!subbed.length || c.role === 'lineup')).length,
       individual: entry.role === 'individual' && !subbed.length,
       alternate: entry.role === 'alternate' && !subbed.length,
@@ -94,7 +94,7 @@ export function scoreWords(pr: ChTourPlayerRound | null): string {
   return pr.total == null ? '—' : String(pr.total);
 }
 
-/** A score that did not count in the team round: "NC". One tied for the last counting score isn't: its number is in the total. */
+/** A score that did not count in the team round: "NC". One tied for the last counting score says so in words instead; it adds nothing to the tally (`roundCounted`). */
 export const notCounted = (pr: ChTourPlayerRound | null) => pr?.count === 'dropped';
 
 /** The players a round's team score counted and left out, each with the score. Read from the round's own sets. */

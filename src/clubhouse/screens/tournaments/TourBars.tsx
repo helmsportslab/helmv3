@@ -118,6 +118,7 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
   ),
   compare: (phone) => (
     <>
+      <Feature height={phone ? 212 : 122} />
       <div className="ch-tour-wait__two">
         {['a', 'b'].map((side) => (
           <Card key={side} height={phone ? 146 : 196}>

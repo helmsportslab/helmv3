@@ -33,3 +33,15 @@ rounds on the course of an event to come.
 - The brass is the shared kit: every card's icon sits in the brass seat, the
   card a page is opened for has the double frame, and lead figures, chart marks
   and empty pages use the shared parts.
+- **Compare.** Leads with the answer: who scores better to par and by how much,
+  or Level when the gap is inside the noise, then the biggest other gap, which
+  opens its group in the table.
+- **Review, one round.** Each player's score against par stands beside the
+  facts. With no finished team round, the notes stand there instead.
+- **A tie for the last counting score** adds nothing to a player's tally on
+  Events, the event page, the lineup and the counting rate alike. One rule,
+  `roundCounted` in `scoring.ts`.
+- **Counting rate in Compare.** Always counting against never counting reads as
+  a gap. It read as Level, because nine of nine has no spread of its own.
+- **Nothing to compare or review.** Compare offers only questions with rounds on
+  both sides. A finished event with no scores says so, with no empty card.

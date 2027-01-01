@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tourFixture } from '../../../preview/fixtures-tournaments';
-import { deltaUnit, figureEvidence, figureText, groupOf, GROUPS, sampleWords, sideFigure, sideFigures, toMetricRound, verdict } from '../compare/model';
+import { compareAnswer, deltaUnit, gapSize, figureEvidence, figureText, groupOf, GROUPS, sampleWords, sideFigure, sideFigures, toMetricRound, verdict, type SideFigure } from '../compare/model';
 import { selectRounds, type ScopeEnv } from '../compare/scope';
 import { METRICS } from '../metrics';
 import type { ChTourScope } from '../types';
@@ -80,5 +80,36 @@ describe('compare model', () => {
     expect(ref.rounds).toHaveLength(rs.length);
     expect(ref.rounds.every((r) => typeof r.reasonWords === 'string' && r.reasonWords.length > 0)).toBe(true);
     expect(ref.rounds.filter((r) => r.included)).toHaveLength(fig.result.n);
+  });
+});
+
+describe('the answer over the table', () => {
+  const fig = (key: SideFigure['key'], value: number | null, spread: number): SideFigure => ({ key, state: value == null ? 'none' : 'solid', values: value == null ? [] : [value - spread, value, value + spread, value - spread, value, value + spread], result: { value, n: 6, of: 108, perRound: [], excluded: [] } }) as unknown as SideFigure;
+  it('leads with scoring to par, and calls a gap inside its own noise level', () => {
+    const a = compareAnswer({ to_par_avg: fig('to_par_avg', 1, 3) }, { to_par_avg: fig('to_par_avg', 1.5, 3) })!;
+    expect(a.lead).toMatchObject({ key: 'to_par_avg', state: 'level' });
+    expect(a.biggest).toBeNull();
+  });
+  it('says better when fewer strokes are really fewer, and names the clearest other gap with its group', () => {
+    const a = compareAnswer(
+      { to_par_avg: fig('to_par_avg', -2, 0.5), score_avg: fig('score_avg', 70, 0.5), putts: fig('putts', 33, 0.5), sg_total: fig('sg_total', 0.5, 2) },
+      { to_par_avg: fig('to_par_avg', 2, 0.5), score_avg: fig('score_avg', 74, 0.5), putts: fig('putts', 30, 0.5), sg_total: fig('sg_total', 0.4, 2) },
+    )!;
+    expect(a.lead).toMatchObject({ key: 'to_par_avg', state: 'gain' });
+    // The scoring average would only say the lead again.
+    expect(a.biggest).toMatchObject({ key: 'putts', state: 'loss', group: { id: 'putt' } });
+    expect(gapSize(METRICS.putts, a.biggest!.diff)).toEqual({ n: '3.0', unit: 'putts' });
+  });
+  it('has no answer when neither side has a figure to read', () => {
+    expect(compareAnswer({ to_par_avg: fig('to_par_avg', null, 0) }, { to_par_avg: fig('to_par_avg', 2, 1) })).toBeNull();
+  });
+
+  it('reads a player who always counted against one who never did as a real gap, and too few rounds as level', () => {
+    const rate = (made: number, n: number) => ({ key: 'count_rate', state: 'solid', values: Array.from({ length: n }, (_, i) => (i < made ? 100 : 0)), result: { value: (made / n) * 100, n, of: n, perRound: [], excluded: [] } }) as unknown as SideFigure;
+    const read = (a: SideFigure, b: SideFigure) => compareAnswer({ to_par_avg: fig('to_par_avg', 1, 3), count_rate: a }, { to_par_avg: fig('to_par_avg', 1, 3), count_rate: b })!.biggest;
+    expect(read(rate(9, 9), rate(0, 9))).toMatchObject({ key: 'count_rate', state: 'gain' });
+    expect(read(rate(0, 9), rate(9, 9))).toMatchObject({ state: 'loss' });
+    expect(read(rate(9, 9), rate(9, 9))).toBeNull();
+    expect(read(rate(5, 9), rate(4, 9))).toBeNull();
   });
 });

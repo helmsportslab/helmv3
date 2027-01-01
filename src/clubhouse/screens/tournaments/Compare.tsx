@@ -12,6 +12,7 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
+import { CompareAnswer } from './compare/Answer';
 import { CompareBlocks, CompareGrid } from './compare/CompareGrid';
 import { figureEvidence, groupOf, GROUPS, sideFigures, toMetricRound, dayWords } from './compare/model';
 import { Face, ScopeControls, ScopeTitle, SummaryLine } from './compare/ScopeControls';
@@ -26,6 +27,7 @@ import type { ChTourCompareData, ChTourCompareSearch, ChTourScope, CompareProps 
 import '../../styles/tournaments-compare.css';
 
 const TITLE_ID = 'ch-tour-cmp-title';
+const ALL_KEYS = GROUPS.flatMap((g) => g.keys);
 const clampSplit = (n: number) => Math.max(0.35, Math.min(0.65, n));
 
 /**
@@ -114,8 +116,9 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
   const metA = useMemo(() => roundsA.map((r) => toMetricRound(r, data.events, failed)), [roundsA, data.events, failed.field, failed.holes]); // eslint-disable-line react-hooks/exhaustive-deps
   const metB = useMemo(() => roundsB.map((r) => toMetricRound(r, data.events, failed)), [roundsB, data.events, failed.field, failed.holes]); // eslint-disable-line react-hooks/exhaustive-deps
   const keys = groupOf(group).keys;
-  const figA = sideFigures(keys, metA, A.subject);
-  const figB = sideFigures(keys, metB, B.subject);
+  // Every group's figures, so the answer over the table can name a gap in a group that isn't open.
+  const figA = useMemo(() => sideFigures(ALL_KEYS, metA, A.subject), [metA, A.subject]);
+  const figB = useMemo(() => sideFigures(ALL_KEYS, metB, B.subject), [metB, B.subject]);
   const labA = sideLabel(A, B, names, dayWords);
   const labB = sideLabel(B, A, names, dayWords);
   const sumA = summarize(roundsA);
@@ -155,7 +158,14 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
   const pickGroup = (id: string) => commit({ group: id });
   const groupRow = useRef<HTMLDivElement>(null);
   const groupEdges = useHScroll<HTMLDivElement>(groupRow);
-  useKeepInView(groupRow, '[aria-selected="true"]', group, useChReducedMotion());
+  const still = useChReducedMotion();
+  useKeepInView(groupRow, '[aria-selected="true"]', group, still);
+  // The answer names a gap; its key opens that group and brings the table to it.
+  const showGroup = (id: string) => {
+    haptic('select');
+    pickGroup(id);
+    groupRow.current?.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+  };
 
   const noRounds = data.rounds.length === 0;
   const body = data.errors.rounds ? (
@@ -175,6 +185,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
           ))}
         </div>
       )}
+      {sumA.n > 0 && sumB.n > 0 && <CompareAnswer a={figA} b={figB} labA={labA} labB={labB} who={subjectName(A.subject, names) === subjectName(B.subject, names) ? subjectName(A.subject, names) : null} onGroup={showGroup} />}
       {phone ? (
         <>
           <div className="ch-tour-cmp-scopes is-phone">

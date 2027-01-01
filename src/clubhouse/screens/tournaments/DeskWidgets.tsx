@@ -14,6 +14,7 @@ import { daysUntil, finishTeams, firstTeeLabel, formatToPar, inDays, plural, tea
 import { LeadFigure, ParChart } from './ParChart';
 import { ToPar, TourCard } from './parts';
 import { useTourPaths } from './paths';
+import { roundCounted, scoreCounts } from './scoring';
 import { eventFacts, fieldAround, holeMix, type EventFact } from './season-model';
 import type { ChTourCourse, ChTourEvent, ChTourFieldTeam, ChTourHoleLedger, ChTourLivePlayer, ChTourPlayer } from './types';
 import '../../styles/tournaments-live.css';
@@ -40,6 +41,9 @@ function finishLine(rows: readonly ChTourFieldTeam[]): string | null {
   if (first.total === us.total) return `Level on strokes with ${first.name}`;
   return `${gap(us.total, first.total!)} behind ${first.name}`;
 }
+
+/** Whether the field has anything to show: our place, drawn with its gaps or on its own. */
+export const fieldCardShows = (e: ChTourEvent) => e.finish != null;
 
 export function FieldCard({ event: e, onAdd }: { event: ChTourEvent; /** Opens the field sheet; absent when the results are settled. */ onAdd?: () => void }) {
   const title = e.status === 'complete' ? 'Where we finished' : 'Where we stand';
@@ -100,8 +104,11 @@ const FinishBlank = () => (
   </span>
 );
 
+/** The team rounds that are finished, with a score and a par to read it against. */
+export const teamRoundsIn = (e: ChTourEvent) => e.team.rounds.filter((r) => r.kind === 'complete' && r.total != null && r.toPar != null);
+
 export function RoundsCard({ event: e, to, phone }: { event: ChTourEvent; to: (round: number) => string; phone: boolean }) {
-  const rounds = e.team.rounds.filter((r) => r.kind === 'complete' && r.total != null && r.toPar != null);
+  const rounds = teamRoundsIn(e);
   if (rounds.length < 2) return null;
   const best = rounds.reduce((a, r) => (r.toPar! < a.toPar! ? r : a));
   const worst = rounds.reduce((a, r) => (r.toPar! > a.toPar! ? r : a));
@@ -124,6 +131,44 @@ export function RoundsCard({ event: e, to, phone }: { event: ChTourEvent; to: (r
           bars: [{ key: r.roundEventId, value: r.toPar!, text: formatToPar(r.toPar), mark: r === best }],
         }))}
       />
+    </TourCard>
+  );
+}
+
+/** One team round has no round by round, so its scores stand in: each player against par, best first, the best in brass. */
+export function ScoresCard({ event: e, players, to, phone }: { event: ChTourEvent; players: readonly ChTourPlayer[]; to: (round: number) => string; phone: boolean }) {
+  const rounds = teamRoundsIn(e);
+  const team = rounds[0];
+  if (!team || rounds.length > 1) return null;
+  const round = e.rounds.find((r) => r.number === team.roundNumber);
+  const rows = e.playerRounds
+    .filter((p) => p.roundNumber === team.roundNumber && p.role === 'lineup' && p.toPar != null && scoreCounts(p, round))
+    .sort((a, b) => a.total! - b.total! || Number(roundCounted(b.count)) - Number(roundCounted(a.count)));
+  if (!rows.length) return null;
+  const counted = rows.filter((p) => roundCounted(p.count)).length;
+  return (
+    <TourCard id="ch-tour-rev-scores" icon={ChartColumn} title="The team score" count={`Round ${team.roundNumber}`}>
+      <LeadFigure value={team.total} unit={`Lowest ${counted} of ${plural(rows.length, 'score')}`}>
+        {team.toPar === 0 ? 'Level with par' : `${plural(Math.abs(team.toPar!), 'stroke')} ${team.toPar! > 0 ? 'over' : 'under'} par as a team`}
+      </LeadFigure>
+      <ParChart
+        label="Each player’s score to par"
+        height={phone ? 132 : 140}
+        groups={rows.map((p, i) => {
+          const who = players.find((x) => x.id === p.playerId);
+          const nc = !roundCounted(p.count);
+          return {
+            key: p.playerId,
+            name: who?.first ?? 'Player',
+            sub: `${p.total}${nc ? ' NC' : ''}`,
+            ctl: 'CTL-P016-205',
+            href: to(team.roundNumber),
+            label: `${who?.name ?? 'Player'}: ${p.total}, ${formatToPar(p.toPar)}, ${nc ? 'not counted' : 'counted'}. See who counted`,
+            bars: [{ key: p.playerId, value: p.toPar!, text: formatToPar(p.toPar), mark: i === 0 }],
+          };
+        })}
+      />
+      {counted < rows.length && <p className="ch-tour-quiet">NC is a score the team total left out.</p>}
     </TourCard>
   );
 }
