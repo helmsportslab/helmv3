@@ -90,11 +90,15 @@ function useRolledCard(ref: RefObject<HTMLElement | null>, key: string) {
     const before = was.current;
     const to = el.offsetHeight;
     was.current = { key, h: to };
-    if (!full || !before || before.key === key || Math.abs(before.h - to) < 1 || !el.animate) return;
-    el.querySelector(':scope > .ch-calm-paper')?.remove();
+    if (!full || !before || before.key === key || (Math.abs(before.h - to) < 1 && !el.querySelector(':scope > .ch-calm-paper')) || !el.animate) return;
+    // Turned again part way: the new roll starts from where the last one is drawn.
+    const last = el.querySelector(':scope > .ch-calm-paper');
+    const drawn = last?.querySelector('i')?.getBoundingClientRect().bottom;
+    const from = drawn == null ? before.h : drawn - el.getBoundingClientRect().top;
+    last?.remove();
     const paper = document.createElement('div');
     const roll = document.createElement('i');
-    const tall = Math.max(before.h, to);
+    const tall = Math.max(from, to);
     paper.className = 'ch-calm-paper';
     paper.setAttribute('aria-hidden', 'true');
     roll.style.height = `${tall - CAP}px`;
@@ -103,7 +107,7 @@ function useRolledCard(ref: RefObject<HTMLElement | null>, key: string) {
     paper.append(under);
     el.prepend(paper);
     el.dataset.rolling = '';
-    const go = roll.animate([{ transform: `translateY(${before.h - tall}px)` }, { transform: `translateY(${to - tall}px)` }], { duration: CH_DUR_MS.quick, easing: EASE, fill: 'both' });
+    const go = roll.animate([{ transform: `translateY(${from - tall}px)` }, { transform: `translateY(${to - tall}px)` }], { duration: CH_DUR_MS.quick, easing: EASE, fill: 'both' });
     go.onfinish = () => {
       if (paper.isConnected) delete el.dataset.rolling;
       paper.remove();

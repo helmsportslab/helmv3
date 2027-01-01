@@ -79,12 +79,11 @@
 .ch-hr-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .ch-hr.is-desk .ch-hr-stack > .ch-hr-dos { margin-bottom: 8px; }
 .ch-hr-page .ch-hd-main { position: relative; min-width: 0; }
-/* The rail stays in view while the read scrolls; it rests under the top bar, which sits over the scrolling page, not behind it. */
+/* The rail stays in view under the top bar. Its own 4 of room for its cards' shadows is taken back, so they stand on the page's edges. */
 .ch-hr-page.is-desk :is(.ch-hd, .ch-hd-rail) { gap: 16px; }
 .ch-hr-page.is-desk .ch-hd-grp__h { padding: 0 0 4px; box-shadow: none; }
-.ch-hr.is-desk .ch-hd-rail { top: calc(var(--ch-topbar-h) + 16px); }
+.ch-hr.is-desk .ch-hd-rail { top: calc(var(--ch-topbar-h) + 16px); margin: calc(-1 * var(--ch-space-1)) 0 0 calc(-1 * var(--ch-space-1)); }
 .ch-hr-page .ch-hd-it { text-decoration: none; }
-
 /* ---------- a card per section ---------- */
 .ch-hr-sec { min-width: 0; }
 /* A head whose switch wraps under its title (320px, large text) keeps air over the first line. */
@@ -172,6 +171,7 @@
 
 /* is this right: the chips in a card of their own, at the end; the chips sit flat in it, for both roles */
 .ch-hr-page .ch-hr-cx { padding: var(--ch-space-4); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+.ch-hr-page.is-desk .ch-hr-cx { padding: var(--ch-space-5); }
 .ch-hr-cx .ch-hl-cx, :is([data-ui='clubhouse'], #ch-look) .ch-hr-cx > .ch-hl-cx.ch-hl-cx.ch-hl-cx { margin: 0; padding: 0; border: 0; }
 .ch-hr-cx > .ch-hl-later { margin: 0 0 var(--ch-space-2); }
 

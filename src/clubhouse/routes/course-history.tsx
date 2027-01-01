@@ -38,6 +38,9 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
   if (coach && !viewer) {
     return (
       <main className="ch-ch" aria-labelledby="ch-ch-nf">
+        <h1 id="ch-ch-nf" className="ch-sr-only">
+          Course history
+        </h1>
         <EmptyState
           size="page"
           code="CH-11391"
@@ -50,19 +53,19 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
             </Button>
           }
         />
-        <span id="ch-ch-nf" className="ch-sr-only">
-          Course history
-        </span>
       </main>
     );
   }
   const result = viewer ? await loadCourseHistory(rawKey, viewer, { window }) : coach ? ({ kind: 'notOnTeam' } as const) : ({ kind: 'notFound' } as const);
   if (result.kind === 'redirect') redirect(courseHref(result.to, { player: coach && player ? player : undefined, window: window === 'season' ? 'season' : undefined }));
-  if (result.kind === 'error') return <CourseLoadFailed />;
+  if (result.kind === 'error') return <CourseLoadFailed coach={coach} playerId={viewer?.role === 'coach' ? viewer.playerId : null} playerName={result.playerName ?? null} courseName={result.courseName ?? null} />;
   if (result.kind === 'notFound' || result.kind === 'notOnTeam') {
     const off = result.kind === 'notOnTeam';
     return (
       <main className="ch-ch" aria-labelledby="ch-ch-nf">
+        <h1 id="ch-ch-nf" className="ch-sr-only">
+          Course history not found
+        </h1>
         <EmptyState
           size="page"
           code={off ? 'CH-11331' : 'CH-11330'}
@@ -75,9 +78,6 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
             </Button>
           }
         />
-        <span id="ch-ch-nf" className="ch-sr-only">
-          Course history not found
-        </span>
       </main>
     );
   }

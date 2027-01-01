@@ -190,6 +190,11 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
           {WHAT[state.adjust].line} · {lineup(state)}
         </p>
       </div>
+      {points.every((p) => p.value == null) ? (
+        // Nothing to plot: the note below says why, in place of a blank chart.
+        !note && <p className="ch-tour-rev-trend__note">No event has a figure to show yet.</p>
+      ) : (
+        <>
       <div className="ch-tour-rev-trend__plot">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
           {mean != null && <line className="ch-tour-rev-trend__mean" x1={0} x2={W} y1={py(mean)} y2={py(mean)} vectorEffect="non-scaling-stroke" />}
@@ -229,6 +234,8 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
         ))}
       </ol>
       <p className="ch-tour-rev-trend__key">A point opens its event. A grey ring means scorecards only.</p>
+        </>
+      )}
       {note && <p className="ch-tour-rev-trend__note">{note}</p>}
     </div>
   );

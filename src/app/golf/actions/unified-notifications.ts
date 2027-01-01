@@ -94,7 +94,8 @@ type ServerClient = Awaited<ReturnType<typeof createClient>>;
 /**
  * The team each item is for (coach audit 13 Nov 2026, §2 and §7: with Guilford active, the bell showed Demo University's
  * messages with nothing to say whose they were). Neither table has a team column: a message's team is its conversation's,
- * read with the team's name in one embedded read, beside the names of teams a row's data names. Never fails the feed: a
+ * and an event's, task's, practice plan's or player's is read the same way, each kind in one embedded read with the
+ * team's name, beside the names of teams a row's data names. Never fails the feed: a
  * read that errors or throws leaves every item with no team, and is logged.
  */
 async function withTeams(
@@ -105,26 +106,49 @@ async function withTeams(
   const keyOf = (i: Pick<UnifiedNotificationItem, 'source' | 'id'>) => `${i.source}:${i.id}`;
   const wanted = items.map((i) => refs.get(keyOf(i))).filter((r): r is NotificationTeamRef => !!r);
   if (!wanted.length) return items.map((i) => ({ ...i, team: null }));
-  const conversationIds = [...new Set(wanted.filter((r) => r.kind === 'conversation').map((r) => r.id))];
-  const teamIds = [...new Set(wanted.filter((r) => r.kind === 'team').map((r) => r.id))];
-  const byConversation = new Map<string, NotificationTeam | null>();
+  const idsOf = (kind: NotificationTeamRef['kind']) => [...new Set(wanted.filter((r) => r.kind === kind).map((r) => r.id))];
+  const conversationIds = idsOf('conversation');
+  const teamIds = idsOf('team');
+  const eventIds = idsOf('event');
+  const taskIds = idsOf('task');
+  const planIds = idsOf('plan');
+  const playerIds = idsOf('player');
+  const none = Promise.resolve({ data: [], error: null });
+  const teamOf = new Map<string, NotificationTeam | null>();
+  const refKey = (r: NotificationTeamRef) => `${r.kind}:${r.id}`;
   const chatNames = new Map<string, string>();
-  const byTeam = new Map<string, NotificationTeam>();
   try {
-    const [conversations, teams] = await Promise.all([
+    const [conversations, teams, events, tasks, plans, members] = await Promise.all([
       conversationIds.length
         ? supabase.from('golf_conversations').select('id, title, is_team_chat, team:golf_teams(id, name)').in('id', conversationIds)
-        : Promise.resolve({ data: [], error: null }),
-      teamIds.length ? supabase.from('golf_teams').select('id, name').in('id', teamIds) : Promise.resolve({ data: [], error: null }),
+        : none,
+      teamIds.length ? supabase.from('golf_teams').select('id, name').in('id', teamIds) : none,
+      eventIds.length ? supabase.from('golf_events').select('id, team:golf_teams(id, name)').in('id', eventIds) : none,
+      taskIds.length ? supabase.from('golf_tasks').select('id, team:golf_teams(id, name)').in('id', taskIds) : none,
+      planIds.length ? supabase.from('golf_practice_plans').select('id, team:golf_teams(id, name)').in('id', planIds) : none,
+      playerIds.length
+        ? supabase.from('golf_team_members').select('player_id, team:golf_teams(id, name)').in('player_id', playerIds).eq('status', 'active')
+        : none,
     ]);
-    if (conversations.error) throw conversations.error;
-    if (teams.error) throw teams.error;
+    const failed = conversations.error ?? teams.error ?? events.error ?? tasks.error ?? plans.error ?? members.error;
+    // One kind that can't be read leaves the others their teams.
+    if (failed) {
+      await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(failed)}`, {
+        action: 'getUnifiedNotifications',
+        featureArea: 'notifications',
+      });
+    }
     for (const c of conversations.data ?? []) {
-      byConversation.set(c.id, c.team ? { id: c.team.id, name: c.team.name } : null);
+      teamOf.set(`conversation:${c.id}`, c.team ? { id: c.team.id, name: c.team.name } : null);
       const name = c.title?.trim() || (c.is_team_chat ? 'Team chat' : '');
       if (name) chatNames.set(c.id, name);
     }
-    for (const t of teams.data ?? []) byTeam.set(t.id, { id: t.id, name: t.name });
+    for (const t of teams.data ?? []) teamOf.set(`team:${t.id}`, { id: t.id, name: t.name });
+    for (const [kind, rows] of [['event', events.data], ['task', tasks.data], ['plan', plans.data]] as const) {
+      for (const r of rows ?? []) teamOf.set(`${kind}:${r.id}`, r.team);
+    }
+    // A player on two teams belongs to neither alone: their stats open on the team on screen.
+    for (const m of members.data ?? []) teamOf.set(`player:${m.player_id}`, teamOf.has(`player:${m.player_id}`) ? null : m.team);
   } catch (error) {
     await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(error)}`, {
       action: 'getUnifiedNotifications',
@@ -134,7 +158,7 @@ async function withTeams(
   }
   return items.map((i) => {
     const ref = refs.get(keyOf(i));
-    const team = !ref ? null : ref.kind === 'team' ? byTeam.get(ref.id) : byConversation.get(ref.id);
+    const team = ref ? teamOf.get(refKey(ref)) : null;
     return { ...withChatName(i, (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null), team: team ?? null };
   });
 }

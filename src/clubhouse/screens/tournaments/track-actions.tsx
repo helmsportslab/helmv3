@@ -9,6 +9,7 @@ import { Menu, type MenuItem } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { chReport, chTrail } from '../../lib/track';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import { haptic } from '../../lib/haptics';
 import { isOffline } from '../../lib/use-action';
 import { refusalNotice, type TournamentRefusal } from './fields/refusals';
@@ -34,7 +35,14 @@ export function stopTrackingBlock(t: Pick<ChTourTrack, 'official' | 'scoredRound
   return null;
 }
 
-export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** What else the head keeps here, above cancelling and tracking. */ extra?: MenuItem[] }) {
+/** Why an event can't be cancelled whole, as the save decides it: said before the question, never after the head read Cancelled. */
+export function cancelBlock(t: Pick<ChTourTrack, 'startedRound' | 'scoredRound'>): string | null {
+  if (t.startedRound != null) return `Round ${t.startedRound} has started, so the tournament can’t be cancelled as a whole.`;
+  if (t.scoredRound != null) return `Scores are entered for R${t.scoredRound}, so the tournament can’t be cancelled as a whole.`;
+  return null;
+}
+
+export function DeskTrackMenu({ tournamentId, name, track, extra = [], onHeld }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** What else the head keeps here, above cancelling and tracking. */ extra?: MenuItem[]; /** A cancel starts or stops waiting on its Undo, so the head says Cancelled as soon as the message does. */ onHeld?: (held: boolean) => void }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -42,12 +50,17 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   /** A cancel waiting on its Undo: shown as cancelled here at once, written when the toast goes or the page is left. */
-  const [held, setHeld] = useState(false);
+  const [held, keepHeld] = useState(false);
+  const setHeld = (on: boolean) => {
+    keepHeld(on);
+    onHeld?.(on);
+  };
   const write = useRef<(() => void) | null>(null);
   const flush = useCallback(() => write.current?.(), []);
   useEffect(() => {
     const leave = () => {
       if (isOffline()) write.current = null;
+      if (write.current) deliverAfterLeaving();
       flush();
     };
     window.addEventListener('pagehide', leave);
@@ -57,8 +70,14 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
     };
   }, [flush]);
 
-  if (!track && !extra.length) return null;
   const cancelled = !!track?.cancelled || held;
+  // Once the page's own read says cancelled, the wait is over: if another coach restores it, the next read shows that.
+  const seen = useRef(track?.cancelled);
+  useEffect(() => {
+    if (track?.cancelled && !seen.current) setHeld(false);
+    seen.current = track?.cancelled;
+  });
+  if (!track && !extra.length) return null;
   const fail = (refusal: TournamentRefusal, save: 'cancel' | 'untrack', verb: string) => {
     const n = refusalNotice(refusal, { save, name });
     haptic('error');
@@ -112,7 +131,16 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
 
   const restore = async () => {
     if (!track) return;
-    flush();
+    // A cancel still waiting on its Undo was never sent: Restore lets it go, as Undo does. Sending it here raced this
+    // save, which lost on the version, so the event ended cancelled with "Couldn’t restore" beside it.
+    if (write.current) {
+      write.current = null;
+      setHeld(false);
+      haptic('select');
+      const t = deskTrackToast('restored', name);
+      toast({ title: t.title, code: t.code, replace: 'tour-track' });
+      return;
+    }
     setBusy(true);
     try {
       const res = await setTournamentCancelled(tournamentId, null, false, null, track.version);
@@ -155,6 +183,7 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
 
   const entries = track?.entries ?? 0;
   const block = track ? stopTrackingBlock(track) : null;
+  const noCancel = track ? cancelBlock(track) : null;
   const items: MenuItem[] = [
     ...extra,
     ...(track
@@ -179,9 +208,14 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
         onClose={() => setAsk(null)}
         width={420}
         icon={CircleX}
-        title={`Cancel ${name}?`}
-        description={`All ${entries} ${entries === 1 ? 'round is' : 'rounds are'} struck through for players. Nothing is deleted, so you can restore it.`}
+        title={noCancel ? `${name} can’t be cancelled` : `Cancel ${name}?`}
+        description={noCancel ?? `All ${entries} ${entries === 1 ? 'round is' : 'rounds are'} struck through for players. Nothing is deleted, so you can restore it.`}
         footer={
+          noCancel ? (
+            <Button data-ctl="CTL-P016-179" variant="primary" onClick={() => setAsk(null)}>
+              Close
+            </Button>
+          ) : (
           <>
             <Button data-ctl="CTL-P016-135" variant="ghost" onClick={() => setAsk(null)}>
               Keep tournament
@@ -196,12 +230,15 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
               Cancel tournament
             </Button>
           </>
+          )
         }
       >
+        {!noCancel && (
         <label className="ch-field">
           <span className="ch-field__label">Reason (optional)</span>
           <Input kind="text" enterKeyHint="done" className="ch-input" placeholder="Rain, frost, course closed" maxLength={120} value={reason} onChange={(ev) => setReason(ev.target.value)} />
         </label>
+        )}
       </Modal>
       <Modal
         head="large"

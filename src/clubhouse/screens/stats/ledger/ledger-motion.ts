@@ -12,6 +12,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CH_DRAW_ID, CH_EASE_IOS_CSS, CH_STATS_LEDGER as M } from '../../../lib/motion';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
+import { useHydrated } from '../../../lib/use-hydrated';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -52,11 +53,14 @@ export function playLedger(root: HTMLElement, mode: 'full' | 'fade'): void {
 export function useLedgerMotion<T extends HTMLElement>(): { ref: React.RefObject<T | null>; playing: boolean } {
   const ref = useRef<T | null>(null);
   const [playing, setPlaying] = useState(false);
+  const hydrated = useHydrated();
   useIsoLayoutEffect(() => {
     // Asked of the device here: a page opened directly is still hydrating with the server's answer, which is always full motion.
     const mode = chMotionModeNow();
     if (playedThisSession || mode === 'off' || !ref.current) return;
     playedThisSession = true;
+    // Opened directly, the server's page is already on the screen: a fade from nothing would blank it first.
+    if (mode === 'fade' && !hydrated) return;
     playLedger(ref.current, mode);
     if (mode === 'full') setPlaying(true);
     // Decided once, at the first view: later changes of mode or data draw the final frame.

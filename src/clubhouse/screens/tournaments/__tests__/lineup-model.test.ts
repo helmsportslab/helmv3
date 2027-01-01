@@ -16,8 +16,7 @@ import {
   setCount,
   whereIs,
   whereWords,
-  type LineupDraft,
-} from '../lineup-model';
+  type LineupDraft, roundSwaps } from '../lineup-model';
 import type { ChTourEvent, ChTourPlayer, ChTourPlayerRound } from '../types';
 
 const draft = (over: Partial<LineupDraft> = {}): LineupDraft => ({ slots: ['a', 'b', null, null, null], alternate: null, individuals: [], ...over });
@@ -192,5 +191,15 @@ describe('addPicks (QUAL-C20)', () => {
     expect(got.draft.individuals).toHaveLength(20);
     expect(got.draft.slots).toEqual([null, null]);
     expect(got.left).toEqual(['p20', 'p21']);
+  });
+});
+
+describe('roundSwaps', () => {
+  it('names who came in for whom, by the round, and nobody before the lineup locks', () => {
+    const at = (playerId: string, slot: number | null, role: 'lineup' | 'alternate' = 'lineup') => ({ playerId, slot, role, squad: 'A' as const });
+    const entries = [at('a', 1), at('b', 2), at('c', null, 'alternate')];
+    const round = (number: number, lineup?: typeof entries) => ({ number, ...(lineup ? { lineup } : {}) }) as unknown as Parameters<typeof roundSwaps>[0]['rounds'][number];
+    expect(roundSwaps({ entries, rounds: [round(1), round(2)] })).toEqual([]);
+    expect(roundSwaps({ entries, rounds: [round(1, entries), round(2, [at('a', 1), at('c', 2)]), round(3, [at('a', 1), at('c', 2)])] })).toEqual([{ in: 'c', out: 'b', rounds: [2, 3] }]);
   });
 });

@@ -126,6 +126,19 @@ describe('the keyboard reaches it (T6-T8, React Aria Toast, Sonner)', () => {
     expect(region.contains(document.activeElement)).toBe(true);
   });
 
+  it('T8 Undo pressed from the keyboard hands focus back to where it was', () => {
+    render(<Harness />);
+    const where = screen.getByRole('button', { name: 'Where I was' });
+    where.focus();
+    const undo = vi.fn();
+    act(() => show({ title: 'Removed', action: { label: 'Undo', run: undo } }));
+    const key = screen.getByRole('button', { name: 'Undo' });
+    act(() => key.focus());
+    fireEvent.click(key);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(where);
+  });
+
   it('T8 closing a toast from the keyboard moves focus to the next toast, and from the last one back where it was', () => {
     render(<Harness />);
     act(() => show({ title: 'First', tone: 'error' }));

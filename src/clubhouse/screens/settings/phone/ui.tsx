@@ -6,6 +6,7 @@ import { openInAppBrowser } from '../../../lib/in-app-browser';
 import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
 import type { ChInputKind } from '../../../ui/keyboard';
+import { PresenceRow } from '../../../ui/ListPresence';
 import { Slider } from '../../../ui/Slider';
 import type { ChProblem } from '../model';
 import { useHydrationGuard } from '../../../lib/use-hydration-guard';
@@ -21,7 +22,7 @@ import { PickerSheet } from './sheets';
 export function Group({ title, note, code, saved, busy, children }: { title?: string; note?: ReactNode; code?: string; /** Its rows are still being read. */ busy?: boolean; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
+    <PresenceRow as="section" className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
       {title && (
         <div className="ch-setm-ghead">
           <h2 id={id} className="ch-setm-gh">
@@ -32,7 +33,7 @@ export function Group({ title, note, code, saved, busy, children }: { title?: st
       )}
       <div className="ch-setm-card">{children}</div>
       {note && <p className="ch-setm-note">{note}</p>}
-    </section>
+    </PresenceRow>
   );
 }
 
@@ -70,10 +71,11 @@ export function NavRow({
   'data-ctl'?: string;
 }) {
   return (
-    <button data-ctl={ctl ?? 'CTL-P008-094'}
+    // Inside a ListPresence (a term, a reminder time) the row comes and goes in place; anywhere else it is a plain button.
+    <PresenceRow as="button" data-ctl={ctl ?? 'CTL-P008-094'}
       type="button"
       className={'ch-setm-row is-nav' + (danger ? ' is-danger' : '') + (icon ? ' has-tile' : '')}
-      disabled={disabled}
+      {...{ disabled }}
       aria-label={ariaLabel}
       data-ch-code={code}
       onClick={onClick}
@@ -93,7 +95,7 @@ export function NavRow({
       )}
       {saved !== undefined && <SavedMark show={saved} />}
       {chevron && !danger && <Icon icon={ChevronRight} size={16} className="ch-setm-chev" />}
-    </button>
+    </PresenceRow>
   );
 }
 

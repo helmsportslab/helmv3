@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { shotEntry } from '../shell/nav';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useRef } from 'react';
@@ -106,5 +107,24 @@ describe('pop-ups blur the page behind (Nick, 22 Dec 2026)', () => {
     // 0.5 unless the dialog says otherwise: a browser whose ::backdrop inherits no custom properties keeps the half.
     expect(css).toMatch(/\.ch-modal\.ch-modal--over::backdrop \{\s*opacity: calc\(var\(--ch-scrim-a, 1\) \* var\(--ch-over-a, 0\.5\)\);/);
     expect(css).toMatch(/\.ch-modal\.ch-modal--over \{\s*--ch-over-a: 1;\s*--ch-scrim: var\(--ch-scrim-over\);\s*--ch-scrim-deep: var\(--ch-scrim-over\);/);
+  });
+
+  it('no gray over the blurred page ("just the screen and then blur behind it"): the tint is clear, the panel takes the firmer edge', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ on: m[1]!, does: m[2]! }));
+    const clear = rules.filter((r) => /--ch-scrim: transparent;\s*--ch-scrim-deep: transparent;\s*--ch-scrim-msg: transparent;/.test(r.does));
+    expect(clear).toHaveLength(1);
+    for (const d of ['.ch-modal:not(', '.ch-fsheet-dlg', '.ch-fsheet-act', '.ch-peek', '.ch-ask-drawer', '.ch-qcs', '.ch-bf-x', '.ch-mso-lift', '.ch-sl-ws', '.ch-cpv-full']) expect(clear[0]!.on).toContain(d);
+    expect(rules.filter((r) => /--ch-elevation-overlay: var\(--ch-elevation-popup\)/.test(r.does))).toHaveLength(1);
+    // Nothing is blurred under Reduce Transparency or forced colors, so the solid tint comes back.
+    expect(clear[0]!.on).toContain('html:not([data-reduce-transparency])');
+    expect(css).toMatch(/@media \(forced-colors: active\), \(prefers-reduced-transparency: reduce\) \{[^@]*--ch-scrim: revert;\s*--ch-scrim-deep: revert;\s*--ch-scrim-msg: revert;/);
+  });
+
+  it('shot entry keeps its tint: every rule of the clear tint leaves out a frame marked data-ch-entry', () => {
+    const marked = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /--ch-scrim: (transparent|revert);\s*--ch-scrim-deep|--ch-elevation-popup/.test(m[2]!) && !m[1]!.includes('.ch-modal--over')).map((m) => m[1]!);
+    expect(marked).toHaveLength(4);
+    for (const on of marked) expect(on).toContain('.ch-root:not([data-ch-entry])');
+    for (const path of ['new', 'recover', 'continue/0b1c', 'continue/0b1c/']) expect(shotEntry(`/golf/dashboard/rounds/${path}`)).toBe(true);
+    for (const path of ['/golf/dashboard/rounds', '/golf/dashboard/rounds/0b1c', '/golf/dashboard/rounds/course/new', '/golf/dashboard']) expect(shotEntry(path)).toBe(false);
   });
 });

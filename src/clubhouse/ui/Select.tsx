@@ -12,6 +12,7 @@ export function Select<V extends string>({
   disabled,
   label,
   describedBy,
+  'data-ctl': ctl,
 }: {
   id?: string;
   value: V;
@@ -22,11 +23,13 @@ export function Select<V extends string>({
   label?: string;
   /** The id of the help or error line read with the field. */
   describedBy?: string;
+  /** The caller's control id (CTL-P###-NNN, spec §4.7), written on the select itself. */
+  'data-ctl'?: string;
 }) {
   return (
     // L-086: an unpicked select ("Pick an event") reads in the placeholder ink, as an empty text field does.
     <span className={'ch-select' + (disabled ? ' is-disabled' : '') + (value === '' ? ' is-empty' : '')}>
-      <select id={id} value={value} disabled={disabled} aria-label={label} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value as V)}>
+      <select data-ctl={ctl} id={id} value={value} disabled={disabled} aria-label={label} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value as V)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

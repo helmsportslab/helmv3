@@ -257,7 +257,7 @@ export function TeamHub({
   const tripRows = useMemo(() => data.trips.rows.filter((t) => !gone.has(t.id)), [data.trips.rows, gone]);
   // A whole-team trip is left out: its travelers are the Whole team audience already.
   const travelTrip = tripRows.find((t) => t.upcoming && !t.wholeTeam && t.travelerIds && t.travelerIds.length > 0);
-  const travelAudience = travelTrip?.travelerIds ? { label: `${travelTrip.name} travelers`, ids: travelTrip.travelerIds } : undefined;
+  const travelAudience = travelTrip?.travelerIds ? { tripId: travelTrip.id, label: `${travelTrip.name} travelers`, ids: travelTrip.travelerIds } : undefined;
   // Plan a trip opens on the next tournament nobody has planned a trip for (soonest first). With trips that didn't load,
   // which one that is can't be told, so it opens on none.
   const nextTournament = data.trips.error ? null : (data.tripEvents.rows.find((e) => e.tournament && !tripRows.some((t) => t.eventId === e.id))?.id ?? null);

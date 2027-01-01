@@ -123,6 +123,7 @@ export function HoleEntry({ open, onClose, data, round: initial }: { open: boole
       failed: 'Couldn’t save the holes',
       hint: 'What you typed is still here. Try again.',
       code: 'CH-16081',
+      about: `holes ${e.id}`,
     },
     (r, c) => {
       // A refined hint is shown as written, so a refusal keeps the server's words ahead of the fallback.
@@ -193,8 +194,8 @@ export function HoleEntry({ open, onClose, data, round: initial }: { open: boole
         open={open && !leaving}
         onClose={tryClose}
         title="Enter holes"
-        description={[course ? `${course.name} · ${course.tees}` : null, roundDate ? tourDay(roundDate) : null].filter(Boolean).join(' · ')}
-        width={1120}
+        description={[course?.name, course?.tees, roundDate ? tourDay(roundDate) : null].filter(Boolean).join(' · ')}
+        width={1176}
         className="ch-tour-imp-modal"
         footer={
           <>
@@ -376,6 +377,9 @@ function Grid({
                         const value = edits[key] ?? (row.saved[h - 1] == null ? '' : String(row.saved[h - 1]));
                         const err = errorAt(row.playerId, h);
                         const strokes = holes[h - 1];
+                        const next = (v: string) => {
+                          if (advancesAfter(v)) focusCell(h === n ? ri + 1 : ri, h === n ? 1 : h + 1);
+                        };
                         return (
                           <td key={h} className={strokes != null && strokes < par ? 'is-under' : undefined}>
                             <Input
@@ -392,7 +396,12 @@ function Grid({
                               onChange={(ev) => {
                                 const v = ev.currentTarget.value.replace(/\s/g, '');
                                 onType(key, v);
-                                if (advancesAfter(v)) focusCell(h === n ? ri + 1 : ri, h === n ? 1 : h + 1);
+                                next(v);
+                              }}
+                              // Typing the score a cell already has changes nothing, so React never calls onChange: the cursor
+                              // stayed put and the next digit landed in the same cell.
+                              onInput={(ev) => {
+                                if (ev.currentTarget.value === value) next(value);
                               }}
                               onKeyDown={(ev) => onKey(ev, ri, h, n, grid.rows.length)}
                             />

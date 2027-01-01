@@ -140,7 +140,7 @@
 
 /* Moment 1. The frame: a sheet hung from the bar on the phone, a panel anchored to the key on a desk. Its size never
    changes while it is open; it opens from 96% at the key's centre, transform and opacity only (useQcMotion, S3.5). */
-.ch-qcs .qc { position: fixed; z-index: calc(var(--ch-z-popover) + 1); top: var(--ch-qc-top, 62px); display: flex; flex-direction: column; overflow: hidden; outline: 0; box-shadow: var(--ch-elevation-overlay); }
+.ch-qcs .qc { position: fixed; z-index: calc(var(--ch-z-popover) + 1); top: var(--ch-qc-top, 62px); display: flex; flex-direction: column; overflow: hidden; overflow: clip; outline: 0; box-shadow: var(--ch-elevation-overlay); }
 .ch-qcs.is-phone .qc { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: var(--ch-radius-xl); }
 .ch-qcs.is-desk .qc { right: 14px; width: min(432px, calc(100vw - 28px)); height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); min-height: min(360px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); border-radius: var(--ch-radius-xl); }
 /* MO-1-2: one flat veil over the page under the bar. The element's colour is the 24%; its opacity is what moves. */
@@ -348,3 +348,6 @@
 .ch-qcs .qc .qc-starts.is-grid li { display: grid; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start { align-content: start; min-height: 104px; padding: calc(var(--ch-space-3) + var(--ch-space-0_5)) var(--ch-space-4); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start__go { grid-row: 2; align-self: end; }
+
+/* A toast over the chat stands above the message box, not on it: the height is QuickChatSession's, set only where the panel leaves no room below. */
+.ch-root[data-qc-toast]:has(.ch-qcs) .ch-toasts:not(.ch-toasts--in-dialog) { bottom: calc(var(--ch-qc-toast-lift, 84px) + var(--ch-space-2)); }

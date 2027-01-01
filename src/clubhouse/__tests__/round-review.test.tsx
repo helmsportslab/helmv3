@@ -66,9 +66,16 @@ const wrap = (node: React.ReactNode) =>
     </LazyMotion>,
   );
 const show = (r: ChRoundReview) => wrap(<RoundReview review={r} />);
-const holeTitle = () => screen.getByRole('heading', { level: 3, name: /^Hole / }).textContent;
+/** The chosen hole, as its card names it: "Hole 2, Par 5, 518 yards". */
+const holeTitle = () => {
+  const h = screen.getByRole('heading', { level: 2, name: /^Hole \d+$/ });
+  return `${h.textContent}, ${h.closest('.ch-rv-hole')!.querySelector('.ch-rv-sub')!.textContent}`;
+};
+const scorecard = () => document.getElementById('ch-rcard')!;
 
 beforeEach(() => {
+  // jsdom has no layout to scroll: a chip and the chart bring the hole's card into view.
+  Element.prototype.scrollIntoView = vi.fn();
   hapticSpy.mockClear();
   router.refresh.mockClear();
   logServer.mockClear();
@@ -82,17 +89,23 @@ describe('112401 Round review, on screen', () => {
   it('110102 the hero: date and type, course, tees with yards, rating and slope, then the score and to par', () => {
     show(PREVIEW_REVIEW);
     const hero = screen.getByRole('banner');
-    expect(within(hero).getByText('Wed Oct 14 · Practice')).toBeTruthy();
+    expect(within(hero).getByText('Oct 14, practice')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Finley GC' })).toBeTruthy();
-    expect(within(hero).getByText('Blue tees · 6,984 yds · 73.1 / 133')).toBeTruthy();
+    expect(within(scorecard()).getByText('Blue tees, 6,984 yds · 73.1 / 133')).toBeTruthy();
     expect(within(hero).getByText('74')).toBeTruthy();
-    const toPar = within(hero).getByText('+2');
-    expect(toPar.className).not.toContain('is-under');
+    expect(within(hero).getByText('+2 to par')).toBeTruthy();
   });
 
-  it('a round under par shows its to par as under', () => {
-    show({ ...PREVIEW_REVIEW, score: 70, toPar: -2 });
-    expect(within(screen.getByRole('banner')).getByText('−2').className).toContain('is-under');
+  it('under par, level, and nine holes each read in words', () => {
+    const line = () => document.querySelector('.ch-rf__line')!.textContent;
+    const first = show({ ...PREVIEW_REVIEW, score: 70, toPar: -2 });
+    expect(line()).toBe('−2 to par');
+    first.unmount();
+    const second = show({ ...PREVIEW_REVIEW, score: 72, toPar: 0 });
+    expect(line()).toBe('Level par');
+    second.unmount();
+    show({ ...PREVIEW_REVIEW, holes: PREVIEW_REVIEW.holes.slice(0, 9), holesPlayed: 9, score: 37, toPar: 1 });
+    expect(line()).toBe('+1, 9 holes');
   });
 
   // W47 (12 Nov): the score was said three times: the hero, the card's head, and a strip of the card's own totals (front,
@@ -101,7 +114,7 @@ describe('112401 Round review, on screen', () => {
   it('111811 W47 with the card drawn, the score is said once: no total in the card head, no strip of its totals', () => {
     show(PREVIEW_REVIEW);
     expect(within(screen.getByRole('banner')).getByText('74')).toBeTruthy();
-    expect(document.querySelector('.ch-rcard-h__s')).toBeNull();
+    expect(within(scorecard()).getByRole('heading', { name: 'Scorecard' }).closest('.ch-rcard-wrap, section')!.querySelector('.ch-rv-sub')!.textContent).not.toMatch(/\b74\b/);
     expect(document.querySelector('.ch-rv-figs')).toBeNull();
     for (const k of ['Front 9', 'Back 9', 'Putts', 'Fairways', 'Greens']) expect(screen.queryByText(k, { selector: 'dt' })).toBeNull();
     // Zone 1's read keeps its headline, not the card's Out and In again.
@@ -115,25 +128,25 @@ describe('112401 Round review, on screen', () => {
 
   it('110102 opens on the first hole over par, with every shot: club, distances, where it finished, the miss and the read', () => {
     show(PREVIEW_REVIEW);
-    expect(holeTitle()).toBe('Hole 2 · Par 5 · 518 yds');
-    const shots = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(shots).toHaveLength(6);
-    expect(shots[0]!.textContent).toContain('Tee · Driver');
-    expect(shots[0]!.textContent).toContain('518\u00a0yds → rough · 238\u00a0yds left · missed right');
-    expect(shots[shots.length - 1]!.textContent).toContain('3\u00a0ft → holed');
-    expect(shots[shots.length - 1]!.textContent).toContain('Straight · level');
+    expect(holeTitle()).toBe('Hole 2, Par 5, 518 yards');
+    const shots = [...document.querySelectorAll('.ch-rv-shots > li')].map((li) => li.textContent!.replaceAll('\u00a0', ' '));
+    // Three shots to the green and the three putts that finish the hole, in one row.
+    expect(shots).toHaveLength(4);
+    expect(shots[0]).toBe('1Rough, Tee from 518 yds Driver, missed right238 yds left');
+    expect(shots[3]).toMatch(/^43 putts/);
+    expect(shots[3]).toMatch(/3 ft, straight, level$/);
   });
 
   it('CH-11704 picking a hole on the card, or stepping, shows its shots with the selection haptic', async () => {
     const user = userEvent.setup();
     show(PREVIEW_REVIEW);
     await user.click(screen.getByRole('button', { name: 'Hole 5' }));
-    expect(holeTitle()).toBe('Hole 5 · Par 4 · 425 yds');
+    expect(holeTitle()).toBe('Hole 5, Par 4, 425 yards');
     expect(screen.getByRole('button', { name: 'Hole 5' }).getAttribute('aria-pressed')).toBe('true');
     expect(hapticSpy).toHaveBeenCalledWith('select');
     hapticSpy.mockClear();
     await user.click(screen.getByRole('button', { name: 'Next hole' }));
-    expect(holeTitle()).toMatch(/^Hole 6 /);
+    expect(holeTitle()).toMatch(/^Hole 6,/);
     expect(hapticSpy).toHaveBeenCalledWith('select');
     await user.click(screen.getByRole('button', { name: 'Hole 1' }));
     expect((screen.getByRole('button', { name: 'Previous hole' }) as HTMLButtonElement).disabled).toBe(true);
@@ -152,41 +165,32 @@ describe('112401 Round review, on screen', () => {
     expect(score.getAttribute('aria-label')).toMatch(/^Hole 12, /);
     expect(score.querySelector('[role="img"]')).toBeNull();
     await user.click(score);
-    expect(holeTitle()).toMatch(/^Hole 12 /);
+    expect(holeTitle()).toMatch(/^Hole 12,/);
     expect(score.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Hole 12' }).getAttribute('aria-pressed')).toBe('true');
     expect(hapticSpy).toHaveBeenCalledWith('select');
     const tot = document.querySelector('.ch-rv-nine .is-score td:last-child')!;
     expect(tot.hasAttribute('data-hole')).toBe(false);
     await user.click(tot);
-    expect(holeTitle()).toMatch(/^Hole 12 /);
+    expect(holeTitle()).toMatch(/^Hole 12,/);
   });
 
-  it('CH-11804 the card is two captioned tables; a par 3 has no fairway; three putts are flagged', () => {
+  it('CH-11804 the card is one captioned table on a desk; a par 3 has no fairway; the hole’s card is announced', () => {
     show(PREVIEW_REVIEW);
-    // The review's own scorecard (Scorecard and shots); the round card above it has tables of its own (screens/rounds/card).
-    const [out] = within(document.getElementById('ch-rz-card')!).getAllByRole('table');
-    expect(out!.querySelector('caption')!.textContent).toMatch(/^Front nine/);
-    const firRow = within(out!).getByRole('row', { name: /^Fairways hit/ });
-    // Hole 3 is a par 3.
-    expect(
-      within(firRow)
-        .getAllByLabelText(/Hit|Missed|Not applicable/)[2]!
-        .getAttribute('aria-label'),
-    ).toBe('Not applicable');
-    expect(document.querySelectorAll('.ch-rv-nine td.is-warn').length).toBe(PREVIEW_REVIEW_HOLES.filter((h) => (h.putts ?? 0) >= 3).length);
-    expect(
-      screen
-        .getByRole('heading', { level: 3, name: /^Hole / })
-        .closest('section')!
-        .getAttribute('aria-live'),
-    ).toBe('polite');
+    const table = within(scorecard()).getByRole('table');
+    expect(table.querySelector('caption')!.textContent).toMatch(/by hole/);
+    const fairway = within(table).getByRole('row', { name: /^Fairway/ });
+    // Hole 3 is a par 3; hole 1's cell follows the row's own header.
+    const cell = (n: number) => fairway.querySelectorAll('td')[n - 1]!;
+    expect(cell(3).textContent).toContain('Not applicable');
+    expect(within(cell(1)).getByRole('img').getAttribute('aria-label')).toMatch(/^(Hit|Missed)$/);
+    expect(document.getElementById('ch-rz-card')!.getAttribute('aria-live')).toBe('polite');
   });
 
   it('the scoring distribution counts every scored hole', () => {
     show(PREVIEW_REVIEW);
-    const row = (l: string) => screen.getByText(l, { selector: '.ch-rv-dist__r > span:first-child' }).parentElement!.querySelector('b')!.textContent;
-    expect([row('Eagle+'), row('Birdie'), row('Par'), row('Bogey'), row('Double+')]).toEqual(['0', '2', '12', '4', '0']);
+    const rows = within(screen.getByRole('list', { name: 'Scoring distribution' })).getAllByRole('listitem');
+    expect(rows.map((li) => li.textContent)).toEqual(['2 Birdies', '12 Pars', '4 Bogeys']);
   });
 
   it('the recap and the player’s notes, when there are any; a coach sees whose notes they are and whose round', () => {
@@ -202,18 +206,24 @@ describe('112401 Round review, on screen', () => {
     expect(screen.getByRole('heading', { name: 'Your notes' })).toBeTruthy();
   });
 
-  it('wave 9: the round line says which way is better without contradicting itself; the costliest holes name the score, not the shot count again', () => {
+  it('wave 9: no reading guide; every hole over par is a key that says its hole and score, and opens that hole', async () => {
+    const user = userEvent.setup();
     show(PREVIEW_REVIEW);
     // #2930 replaced the reading guide ("… A lower score is better.") with nothing: the zone reads title, figure, chart.
     expect(document.body.textContent).not.toMatch(/is better/);
-    const costly = [...document.querySelectorAll('.ch-rzcost__t small')].map((e) => e.textContent);
-    expect(costly.length).toBeGreaterThan(0);
-    for (const t of costly) expect(t).toMatch(/^(Bogey|Double bogey|Triple bogey|\+\d+)( · scored as a total)?$/);
+    const keys = within(screen.getByRole('list', { name: 'Holes over par' })).getAllByRole('button');
+    const over = PREVIEW_REVIEW.holes.filter((h) => h.score! > h.par!);
+    expect(keys.map((k) => k.getAttribute('aria-label'))).toEqual(over.map((h) => `Hole ${h.n}, ${h.score}`));
+    await user.click(keys[1]!);
+    expect(holeTitle()).toMatch(new RegExp(`^Hole ${over[1]!.n},`));
   });
 
-  it('110102 a coach viewing: the player’s name in the kicker, "Jonah’s notes", and back to that player’s rounds on Stats', () => {
+  it('110102 a coach viewing: the player’s name is the title over the course and the day, "Jonah’s notes", and back to that player’s rounds on Stats', () => {
     show(PREVIEW_REVIEW_COACH);
-    expect(within(screen.getByRole('banner')).getByText('Jonah Okafor · Wed Oct 14 · Practice')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Jonah Okafor' })).toBeTruthy();
+    const sub = document.querySelector('.ch-rv-day')!;
+    expect(sub.textContent).toContain('Finley GC');
+    expect(sub.textContent).toContain('Oct 14, practice');
     expect(screen.getByRole('heading', { name: "Jonah’s notes" })).toBeTruthy();
     // #2930 dropped the In words zone's definition sentence ("… what the player wrote …"); the heading names whose notes.
     expect(document.body.textContent).not.toContain('what the player wrote when posting it');
@@ -233,7 +243,7 @@ describe('112401 Round review, on screen', () => {
   it('CH-11205 the shots fail to load: said in the hole card; the card still shows', async () => {
     show(PREVIEW_REVIEW_NO_SHOTS);
     await expectCode('CH-11205', /The shots for this round didn’t load/);
-    expect(within(document.getElementById('ch-rz-card')!).getAllByRole('table')).toHaveLength(2);
+    expect(within(scorecard()).getByRole('table')).toBeTruthy();
     expect(code('CH-11306')).toBeNull();
   });
 
@@ -336,7 +346,7 @@ describe('Round review loader', () => {
     if (r.kind !== 'ok') return;
     expect([r.review.playerName, r.review.playerFormer, r.review.playerError, r.typeEdit]).toEqual([null, true, undefined, null]);
     show(r.review);
-    expect(within(screen.getByRole('banner')).getByText(/^Former member · /)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Former member' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Rounds/ }).getAttribute('href')).toBe('/golf/dashboard/rounds');
     expect(screen.queryByRole('button', { name: /note/i })).toBeNull();
     // The same player's round for another team stays that team's.
@@ -388,7 +398,7 @@ describe('Round review: never a wrong figure or a silent difference', () => {
     golf_players: { data: { first_name: 'Jonah', last_name: 'Okafor' } },
     golf_teams: { data: { gender: 'mens' } },
   });
-  const heroScore = () => document.querySelector('.ch-rv-hero__s b')!.textContent;
+  const heroScore = () => document.querySelector('.ch-rf__n')!.textContent;
 
   it('110102 a round with no total shows an em dash and "Score not recorded", never 0 strokes', async () => {
     tables.current = base({ total_score: null, front_nine: null, back_nine: null, score_to_par: null });
@@ -399,14 +409,14 @@ describe('Round review: never a wrong figure or a silent difference', () => {
     expect(heroScore()).toBe('—');
     const hero = within(screen.getByRole('banner'));
     expect(hero.getByText('Score not recorded')).toBeTruthy();
-    expect(hero.queryByText('Strokes')).toBeNull();
+    expect(hero.queryByText(/to par/)).toBeNull();
     expect(hero.queryByText('0')).toBeNull();
   });
 
   it('110102 a round with a total still shows it as before (the em dash is only for no total)', () => {
     show(PREVIEW_REVIEW);
     expect(heroScore()).toBe('74');
-    expect(screen.getByText('Strokes')).toBeTruthy();
+    expect(screen.getByText('+2 to par')).toBeTruthy();
   });
 
   it('CH-11216 a failed tee read says the tee’s yardage is missing, with Try again; the scores stay', async () => {
@@ -448,8 +458,9 @@ describe('Round review: never a wrong figure or a silent difference', () => {
     if (r.kind !== 'ok') return;
     show(r.review);
     await expectCode('CH-11216', /The player’s name is missing/);
-    expect(within(screen.getByRole('banner')).getByText('Wed Oct 14 · Practice')).toBeTruthy();
-    expect(screen.queryByText(/Player ·/)).toBeNull();
+    expect(within(screen.getByRole('banner')).getByText('Oct 14, practice')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Finley GC' })).toBeTruthy();
+    expect(screen.queryByText(/^Player\b/)).toBeNull();
     expect(screen.getByRole('link', { name: /Stats/ }).getAttribute('href')).toBe('/golf/dashboard/stats?player=p1&tab=rounds');
     expect(screen.getByRole('heading', { name: 'The player’s notes' })).toBeTruthy();
   });
@@ -461,7 +472,7 @@ describe('Round review: never a wrong figure or a silent difference', () => {
     if (r.kind !== 'ok') return;
     const { unmount } = show(r.review);
     await expectCode('CH-11216', /The player’s name is missing/);
-    expect(screen.queryByText(/Player ·/)).toBeNull();
+    expect(screen.queryByText(/^Player\b/)).toBeNull();
     expect(screen.getByRole('link', { name: /Stats/ }).getAttribute('href')).toBe('/golf/dashboard/stats?player=p1&tab=rounds');
     unmount();
 
@@ -473,6 +484,11 @@ describe('Round review: never a wrong figure or a silent difference', () => {
   it('CH-11216 both missing at once are said in one notice', () => {
     show({ ...PREVIEW_REVIEW_COACH, playerName: null, coachView: true, teeError: true, playerError: true });
     expect(code('CH-11216')!.textContent).toMatch(/The tee’s yardage and the player’s name are missing/);
+  });
+
+  it('CH-11216 corrections that couldn’t be read are said, so a coach never takes silence for none', () => {
+    show({ ...PREVIEW_REVIEW_COACH, correctionsError: true });
+    expect(code('CH-11216')!.textContent).toMatch(/The corrections asked for are missing/);
   });
 
   it('the Tour a review names is the team’s own baseline setting, else its gender’s; an old stored value is no baseline', async () => {
@@ -535,7 +551,7 @@ describe('Round review: never a wrong figure or a silent difference', () => {
       </LazyMotion>,
     );
     expect(code('CH-11204')).toBeNull();
-    expect(holeTitle()).toBe('Hole 2 · Par 5 · 518 yds');
+    expect(holeTitle()).toBe('Hole 2, Par 5, 518 yards');
   });
 
   it('a hole the player picked stays picked when the page refreshes under them', async () => {
@@ -550,7 +566,7 @@ describe('Round review: never a wrong figure or a silent difference', () => {
     const { rerender } = render(ui(PREVIEW_REVIEW));
     await user.click(screen.getByRole('button', { name: 'Hole 5' }));
     rerender(ui({ ...PREVIEW_REVIEW }));
-    expect(holeTitle()).toMatch(/^Hole 5 /);
+    expect(holeTitle()).toMatch(/^Hole 5,/);
   });
 
   it('CH-11206 the failed-round page retries through the shared refresh', async () => {
@@ -598,7 +614,7 @@ describe('Round review route', () => {
     tables.current = { golf_rounds: { data: { ...PREVIEW_REVIEW_ROUND, player_id: 'p1', status: 'completed', is_test: false } }, golf_holes: { data: PREVIEW_REVIEW_HOLES }, golf_shots: { data: [] } };
     debrief.read.mockReturnValueOnce(new Promise(() => {}));
     wrap(await ClubhouseRoundReviewRoute({ id: PREVIEW_REVIEW_ROUND.id }));
-    expect(document.querySelector('.ch-rv-hero__s b')!.textContent).toBe('74');
+    expect(document.querySelector('.ch-rf__n')!.textContent).toBe('74');
     expect(screen.getByTestId('debrief-pending')).toBeTruthy();
   });
 

@@ -102,7 +102,7 @@ function NoneYet() {
 function DeskRow({ event: e, course, players }: { event: ChTourEvent; course: string | null; players: readonly ChTourPlayer[] }) {
   const paths = useTourPaths();
   const r = teamFigure(e);
-  const lineup = e.entries.filter((x) => x.role === 'lineup').map((x) => x.playerId);
+  const names = firstNames(e.entries.filter((x) => x.role === 'lineup').map((x) => x.playerId), players);
   return (
     <div className="ch-tour-led__row" role="row">
       <span role="cell" className="ch-tour-led__name">
@@ -110,7 +110,8 @@ function DeskRow({ event: e, course, players }: { event: ChTourEvent; course: st
           {e.name}
         </Link>
         <span className="ch-tour-led__t2">
-          {course ?? <NoData label="No course" />} · {firstNames(lineup, players)}
+          {course ?? <NoData label="No course" />}
+          {names ? ` · ${names}` : null}
         </span>
       </span>
       <span role="cell" className="ch-tour-led__t2">

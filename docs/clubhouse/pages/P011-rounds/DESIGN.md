@@ -49,25 +49,27 @@ player's round, hole by hole and shot by shot.
 
 ## Visual hierarchy
 
-- **Library** (`.ch-rd`, a container named `chrd`): the header (on desktop the
-  framed page head: the season kicker, "Your rounds", New round when it is
-  drawn), then the round in progress beside the season (on desktop two Ledger
-  panes under engraved rules, split by a soft column rule; the hole strip keeps
-  its small board), "N more unfinished rounds" when there are any, the search
-  and grouping tools, and the book by month or by course. The card and the
-  season stack below 860px, the book's meters hide below 1000px, and on the
-  phone the book drops Out · In · Tot: each round is a flush row of the date
-  (the day over its weekday, no tile), the course and tee, and the to par over
-  the score (no box), and a group's header drops its average and low.
-- **Review** (`.ch-rv`, `chrv`): Back, the hero (on desktop the framed page
-  head: kicker as the eyebrow, the course in the heavy sans, tee facts, the
-  score with its to par in forest ink; on the phone the screen's one green
-  feature card, the course in the 600 sans), the five figures (flush on desktop;
-  between hairlines on the phone), the scorecard as two captioned nines hung as
-  green boards of ivory plates (A2; on the phone a sticky label column and an
-  edge fade), then two columns (the picked hole's shots; the scoring
-  distribution, the recap and the notes). One column below 900px; the figures
-  wrap to three below 640px.
+The four reading pages follow design A, approved 31 Dec 2026. It replaces the
+v2 library and review boards. Setup and the shot screen keep v2.
+
+- **All four** open on one green masthead (`.ch-rf`, `frame/RoundsHead.tsx`):
+  the title, one large figure with what it covers, and at most one brass key.
+  Everything under it stands on plain cards. On desktop a short bar
+  (`frame/DeskBar.tsx`) takes over once the masthead has scrolled away. A score
+  to par is a plate (`frame/ScorePlate.tsx`): green under, sand over.
+- **Player's list** (`.ch-rd-lib`): the round in progress and the season stand
+  in the masthead, with every round drawn against par. Under it: "N more
+  unfinished rounds", search, By month or By course, Export, and the rounds. A
+  round outside the season's average says "Not counted".
+- **Coach's list** (`.ch-trl`): Events, Practice and All. Events opens on the
+  round being played, the newest event's board beside Practice, then earlier
+  events, which open in place.
+- **Round detail** (`.ch-rv`): the score and the running line in the masthead;
+  then corrections and the coach's note, the scorecard, and two columns of
+  cards. The scorecard, the line and the hole card share the picked hole.
+- **Course history** (`.ch-ch`): the average and a bar a hole in the masthead;
+  then the hole, the last round here, the average round, how it plays, the
+  rounds here (Compare picks two), and other names for the course.
 - **Setup** (`.ch-rsu`, `chrs`): the green band with its steps (Course,
   Scorecard, Track) and Back, then two columns (course card, open qualifier,
   Round details, the note; the scorecard) and the dock with the one thing
@@ -92,10 +94,11 @@ compact, D-71), `InlineNotice`, `SearchField`, `Segmented`, `Checkbox`,
 ### New Clubhouse components
 
 Library: `RoundsLibrary` (the container: the search, the grouping and the
-discard), the cards in `parts.tsx` (`UnfinishedCard`, `SeasonCard`, `Ribbon`,
-`RoundRow`, `TeeSwatch`, `TypePill`), `RoundsSkeleton`, and `LIVE_ROUNDS_WRITES`
-in `writes.ts` (the one place the discard action is named). Review:
-`RoundReview` (with `ReviewNine` and `HoleCard`) and `ReviewLoadFailed`. Setup:
+discard), the pieces in `parts.tsx` (`UnfinishedCard`, `ParChart`, `MonthSpark`,
+`RoundRow`, `TeeSwatch`), `RoundsSkeleton`, and `LIVE_ROUNDS_WRITES` in
+`writes.ts` (the one place the discard action is named). Shared by all four
+pages: `frame/` (`RoundsHead`, `ScorePlate`, `DeskBar`, `SaveFailed`). Review:
+`RoundReview`, `HoleCard`, `RoundMenu`, `PieceCard` and `ReviewLoadFailed`. Setup:
 `RoundSetup`, `CoursePicker`, `AddCourseSheet`, `HoleConfig`, and `shape.ts`
 (the neutral contract `ChSetupPorts` and its pure rules). Shot screen:
 `RoundTracking`, `ShotEntry`, `HoleReview`, the sheets (`PenaltySheet`,

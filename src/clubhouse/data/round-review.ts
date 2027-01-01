@@ -112,7 +112,8 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
   // A failed settings read leaves the gender's Tour (the default), logged: the label is then only wrong for a team that picked the other Tour.
   if (settingsRes.error) log('sg-baseline', settingsRes.error);
   if (noteRes.error) log('coach-note', noteRes.error);
-  if (correctionsRes.error && !isMigrationMissingCode(correctionsRes.error.code)) log('corrections', correctionsRes.error);
+  const correctionsLost = !!correctionsRes.error && !isMigrationMissingCode(correctionsRes.error.code);
+  if (correctionsLost) log('corrections', correctionsRes.error);
   if (linkRes.error) log('tournament-link', linkRes.error);
 
   const holes = holesRes.error ? [] : toHoles((holesRes.data ?? []) as ChHoleRow[], shotsRes.error ? [] : (shotsRes.data ?? []));
@@ -135,6 +136,7 @@ export async function loadRoundReview(roundId: string, viewerIn: ChReviewViewer 
     coachNoteError: !!noteRes.error,
     // No review row at all: the round's CoachHelm review was never written (Fairway's review page wrote it on open).
     reviewRowMissing: !former && !noteRes.error && !noteRes.data,
+    correctionsError: correctionsLost,
     corrections: (correctionsRes.data ?? []).flatMap((c) => toRoundCorrection(c) ?? []),
     // Only the player corrects a hole, and not before the table is there: Save would have nowhere to go.
     correctable: viewer.role === 'player' && !correctionsRes.error,

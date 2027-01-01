@@ -3068,6 +3068,20 @@ describe('Qualifiers · phone (docs/clubhouse/phone/qualifiers.md)', () => {
     expect(screen.getByRole('button', { name: 'Qualifier actions' })).toBeTruthy();
   });
 
+  it('once the squad is confirmed, the iPhone’s sheet has View squad, the way to reopen it; before that the page has Manage selections instead', async () => {
+    const user = userEvent.setup();
+    const d = detail('selected');
+    const { unmount } = inPhone(<QualifierDetail data={d} writes={fakeWrites()} live={false} />);
+    await user.click(screen.getByRole('button', { name: 'Qualifier actions' }));
+    const sheet = await screen.findByRole('dialog', { name: d.name });
+    expect(within(sheet).getByRole('link', { name: 'View squad' }).getAttribute('href')).toBe(`/golf/dashboard/qualifiers/${d.id}/selection`);
+    unmount();
+    const live = detail('live');
+    inPhone(<QualifierDetail data={live} writes={fakeWrites()} live={false} />);
+    await user.click(screen.getByRole('button', { name: 'Qualifier actions' }));
+    expect(within(await screen.findByRole('dialog', { name: live.name })).queryByRole('link', { name: 'View squad' })).toBeNull();
+  });
+
   /** The shell's phone top bar, where a page's PhoneTop renders, and a probe for whether the tab bar has stepped aside. */
   function SlotHost() {
     const { setSlot, noTabs } = usePhoneChromeState();

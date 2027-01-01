@@ -1,6 +1,7 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import { CalendarCheck, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, CalendarSync, Timer, TriangleAlert, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { useRouter } from 'next/navigation';
@@ -145,7 +146,7 @@ const OPENS = '.ch-ev, .ch-ev-bar, .ch-ag__row, .ch-mo__ev, .ch-mo__ribbon';
 /** The desktop's --ch-dur-base, which its fade in runs on. */
 const PANE_IN_MS = 240;
 
-/** The masthead's changed words travel the way the page does; the year and the arrow beside them glide to the new width. */
+/** The masthead's changed words travel the way the page does; the year and the arrow beside them fade in at their new place. */
 function Word({ k, dir, children }: { k: string; dir: 1 | -1; children: ReactNode }) {
   const at = useRef<HTMLHeadingElement | null>(null);
   const was = useRef<{ k: string; w: number } | null>(null);
@@ -157,7 +158,7 @@ function Word({ k, dir, children }: { k: string; dir: 1 | -1; children: ReactNod
     const last = was.current;
     was.current = { k, w };
     if (!full || !last || last.k === k || Math.abs(last.w - w) < 1) return;
-    for (let n = el.nextElementSibling; n; n = n.nextElementSibling) n.animate?.([{ transform: `translateX(${last.w - w}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.quick, easing: `cubic-bezier(${CH_CURVE.join(',')})` });
+    for (let n = el.nextElementSibling; n; n = n.nextElementSibling) n.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, delay: LEAVE, fill: 'backwards' });
   }, [k, full]);
   return (
     <h1 ref={at}>
@@ -220,9 +221,10 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
   const waiting = useRef(new Set<() => void>());
   useEffect(() => {
     const queued = waiting.current;
-    const leave = () => {
+    const leave = (closing?: Event) => {
       // Offline, a move can't be written as the page goes: it is dropped, and the event shows its server time on return.
       if (isOffline()) held.current = null;
+      if (closing && held.current) deliverAfterLeaving();
       flush();
       // A move still waiting on the connection is dropped too, also on pagehide: a page the back-forward cache restores
       // must not write, on reconnecting, a move the toast said leaving dropped.
@@ -437,9 +439,10 @@ function JumpPanel({ anchor, today, view, trigger, onPick, onClose }: { anchor: 
   const close = useRef(onClose);
   close.current = onClose;
   const range = view === 'week' ? new Set(weekDates(anchor)) : new Set([anchor]);
+  const shownDay = useRef<HTMLButtonElement | null>(null);
   // Opening puts focus on the day on show: once, not again each time the page behind it renders.
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('.is-range, .ch-cal-jump__d')?.focus();
+    (shownDay.current ?? ref.current?.querySelector<HTMLElement>('.ch-cal-jump__d'))?.focus();
   }, []);
   useEffect(() => {
     if (!present) return;
@@ -478,6 +481,7 @@ function JumpPanel({ anchor, today, view, trigger, onPick, onClose }: { anchor: 
         {monthCells(month).map(({ date, out }) => (
           <button data-ctl="CTL-P006-004"
             key={date}
+            ref={date === anchor ? shownDay : undefined}
             type="button"
             className={'ch-cal-jump__d' + (out ? ' is-out' : '') + (date === today ? ' is-today' : '') + (range.has(date) ? ' is-range' : '')}
             aria-label={`${monthName(date)} ${dayNum(date)}${date === today ? ', today' : ''}`}
@@ -630,12 +634,35 @@ function ChangeAnnouncer({ events }: { events: ChCalEvent[] }) {
 
 const buildUrl = (view: ChCalView, date: string, today: string, event?: string, home: ChCalView = 'week') => {
   const q = new URLSearchParams();
-  // CAL-2: the role's home view needs no `?view`; any other is written, so a player's Week survives a reload.
-  if (view !== home) q.set('view', view);
+  // CAL-2: the role's home view needs no `?view`; any other is written, so a player's Week survives a reload. A date or an
+  // event with no view reads as Week (viewFromAddress), so a player's List is written beside one.
+  if (view !== home || (view !== 'week' && (date !== today || event))) q.set('view', view);
   if (date !== today) q.set('date', date);
   if (event) q.set('event', event);
   const s = q.toString();
   return `/golf/dashboard/calendar${s ? `?${s}` : ''}`;
+};
+
+/** A key that comes and goes in the masthead (Today, what needs attention): it fades where it stands. */
+const keyFade = (mode: ReturnType<typeof useChMotionMode>) => ({
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: chFade(mode) },
+  exit: { opacity: 0, transition: { duration: mode === 'off' ? 0 : LEAVE / 1000 } },
+});
+
+/** Whether the address bar carries this link (`?event=`, `?new=1`) now, whatever the payload was asked with. */
+const addressHas = (key: string, value?: string): boolean => {
+  const at = new URL(window.location.href).searchParams.get(key);
+  return value === undefined ? at !== null : at === value;
+};
+/** How many sheets' own steps the browser's history stands on (lib/sheet-back.ts). */
+const sheetStep = (): number => (window.history.state as { chSheet?: number } | null)?.chSheet ?? 0;
+/** An answered link leaves the address, so a reload doesn't answer it again. */
+const dropFromAddress = (...keys: string[]) => {
+  const url = new URL(window.location.href);
+  if (!keys.some((k) => url.searchParams.has(k))) return;
+  for (const k of keys) url.searchParams.delete(k);
+  window.history.replaceState(null, '', url.pathname + url.search);
 };
 
 /** `frozen` pins the clock to the loaded "now" (the dev preview renders a fixed day). */
@@ -648,6 +675,7 @@ function CalendarBody({
   frozen = false,
   live = false,
   initialSetUp = false,
+  address,
 }: {
   data: ChCalendarData;
   initialEvent?: string;
@@ -661,6 +689,8 @@ function CalendarBody({
   live?: boolean;
   /** P-5 4.11.3: with `initialEvent`, open the editor on it with Track on (the season home's Set up from calendar). */
   initialSetUp?: boolean;
+  /** The address's own query (CalendarAtAddress): a link followed twice changes it and brings no new payload. */
+  address?: string;
 }) {
   const preview = frozen;
   const router = useRouter();
@@ -677,41 +707,101 @@ function CalendarBody({
   const deviceTz = useDeviceZone();
   const zoneGap = zoneGapWords(zoneGapMin(Date.parse(`${anchor}T17:00:00Z`), data.timezone, deviceTz));
   // The player filter comes back with the page; view and date already live in the URL (PAGE_PERFORMANCE.md rule 1).
-  const [sel, setSel] = useChSessionState<string[]>('players', []);
+  const [picked, setSel] = useChSessionState<string[]>('players', []);
   const [insp, setInsp] = useState<ChInsp>(() => {
     const e = initialEvent ? data.events.find((x) => x.id === initialEvent) : undefined;
     return e ? { kind: 'event', id: e.id, date: e.date } : null;
   });
   // `?new=1` (Home's New event) opens the editor once; `&with=<playerId>` (Roster's Plan 1:1) makes it a
   // meeting with only that player invited. The params are dropped so a reload doesn't reopen it.
-  const [editor, setEditor] = useState<EditorSeed | null>(() => {
-    const setUpEvent = initialSetUp && coach && data.tournamentsEnabled && initialEvent ? data.events.find((x) => x.id === initialEvent && x.type === 'tournament' && !x.round) : undefined;
-    if (setUpEvent) return { event: setUpEvent, track: true };
+  const newSeed = (): EditorSeed => {
     // `?new=1&date=…`: the editor opens on the day being viewed, as the desktop's New on a day does; on the phone it opened on
     // today (calendar audit F24). With no date the anchor is today.
     const date = data.anchor;
-    return initialNew && coach ? (initialWith ? { event: null, type: 'meeting', invite: [initialWith], date } : { event: null, type: initialType, date }) : null;
+    return initialWith ? { event: null, type: 'meeting', invite: [initialWith], date } : { event: null, type: initialType, date };
+  };
+  const [editor, setEditor] = useState<EditorSeed | null>(() => {
+    const setUpEvent = initialSetUp && coach && data.tournamentsEnabled && initialEvent ? data.events.find((x) => x.id === initialEvent && x.type === 'tournament' && !x.round) : undefined;
+    if (setUpEvent) return { event: setUpEvent, track: true };
+    return initialNew && coach ? newSeed() : null;
   });
+  // Which hour the page opens at is asked for by a count: Today adds one, and so does a link followed with the page open
+  // (`linkTick` says that one was the link's).
+  const [focusTick, setFocusTick] = useState(1);
+  const linkTick = useRef(1);
   // `?event=<id>` for an event this viewer can't open says so, once, on arrival (calendar audit F25).
   const notify = useToast();
   const unavailableSaid = useRef(false);
   useEffect(() => {
-    if (!data.eventUnavailable || unavailableSaid.current || frozen) return;
+    if (!data.eventUnavailable || frozen || (unavailableSaid.current && !addressHas('event', initialEvent))) return;
     unavailableSaid.current = true;
-    notify({ title: 'This event isn’t available', body: 'It may have been removed, or it may not include you.' });
-  }, [data.eventUnavailable, frozen, notify]);
+    notify({ tone: 'error', reported: true, title: 'This event isn’t available', body: 'It may have been removed, or it may not include you.' });
+    dropFromAddress('event');
+  }, [data, address, initialEvent, frozen, notify]);
+  // The page is already open when a link to it is followed (a notification, the search's New event, CoachHelm's answer): it
+  // stays mounted, so the link is read again with each fresh payload and each new address. `linked` is the event link already answered.
+  const linked = useRef(initialEvent);
+  const arrived = useRef(false);
   useEffect(() => {
-    if (!initialNew || frozen) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete('new');
-    url.searchParams.delete('with');
-    url.searchParams.delete('type');
-    window.history.replaceState(null, '', url.pathname + url.search);
-  }, [initialNew, frozen]);
+    if (frozen) return;
+    const again = arrived.current;
+    arrived.current = true;
+    // Both must carry it: the bar alone still does for a moment as a closed sheet's history step comes off (iPhone).
+    const asks = (key: string, value: string) => addressHas(key, value) && (address === undefined || new URLSearchParams(address).get(key) === value);
+    if (initialNew && (!again || asks('new', '1'))) {
+      // A form already open keeps what is typed in it.
+      if (again && coach) setEditor((cur) => cur ?? newSeed());
+      dropFromAddress('new', 'with', 'type');
+    }
+    // Set up from calendar has opened its form: a reload shows the event, not the form again.
+    if (initialSetUp && !again) dropFromAddress('setup');
+    if (!again || !initialEvent || !asks('event', initialEvent) || linked.current === initialEvent) return;
+    const e = data.events.find((x) => x.id === initialEvent);
+    if (!e) return;
+    linked.current = initialEvent;
+    // The page may have been stepped elsewhere since this payload; the link's own days come back with it.
+    setView(data.view);
+    setAnchor(data.anchor);
+    setInsp({ kind: 'event', id: e.id, date: e.date });
+    setLinkedHour(focusHour([e.date], [e], { date: '', hour: 0 }));
+    setFocusTick((t) => {
+      linkTick.current = t + 1;
+      return t + 1;
+    });
+    // Each payload or address is one arrival; the rest is read from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, address]);
+  // Closed, or another opened: the address lets the linked event go and names the days on show, so a reload or a re-read
+  // keeps the reader there and doesn't bring the event back. On the phone the sheet's own history step comes off first
+  // (lib/sheet-back.ts): the entry under it carries the link, and a step between two addresses would be a visit.
+  const openId = insp && 'id' in insp ? insp.id : null;
+  const wasOpen = useRef(openId);
+  const shownAt = useRef('');
+  shownAt.current = buildUrl(view, anchor, data.today, undefined, homeView(data.role));
+  const letGo = useRef(0);
+  useEffect(() => () => window.clearTimeout(letGo.current), []);
+  useEffect(() => {
+    const was = wasOpen.current;
+    wasOpen.current = openId;
+    if (frozen || !was || was === openId) return;
+    const path = window.location.pathname;
+    const drop = (tries: number) => {
+      // Opened again, or left, while it waited.
+      if (wasOpen.current === was || window.location.pathname !== path) return;
+      if (sheetStep()) {
+        if (tries) letGo.current = window.setTimeout(() => drop(tries - 1), 60);
+        return;
+      }
+      if (addressHas('event', was)) window.history.replaceState(null, '', shownAt.current);
+      if (linked.current === was) linked.current = undefined;
+    };
+    drop(20);
+  }, [openId, frozen]);
   const [cancelling, setCancelling] = useState<ChCalEvent | null>(null);
   const [deleting, setDeleting] = useState<ChCalEvent | null>(null);
   const [subs, setSubs] = useState(false);
-  const [busyOpen, setBusyOpen] = useState(false);
+  // Each opening is its own object, so a slow save closes the sheet it was sent from and never one opened since.
+  const [busyOpen, setBusyOpen] = useState<object | null>(null);
   // The block the sheet edits; kept while it closes, so its words don't turn to "Add" on the way out.
   const [busyBlock, setBusyBlock] = useState<ChCalEvent | null>(null);
   // CAL-3: More › Copy a week.
@@ -744,6 +834,8 @@ function CalendarBody({
   }, [data.view, data.anchor]);
 
   const people = useMemo(() => new Map(data.people.map((p) => [p.id, p])), [data.people]);
+  // A kept choice can outlive its player (off the team since): the picker can't show it or clear it, so it filters nothing.
+  const sel = useMemo(() => picked.filter((id) => people.has(id)), [picked, people]);
   // P-5 4.2: a tournament just made shows its rounds at once, keyed by their real event ids, until the page's re-read
   // brings the same rows (with their refs) and the overlay steps aside: same ids, so nothing flickers.
   const [made, setMade] = useState<ChCalEvent[]>([]);
@@ -897,7 +989,6 @@ function CalendarBody({
     },
     [view, anchor, go],
   );
-  const [focusTick, setFocusTick] = useState(1);
   const goToday = useCallback(() => {
     // A tick only when Today moves the calendar; on today already it only refocuses.
     if ((target.current ?? anchor) !== now.date) haptic('select');
@@ -972,7 +1063,7 @@ function CalendarBody({
   }, [editor, cancelling, deleting, subs, busyOpen, view, insp, step, undoLatest]);
   // N (a coach's new event) and T (today): page letters, through the shell's one guard and desk gate (#2874). Not while
   // the editor or one of the calendar's own sheets is up.
-  const calBusy = !!editor || !!cancelling || !!deleting || !!subs || busyOpen;
+  const calBusy = !!editor || !!cancelling || !!deleting || !!subs || !!busyOpen;
   usePageKeys('Calendar', coach ? CAL_COACH_KEYS : CAL_KEYS, {
     n: () => {
       if (!coach || calBusy) return false;
@@ -1058,7 +1149,7 @@ function CalendarBody({
   // A part of the page that didn't load is said above the grid, so the page starts at its top then too.
   const partFailed = !!(data.settingsError || data.membersError || data.busyError || data.classesError || data.rsvpError || data.tripsError);
   const bare = view === 'month' ? !events.some((e) => monthKey(e.date) === monthKey(anchor)) : view !== 'agenda' && !events.some((e) => dates.includes(e.date));
-  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === 1 ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && !partFailed && dates.includes(now.date))));
+  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === linkTick.current ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && !partFailed && dates.includes(now.date))));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
   // Another view comes from the side it stands on in the switch.
@@ -1076,6 +1167,18 @@ function CalendarBody({
     if (bare && hours && !data.eventsError) canvasScrollNow(0);
   }, [bareKey, focusTick, bare, hours, data.eventsError]);
   const title = viewTitle(view === 'agenda' ? 'month' : view, anchor);
+  // The arrows stand after the title, whose length changes with the date: its place keeps the widest it has been in this
+  // view, so the arrow under the pointer isn't pulled away by the next step.
+  const mast = useRef<HTMLDivElement | null>(null);
+  const widest = useRef({ view, w: 0 });
+  useLayoutEffect(() => {
+    const el = mast.current;
+    if (!el) return;
+    el.style.minWidth = '';
+    const w = Math.ceil(el.getBoundingClientRect().width);
+    widest.current = { view, w: widest.current.view === view ? Math.max(w, widest.current.w) : w };
+    if (widest.current.w) el.style.minWidth = `${widest.current.w}px`;
+  }, [title.main, view]);
   const away = view === 'day' ? anchor !== now.date : view === 'week' ? !weekDates(anchor).includes(now.date) : monthKey(anchor) !== monthKey(now.date);
   const inView = (d: string) => (view === 'day' || view === 'week' ? dates.includes(d) : monthKey(d) === monthKey(anchor));
   const count = new Set(events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited && inView(e.date)).map((e) => e.id)).size;
@@ -1096,6 +1199,35 @@ function CalendarBody({
   const [shownPane, setShownPane] = useState({ of: paneOf, n: 0 });
   if (shownPane.of !== paneOf) setShownPane({ of: paneOf, n: shownPane.n + 1 });
   const paneKey = `${paneOf} ${shownPane.n}`;
+  // One view leads to the next and back: the new one starts at its top (the summary where it was left), and the one that
+  // leaves fades where it was read. The key that led on left with its view, so the keyboard goes to the new title.
+  const paneWas = useRef(paneOf);
+  const readTo = useRef({ now: 0, summary: 0 });
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const keep = () => void (readTo.current.now = el.scrollTop);
+    keep();
+    el.addEventListener('scroll', keep, { passive: true });
+    return () => el.removeEventListener('scroll', keep);
+  }, [paneOf, phone]);
+  useLayoutEffect(() => {
+    const was = paneWas.current;
+    paneWas.current = paneOf;
+    const el = panel.current;
+    if (!el || was === paneOf) return;
+    const from = readTo.current.now;
+    if (was === 'summary') readTo.current.summary = from;
+    const to = paneOf === 'summary' ? readTo.current.summary : 0;
+    if (from !== to || el.scrollTop !== to) {
+      const leaving = el.querySelector<HTMLElement>('.ch-swap__body[inert]');
+      el.scrollTop = to;
+      // On its inside: Motion puts the copy itself back where it measured it.
+      if (leaving) leaving.style.transform = `translateY(${to - from}px)`;
+    }
+    const at = document.activeElement;
+    if (was !== 'summary' && paneOf !== 'summary' && (el.contains(at) || (keyed.current && at === document.body))) toPanel.current = true;
+  }, [paneOf]);
   // It comes 16px from its own edge as it fades in (calendar.css). An event the page loads with is simply there.
   const over = view === 'week' && shown.open && shown.late;
   useLayoutEffect(() => {
@@ -1165,7 +1297,7 @@ function CalendarBody({
     // Opening a panel item is navigation: silent (CH-6701).
     go: (n) => setInsp(n),
     onEdit: (e, proposal) => setEditor({ event: e, proposal }),
-    onEditBusy: (e) => (setBusyBlock(e), setBusyOpen(true)),
+    onEditBusy: (e) => (setBusyBlock(e), setBusyOpen({})),
     onCancel: (e) => setCancelling(e),
     onRestore: (e) => void restore.run(e),
     onDelete: (e) => setDeleting(e),
@@ -1178,6 +1310,8 @@ function CalendarBody({
     onRestoreTournament: (e) => heldCancel.restore(e, 'tournament'),
     refresh,
   };
+
+  const summaryCtx = data.rsvpError ? { ...ctx, covered: true } : ctx;
 
   // Where the summary (Today, what needs attention) is not beside the view, the masthead says how much is waiting and goes
   // to it: the list's own heading and its count, and nothing when the count is 0. calendar.css hides the button where
@@ -1265,7 +1399,7 @@ function CalendarBody({
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     // Not in the iOS app, whose web view has no print (window.print() does nothing there): a key that does nothing is not offered.
     ...(inApp ? [] : [{ label: `Print ${view}`, icon: Printer, onSelect: () => window.print() }]),
-    ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => (setBusyBlock(null), setBusyOpen(true)) }] : []),
+    ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => (setBusyBlock(null), setBusyOpen({})) }] : []),
     ...(coach ? [{ label: 'Copy a week', icon: CopyPlus, onSelect: () => setCopyOpen(true) }] : []),
     ...(coach && overlaps.length ? [{ label: `Overlaps · ${overlaps.length}`, icon: TriangleAlert, onSelect: () => setInsp({ kind: 'overlaps' as const }) }] : []),
   ];
@@ -1412,12 +1546,12 @@ function CalendarBody({
       )}
       {coach && (
         <BusySheet
-          open={busyOpen}
+          open={!!busyOpen}
           block={busyBlock}
           today={now.date}
-          onClose={() => setBusyOpen(false)}
+          onClose={() => setBusyOpen(null)}
           onSaved={(d) => {
-            setBusyOpen(false);
+            setBusyOpen((cur) => (cur === busyOpen ? null : cur));
             markSaved(d, busyBlock?.id);
             // An edited repeat keeps the reader on the day they are on: its first day may be weeks back.
             if (busyBlock?.recurring) return refresh();
@@ -1523,11 +1657,17 @@ function CalendarBody({
         {orderSaid}
       </span>
       {moveAsk}
-      <div className="ch-cal-notes">{notices}</div>
+      <div className="ch-cal-notes">
+        {notices}
+        {/* The list these replies belong to is under the week's grid, so it is said here, and there without a second key. */}
+        {data.rsvpError && !covered && (
+          <InlineNotice code="CH-6204" title="Replies didn’t load." body="Events are complete, but who accepted isn’t shown. Try again." onRetry={refresh} />
+        )}
+      </div>
       {/* The green masthead: the date and its arrows, then the views. The grid hangs from it with no gap. */}
       <div className="ch-cal-head">
       <header className="ch-cal-mast" data-canopy-head="tight">
-        <div className="ch-cal-mast__l">
+        <div ref={mast} className="ch-cal-mast__l">
           <button data-ctl="CTL-P006-010" ref={jumpBtn} type="button" className="ch-cal-title" onClick={() => setJump(!jump)} aria-expanded={jump} aria-haspopup="dialog" aria-label={`${title.main}${title.year ? ` ${title.year}` : ''}. Jump to a date`}>
             <Word k={title.main} dir={period.dir}>
               {title.main}
@@ -1568,11 +1708,15 @@ function CalendarBody({
             <IconButton data-ctl="CTL-P006-014" icon={ChevronLeft} label={`Previous ${view === 'agenda' ? 'month' : view}`} onClick={() => step(-1)} />
             <IconButton data-ctl="CTL-P006-015" icon={ChevronRight} label={`Next ${view === 'agenda' ? 'month' : view}`} onClick={() => step(1)} />
           </span>
-          {away && (
-            <Button data-ctl="CTL-P006-011" size="sm" leftIcon={CalendarCheck} onClick={goToday}>
-              Today
-            </Button>
-          )}
+          <AnimatePresence initial={false}>
+            {away && (
+              <m.span key="today" className="ch-cal-now" {...keyFade(motion)}>
+                <Button data-ctl="CTL-P006-011" size="sm" leftIcon={CalendarCheck} onClick={goToday}>
+                  Today
+                </Button>
+              </m.span>
+            )}
+          </AnimatePresence>
         </div>
         <div className="ch-cal-tools">
           <Menu
@@ -1607,7 +1751,7 @@ function CalendarBody({
         {coach && data.people.length > 0 && <PeoplePicker people={data.people} sel={sel} setSel={setSel} />}
         <AnimatePresence initial={false}>
           {!data.eventsError && attention.count > 0 && (
-            <m.span key="attention" className="ch-cal-key" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: chFade(motion) }} exit={{ opacity: 0, transition: { duration: motion === 'off' ? 0 : LEAVE / 1000 } }}>
+            <m.span key="attention" className="ch-cal-key" {...keyFade(motion)}>
               <Button data-ctl="CTL-P006-016" variant="ghost" className="ch-cal-attn ch-num" onClick={toAttention}>
                 {attention.heading} · <DigitRoll value={attention.count} />
               </Button>
@@ -1627,6 +1771,8 @@ function CalendarBody({
             <SectionBoundary surface={`calendar.${view}`} label="The calendar" code="CH-6210">
               {/* CH-6604: another view slides from its side of the switch; CH-6605: another day, week or month slides the
                   way it went. Both only fade with reduced motion. */}
+              {/* In a box of its own: a Swap glides what follows it to its new place, and the legend would cross the grid. */}
+              <div>
               <Swap swapKey={view} kind="slide" dir={period.dir}>
                 <Swap swapKey={period.key} kind="slide" dir={period.dir}>
                   {(view === 'week' || view === 'day') && (
@@ -1668,6 +1814,7 @@ function CalendarBody({
                   {view !== 'agenda' && bare && nothing}
                 </Swap>
               </Swap>
+              </div>
               {view !== 'agenda' && <div className="ch-cal-foot">{legend}</div>}
             </SectionBoundary>
           </div>
@@ -1679,11 +1826,11 @@ function CalendarBody({
             <SectionBoundary surface="calendar.panel" label="The detail panel" code="CH-6211">
               <div key={view === 'week' && !pane ? 'none' : 'pane'} aria-hidden={closing || undefined}>
                 <Swap swapKey={paneKey} className="ch-cal-pane">
-                  {!pane && view !== 'week' && <Summary ctx={ctx} />}
+                  {!pane && view !== 'week' && <Summary ctx={summaryCtx} />}
                   {pane?.kind === 'event' && <EventDetail ctx={ctx} id={pane.id} date={pane.date} />}
                   {pane?.kind === 'attendance' && <Attendance ctx={ctx} id={pane.id} date={pane.date} />}
                   {pane?.kind === 'overlap' && <Overlap ctx={ctx} id={pane.id} from={pane.from} />}
-                  {pane?.kind === 'overlaps' && <OverlapList ctx={ctx} event={pane.event} />}
+                  {pane?.kind === 'overlaps' && <OverlapList ctx={ctx} event={pane.event} date={pane.date} />}
                 </Swap>
               </div>
             </SectionBoundary>
@@ -1691,7 +1838,7 @@ function CalendarBody({
           {view === 'week' && (
             <aside ref={under} className="ch-in-wrap ch-cal-surface" data-under="" aria-label="This week">
               <SectionBoundary surface="calendar.panel" label="The summary" code="CH-6211">
-                <Summary ctx={ctx} />
+                <Summary ctx={summaryCtx} />
               </SectionBoundary>
             </aside>
           )}

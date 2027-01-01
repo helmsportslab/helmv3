@@ -1390,17 +1390,23 @@
 .ch-hl-cx__why[hidden] {
   display: none;
 }
+/* The answer, the chips asked for again and the reasons fade in where they stand (M-READ-17, M-READ-18); with motion reduced too. */
+.ch-hl-cx.is-live > *,
+.ch-hl-cx__why {
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out);
+}
 .ch-hl-cx__why {
   padding: 8px;
   border-radius: var(--ch-radius-md);
   background: var(--ch-bg-subtle);
 }
-.ch-hl-cx__c::after {
+.ch-hl-cx .ch-hl-cx__c::after {
   content: '';
   position: absolute;
   inset: -4px 0;
 }
-.ch-hl-cx__c {
+.ch-hl-cx .ch-hl-cx__c {
   all: unset;
   /* After the reset, not before it: `all: unset` clears `position`, and the chip's 44px hit area (its ::after) was then
      measured from the nearest positioned ancestor, so one chip could take every tap on the card or page. */
@@ -1420,39 +1426,40 @@
   color: var(--ch-text-primary);
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out), border-color var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-hl-cx__c.is-on {
+.ch-hl-cx .ch-hl-cx__c.is-on {
   border-color: var(--ch-border-strong);
   background: var(--ch-bg-selected);
 }
-.ch-hl-cx__c[data-ch-pressed] {
+.ch-hl-cx .ch-hl-cx__c[data-ch-pressed] {
   background: var(--ch-bg-hover);
 }
 @media (hover: hover) {
-  .ch-hl-cx__c:active {
+  .ch-hl-cx .ch-hl-cx__c:active {
     background: var(--ch-bg-hover);
   }
 }
-.ch-hl-cx__c:disabled {
+.ch-hl-cx .ch-hl-cx__c:disabled {
   cursor: default;
   opacity: 0.55;
 }
-.ch-hl-cx__c:focus-visible,
-.ch-hl-cx__chg:focus-visible {
+.ch-hl-cx .ch-hl-cx__c:focus-visible,
+.ch-hl-cx .ch-hl-cx__chg:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
 .ch-hl-cx.is-done {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
 }
 .ch-hl-cx__done {
+  flex: 1 1 0;
   margin: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
-.ch-hl-cx__chg {
+.ch-hl-cx .ch-hl-cx__chg {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
@@ -1477,20 +1484,21 @@
 /* GAP-H-12: the text keys beside the chips (No reason, Change, Keep my answer) reach 44 on the phone the way the chips do: the
    same 4px hit area above and below, inside the rows' 8px gap, with nothing drawn. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-hl-cx__chg {
+  .ch-hl-cx .ch-hl-cx__chg {
     position: relative;
   }
-  .ch-hl-cx__chg::after {
+  .ch-hl-cx .ch-hl-cx__chg::after {
     content: '';
     position: absolute;
     inset: -4px 0;
   }
 }
-.ch-hl-cx__chg:disabled {
+.ch-hl-cx .ch-hl-cx__chg:disabled {
   cursor: default;
   opacity: 0.55;
 }
 .ch-hl-cx__err {
+  flex: 0 0 100%;
   margin: 0;
   font: var(--ch-type-detail);
   color: var(--ch-warning-600);
@@ -1504,13 +1512,13 @@
   color: var(--ch-text-secondary);
 }
 @media (hover: hover) {
-  .ch-hl-cx__c:hover {
+  .ch-hl-cx .ch-hl-cx__c:hover {
     background: var(--ch-bg-hover);
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-hl-cx__c,
-  .ch-hl-cx__chg {
+  .ch-hl-cx .ch-hl-cx__c,
+  .ch-hl-cx .ch-hl-cx__chg {
     min-height: 44px;
   }
 }

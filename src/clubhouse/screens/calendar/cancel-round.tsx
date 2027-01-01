@@ -6,8 +6,10 @@ import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { chReport, chTrail } from '../../lib/track';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import { haptic } from '../../lib/haptics';
 import { isOffline } from '../../lib/use-action';
+import { Settle } from './settle';
 import type { ChCalEvent } from './model';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input } from '../../ui/Input';
@@ -48,6 +50,7 @@ export function useHeldCancel(events: readonly ChCalEvent[], onSaved: () => void
   useEffect(() => {
     const leave = () => {
       if (isOffline()) held.current = null;
+      if (held.current) deliverAfterLeaving();
       flush();
     };
     window.addEventListener('pagehide', leave);
@@ -230,6 +233,7 @@ export function CancelRoundDialog({ event, onClose, onConfirm }: { event: ChCalE
           Cancel the whole tournament instead
         </Button>
       )}
+      <Settle on={scope} of=".ch-modal__desc, .ch-field" next="input" frame />
     </Modal>
   );
 }

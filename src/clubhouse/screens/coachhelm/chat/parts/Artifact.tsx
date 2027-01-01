@@ -2,7 +2,7 @@
 import { Button } from '../../../../ui/Button';
 
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { PhoneScreen } from '../../../../shell/PhoneScreen';
 import { PhoneBar } from '../../../../ui/PhoneBar';
 import { Icon } from '../../../../ui/Icon';
@@ -78,20 +78,26 @@ function Versions({ n, at, onGo }: { n: number; at: number; onGo: (i: number) =>
 
 function Actions({ artifact, body, builderHref, onPublish, publishWaits }: { artifact: AskArtifact; body: unknown; builderHref: string | null; onPublish?: (title: string) => void; publishWaits?: boolean }) {
   const [saving, setSaving] = useState(false);
+  const foot = useRef<HTMLDivElement>(null);
+  // The panel's own keys go with it: a keyboard's place goes back to the key that opened it.
+  const closeSave = () => {
+    setSaving(false);
+    foot.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus({ preventScroll: true });
+  };
   // The plan's own Save row does the saving in the thread (one Save row, practice-plan 02). Everything else saves from here (E-APANEL).
   const words = artifact.kind !== 'practice_plan' && typeof body === 'string' && body.trim() ? body : null;
   if (!builderHref && !words) return null;
   return (
     <>
-      {words && saving && <SaveCard title={artifact.title} body={words} onClose={() => setSaving(false)} />}
-      <div className="apf">
+      {words && saving && <SaveCard title={artifact.title} body={words} onClose={closeSave} />}
+      <div ref={foot} className="apf">
         {builderHref && (
           <Button data-ctl="CTL-P013-065" variant="secondary" href={builderHref}>
             Edit in builder
           </Button>
         )}
         {words && (
-          <Button data-ctl="CTL-P013-066" variant="secondary" aria-expanded={saving} onClick={() => setSaving(true)}>
+          <Button data-ctl="CTL-P013-066" variant="secondary" aria={{ expanded: saving }} onClick={() => setSaving(true)}>
             Save draft…
           </Button>
         )}
@@ -105,26 +111,10 @@ function Actions({ artifact, body, builderHref, onPublish, publishWaits }: { art
   );
 }
 
-/** Desktop: the right pane, the chat usable beside it. Phone: a pushed screen under the green bar. Same body, same versions. */
+/** Desktop: the right pane, the chat usable beside it (Ask.tsx gives it its column, its way in and its way out). Phone: a pushed screen under the green bar. Same body, same versions. */
 export function ArtifactView({ artifact, phone, body, onClose, builderHref = null, onPublish, publishWaits }: { onPublish?: (title: string) => void; /** An answer is on its way: Publish asks through the chat, so it waits. */ publishWaits?: boolean; artifact: AskArtifact; phone: boolean; body: (versionBody: unknown) => ReactNode; onClose: () => void; builderHref?: string | null }) {
   const [at, setAt] = useState(artifact.versions.length - 1);
   const v = artifact.versions[Math.min(at, artifact.versions.length - 1)];
-  // M-ASK-30: it slides back out, then leaves. With nothing to wait for (Animations off), it leaves at once.
-  const root = useRef<HTMLElement>(null);
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    if (!leaving) return;
-    const running = root.current?.getAnimations?.() ?? [];
-    if (running.length === 0) return onClose();
-    let live = true;
-    void Promise.allSettled(running.map((a) => a.finished)).then(() => {
-      if (live) onClose();
-    });
-    return () => {
-      live = false;
-    };
-  }, [leaving, onClose]);
-  const close = () => setLeaving(true);
   // A pushed screen: edge swipe back, focus and modality come with it, and its bar is the only one (ASK-3, MOB-ASK-5, MOB-ASK-19, MOT-14).
   if (phone) {
     return (
@@ -139,14 +129,14 @@ export function ArtifactView({ artifact, phone, body, onClose, builderHref = nul
     );
   }
   return (
-    <aside ref={root} className={'ch-ak-pane' + (leaving ? ' is-leaving' : '')} aria-label={artifact.title}>
+    <aside className="ch-ak-pane" aria-label={artifact.title}>
       <header>
         <span>
           <b>{artifact.title}</b>
           <small>{KIND_LABEL[artifact.kind]}</small>
         </span>
         <Versions n={artifact.versions.length} at={at} onGo={setAt} />
-        <button data-ctl="CTL-P013-068" type="button" className="sb" aria-label="Close" onClick={close}>
+        <button data-ctl="CTL-P013-068" type="button" className="sb" aria-label="Close" onClick={onClose}>
           <Icon icon={X} size={16} />
         </button>
       </header>

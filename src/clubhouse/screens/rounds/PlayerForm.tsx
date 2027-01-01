@@ -1,18 +1,20 @@
 'use client';
 
-import { Minus, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import type { ChPlayerForm } from '../../data/team-events';
-import { formatFixed } from '../../lib/format';
-import { haptic } from '../../lib/haptics';
-import { Avatar } from '../../ui/Avatar';
-import { pluralWord } from '../../lib/plural';
-import { Icon } from '../../ui/Icon';
-import { Plate } from './EventBoard';
+import { formatFixed, toParWords } from '../../lib/format';
+import { firstName } from '../../lib/names';
+import { plural, pluralWord } from '../../lib/plural';
+import { chReturning } from '../../lib/pop-mark';
+import { chMotionModeNow } from '../../lib/reduced-motion';
+import { Tile } from '../../ui/Tile';
+import { CardSub } from './EventBoard';
+import { shortDay } from './parts';
 
 /**
- * The picked player's form (RD-004): a card under the tools on the phone (6 plates) and a panel at the top of the main column on
- * desktop (12). Plates run oldest on the left to newest on the right, each printing its to par; a slot with no round shows a dash and
- * no fill. One line under them says where the player's scoring is heading.
+ * The picked player's form (approved design A, 31 Dec 2026): their last counted rounds as bars from one par line, oldest on the
+ * left, under par standing up and over par hanging down, each with its score at its open end. On desktop the bars are the
+ * masthead's chart (12 rounds) with where the player's scoring is heading beside its name; on the phone they are a card (6).
  */
 
 /** The trend line's words and tone; `counted` is how many counted rounds the player has this season. */
@@ -26,76 +28,97 @@ export function formTrend(form: Pick<ChPlayerForm, 'counted' | 'trend'>): { text
   return { text: `${by} a round ${t.direction === 'better' ? 'better' : 'worse'} since August`, tone: t.direction };
 }
 
-/** The plates as drawn: `slots` of them, oldest left, the newest on the right; missing ones are null and sit at the left. */
-export function formSlots(form: Pick<ChPlayerForm, 'plates'>, slots: number): Array<ChPlayerForm['plates'][number] | null> {
-  const drawn = [...form.plates].slice(0, slots).reverse();
-  return [...Array.from({ length: Math.max(0, slots - drawn.length) }, () => null), ...drawn];
+/** The bars grow 96 after the page arrives, 280 each, at most 22 apart and all in place by 450: the same as every chart of rounds (Rounds plan, section 7). */
+const ARRIVE = { ms: 280, last: 450, step: 22, wait: 96 } as const;
+const GROW = { '--ch-trl-wait': `${ARRIVE.wait}ms`, '--ch-trl-grow': `${ARRIVE.ms}ms` };
+const noSubscribe = () => () => {};
+
+/** The bars grow from the par line once, as the chart arrives: never over a page the server drew, on Back, or with motion reduced. */
+function useBarsGrow() {
+  const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
+  const box = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (!first.current) return;
+    first.current = false;
+    if (!hydrating && !chReturning() && chMotionModeNow() === 'full') box.current?.setAttribute('data-grow', '');
+  }, [hydrating]);
+  return box;
 }
 
-/**
- * The class as the design's form grid labels it: "Sr", "Jr", "So", "Fr" for the season the page shows (a season that starts in August
- * of year Y ends in the spring of Y + 1, so a player graduating in Y + 1 is a senior). Outside those four years: "Class of 2031".
- */
-export function classLabel(graduationYear: number | null | undefined, seasonStart: string): string | null {
-  if (!graduationYear) return null;
-  const left = graduationYear - (Number(seasonStart.slice(0, 4)) + 1);
-  return ['Sr', 'Jr', 'So', 'Fr'][left] ?? `Class of ${graduationYear}`;
-}
-
-/** "Jr · last 6 counted"; with no class year it starts at "Last 6 counted". */
-export function formSubline(graduationYear: number | null | undefined, slots: number, seasonStart: string): string {
-  const cls = classLabel(graduationYear, seasonStart);
-  return cls ? `${cls} · last ${slots} counted` : `Last ${slots} counted`;
-}
-
-export function PlayerForm({
-  id,
-  name,
-  graduationYear,
-  seasonStart,
-  form,
-  desk,
-  onClear,
-}: {
-  id: string;
-  name: string;
-  graduationYear?: number | null;
-  /** The season's first day (yyyy-mm-dd): the class label is read against it. */
-  seasonStart: string;
-  form: ChPlayerForm;
-  /** Desktop: the 12-plate panel. */
-  desk: boolean;
-  onClear: () => void;
-}) {
-  const slots = desk ? 12 : 6;
-  const trend = formTrend(form);
+/** `green`: on the masthead, the newest round in brass. */
+export function FormBars({ form, label, dates = false, green = false }: { form: Pick<ChPlayerForm, 'plates'>; label: string; dates?: boolean; green?: boolean }) {
+  const rounds = [...form.plates].reverse();
+  const box = useBarsGrow();
+  const pars = rounds.map((r) => r.toPar ?? 0);
+  // One scale for every bar, never tighter than 1 under and 3 over, so a level season doesn't look like a wild one.
+  const over = Math.max(3, ...pars);
+  const under = Math.max(1, ...pars.map((v) => -v));
+  const step = rounds.length > 1 ? Math.min(ARRIVE.step, (ARRIVE.last - ARRIVE.wait - ARRIVE.ms) / (rounds.length - 1)) : 0;
   return (
-    <section className={'ch-trb-form' + (desk ? ' is-desk' : '')} aria-label={`${name}, recent form`} data-ch-code="CH-11930">
-      <div className="ch-trb-form__top">
-        {desk ? <Avatar name={name} id={id} size="lg" /> : <Avatar name={name} id={id} size="md" />}
-        <span className="ch-trb-form__who">
-          <b>{name}</b>
-          <small>{formSubline(graduationYear, slots, seasonStart)}</small>
-        </span>
-        <button data-ctl="CTL-P011-187" type="button" className="ch-trb-form__x" aria-label="Show all players" onClick={() => {
-            // Clearing is a selection: the one tick, the page's only haptic call for it (the Select and the rail fire their own).
-            haptic('select');
-            onClear();
-          }}>
-          <Icon icon={X} size={20} />
-        </button>
-      </div>
-      <ol className="ch-trb-form__plates" aria-label={`Last ${slots} counted rounds, oldest first`} style={{ '--ch-trb-fn': slots } as React.CSSProperties}>
-        {formSlots(form, slots).map((r, i) => (
-          <li key={r ? r.id : `empty-${i}`}>{r ? <Plate toPar={r.toPar} text={r.toPar == null ? String(r.score) : undefined} className="ch-trb-fp" /> : <span className="ch-trb-fp is-none" aria-hidden="true">–</span>}</li>
+    <div ref={box} className={'ch-trl-bars' + (green ? ' is-green' : '')} style={{ ...GROW, '--ch-trl-zero': under / (over + under), '--ch-trl-of': over + under, '--ch-trl-step': `${step}ms` } as CSSProperties} role="img" aria-label={`${label}: ${rounds.map((r) => `${shortDay(r.date)}, ${r.score}${r.toPar == null ? '' : `, ${toParWords(r.toPar)}`}`).join('. ')}`}>
+      {green && <span className="ch-trl-bars__par">Par</span>}
+      <div className="ch-trl-bars__plot">
+        {rounds.map((r, i) => (
+          <span key={r.id} className={'ch-trl-bar' + (r.toPar == null || r.toPar === 0 ? ' is-even' : r.toPar < 0 ? ' is-under' : ' is-over')} style={{ '--ch-trl-v': Math.abs(r.toPar ?? 0), '--ch-trl-i': i } as CSSProperties}>
+            <i />
+            <b className="ch-num">{r.score}</b>
+          </span>
         ))}
-      </ol>
-      <p className={`ch-trb-form__trend is-${trend.tone === 'better' ? 'under' : trend.tone}`}>
-        {trend.tone === 'better' && <Icon icon={TrendingDown} size={14} />}
-        {trend.tone === 'worse' && <Icon icon={TrendingUp} size={14} />}
-        {trend.tone === 'same' && <Icon icon={Minus} size={14} />}
-        <span className="ch-num">{trend.text}</span>
+      </div>
+      {dates && (
+        <div className="ch-trl-bars__days ch-num">
+          {rounds.map((r) => (
+            <span key={r.id}>{shortDay(r.date)}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Last 12 counted rounds, oldest first"; one round is just "Last counted round". */
+const lastRounds = (n: number) => (n === 1 ? 'last counted round' : `last ${n} counted rounds, oldest first`);
+
+/** Desktop: the masthead's chart, named, with the trend at its end. */
+export function FormChart({ form }: { form: ChPlayerForm }) {
+  const n = form.plates.length;
+  const name = `L${lastRounds(n).slice(1)}`;
+  return (
+    <div className="ch-trl-formchart" data-ch-code="CH-11930">
+      <p className="ch-trl-formchart__h">
+        <span className="ch-num">{name}</span>
+        <span className="ch-num">{formTrend(form).text}</span>
       </p>
-    </section>
+      <FormBars form={form} label={name} green />
+    </div>
+  );
+}
+
+/** Phone: the card under the masthead. Its number is over the rounds it draws, and says so. */
+export function PlayerForm({ name, form }: { name: string; form: ChPlayerForm }) {
+  const n = form.plates.length;
+  if (!n) return null;
+  const avg = form.plates.reduce((a, r) => a + r.score, 0) / n;
+  return (
+    <Tile
+      flush
+      list
+      code="CH-11930"
+      className="ch-trl-card ch-trl-form"
+      title={`${firstName(name)}, recent form`}
+      action={
+        <b className="ch-trl-form__n ch-num">
+          <span className="ch-sr-only">Average </span>
+          {formatFixed(avg, 1)}
+        </b>
+      }
+    >
+      <CardSub>Average of the {lastRounds(n)}</CardSub>
+      <div className="ch-trl-form__in">
+        <FormBars form={form} label={plural(n, 'counted round')} dates />
+        <p className="ch-trl-form__trend ch-num">{formTrend(form).text}</p>
+      </div>
+    </Tile>
   );
 }

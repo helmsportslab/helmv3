@@ -75,3 +75,20 @@ describe('the failed receipt says what was not saved once', () => {
     expect(count(said.textContent, /Nothing was sent/g)).toBe(1);
   });
 });
+
+/** Full check, 31 Dec 2026: "6 players told · push and in_app and email" for two players, told three ways each. */
+describe('the receipt says who was told once each, in plain words', () => {
+  const sent = (notifications: object[]) => ({ ...failed('Bus time is sent.'), status: 'completed', notifications }) as unknown as ActionReceipt;
+
+  it('two players told by push, in the app and by email are two players', () => {
+    const to = ['Eli Brandt', 'Maya Ortiz'];
+    const { container } = render(<Receipt receipt={sent(['push', 'in_app', 'email'].map((channel) => ({ channel, recipients: 2, status: 'sent', to })))} idempotencyKey="k" />);
+    expect(container.textContent).toContain('2 players told · push, in the app, email');
+    expect(container.textContent).not.toMatch(/6 players|in_app/);
+  });
+
+  it('different players on each way are all counted', () => {
+    const { container } = render(<Receipt receipt={sent([{ channel: 'push', recipients: 1, status: 'sent', to: ['Eli Brandt'] }, { channel: 'email', recipients: 2, status: 'sent', to: ['Maya Ortiz', 'Jonah Okafor'] }])} idempotencyKey="k" />);
+    expect(container.textContent).toContain('3 players told');
+  });
+});

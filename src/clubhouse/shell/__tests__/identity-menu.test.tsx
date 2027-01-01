@@ -99,6 +99,9 @@ describe('the sidebar identity is the account menu (B11)', () => {
     open();
     expect(rows()).toEqual(['Settings', 'Varsity', 'JV', 'What’s new', 'Help', 'Report a problem', 'Send a suggestion', 'Sign out']);
     expect(within(menu()).getByRole('menuitemradio', { name: 'Varsity' })).toHaveAttribute('aria-checked', 'true');
+    // Seen as well as said: a tick, not only a tint.
+    expect(menu().querySelectorAll('.lucide-check')).toHaveLength(1);
+    expect(within(menu()).getByRole('menuitemradio', { name: 'Varsity' }).querySelector('.lucide-check')).not.toBeNull();
     act(() => void fireEvent.click(within(menu()).getByRole('menuitemradio', { name: 'JV' })));
     await waitFor(() => expect(setActiveTeam).toHaveBeenCalledWith('t2'));
   });

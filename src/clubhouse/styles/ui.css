@@ -606,7 +606,7 @@
 /* CH-1812 on desktop too: inside an open dialog the toasts sit at the top, clear of the dialog's footer and its Save
    (bottom right, where a toast would cover it and take its clicks). The phone rule is in shell.css. */
 .ch-toasts.ch-toasts--in-dialog {
-  top: calc(20px + env(safe-area-inset-top));
+  top: var(--ch-toast-top, calc(20px + env(safe-area-inset-top)));
   bottom: auto;
 }
 /* A toast rises 8px as it fades in, over the base beat on the sheet curve (Toast.tsx; motion spec 15 Nov 3.4, S3.7): CSS on
@@ -642,6 +642,10 @@
 .ch-toast__icon {
   flex: none;
   color: #8fd1a9;
+}
+/* Still out: the clock takes the words' own ink, never the green of a finished save. */
+.ch-toast__icon.is-waiting {
+  color: inherit;
 }
 .ch-toast__action {
   display: inline-flex;

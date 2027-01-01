@@ -85,6 +85,8 @@ function draw() {
     answer: (n: number, a: Answer) => act(async () => answers[n]!(a)),
     /** The nth save’s answer is lost on the way back. */
     lose: (n: number) => act(async () => losses[n]!(new TypeError('Failed to fetch'))),
+    /** A newer save took the old failure's notice down (31 Dec 2026), so its Try again can't be pressed. */
+    noTryAgain: () => waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()),
     tryAgain: async () => user.click(await screen.findByRole('button', { name: 'Try again' })),
     sent: () => correct.mock.calls.map(([, e]) => [e.playerId, e.total]),
     closed: () => waitFor(() => expect(screen.queryByRole('dialog', { name: 'Adjust a player' })).toBeNull()),
@@ -127,6 +129,28 @@ describe('Try again after a failed save', () => {
     expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
   });
 
+  it('takes “wasn’t sent” down once that player’s correction has saved, and leaves it up when it was another player’s', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.strokes('76');
+    await d.tryAgain();
+    expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    await d.user.selectOptions(d.field('Player'), 'cal');
+    await d.strokes('80');
+    await d.save();
+    await d.answer(1, LANDED);
+    await d.closed();
+    expect(screen.getByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    await d.open();
+    await d.strokes('76');
+    await d.user.type(d.field('Note'), 'Card misread');
+    await d.save();
+    await d.answer(2, LANDED);
+    await d.closed();
+    await waitFor(() => expect(screen.queryByText('Bea Lund’s change wasn’t sent')).toBeNull());
+  });
+
   it('sends nothing for the last player once another correction is open, and leaves it as it was', async () => {
     const d = draw();
     await saveBea(d);
@@ -166,8 +190,7 @@ describe('Try again after a failed save', () => {
     await d.save();
     await d.answer(1, LANDED);
     await d.closed();
-    await d.tryAgain();
-    expect(await screen.findByText('That was an earlier save. Make this change again if it’s still needed.')).toBeTruthy();
+    await d.noTryAgain();
     expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
   });
 
@@ -190,8 +213,7 @@ describe('Try again after a failed save', () => {
     await d.save();
     await d.strokes('75');
     await d.answer(1, LANDED);
-    await d.tryAgain();
-    expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    await d.noTryAgain();
     expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
   });
 

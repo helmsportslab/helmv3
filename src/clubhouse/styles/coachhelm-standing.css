@@ -117,6 +117,7 @@
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
   text-wrap: balance;
 }
 .ch-hs-r__h p {
@@ -128,6 +129,7 @@
 }
 /* A row's own round count: a quiet fact after the comparison, never a verdict colour. */
 .ch-hs-n {
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
 .ch-hs-vs.is-ahead {
@@ -432,6 +434,7 @@ span.ch-hs-g__p {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
 }
 .ch-hs-ld__v {
   font: var(--ch-type-headline);
@@ -683,7 +686,8 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
   z-index: 2;
   width: 18px;
   height: 18px;
-  margin: -8px 0 0 -8px;
+  margin: 0;
+  translate: -50% -50%;
   background: var(--ch-hs-tone);
   box-shadow:
     0 0 0 3px var(--ch-ivory-25),
@@ -722,6 +726,11 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
 }
 .ch-hs-about[open] summary svg {
   rotate: 180deg;
+}
+/* Opened, the note settles in from its summary (as .ch-values does); Reduce Motion makes it instant. */
+.ch-hs-about[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
 }
 .ch-hs-about summary:focus-visible {
   outline: 2px solid var(--ch-border-focus);

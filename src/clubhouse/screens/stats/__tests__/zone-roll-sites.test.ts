@@ -18,10 +18,10 @@ describe('ZoneBig roll sites', () => {
   });
 
   it('a round’s SG total on its review, keyed by round', () => {
-    const r = rolls(read('rounds/RoundReview.tsx'));
-    expect(r).toHaveLength(1);
-    expect(r[0]).toMatch(/key=\{r\.id\}/);
-    expect(r[0]).toMatch(/strokesGained\.total/);
+    const src = read('rounds/RoundReview.tsx');
+    expect(src.match(/<DigitRoll\b/g)).toHaveLength(1);
+    expect(src).toMatch(/<b key=\{r\.id\}[^>]*>\s*<DigitRoll value=\{formatSigned\(sg\.total\)\}/);
+    expect(rolls(src)).toEqual([]);
   });
 
   it('no other zone figure rolls (counts, percentages, a change, a best)', () => {

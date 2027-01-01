@@ -494,6 +494,11 @@ export function phonePushedTop(pathname: string, role: ChRole, search?: URLSearc
   return null;
 }
 
+/** A player entering a round: new round, the round itself, and the rounds this phone still holds. Marks the frame `data-ch-entry`, which keeps shot entry's look out of shared restyles. */
+export function shotEntry(pathname: string): boolean {
+  return /^\/golf\/dashboard\/rounds\/(?:new|recover|continue(?:\/[^/]+)?)\/?$/.test(pathname);
+}
+
 /**
  * A full-screen flow on the phone hides the tab bar from its address's first frame, as its page does once it is up
  * (`usePhoneTabsHidden`): the coach's qualifier forms, and a player's new round and the round itself (P011 111903), so

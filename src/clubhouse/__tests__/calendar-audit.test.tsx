@@ -354,7 +354,7 @@ describe('Calendar · swap audit §8 reads', () => {
 describe('Calendar · swap audit §8 deep link', () => {
   const FAR = '11111111-2222-4333-8444-555555555555';
   /** A team in New York, today 14 October 2026; the linked event is far outside the loaded window. */
-  const serveFar = (row: { start_time: string; all_day: boolean } | null) => {
+  const serveFar = (row: { start_time: string; end_time?: string; all_day: boolean } | null) => {
     const asked: Array<Array<[string, unknown[]]>> = [];
     tables.current = {
       golf_team_settings: { data: { timezone: 'America/New_York' } },
@@ -386,9 +386,21 @@ describe('Calendar · swap audit §8 deep link', () => {
     expect(asked[0]).toEqual(expect.arrayContaining([['eq', ['id', FAR]], ['eq', ['team_id', 't1']]]));
   });
 
-  it('CAL-03 an explicit date wins; an unknown or malformed id falls back to today', async () => {
+  it('CAL-03 a date beside the event is kept while the event is on it; one moved since opens where it is now, and one gone says so', async () => {
+    const link = async (date?: string) => loadCalendar({ role: 'coach', teamId: 't1', viewerPlayerId: null, view: 'week', event: FAR, date });
+    serveFar({ start_time: '2027-03-07T00:00:00+00:00', end_time: '2027-03-09T00:00:00+00:00', all_day: true });
+    expect((await link('2027-03-08')).anchor).toBe('2027-03-08');
+    expect((await link('2026-11-02')).anchor).toBe('2027-03-07');
+    expect((await link('not-a-day')).anchor).toBe('2027-03-07');
+    serveFar({ start_time: '2027-03-08T02:30:00+00:00', all_day: false });
+    expect((await link('2027-03-08')).anchor).toBe('2027-03-07');
+    serveFar(null);
+    const gone = await link('2026-11-02');
+    expect([gone.anchor, gone.eventUnavailable]).toEqual(['2026-11-02', true]);
+  });
+
+  it('CAL-03 an unknown or malformed id falls back to today', async () => {
     serveFar({ start_time: '2027-03-07T00:00:00+00:00', all_day: true });
-    expect((await loadCalendar({ role: 'coach', teamId: 't1', viewerPlayerId: null, view: 'week', event: FAR, date: '2026-11-02' })).anchor).toBe('2026-11-02');
     expect((await loadCalendar({ role: 'coach', teamId: 't1', viewerPlayerId: null, view: 'week', event: FAR })).anchor).toBe('2027-03-07');
     serveFar(null);
     expect((await loadCalendar({ role: 'coach', teamId: 't1', viewerPlayerId: null, view: 'week', event: FAR })).anchor).toBe('2026-10-14');

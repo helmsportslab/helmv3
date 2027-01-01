@@ -30,6 +30,14 @@ describe('countingIn (did my score count, by the scoring engine’s rule)', () =
     expect(countingIn('b', { ...lineupRow(), players: [] }, scores({}), F, 72)).toBe('pending');
   });
 
+  it('never tells a player they counted because a teammate’s hole by hole card can’t be read', () => {
+    const s = scores({ a: 70, c: 73, d: 75, e: 78 });
+    s.set('b', { total: null, status: 'ok', unread: true });
+    // Four scores are known, so 78 looked like the fourth to count. The fifth decides it.
+    expect(countingIn('e', lineupRow(), s, F, 72)).toBe('pending');
+    expect(countingIn('d', lineupRow(), s, F, 72)).toBe('counted');
+  });
+
   it('a withdrawn player cannot count', () => {
     const s = scores({ a: 70, b: 72, c: 73, d: 75, e: 78 });
     s.set('a', { total: 70, status: 'wd' });

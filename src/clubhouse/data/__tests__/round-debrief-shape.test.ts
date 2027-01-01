@@ -70,6 +70,23 @@ describe('the round’s counted facts', () => {
     expect(roundFacts([hole(1, 4, 4)])).toBe('No doubles or worse and no three-putts.');
     expect(roundFacts([])).toBeNull();
   });
+
+  it('names a nine that started on 10 by its printed holes, and still reads each hole by its saved number', () => {
+    const rough = { shots: [tee({ lie: 'rough', miss: 'missed right' })] };
+    const nine = [hole(1, 4, 6, rough), hole(2, 4, 4), hole(9, 5, 7, rough)];
+    expect(roundFacts(nine, 10)).toBe('Two doubles or worse (holes 10 and 18); both came after a tee shot right into the rough.');
+    expect(roundFacts(nine)).toBe('Two doubles or worse (holes 1 and 9); both came after a tee shot right into the rough.');
+    expect(roundFacts([hole(3, 3, 5)], 10)).toBe('One double bogey or worse (hole 12).');
+    expect(roundFacts([hole(4, 4, 5, { putts: 3 })], 10)).toBe('No doubles or worse; a three-putt on hole 13.');
+    expect(roundFacts([hole(4, 4, 5, { putts: 3 }), hole(9, 4, 5, { putts: 3 })], 10)).toBe('No doubles or worse; three-putts on holes 13 and 18.');
+  });
+
+  it('the debrief names holes from where the round’s nine started', () => {
+    const inputs = { history: [], read: null, next: null };
+    const nine = round({ holes: [hole(3, 3, 5), hole(4, 4, 4)], holesPlayed: 9 });
+    expect(buildDebrief(nine, inputs)?.facts).toBe('One double bogey or worse (hole 3).');
+    expect(buildDebrief({ ...nine, nineStart: 10 }, inputs)?.facts).toBe('One double bogey or worse (hole 12).');
+  });
 });
 
 describe('what this round did to the read', () => {

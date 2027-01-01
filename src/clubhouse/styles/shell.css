@@ -28,6 +28,11 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(0 0 0 / 0.12);
   container-type: inline-size;
 }
+/* While a notice is up, the page scrolls far enough to bring its last buttons clear of it (ui/Toast.tsx). */
+.ch-toast-room {
+  flex: none;
+  height: var(--ch-toast-room, 0px);
+}
 /* Lenis on the desktop canvas (lib/smooth-scroll.ts): it eases the canvas's own scrollTop, so native smooth scrolling
    must not run underneath it, and a stopped scroller does not scroll. */
 .ch-canvas.lenis.lenis-smooth {
@@ -149,7 +154,9 @@
   cursor: pointer;
 }
 .ch-tsw__opt:focus-visible {
-  outline: none;
+  /* The wash alone was 1.18:1; the account menu's ring, inside the row. */
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
   background: var(--ch-press-well);
   box-shadow: inset 0 1px 1px rgb(28 25 18 / 0.06);
 }
@@ -642,6 +649,25 @@
 }
 .ch-empty-page--danger .ch-empty-page__ic {
   box-shadow: var(--ch-elevation-cast);
+}
+/* The failed card (approved design, 30 Dec 2026): a red mark in a quiet red circle, no rings and no tile, as on Calendar.
+   Shot entry keeps the medallion above ([data-ch-entry]). */
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger {
+  --ch-medallion-bg: color-mix(in srgb, var(--ch-danger-600) 10%, transparent);
+  --ch-medallion-ink: var(--ch-danger-600);
+}
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger .ch-empty-page__art {
+  width: 48px;
+  height: 48px;
+}
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger .ch-empty-page__art::before {
+  content: none;
+}
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger .ch-empty-page__ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow: none;
 }
 /* The error page centres the view itself, so the anatomy adds no air of its own there. */
 .ch-notyet > .ch-empty-page {
@@ -1140,6 +1166,10 @@ button.ch-more__row[disabled] {
   color: var(--ch-text-tertiary);
   text-decoration: none;
 }
+/* Inside the row: the sheet's scroll area cut the ring's top edge. */
+.ch-more__me:focus-visible {
+  outline-offset: -2px;
+}
 .ch-more__me-t {
   display: flex;
   flex: 1;
@@ -1253,18 +1283,22 @@ button.ch-more__row[disabled] {
     color: var(--ch-text-secondary);
   }
   /* A section chosen, its page not here yet (section-switch's `switching`): the title already names the new section,
-     so the old section's buttons and mark step back with it, and the new page's arrive with the page. One change to
-     the bar, not the title now and the buttons a beat later (phone test 2026-10-13). Opacity only. Once faded they are
-     hidden too, so Tab and VoiceOver cannot reach buttons nobody can see (a slow load keeps them out for seconds);
-     visibility flips after the fade out and back at once, before the fade in. */
+     so the old page's own action steps back with it, and the new page's arrives with the page. One change to the bar,
+     not the title now and the action a beat later (phone test 2026-10-13). Opacity only. Once faded it is hidden too,
+     so Tab and VoiceOver cannot reach a button nobody can see (a slow load keeps it out for seconds); visibility flips
+     after the fade out and back at once, before the fade in.
+     The shared keys (search, CoachHelm, the bell) are the same on every section, so they stay up and working while a
+     page loads (31 Dec 2026: they used to go too, and a slow load left the bar bare). Shot entry's bar
+     steps back as it always did, on leaving and while it loads ([data-ch-entry]). */
   .ch-topbar__actions,
   .ch-topbar .ch-pbar__right {
     transition:
       opacity var(--ch-dur-quick) var(--ch-ease),
       visibility 0s;
   }
-  .ch-topbar[data-switching] :is(.ch-topbar__actions, .ch-pbar__right),
-  [data-ui='clubhouse']:has(main[aria-busy='true'][aria-label^='Loading']) .ch-topbar .ch-topbar__actions {
+  .ch-topbar[data-switching] .ch-pbar__right,
+  [data-ui='clubhouse'][data-ch-entry] .ch-topbar[data-switching] .ch-topbar__actions,
+  [data-ui='clubhouse'][data-ch-entry]:has(main[aria-busy='true'][aria-label^='Loading']) .ch-topbar .ch-topbar__actions {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -1272,8 +1306,6 @@ button.ch-more__row[disabled] {
       opacity var(--ch-dur-press) var(--ch-ease),
       visibility 0s linear var(--ch-dur-press);
   }
-  /* The address changes as soon as the route's skeleton commits, which ends `switching`; the skeleton's bar is the
-     shell's default (the bell), not the page's, so its buttons wait for the page too (the second rule above). */
   .ch-toasts {
     right: var(--ch-page-x-phone);
     left: var(--ch-page-x-phone);
@@ -1282,7 +1314,7 @@ button.ch-more__row[disabled] {
   }
   /* CH-1812: inside an open sheet the toasts drop from the top, clear of the sheet's buttons. */
   .ch-root .ch-toasts.ch-toasts--in-dialog {
-    top: calc(12px + env(safe-area-inset-top));
+    top: var(--ch-toast-top, calc(12px + env(safe-area-inset-top)));
     bottom: auto;
   }
   /* Every section's bar (docs/clubhouse/section-menu, owner 13 Dec 2026), Home's green hero bar included: the menu, the
@@ -1586,6 +1618,11 @@ button.ch-more__row[disabled] {
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-on-accent);
+}
+/* The badge grows with its number at large text. */
+.ch-root:not([data-ch-entry]) .ch-bell__count {
+  min-width: calc(16 * var(--ch-type-k));
+  height: calc(16 * var(--ch-type-k));
 }
 .ch-topbar__actions .ch-iconbtn.is-on {
   color: var(--ch-green-700);
@@ -4129,6 +4166,10 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   .ch-topbar[data-phone='page'] .ch-offline-anchor {
     position: static;
   }
+  /* The line has no width here, so the keys still take the right edge: they slid under the title (31 Dec 2026). */
+  .ch-root:not([data-ch-entry]) .ch-topbar[data-phone='page'] .ch-offline-anchor:not(:empty) ~ .ch-topbar__actions {
+    margin-left: auto;
+  }
   .ch-topbar[data-phone='page'] .ch-offline {
     bottom: 9px;
     left: 50%;
@@ -4136,6 +4177,10 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
     translate: -50% 0;
   }
   .ch-root .ch-topbar:has(.ch-offline) :is(.ch-topbar__ptitle, .ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title) {
+    translate: 0 -8px;
+  }
+  /* A Back that names its page moves up with it: the line ran over the end of "Settings". */
+  .ch-root:not([data-ch-entry]) .ch-topbar[data-phone='page']:has(.ch-offline) .ch-pbar__back:not(.is-bare) {
     translate: 0 -8px;
   }
   /* A title that is itself a control keeps its taps: the line answers on its own height there. */
@@ -4195,6 +4240,18 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   text-align: center;
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
+}
+/* On a loading page taller than the screen the line stood under all of it, out of sight (Team statistics, 31 Dec 2026): it
+   rests above the screen's bottom edge instead, on a card of its own. Shot entry's loading pages keep it as it was. */
+.ch-root:not([data-ch-entry]) .ch-stall {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(var(--ch-space-4) + var(--ch-dock-h, 0px) + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 
 /* At high zoom the phone canvas can be narrower than the device media query.

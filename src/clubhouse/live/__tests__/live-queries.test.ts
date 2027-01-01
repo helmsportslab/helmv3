@@ -42,6 +42,19 @@ describe('fetchLiveSnapshot', () => {
     expect(snap.lanes[0]).toMatchObject({ roundType: 'practice', share: 'coaches', seq: 5, source: 'live' });
   });
 
+  it('keeps yesterday’s rounds only while they are being played or ended today, by the team’s clock', async () => {
+    const row = { team_id: 't1', player_id: 'p1', round_type: 'practice', qualifier_id: null, qualifier_round: null, round_date: '2026-10-13', course_id: null, course_name: null, holes_planned: 18, start_position: 1, current_hole: 3, share: 'coaches', thru: 18, to_par: 0, strokes: 72, holes: [], last_hole_at: null, heard_at: '2026-10-14T02:00:00Z', started_at: null, seq: 5 };
+    const rows = [
+      // 10 PM on the 13th in New York: yesterday, though already the 14th in UTC.
+      { ...row, round_id: 'posted-yesterday', phase: 'posted', ended_at: '2026-10-14T02:00:00Z' },
+      { ...row, round_id: 'stopped-yesterday', phase: 'stopped', ended_at: null },
+      { ...row, round_id: 'posted-today', phase: 'posted', ended_at: '2026-10-14T05:00:00Z' },
+      { ...row, round_id: 'still-out', phase: 'on_course', ended_at: null },
+    ];
+    const snap = await fetchLiveSnapshot(await client({ golf_round_live: { data: rows }, golf_tournament_rounds: absent, ...profiles }), args);
+    expect(snap.lanes.map((l) => l.roundId)).toEqual(['posted-today', 'still-out']);
+  });
+
   it('leaves out a tournament round that a tournament tracks (open call b) and lists the live tournament instead', async () => {
     const tour = { ...pollRound, id: 'r2', round_type: 'tournament' };
     const snap = await fetchLiveSnapshot(

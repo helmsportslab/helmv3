@@ -7,10 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * calendar-21 (CAL-C23): Back with a pop up open left the page, and what was typed went with it. An open Modal or
  * FormSheet is now a step in the browser's history, so Back closes it, or asks first where closing it would ask.
  */
+const router = vi.hoisted(() => ({ replace: vi.fn((href: string) => window.history.replaceState(null, '', href)), push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
 
 import { chMoveStarted, chNavOnceReset, chNavStarted } from '../../lib/nav-once';
+import { chStepOff, useSheetBack } from '../../lib/sheet-back';
 import { FormSheet } from '../FormSheet';
+import { useLeaveGuard } from '../use-leave-guard';
 import { Modal } from '../Modal';
 
 const LIST = '/golf/dashboard/roster';
@@ -233,5 +237,71 @@ describe('Back with a pop up open', () => {
     expect(location.pathname).toBe(PAGE);
     rerender({ open: false });
     await settle();
+  });
+});
+
+describe('a form on a page of its own, saved (31 Dec 2026)', () => {
+  function Form() {
+    const { question, leave } = useLeaveGuard(true, LIST);
+    return (
+      <LazyMotion features={domAnimation}>
+        <button type="button" onClick={() => leave(`${PAGE}/made`, { replace: true })}>
+          Create
+        </button>
+        {question}
+      </LazyMotion>
+    );
+  }
+
+  it('the page that opens takes the form’s own place: Back goes to the page before it, not to the form', async () => {
+    render(<Form />);
+    await settle();
+    expect((window.history.state as { chSheet?: number }).chSheet).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await settle();
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe(`${PAGE}/made`);
+    cleanup();
+    await settle();
+    await back();
+    expect(window.location.pathname).toBe(LIST);
+  });
+
+  it('still so when a refresh has rewritten the entry and dropped the step’s mark', async () => {
+    render(<Form />);
+    await settle();
+    window.history.replaceState({}, '', PAGE);
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await settle();
+    cleanup();
+    await settle();
+    await back();
+    expect(window.location.pathname).toBe(LIST);
+  });
+
+  it('takes no new step under a page on its way while the saved form is still counted open (Back opened the form again)', async () => {
+    function Form() {
+      useSheetBack(true, () => {});
+      return null;
+    }
+    render(<Form />);
+    await settle();
+    expect(window.history.state?.chSheet).toBe(1);
+    // The router's replace: the move starts now, the address changes once the page has come.
+    chStepOff(() => chMoveStarted(LIST));
+    await settle(160);
+    expect(window.history.state?.chSheet).toBeUndefined();
+    window.history.replaceState(null, '', LIST);
+    cleanup();
+    await settle(160);
+    await back();
+    expect(window.location.pathname).toBe(LIST);
+    expect(window.history.state?.chSheet).toBeUndefined();
+  });
+
+  it('with no step held it goes at once', () => {
+    const go = vi.fn();
+    chStepOff(go);
+    expect(go).toHaveBeenCalledTimes(1);
   });
 });

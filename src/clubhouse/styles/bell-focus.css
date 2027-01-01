@@ -12,6 +12,18 @@
 .ch-bst[data-focus] .ch-bst__drag > .ch-grab {
   background: var(--ch-separator);
 }
+/* The round in progress steps aside while the phone's bell is down: it lay over Keep until tomorrow and the last rows. */
+:root:has(.ch-bst) .ch-dock {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out), visibility var(--ch-dur-quick);
+}
+:root:has(.ch-bst[data-state='open']) .ch-dock {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Nor is its height kept for it: a notice stood on an empty gap, over the rows. */
+:root:has(.ch-bst[data-state='open']) .ch-toasts {
+  --ch-dock-h: 0px;
+}
 .ch-bs {
   display: flex;
   flex: 1;
@@ -850,6 +862,12 @@
   font-weight: var(--ch-fw-400);
   text-align: center;
 }
+/* The shortest phones have no room for it at large text: it ran under Keep until tomorrow. The buttons say the same. */
+@media (max-height: 600px) {
+  .ch-bs .ch-bf__hint {
+    display: none;
+  }
+}
 /* Up next: the rest of the queue as quiet rows, on tall phones only (SPEC 11). */
 .ch-bs .ch-bf__next {
   display: none;
@@ -1087,13 +1105,16 @@
   max-height: calc(100% - 12px - var(--ch-bf-x-top, 0px));
   border-radius: var(--ch-radius-xl);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
-  clip-path: inset(0 0 calc(100% - var(--ch-bf-x-card, 100%)) 0 round var(--ch-radius-xl));
+  /* Its edge against the blur (no gray behind it, 22 Dec 2026). The clip runs --ch-bf-x-air past the panel, or it would cut
+     the edge and its shade off. */
+  --ch-bf-x-air: calc(var(--ch-space-8) * 2);
+  box-shadow: var(--ch-elevation-popup);
+  clip-path: inset(calc(-1 * var(--ch-bf-x-air)) calc(-1 * var(--ch-bf-x-air)) calc(100% - var(--ch-bf-x-card, 100%)) round var(--ch-radius-xl));
   transform-origin: 50% 0;
   transition: clip-path var(--ch-dur-reveal) var(--ch-ease-ios), transform var(--ch-dur-release) var(--ch-ease-ios);
 }
 .ch-bs .ch-bf-x[data-phase='open'] .ch-bf-x__panel {
-  clip-path: inset(0 round var(--ch-radius-xl));
+  clip-path: inset(calc(-1 * var(--ch-bf-x-air)) round var(--ch-radius-xl));
 }
 .ch-bs .ch-bf-x[data-phase='out'] .ch-bf-x__panel {
   transition: clip-path var(--ch-dur-release) var(--ch-ease-out), transform var(--ch-dur-release) var(--ch-ease-out);

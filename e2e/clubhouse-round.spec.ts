@@ -81,7 +81,7 @@ test('a player sets up a round, saves it for later, continues it and submits all
     await expect(page.locator('#ch-content .ch-rd-unf__c', { hasText: seed.courseName })).toBeVisible();
     // Tapped as soon as it shows: a Save for later that refreshed the library after navigating there used to pull a
     // quick Continue back to it (swap audit F-59).
-    await page.getByRole('link', { name: 'Continue at hole 2' }).click();
+    await page.getByRole('link', { name: 'Continue on hole 2' }).click();
     await page.waitForURL(/\/rounds\/continue\//, { timeout: 60_000 });
     await expect(page.getByRole('region', { name: 'Hole 2' })).toBeVisible({ timeout: 60_000 });
   });

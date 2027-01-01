@@ -2,7 +2,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** Team rounds, RD-004: the live round as a green feature card (CH-11932 to CH-11934), in place of the shared Live now band. */
+/** Team rounds, RD-004: the live round as a card of its own (CH-11932 to CH-11934), in place of the shared Live now band. */
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../lib/use-phone', () => ({ useChPhone: () => true }));
@@ -42,51 +42,46 @@ beforeEach(() => sessionStorage.clear());
 afterEach(cleanup);
 
 describe('the live card in the feature slot', () => {
-  it('shows the kicker, pill, name, course line, a row per player and the foot', () => {
+  it('shows the name, which round is live, the course line and a row per player (approved design A)', () => {
     page(PREVIEW_TEAM_ROUNDS_LIVE);
-    const card = screen.getByRole('region', { name: 'Duke Winter Kickoff, live' });
+    const card = screen.getByRole('region', { name: 'Duke Winter Kickoff' });
     expect(card.textContent).toContain('Live · Round 1 of 2');
-    expect(card.textContent).toContain('Tournament');
+    expect(card.textContent).toContain('tournament');
     expect(card.querySelector('h2')!.textContent).toBe('Duke Winter Kickoff');
-    expect(card.querySelector('[data-ch-code="CH-11933"]')!.textContent).toBe('Lonnie Poole Golf Course · team +1 counting four, thru 9 to 16');
-    const rows = [...card.querySelectorAll('.ch-trb-lane')].map((r) => r.textContent);
-    expect(rows).toEqual(['Theo thru 14 −2', 'Owen thru 16 E', 'Cole thru 11 +1', 'Dylan thru 9 +2', 'Tyler thru 12 +3']);
+    expect(card.querySelector('[data-ch-code="CH-11933"]')!.textContent).toBe('Lonnie Poole Golf Course, team +1 counting four, thru 9 to 16.');
+    const rows = [...card.querySelectorAll('.ch-trl-lane')].map((r) => r.textContent);
+    expect(rows).toEqual([
+      'Theo Marchetti thru 14 −22 under par',
+      'Owen Cole thru 16 Eeven par',
+      'Cole Bennett thru 11 +11 over par',
+      'Dylan Brooks thru 9 +22 over par',
+      'Tyler Hayes thru 12 +33 over par',
+    ]);
     // Each name opens that player on Live.
-    expect([...card.querySelectorAll('a.ch-trb-lane')].map((a) => a.getAttribute('href'))).toEqual(['theo', 'owen', 'cole', 'dylan', 'tyler'].map((p) => `/golf/dashboard/live?player=${p}`));
-    expect(card.querySelector('.ch-trb-lane__par.is-under')!.textContent).toBe('−2');
+    expect([...card.querySelectorAll('a.ch-trl-lane')].map((a) => a.getAttribute('href'))).toEqual(['theo', 'owen', 'cole', 'dylan', 'tyler'].map((p) => `/golf/dashboard/live?player=${p}`));
+    expect(card.querySelector('.ch-trl-lane__par.is-under')!.firstElementChild!.textContent).toBe('−2');
     expect(card.querySelector('[data-ch-code="CH-11934"]')!.textContent).toBe('Updates as each hole is posted');
     // The old shared band is not drawn beside it, and the event has no board of its own.
     expect(document.querySelector('.ch-lv-card')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Duke Winter Kickoff leaderboard, team order' })).toBeNull();
     expect(document.querySelectorAll('.ch-trb-feat')).toHaveLength(1);
   });
 
   it('the dot is the shared pulse (three beats, then rest) and the newest finished event becomes the first ordinary board', () => {
     page(PREVIEW_TEAM_ROUNDS_LIVE);
-    expect(document.querySelector('.ch-trb-livedot.ch-pulse')).not.toBeNull();
+    expect(document.querySelector('.ch-trl-livedot.ch-pulse')).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Fall Finale' })).toBeTruthy();
   });
 
-  it('hides when a picked player is not on the course, and the newest finished event takes the feature slot', () => {
+  it('hides when a picked player is not on the course, and the page is that player’s rounds', () => {
     page(PREVIEW_TEAM_ROUNDS_LIVE, { player: 'luca' });
-    expect(screen.queryByRole('region', { name: /live$/ })).toBeNull();
-    expect(document.querySelector('.ch-trb-feat')).not.toBeNull();
-  });
-
-  it('draws the live event\'s own board when the card is hidden for a picked player who is not on the course', () => {
-    const base = previewTeamRounds('live');
-    const [liveEvent, finished] = base.events;
-    const onCourse = new Set(PREVIEW_TEAM_ROUNDS_LIVE.lanes.map((l) => l.playerId));
-    // A player not on the course who has a card on the live event's board (a round of it already posted).
-    const luca = base.players.find((p) => !onCourse.has(p.id))!.id;
-    const data = { ...base, events: [{ ...liveEvent!, board: [{ ...finished!.board[0]!, playerId: luca }] }, ...base.events.slice(1)] };
-    page(PREVIEW_TEAM_ROUNDS_LIVE, { player: luca }, data);
-    expect(screen.queryByRole('region', { name: /live$/ })).toBeNull();
-    expect(screen.getAllByRole('heading', { name: 'Duke Winter Kickoff' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('list', { name: 'Duke Winter Kickoff, players on the course' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Luca’s rounds' })).toBeTruthy();
   });
 
   it('keeps the card for a picked player who is on the course', () => {
     page(PREVIEW_TEAM_ROUNDS_LIVE, { player: 'theo' });
-    expect(screen.getByRole('region', { name: 'Duke Winter Kickoff, live' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Duke Winter Kickoff' })).toBeTruthy();
   });
 });
 
@@ -113,7 +108,7 @@ describe('who the card counts and what it says (RND-C38)', () => {
     const snap = (lanes: LiveSnapshot['lanes']): LiveSnapshot => ({ ...PREVIEW_TEAM_ROUNDS_LIVE, lanes });
     expect(liveEventLanes(snap([quiet, ...out.slice(1)]), PREVIEW_TEAM_LIVE_NOW).map((l) => l.playerId)).not.toContain(quiet.playerId);
     page(snap([quiet]));
-    expect(screen.queryByRole('region', { name: /live$/ })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Duke Winter Kickoff, players on the course' })).toBeNull();
   });
 
   it('a qualifier has no team score: it names the low score still out there', () => {
@@ -134,7 +129,7 @@ describe('a failed live read', () => {
     expect(document.querySelector('[data-ch-code="CH-2222"]')).not.toBeNull();
     unmount();
     render(<LiveEventCard initial={{ ...PREVIEW_TEAM_ROUNDS_LIVE, error: true }} phone frozen />);
-    expect(document.querySelector('.ch-trb-lane')).not.toBeNull();
+    expect(document.querySelector('.ch-trl-lane')).not.toBeNull();
     expect(document.querySelector('[data-ch-code="CH-16604"]')).not.toBeNull();
   });
 
@@ -149,7 +144,7 @@ describe('the page follows the card’s own feed (RND-C38)', () => {
   const minutes = async (n: number) => {
     for (let i = 0; i < n; i += 1) await act(() => vi.advanceTimersByTimeAsync(60_000));
   };
-  const card = () => screen.queryByRole('region', { name: 'Duke Winter Kickoff, live' });
+  const card = () => screen.queryByRole('list', { name: 'Duke Winter Kickoff, players on the course' });
   /** What a read says at this moment: the same players, each heard from just now. */
   const heardNow = (lanes: LiveSnapshot['lanes'] = PREVIEW_TEAM_ROUNDS_LIVE.lanes): LiveSnapshot => {
     const at = new Date().toISOString();
@@ -170,7 +165,7 @@ describe('the page follows the card’s own feed (RND-C38)', () => {
     expect(card()).not.toBeNull();
     await minutes(100);
     expect(card()).not.toBeNull();
-    expect(card()!.querySelectorAll('.ch-trb-lane').length).toBeGreaterThan(0);
+    expect(card()!.querySelectorAll('.ch-trl-lane').length).toBeGreaterThan(0);
   });
 
   it('draws it at once on a return to Events, from the last read and not the page’s first one', async () => {

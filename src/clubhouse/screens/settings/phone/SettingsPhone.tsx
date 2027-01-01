@@ -213,6 +213,8 @@ export function SettingsPhone({
     canvasScrollNow(0);
   };
   const back = () => {
+    const top = [...heldSheets.current].reverse().find((x) => x.held());
+    if (top) return top.requestClose();
     setDir(-1);
     if (settingsWay(-1, mode) === 'pop') setMoving({ hold: null });
     setSection(null);

@@ -40,8 +40,8 @@ export function ClassHomeLine({ teamId, today, variant, teamTimeZone, initial }:
   const hasRow = !!initial && !!homeLineFor({ day: initial.day, now: initial.now, opts: { clock, teamTz: initial.day.teamTimeZone, classTz: initial.day.classTimeZone }, coverage: initial.coverage });
   const { day: read, status, now: tick, refetch } = useTeamClassDay(teamId, { enabled: hasRow });
   const now = tick ?? initial?.now ?? null;
-  // What came with the page stands until the browser's own read answers, and through a failed one while it is still fresh.
-  const holds = hasRow && (tick == null || status === 'idle' || status === 'loading' || (status === 'error' && tick - initial.day.fetchedAt <= CLASS_DAY_STALE_MS));
+  // What came with the page stands until the browser's own read answers, and through a failed or repeated one while it is still fresh.
+  const holds = hasRow && (tick == null || status === 'idle' || ((status === 'loading' || status === 'error') && tick - initial.day.fetchedAt <= CLASS_DAY_STALE_MS));
   const day = read ?? (holds ? initial.day : null);
   const opts = useMemo(() => (day ? { clock, teamTz: day.teamTimeZone, classTz: day.classTimeZone } : null), [clock, day]);
   const line = hasRow ? lineOf(day, now) : null;

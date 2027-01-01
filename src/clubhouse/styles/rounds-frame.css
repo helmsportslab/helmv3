@@ -1,0 +1,711 @@
+/* The Rounds frame (design A, Masthead, approved 31 Dec 2026): the green masthead of the four Rounds screens, the iPhone
+   bar's title over it, the score plate, the failed save strip and the desktop's short bar. Every file in
+   screens/rounds/frame/ imports this sheet itself. The Rounds screens fill these parts in and restyle none of them. */
+
+/* The two sizes with no shared name (shared change 10): the iPhone title, 22/26 at width 90, and the lead number, 46/48 at
+   width 88. Both follow the app's text size. */
+.ch-rf {
+  --ch-type-rf-title: 700 calc(22 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-rf-lead: 600 calc(46 * var(--ch-type-k)) / calc(48 * var(--ch-type-k)) var(--ch-font-sans);
+  /* The design's lines for a figure (22/26) and the iPhone's note (13/17). */
+  --ch-rf-figure-line: calc(26 * var(--ch-type-k));
+  --ch-rf-note-line: calc(17 * var(--ch-type-k));
+}
+
+/* ---------- The masthead ---------- */
+/* No gap between the page's blocks until the page names its own. */
+:where(main:has(> .ch-rf)) {
+  --ch-rf-gap: 0px;
+}
+.ch-rf {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+  min-width: 0;
+  padding: var(--ch-space-4) var(--ch-space-5);
+  container: chrf / inline-size;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-elevation-card-feature);
+  color: var(--ch-on-green-ink);
+}
+.ch-rf.is-joined {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+/* The next card: 16 below, or right against a joined masthead. `--ch-rf-gap` is the page's own gap between its blocks. */
+[data-ui='clubhouse'] main > .ch-rf + * {
+  margin-top: calc(var(--ch-space-4) - var(--ch-rf-gap));
+}
+[data-ui='clubhouse'] main > .ch-rf.is-joined + * {
+  margin-top: calc(-1 * var(--ch-rf-gap));
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-ui='clubhouse'] main > .ch-rf.is-joined + .ch-tile,
+  [data-ui='clubhouse'] main > .ch-rf.is-joined + * > .ch-tile:first-child {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+}
+
+.ch-rf__back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--ch-space-0_5);
+  min-height: var(--ch-target-min);
+  margin: calc(-1 * var(--ch-space-1_5)) 0 calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-space-2));
+  padding: 0 var(--ch-space-2) 0 var(--ch-space-1);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-rf__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: var(--ch-target-min);
+}
+.ch-rf__titles {
+  flex: 1 1 0;
+  min-width: min(100%, calc(240 * var(--ch-type-k)));
+}
+[data-ui='clubhouse'] main .ch-rf .ch-rf__t {
+  margin: 0;
+  font: var(--ch-type-large-title);
+  letter-spacing: var(--ch-track-34);
+  font-variation-settings: normal;
+  color: var(--ch-on-green-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ch-rf .ch-rf__t a {
+  color: inherit;
+  text-decoration: none;
+}
+.ch-rf__sub {
+  margin-top: var(--ch-space-0_5);
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rf__sub a {
+  color: inherit;
+}
+.ch-rf__acts,
+.ch-rf__tools,
+.ch-rf__view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.ch-rf__acts {
+  gap: var(--ch-space-2);
+  margin-inline-start: auto;
+}
+.ch-rf__draw > .ch-rf__view {
+  justify-content: flex-end;
+  font: var(--ch-type-13-medium);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rf.is-wide .ch-rf__top > .ch-rf__view:not(:last-child) {
+  margin-inline-end: calc(var(--ch-space-12) + var(--ch-space-2));
+}
+
+/* The shared keys, as they stand on this green: a quiet wash with corners of 12, and one brass key at most. */
+.ch-rf {
+  --ch-btn-secondary-ink: var(--ch-on-green-ink);
+  --ch-btn-secondary-bg: var(--ch-on-green-wash-10);
+  --ch-btn-secondary-shadow: none;
+  --ch-btn-secondary-hover-shadow: none;
+  --ch-btn-secondary-shadow-press: none;
+  --ch-btn-secondary-shadow-sunk: none;
+}
+.ch-root .ch-rf .ch-btn {
+  height: auto;
+  min-height: var(--ch-space-10);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-root .ch-rf .ch-btn.ch-iconbtn {
+  width: var(--ch-target-min);
+  min-height: var(--ch-target-min);
+  border-radius: var(--ch-radius-full);
+}
+.ch-root .ch-rf .ch-btn:not(.ch-btn--ghost, [aria-busy='true']) svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.ch-root .ch-rf .ch-btn.ch-iconbtn:not([aria-busy='true']) svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+.ch-root .ch-rf .ch-btn--primary {
+  background: var(--ch-band-accent);
+  box-shadow: none;
+  color: var(--ch-on-brass-ink);
+}
+.ch-root .ch-rf .ch-btn--ghost {
+  color: var(--ch-on-green-ink);
+}
+.ch-root .ch-rf .ch-btn:is(:disabled, [aria-disabled='true']):not([aria-busy='true'], .ch-iconbtn) {
+  background: var(--ch-on-green-rule);
+  box-shadow: none;
+  color: var(--ch-on-green-ink-muted);
+}
+
+/* ---------- Under the title row ---------- */
+.ch-rf__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-rf.has-rule .ch-rf__body {
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-on-green-wash-16);
+}
+.ch-rf__say,
+.ch-rf__draw {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+}
+.ch-rf__chart {
+  min-width: 0;
+}
+.ch-rf__panel {
+  min-width: 0;
+  padding: calc(var(--ch-space-3) + var(--ch-space-0_5));
+  padding-inline-start: var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-on-green-wash-10);
+}
+.ch-rf__lead {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ch-space-3) + var(--ch-space-0_5));
+  min-width: 0;
+}
+.ch-rf__n {
+  flex: none;
+  font: var(--ch-type-rf-lead);
+  letter-spacing: -0.03em;
+  font-variation-settings: 'wdth' 88;
+}
+.ch-rf__words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-rf__line {
+  margin: 0;
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-rf__note {
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+  text-wrap: pretty;
+}
+.ch-rf__figs {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rf__figs > li {
+  min-width: 0;
+}
+.ch-rf__fig {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ch-on-green-ink);
+  text-align: start;
+  text-decoration: none;
+}
+/* A figure that opens something is a finger wide, and its wash stands a little past its words. */
+.ch-rf__fig.is-key {
+  position: relative;
+  min-width: 72px;
+  min-height: var(--ch-target-min);
+  border-radius: var(--ch-radius-sm);
+  cursor: pointer;
+}
+.ch-rf__fv {
+  font: var(--ch-type-22-strong);
+  line-height: var(--ch-rf-figure-line);
+  letter-spacing: var(--ch-track-22);
+}
+.ch-rf__fl {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rf.is-wide .ch-rf__figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* No chart: the lead and its figures share the row in four columns, the first a little wider so its line holds together. */
+.ch-rf.is-row .ch-rf__say {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--ch-space-4);
+}
+.ch-rf.is-row .ch-rf__figs {
+  display: contents;
+}
+.ch-rf.is-row .ch-rf__say > .ch-rf__lead:last-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-rf.is-side .ch-rf__body {
+    grid-template-columns: minmax(280px, 388px) minmax(0, 1fr);
+    gap: var(--ch-space-10);
+  }
+  /* A round's lead stands alone beside a wide line; the player's list keeps its figures close. Both as drawn. */
+  .ch-rf.is-side:has(> .ch-rf__back) .ch-rf__body:not(:has(.ch-rf__figs)) {
+    grid-template-columns: minmax(280px, 338px) minmax(0, 1fr);
+  }
+  .ch-rf.is-side.is-plain .ch-rf__body {
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  }
+  .ch-rf.is-side .ch-rf__body:not(:has(> .ch-rf__draw)) {
+    grid-template-columns: minmax(0, 380px);
+  }
+  .ch-rf.is-side .ch-rf__body:not(:has(> .ch-rf__say)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-rf.is-wide .ch-rf__figs {
+    padding-bottom: var(--ch-space-1_5);
+  }
+  .ch-rf.is-side.has-panel .ch-rf__body {
+    grid-template-columns: 352px minmax(280px, 320px) minmax(0, 1fr);
+    column-gap: var(--ch-space-8);
+  }
+  .ch-rf.is-side.has-panel .ch-rf__draw {
+    margin-inline-start: var(--ch-space-2);
+  }
+}
+@media (min-width: 821px) and (max-width: 1340px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-rf.is-side.has-panel .ch-rf__body {
+    grid-template-columns: 316px minmax(260px, 320px) minmax(0, 1fr);
+    column-gap: var(--ch-space-6);
+  }
+  .ch-rf.is-side.has-panel .ch-rf__draw {
+    margin-inline-start: 0;
+  }
+}
+/* Room for one row: a search field in the tools gives way first. */
+@container chrf (min-width: 880px) {
+  .ch-rf__top,
+  .ch-rf__top > .ch-rf__tools {
+    flex-wrap: nowrap;
+  }
+  .ch-rf__top > .ch-rf__tools {
+    justify-content: flex-end;
+  }
+  .ch-rf__top > :is(.ch-rf__view, .ch-rf__acts) {
+    flex: none;
+  }
+}
+/* Narrower than three columns hold: the open round takes a row of its own, and then everything does. */
+@container chrf (max-width: 860px) {
+  .ch-rf.is-side.has-panel .ch-rf__body {
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    row-gap: var(--ch-space-4);
+  }
+  .ch-rf.is-side.has-panel .ch-rf__panel {
+    grid-column: 1 / -1;
+  }
+}
+@container chrf (max-width: 1000px) {
+  .ch-rf.is-row .ch-rf__say {
+    grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
+  }
+}
+@container chrf (max-width: 800px) {
+  .ch-rf.is-row .ch-rf__say {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ch-rf.is-row .ch-rf__lead {
+    grid-column: 1 / -1;
+  }
+}
+@container chrf (max-width: 620px) {
+  .ch-rf.ch-rf.is-side .ch-rf__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ch-space-4);
+  }
+}
+
+/* ---------- Loading: the same boxes ---------- */
+.ch-rf__bar {
+  /* A bar `--ch-rf-bar` high in the middle of a line `--ch-rf-line` high, so nothing moves when the words land. */
+  --ch-rf-bar: 10px;
+  --ch-rf-line: calc(20 * var(--ch-type-k));
+  display: block;
+  height: var(--ch-rf-bar);
+  max-width: 100%;
+  margin-block: calc((var(--ch-rf-line) - var(--ch-rf-bar)) / 2);
+  border-radius: var(--ch-radius-tail);
+  background: var(--ch-on-green-wash-16);
+}
+.ch-rf__bar.is-lead,
+.ch-rf__bar.is-score {
+  --ch-rf-bar: calc(40 * var(--ch-type-k));
+  --ch-rf-line: calc(48 * var(--ch-type-k));
+  flex: none;
+  width: 104px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-rf__bar.is-score {
+  width: 56px;
+}
+.ch-rf__bar.is-line {
+  --ch-rf-bar: 14px;
+  --ch-rf-line: calc(22 * var(--ch-type-k));
+  width: 104px;
+}
+.ch-rf__bar.is-note {
+  --ch-rf-bar: 12px;
+  width: 172px;
+}
+.ch-rf__bar.is-sub {
+  width: 150px;
+}
+.ch-rf__titles > .ch-rf__bar.is-sub {
+  position: relative;
+  top: var(--ch-space-px);
+  /* The words' own 2px above them. */
+  --ch-rf-line: calc(20 * var(--ch-type-k) + 2px);
+}
+.ch-rf__bar.is-figure {
+  --ch-rf-bar: 18px;
+  --ch-rf-line: calc(26 * var(--ch-type-k));
+  width: 34px;
+}
+.ch-rf__bar.is-fnote {
+  --ch-rf-line: calc(19 * var(--ch-type-k));
+  width: 72px;
+}
+
+/* ---------- Touch, hover and focus ---------- */
+.ch-rf__back,
+.ch-rf__fig.is-key {
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+@media (hover: hover) {
+  .ch-rf__back:hover,
+  .ch-rf__fig.is-key:hover {
+    background: var(--ch-on-green-wash-10);
+  }
+}
+.ch-rf__back[data-ch-pressed],
+.ch-rf__fig.is-key[data-ch-pressed] {
+  background: var(--ch-on-green-wash-16);
+}
+.ch-rf__back:focus-visible,
+.ch-rf__fig.is-key:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+
+/* ---------- iPhone: one surface with the top bar ---------- */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  [data-ui='clubhouse'] main:has(> .ch-rf) {
+    padding-top: 0;
+  }
+  .ch-rf {
+    gap: var(--ch-space-3);
+    margin: 0 calc(-1 * var(--ch-page-x-phone));
+    padding: var(--ch-space-1) var(--ch-page-x-phone) var(--ch-space-6);
+    border-radius: 0;
+    /* The bar above ends on this flat green, its own light already spent, so the two meet with no line. */
+    background: var(--ch-green-800);
+    box-shadow: none;
+  }
+  /* Pulled past its top, the page shows this green too, never the page's color. */
+  .ch-rf::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 100vh;
+    background: var(--ch-green-800);
+    content: '';
+    pointer-events: none;
+  }
+  /* The bar's lip, moved to the masthead's foot: the green runs on down both sides, and the first card tucks up into it. */
+  .ch-rf::after {
+    --ch-lip: var(--ch-radius-xl);
+    position: absolute;
+    right: 0;
+    bottom: calc(-1 * var(--ch-lip));
+    left: 0;
+    height: var(--ch-lip);
+    background: var(--ch-green-800);
+    -webkit-mask: radial-gradient(var(--ch-lip) at var(--ch-lip) var(--ch-lip), transparent 97%, var(--ch-green-800) 100%) left top / var(--ch-lip) var(--ch-lip) no-repeat,
+      radial-gradient(var(--ch-lip) at 0 var(--ch-lip), transparent 97%, var(--ch-green-800) 100%) right top / var(--ch-lip) var(--ch-lip) no-repeat;
+    mask: radial-gradient(var(--ch-lip) at var(--ch-lip) var(--ch-lip), transparent 97%, var(--ch-green-800) 100%) left top / var(--ch-lip) var(--ch-lip) no-repeat,
+      radial-gradient(var(--ch-lip) at 0 var(--ch-lip), transparent 97%, var(--ch-green-800) 100%) right top / var(--ch-lip) var(--ch-lip) no-repeat;
+    content: '';
+    pointer-events: none;
+  }
+  .ch-root:has(main > .ch-rf) .ch-topbar::after {
+    content: none;
+  }
+  [data-ui='clubhouse'] .ch-canvas:has(main > .ch-rf) {
+    background: linear-gradient(var(--ch-green-800) 0 120px, transparent 120px), var(--ch-page-paint);
+  }
+  :where(.ch-rf + *) {
+    position: relative;
+  }
+  [data-ui='clubhouse'] main > .ch-rf + *,
+  [data-ui='clubhouse'] main > .ch-rf.is-joined + * {
+    margin-top: calc(-1 * var(--ch-space-3) - var(--ch-rf-gap));
+  }
+
+  .ch-rf__titles {
+    min-width: min(100%, calc(140 * var(--ch-type-k)));
+  }
+  /* A long name keeps its lines: a wide key goes under it instead of squeezing it. */
+  .ch-rf.is-long .ch-rf__titles {
+    min-width: min(100%, calc(200 * var(--ch-type-k)));
+  }
+  [data-ui='clubhouse'] main .ch-rf .ch-rf__t {
+    font: var(--ch-type-rf-title);
+    letter-spacing: var(--ch-track-22);
+    font-variation-settings: 'wdth' 90;
+  }
+  .ch-rf__sub {
+    margin-top: 0;
+    font: var(--ch-type-13-medium);
+    letter-spacing: var(--ch-track-13);
+  }
+  .ch-root .ch-rf .ch-btn {
+    min-height: var(--ch-target-min);
+  }
+  .ch-rf__body,
+  .ch-rf.ch-rf.is-side .ch-rf__body {
+    gap: var(--ch-space-3);
+  }
+  .ch-rf.has-rule .ch-rf__body {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .ch-rf.is-row .ch-rf__say {
+    gap: var(--ch-space-3);
+  }
+  .ch-rf.is-side .ch-rf__say,
+  .ch-rf.is-side .ch-rf__draw {
+    display: contents;
+  }
+  .ch-rf__lead {
+    align-items: flex-end;
+    min-height: calc(61 * var(--ch-type-k));
+  }
+  /* The words stand on the number's own foot. */
+  .ch-rf__words {
+    padding-bottom: calc(4 * var(--ch-type-k));
+  }
+  .ch-rf.is-wide .ch-rf__figs {
+    padding-block: var(--ch-space-1_5) var(--ch-space-2);
+  }
+  .ch-rf__note {
+    font: var(--ch-type-13-medium);
+    line-height: var(--ch-rf-note-line);
+    letter-spacing: var(--ch-track-13);
+  }
+  .ch-rf__draw > .ch-rf__view {
+    justify-content: stretch;
+  }
+  .ch-rf.is-side .ch-rf__view > *,
+  .ch-rf.is-row .ch-rf__view > * {
+    flex: 1 1 auto;
+  }
+  .ch-rf__bar.is-note {
+    --ch-rf-line: calc(17 * var(--ch-type-k));
+  }
+  .ch-rf__titles > .ch-rf__bar.is-sub {
+    top: 0;
+    --ch-rf-line: calc(18 * var(--ch-type-k));
+  }
+}
+
+/* ---------- The iPhone bar's title ---------- */
+.ch-rf-bt {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.ch-rf-bt > span {
+  min-width: 0;
+  overflow: hidden;
+  line-height: var(--ch-lead-label);
+  text-overflow: ellipsis;
+}
+.ch-rf-bt > .is-next {
+  opacity: 0;
+}
+.ch-rf-bt.is-late > span {
+  opacity: 0;
+}
+/* The one that is not the bar's title just now takes no room. */
+.ch-rf-bt:not([data-under]) > .is-next,
+.ch-rf-bt[data-under] > :not(.is-next) {
+  position: absolute;
+  left: 50%;
+  max-width: 100%;
+  transform: translateX(-50%);
+}
+
+/* ---------- The score plate ---------- */
+.ch-rf-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 var(--ch-space-1);
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rf-plate.is-under-2 {
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
+}
+.ch-rf-plate.is-under-1 {
+  background: var(--ch-hm-under-2);
+}
+.ch-rf-plate.is-level {
+  border: var(--ch-hairline-w) solid var(--ch-border-strong);
+}
+.ch-rf-plate.is-over-1 {
+  background: var(--ch-hm-over-1);
+}
+.ch-rf-plate.is-over-3 {
+  background: var(--ch-hm-over-2);
+}
+
+/* ---------- The desktop's short bar ---------- */
+.ch-rf-desk {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3) var(--ch-space-4);
+  box-sizing: border-box;
+  min-height: var(--ch-topbar-h);
+  padding: var(--ch-space-1) calc(var(--ch-rf-right, 0px) + var(--ch-space-5)) var(--ch-space-1) calc(var(--ch-rf-left, 0px) + var(--ch-space-5));
+  background: var(--ch-feature-bg);
+  color: var(--ch-on-green-ink);
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: transform var(--ch-dur-base) var(--ch-ease-out), opacity var(--ch-dur-fade) var(--ch-ease-out);
+}
+.ch-rf-desk.is-on {
+  opacity: 1;
+  transform: none;
+}
+.ch-rf-desk p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-rf-desk__w {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ch-rf-desk .ch-rf-desk__t {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-rf-desk .ch-rf-desk__s {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rf-desk__f {
+  flex: none;
+  padding-inline-start: var(--ch-space-4);
+  border-inline-start: var(--ch-hairline-w) solid var(--ch-on-green-wash-16);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-rf-desk__a {
+  flex: none;
+  margin-inline-start: auto;
+}
+.ch-rf-desk {
+  --ch-btn-secondary-ink: var(--ch-on-green-ink);
+  --ch-btn-secondary-bg: var(--ch-on-green-wash-10);
+  --ch-btn-secondary-shadow: none;
+  --ch-btn-secondary-hover-shadow: none;
+  --ch-btn-secondary-shadow-press: none;
+  --ch-btn-secondary-shadow-sunk: none;
+}
+.ch-root .ch-rf-desk .ch-btn {
+  height: auto;
+  min-height: var(--ch-space-10);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-root .ch-rf-desk .ch-btn--primary {
+  background: var(--ch-band-accent);
+  box-shadow: none;
+  color: var(--ch-on-brass-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-rf-desk {
+    transform: none;
+    transition: opacity var(--ch-dur-fade) linear;
+  }
+}
+
+@media (forced-colors: active) {
+  .ch-rf,
+  .ch-rf-desk,
+  .ch-rf-plate:not(.is-none) {
+    border: 1px solid CanvasText;
+  }
+  .ch-rf__bar {
+    background: GrayText;
+  }
+}
+@media print {
+  .ch-rf-desk {
+    display: none;
+  }
+}

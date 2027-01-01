@@ -12,7 +12,7 @@ import './dialog-polyfill';
 const replace = vi.fn();
 const push = vi.fn();
 const router = { refresh: vi.fn(), push, replace };
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => router }));
 
 beforeEach(() => {
   replace.mockClear();

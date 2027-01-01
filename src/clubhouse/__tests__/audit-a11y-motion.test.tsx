@@ -131,11 +131,17 @@ describe('review 2026-10-15: a page change never shows two pages, and a faded ba
     expect(tokens).not.toContain('--ch-dur-vt-gap');
     expect(css('shell.css')).toMatch(/::view-transition-new\(ch-page\) \{\s*animation: var\(--ch-dur-vt-in\) var\(--ch-ease-vt-in\) both ch-vt-in;/);
   });
-  it('switching or a route skeleton takes the old bar buttons out of Tab and VoiceOver, after their fade', () => {
+  it('switching takes the old page’s own button out of Tab and VoiceOver after its fade; search, CoachHelm and the bell never leave (31 Dec 2026)', () => {
     const shell = css('shell.css');
-    const at = shell.indexOf(".ch-topbar[data-switching] :is(.ch-topbar__actions, .ch-pbar__right),");
+    const at = shell.indexOf('.ch-topbar[data-switching] .ch-pbar__right,');
+    expect(at).toBeGreaterThan(-1);
     const rule = shell.slice(at, shell.indexOf('}', at));
     expect(rule).toMatch(/main\[aria-busy='true'\]\[aria-label\^='Loading'\]/);
+    // A loading page hides the bar only in shot entry, which keeps its own.
+    expect(rule).toContain("[data-ui='clubhouse'][data-ch-entry]:has(main");
+    // Leaving shot entry by the menu steps its bar back too, as before.
+    expect(rule).toContain("[data-ui='clubhouse'][data-ch-entry] .ch-topbar[data-switching] .ch-topbar__actions");
+    expect(rule.split(',')[0]).not.toContain('.ch-topbar__actions');
     expect(rule).toMatch(/opacity: 0;\s*visibility: hidden;/);
     expect(rule).toMatch(/visibility 0s linear var\(--ch-dur-press\);/);
     expect(shell).toMatch(/\.ch-topbar \.ch-pbar__right \{\s*transition:\s*opacity var\(--ch-dur-quick\) var\(--ch-ease\),\s*visibility 0s;/);

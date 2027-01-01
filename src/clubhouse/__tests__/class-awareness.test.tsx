@@ -381,6 +381,20 @@ describe('In class now sheet', () => {
     expect(router.push).toHaveBeenCalledWith('/golf/dashboard/messages?player=a');
   });
 
+  it('on its way out it can’t be used, and Escape is no longer its own', async () => {
+    const onClose = vi.fn();
+    const trigger = { current: document.createElement('span') };
+    const sheet = (on: boolean) => shell(<InClassSheet open={on} onClose={onClose} day={day(nine())} status="ready" now={at('14:30')} opts={opts} onRetry={vi.fn()} onEditTerm={vi.fn()} onBreaks={vi.fn()} triggerRef={trigger} />);
+    const { rerender } = render(sheet(true));
+    expect(document.querySelector('.ch-ca-pop')!.hasAttribute('inert')).toBe(false);
+    rerender(sheet(false));
+    const leaving = document.querySelector('.ch-ca-pop');
+    if (leaving) expect(leaving.hasAttribute('inert')).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.querySelector('.ch-ca-pop')).toBeNull());
+  });
+
   it('Escape closes it', async () => {
     const { onClose } = open();
     await userEvent.keyboard('{Escape}');

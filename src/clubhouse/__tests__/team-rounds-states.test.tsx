@@ -54,6 +54,14 @@ describe('A-18 · the events read fails', () => {
   });
 });
 
+describe('A-18 · with a search or a player, Events still says it failed', () => {
+  it.each([{ q: 'Fall Finale' }, { player: 'theo' }])('%o', (initial) => {
+    show(previewTeamRounds('eventserror'), initial);
+    expect(document.querySelector('[data-ch-code="CH-11221"]')).not.toBeNull();
+    expect(document.querySelector('[data-ch-code="CH-11321"]')).toBeNull();
+  });
+});
+
 describe('nomatch · a search that finds nothing', () => {
   it('Events says so in the design’s words with a Clear all filters', () => {
     show(previewTeamRounds('loaded'), { q: 'Brenden' });
@@ -66,6 +74,24 @@ describe('nomatch · a search that finds nothing', () => {
     show(previewTeamRounds('loaded'), { q: 'Brenden', view: 'all' });
     expect(document.querySelector('[data-ch-code="CH-11321"]')).not.toBeNull();
     expect(screen.getByText('Check the spelling, or search part of a name or course.')).toBeTruthy();
+  });
+
+  it('All offers Clear all filters too, and it brings every round back', () => {
+    show(previewTeamRounds('loaded'), { q: 'Brenden', view: 'all' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+    expect(document.querySelector('[data-ch-code="CH-11321"]')).toBeNull();
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
+    // Pressed from the keyboard, the button that goes hands its focus to the search.
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  });
+
+  it('Export keeps its place, off, so the search box never moves while a coach types', () => {
+    show(previewTeamRounds('loaded'), { q: 'Brenden' });
+    const key = document.querySelector('.ch-trl-export')!;
+    expect(key.querySelector('[data-ctl="CTL-P011-024"]')).not.toBeNull();
+    expect(key.hasAttribute('inert')).toBe(true);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    expect(document.querySelector('.ch-trl-export')!.hasAttribute('inert')).toBe(false);
   });
 });
 
@@ -117,7 +143,23 @@ describe('wd · a withdrawal and a search that keeps some players', () => {
     show(previewTeamRounds('wd'));
     expect(screen.getByText('WD: withdrew during round 2, not ranked.')).toBeTruthy();
     cleanup();
-    show(previewTeamRounds('loaded'), { q: 'Cole' });
-    expect(screen.getAllByText(/^Showing 2 of 5$/).length).toBeGreaterThan(0);
+    const e = previewTeamRounds('loaded').events[0]!;
+    render(
+      <LazyMotion features={domAnimation}>
+        <EventBoard event={e} filter={new Set(e.board.slice(0, 2).map((b) => b.playerId))} rowHref={teamRoundsLinks.review} />
+      </LazyMotion>,
+    );
+    expect(screen.getByText(`Showing 2 of ${e.board.length}`)).toBeTruthy();
+  });
+
+  // Approved design A (31 Dec 2026): a search on Events lists the rounds it leaves in one card.
+  it('a search on Events lists the matching rounds of the season, named by the words searched', () => {
+    const data = previewTeamRounds('loaded');
+    show(data, { q: 'springfield' });
+    expect(screen.getByRole('heading', { name: 'Rounds for “springfield”' })).toBeTruthy();
+    const want = data.rounds.list.filter((r) => r.date >= data.seasonStart && (/springfield/i.test(r.course) || /springfield/i.test(r.event?.name ?? '')));
+    expect(want.length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[role="table"] a.ch-trd-open')).toHaveLength(want.length);
+    expect(document.querySelector('.ch-trl-book .ch-trl-sub')!.textContent).toBe(`${want.length} posted since August 1`);
   });
 });

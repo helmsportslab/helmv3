@@ -16,7 +16,8 @@ import { FAILURE_COPY } from '../../../ui/Notices';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SerifText } from '../../../ui/SerifText';
 import { Tile } from '../../../ui/Tile';
-import { CorrectionChips, ReadLater } from '../Corrections';
+import { ReadAnswer } from '../ReadAnswer';
+import type { ChReadAnswers } from '../use-read-answers';
 
 /**
  * The read's parts (7 Nov design, "Component map"). Every part is one of Clubhouse's own: the Deep dive's four lines, measure, rows and
@@ -629,14 +630,12 @@ export function Plan({ d, voice, failed, covered, proposed, removed = false }: {
 }
 
 /** Is this read right: the correction chips, flush on the page, only when the loader put them on the read. */
-export function Corrections({ d }: { d: ChReadDetail }) {
+export function Corrections({ d, answers }: { d: ChReadDetail; answers: ChReadAnswers }) {
   const cx = d.insight.engine?.corrections;
-  const [held, setHeld] = useState<number | null>(cx?.laterRounds ?? null);
   if (!cx) return null;
   return (
     <div className="ch-hr-cx" data-ch-read-sec="right">
-      {held != null && <ReadLater rounds={held} />}
-      <CorrectionChips c={cx} held={held} onHeld={setHeld} />
+      <ReadAnswer c={cx} answers={answers} />
     </div>
   );
 }

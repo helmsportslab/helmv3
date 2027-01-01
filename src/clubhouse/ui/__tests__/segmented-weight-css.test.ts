@@ -43,7 +43,9 @@ const SELECTED_PAINTS: Record<string, number> = {
   'styles/roster.css': 5,
   'styles/rounds-setup.css': 9,
   'styles/rounds-track.css': 15,
-  'styles/rounds.css': 1,
+  // Five, for rows picked from a list, never a mode (Rounds approved design A, 31 Dec 2026): a compare row and its tick, the
+  // missed penalty's chosen reason and its dot, and one hover rule that leaves a picked row alone.
+  'styles/rounds.css': 5,
   'styles/settings.css': 6,
   'styles/shell.css': 10,
   'styles/stats.css': 2,

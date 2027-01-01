@@ -388,7 +388,7 @@ draft is never kept: Discard drops it.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 81201 | CH-8506 | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | Following a link off Settings with unsaved changes |
+| 81201 | CH-8506 | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | Following a link off Settings with unsaved changes (a course location not saved yet counts, on both sizes) |
 | 81202 | CH-8507 | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | Switching section with unsaved changes |
 | 81203 | CH-8508 | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | Closing or reloading the tab with unsaved changes |
 | 81204 | — | `SAVED_VALUES_KEPT_ACROSS_SECTIONS` | A value saved in a section is still there when the person leaves the section and comes back: the page keeps a copy of its data with each landed write applied, a fresh server read replaces that copy, and an unsaved draft is never kept. |

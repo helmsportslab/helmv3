@@ -69,6 +69,13 @@ it('stays on the page until its exit ends, then goes', () => {
   expect(pane()).toBeNull();
 });
 
+it('spends the Escape that closes it, so the quick chat around it stays open', () => {
+  show();
+  // fireEvent answers false once a listener has prevented the key.
+  expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
+  expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true);
+});
+
 it('opened again on its way out, it stays', () => {
   const open = show();
   fireEvent.keyDown(document, { key: 'Escape' });

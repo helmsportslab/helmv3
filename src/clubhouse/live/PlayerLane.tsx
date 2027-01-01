@@ -15,8 +15,8 @@ import { laneAria, laneFreshness, laneSubline, nextHole, thruText, toParText, up
 import type { LaneChange } from './use-live-rounds';
 
 /**
- * The lane (4.1, 3a): one player's round as one quiet row. Compact on Home (48 px: disc, name and what they are on,
- * the last six marks, to-par, thru); full in the live view (every hole, a momentum line on a wide row, and how fresh the
+ * The lane (4.1, 3a): one player's round as one quiet row. Compact on Home (disc, name and what they are on,
+ * the last six marks, to-par, thru: one line of 48 px on a wide card, the live view's two lines on a phone); full in the live view (every hole, a momentum line on a wide row, and how fresh the
  * lane is). No stripe or border on the left of anything. The to-par takes its new value in place (D-100): the changed
  * wash is a layer on the to-par cell that fades out, never a crossfade of the figure. A lane that has gone quiet keeps
  * full contrast and says so in words (Must 3).
@@ -98,7 +98,7 @@ export function PlayerLane({ lane, density, now, hours, change, reduced, selecte
       <span className="ch-lv-id">
         <span className="ch-lv-name">{lane.name || 'Player'}</span>
         <span className="ch-lv-sub" data-tone={sub.tone} data-ch-code={sub.code} aria-hidden={onOpen ? true : undefined}>
-          {density === 'full' ? <Facts text={sub.text} /> : sub.text}
+          <Facts text={sub.text} />
         </span>
       </span>
       <HoleBeads lane={lane} density={density} change={change} reduced={reduced} />
@@ -146,7 +146,7 @@ export function PlayerLane({ lane, density, now, hours, change, reduced, selecte
   );
 
   return (
-    <li className={'ch-lv-lane' + (selected ? ' is-selected' : '')} data-density={density} data-phase={lane.phase} data-freshness={f.kind} data-round={lane.roundId}>
+    <li className={'ch-lv-lane' + (selected ? ' is-selected' : '')} data-density={density} data-phase={lane.phase} data-freshness={f.kind} data-round={lane.roundId} data-flip={lane.roundId}>
       {actions && onOpen ? (
         <PeekTarget label={lane.name} card={() => <LanePeekCard lane={lane} />} actions={peekActions(lane)}>
           {hit}
@@ -177,7 +177,7 @@ function LanePeekCard({ lane }: { lane: LiveLane }) {
     <div className="ch-lv-peek">
       <b>{lane.name}</b>
       <span className="ch-num">
-        {toParText(lane.toPar)} · {thruText(lane)}
+        {toParText(lane.toPar)} · {lane.phase === 'stopped' ? LIVE_COPY.stopped(lane.thru) : thruText(lane)}
       </span>
       {next && <span>{LIVE_COPY.nextHole(next.hole, next.par, next.yds)}</span>}
     </div>

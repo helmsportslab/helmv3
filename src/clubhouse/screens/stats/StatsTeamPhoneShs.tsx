@@ -49,7 +49,7 @@ import { sgIsEstimate, sgMixWords } from '../../data/stats-sg-mix';
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
 import { LedgerDesk } from './ledger/LedgerDesk';
 import { LedgerPhone } from './ledger/LedgerPhone';
-import type { LedgerPillar } from './ledger/ledger-pillars';
+import { LEDGER_PILLARS, type LedgerPillar } from './ledger/ledger-pillars';
 
 const TITLE: Readonly<Record<StatsTeamDetailId, string>> = { tscore: 'Team scoring', tgame: 'Team game', tplayers: 'Players' };
 
@@ -132,7 +132,7 @@ export function StatsTeamPhoneShs({
   useSegFade(ctlRef);
   const below = useArrivalPainted();
   const arrival: StatsArrivalState = data.roundsError ? 'failed' : noRounds ? 'empty' : 'ready';
-  const { detail, open, close } = useStatsDetail({ screen: 'team', area: initialArea, state: arrival });
+  const { detail, open, close } = useStatsDetail({ screen: 'team', area: initialArea, state: arrival, page: desk ? undefined : `${data.window}|${filterKey(data.filter)}` });
   const reduced = useChReducedMotion();
   const stuck = useStuck();
   const root = useRef<HTMLDivElement>(null);
@@ -142,15 +142,19 @@ export function StatsTeamPhoneShs({
   const keyboard = useRef(false);
   // On a desk a card opens its drill across the page (look-09, Nick 21 Nov 2026: "Full width, back to overview"), with no push.
   const [deskPick, setDeskPick] = useState<StatsTeamDetailId | null>(null);
-  const [seedGone, setSeedGone] = useState(false);
   const deskReturn = useDeskReturn();
-  const deskDetail: StatsTeamDetailId | null = deskPick ?? (seedGone ? null : ((detail as StatsTeamDetailId | null) ?? null));
+  const deskDetail: StatsTeamDetailId | null = deskPick ?? (detail as StatsTeamDetailId | null);
   // A ledger pillar opens the team's game at its leg, or team scoring (OPEN-DECISIONS 6).
-  const [pinLeg, setPinLeg] = useState<string | null>(null);
+  // `n` counts the openings: each one starts its drill afresh, also one opened while the last is still sliding away.
+  const [opened, setOpened] = useState<{ pillar: LedgerPillar | null; n: number }>({ pillar: null, n: 0 });
+  const pinLeg = opened.pillar?.kind.type === 'sg' ? (LEGS_LIST[opened.pillar.kind.leg] ?? null) : null;
   const openPillar = (p: LedgerPillar) => {
-    setPinLeg(p.kind.type === 'sg' ? (LEGS_LIST[p.kind.leg] ?? null) : null);
+    setOpened((o) => ({ pillar: p, n: o.n + 1 }));
     go(p.area === 'game' ? 'tgame' : 'tscore');
   };
+  // Once a drill has shown, the overview comes back with the same short beat; a first arrival, or one from a link, is simply there.
+  const drilled = useRef(false);
+  if (deskDetail) drilled.current = true;
   const go = (id: StatsDetailId) => {
     if (!desk) return open(id);
     if (!deskDetail) deskReturn.remember(root.current, id);
@@ -158,9 +162,27 @@ export function StatsTeamPhoneShs({
   };
   const deskBack = () => {
     deskReturn.returning();
+    // One the address opened has an entry of its own: Back takes it off the address too, or a reload would open it again.
     setDeskPick(null);
-    setSeedGone(true);
+    if (detail) close();
   };
+  // A pillar isn't a summary card (`data-go`), and several share a drill, so the page itself gives focus back to the one opened;
+  // for a drill the address opened, to the first pillar that leads to it.
+  const lastDrill = useRef<StatsTeamDetailId | null>(null);
+  const shown = desk ? deskDetail : ((detail as StatsTeamDetailId | null) ?? null);
+  useEffect(() => {
+    if (shown) {
+      lastDrill.current = shown;
+      return;
+    }
+    const drill = lastDrill.current;
+    if (!ledger || !drill) return;
+    lastDrill.current = null;
+    const area = drill === 'tscore' ? 'scoring' : 'game';
+    const pillar = opened.pillar?.area === area ? opened.pillar : LEDGER_PILLARS.find((p) => p.area === area);
+    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-ch-pillar="${pillar?.id}"]`)?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [shown, ledger, opened]);
   const days = (data.days ?? []).filter((d): d is TeamDay & { score: number } => d.score != null);
   const mean = days.length ? teamDaysMean(days) : null;
   const few = !data.roundsError && !noRounds && days.length > 0 && days.length < 3;
@@ -245,15 +267,15 @@ export function StatsTeamPhoneShs({
   const drill = (id: StatsTeamDetailId) => (
     <SectionBoundary key={id} surface={`stats.team.detail.${id}`} label={TITLE[id]} code={id === 'tscore' ? 'CH-4204' : 'CH-4206'}>
       {id === 'tscore' && <TeamScoringDetail data={data} covered={covered} days={days} mean={mean} bests={!desk} />}
-      {id === 'tgame' && <TeamGameDetail data={data} initialPin={ledger ? pinLeg : null} />}
-      {id === 'tplayers' && <TeamPlayersDetail data={data} />}
+      {id === 'tgame' && <TeamGameDetail key={opened.n} data={data} desk={desk} initialPin={ledger ? pinLeg : null} />}
+      {id === 'tplayers' && <TeamPlayersDetail data={data} desk={desk} />}
     </SectionBoundary>
   );
 
   if (desk)
     return (
       <SectionGroup>
-        <div ref={root} className="ch-shs ch-shs--desk ch-shs--desk-team" data-ch-ledger={ledger || undefined} data-ch-shs-open={ready && deskDetail ? deskDetail : undefined}>
+        <div ref={root} className={'ch-shs ch-shs--desk ch-shs--desk-team' + (ledger ? ' ch-stl-page' : '')} data-ch-ledger={ledger || undefined} data-ch-stl-move={ready && deskDetail ? (deskPick ? 'in' : undefined) : drilled.current ? 'out' : undefined} data-ch-shs-open={ready && deskDetail ? deskDetail : undefined}>
           {ready && deskDetail ? (
             <DeskDetail detail={deskDetail} hash={hashOf(deskDetail)} title={TITLE[deskDetail]} back="Overview" onBack={deskBack} controls={controls}>
               {drill(deskDetail)}
@@ -277,7 +299,7 @@ export function StatsTeamPhoneShs({
     <SectionGroup>
       <div
         ref={root}
-        className={'ch-shs' + (big ? ' is-big' : '')}
+        className={'ch-shs' + (ledger ? ' ch-stl-page' : '') + (big ? ' is-big' : '')}
         data-ch-ledger={ledger || undefined}
         onKeyDownCapture={(e) => {
           if (e.key === 'Enter' || e.key === ' ') keyboard.current = true;
@@ -295,7 +317,7 @@ export function StatsTeamPhoneShs({
         </div>
         <AnimatePresence initial={false}>
           {detail && (
-            <StatsDetailScreen key="stats-detail" keyboard={keyboard.current} id={hashOf(detail)} title={TITLE[detail as StatsTeamDetailId]} backLabel="Stats" onBack={close} big={big}>
+            <StatsDetailScreen key={`stats-detail-${opened.n}`} keyboard={keyboard.current} id={hashOf(detail)} title={TITLE[detail as StatsTeamDetailId]} backLabel="Stats" onBack={close} big={big}>
               <WindowCrossfade k={filterKey(data.filter)} off={false} reduced={reduced} className="ch-shs-d-sheet ch-shs-d-sheet--body">
                 {drill(detail as StatsTeamDetailId)}
               </WindowCrossfade>
@@ -572,7 +594,7 @@ function TeamScoringDetail({
           <p className="ch-shs-mini-cap">{trend ? `${vsPar ? 'Against par, per 18 holes. Under par is up.' : 'Lower is better.'} ${trend.reading}` : 'The trend draws once the team has rounds on a second day.'}</p>
         </ShsCard>
       )}
-      <ShsCard title="Round days" meta={`${days.length} ${pluralWord(days.length, 'day')}`}>
+      <ShsCard anchor="round-days" title="Round days" meta={`${days.length} ${pluralWord(days.length, 'day')}`}>
         <table className="ch-shs-tbl">
           <thead>
             <tr>
@@ -609,7 +631,10 @@ function TeamScoringDetail({
   );
 }
 
-function TeamGameDetail({ data, initialPin = null }: { data: ChTeamStats; /** The leg a ledger pillar opened it at (OPEN-DECISIONS 6). */ initialPin?: string | null }) {
+/** The page's words for strokes gained, less the clause on a range line, which the team's bars don't draw. */
+const SG_HOW = SHS_HOW.sg.replace(/; the thin line[^.]*\./, '.');
+
+function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; desk: boolean; /** The leg a ledger pillar opened it at (OPEN-DECISIONS 6). */ initialPin?: string | null }) {
   const rows = [...legRows(data).map((r) => ({ ...r, total: false })), { label: 'Team total', value: data.team.sgMean, total: true }];
   const [pin, setPin] = useState<string | null>(initialPin);
   const known = rows.filter((r): r is { label: string; value: number; total: boolean } => !r.total && r.value != null);
@@ -620,7 +645,7 @@ function TeamGameDetail({ data, initialPin = null }: { data: ChTeamStats; /** Th
   return (
     <>
       <DetailHero
-        figure={formatSigned(data.team.sgMean)}
+        figure={<span className={sgTone(data.team.sgMean) === 'flat' ? undefined : `ch-shs-${sgTone(data.team.sgMean)}`}>{formatSigned(data.team.sgMean)}</span>}
         unit={data.team.sgMean != null && sgIsEstimate(data.sgMix) ? 'est.' : undefined}
         caption={
           <>
@@ -636,7 +661,7 @@ function TeamGameDetail({ data, initialPin = null }: { data: ChTeamStats; /** Th
         chips={worst && worst.value < -0.05 ? <span>{worst.label} costs the most, {formatFixed(Math.abs(worst.value))} a round</span> : undefined} />
       <ShsCard title="Strokes gained by leg" meta="Per round">
         <p className="ch-shs-readout" aria-live="polite">
-          {pinned ? `${pinned.label}: ${formatSigned(pinned.value)} a round.` : 'Tap a leg to read it.'}
+          {pinned ? `${pinned.label}: ${formatSigned(pinned.value)} a round.` : desk ? 'Select a leg to read it.' : 'Tap a leg to read it.'}
         </p>
         {rows.map((r) => {
           const tone = sgTone(r.value);
@@ -666,7 +691,7 @@ function TeamGameDetail({ data, initialPin = null }: { data: ChTeamStats; /** Th
       </ShsCard>
       <TheRound data={data} />
       <ShsCard title="How strokes gained works">
-        <p className="ch-shs-how-t is-open">{SHS_HOW.sg}</p>
+        <p className="ch-shs-how-t is-open">{SG_HOW}</p>
       </ShsCard>
     </>
   );
@@ -680,7 +705,7 @@ export function rankedCount(grid: ChTeamStats['grid']): number {
   return teamRankRows(grid, 'sg').filter((r) => r.value != null).length;
 }
 
-function TeamPlayersDetail({ data }: { data: ChTeamStats }) {
+function TeamPlayersDetail({ data, desk }: { data: ChTeamStats; desk: boolean }) {
   const [sort, setSort] = useChSessionState<'avg' | 'sg'>('team-players-sort', 'avg');
   const leg: ChLegPick = 'total';
   const said = teamSentence(teamRankRows(data.grid, 'sg').map((r) => ({ name: r.name, value: r.value })));
@@ -688,7 +713,7 @@ function TeamPlayersDetail({ data }: { data: ChTeamStats }) {
     <>
       <DetailHero figure={String(rankedCount(data.grid))} caption="Players ranked · strokes gained a round against the Tour" chips={said ? <span>{said}</span> : undefined} />
       <SectionBoundary surface="stats.team.rank" label="Who gains and loses" code="CH-4206">
-        <TeamRank data={data} phone />
+        <TeamRank data={data} phone verb={desk ? 'Select' : 'Tap'} />
       </SectionBoundary>
       <SectionBoundary surface="stats.team.players" label="Players" code="CH-4206">
         <Players key={filterKey(data.filter)} data={data} leg={leg} sort={sort} onSort={setSort} />

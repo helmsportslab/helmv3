@@ -153,6 +153,14 @@ describe('suggestLinks', () => {
     expect(highConfidence(out)).toEqual([]);
   });
 
+  it('never suggests a round the player isn’t in the lineup for', () => {
+    const plays = (playerId: string) => playerId === 'ava';
+    const [ava, sub] = suggestLinks([cand({ id: 'g-ava', playerId: 'ava', date: '2026-10-18' }), cand({ id: 'g-sub', playerId: 'sub', date: '2026-10-18' })], OAKMONT, { plays });
+    expect(ava?.match?.confidence).toBe('high');
+    expect(sub?.match).toBeNull();
+    expect(sub?.alternatives).toEqual([]);
+  });
+
   it('prefers the nearer date, then the lower round number', () => {
     const events = [ev(1, '2026-10-17', { courseId: ELM }), ev(2, '2026-10-19', { courseId: ELM, roundEventId: 'oak-r2' })];
     const [s] = suggestLinks([cand({ date: '2026-10-18' })], events);

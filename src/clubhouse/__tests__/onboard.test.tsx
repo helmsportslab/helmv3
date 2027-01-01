@@ -220,7 +220,7 @@ describe('the account', () => {
   });
 
   it('asks a guardian’s consent in the legal line when the class year puts the player under 18', () => {
-    mount(makeWrites(), 'account', PLAYER);
+    mount(makeWrites(), 'account', { ...PLAYER, grad: new Date().getFullYear() + 1 });
     expect(screen.getByText(/parent or guardian acknowledges/)).toBeTruthy();
   });
 });

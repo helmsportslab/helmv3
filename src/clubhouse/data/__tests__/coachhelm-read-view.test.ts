@@ -20,6 +20,9 @@ vi.mock('@/lib/coachhelm/v3/goals/loader', () => ({ loadActiveGoals: vi.fn(async
 vi.mock('@/lib/coachhelm/v3/genome/loader', () => ({ loadGenome: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/chat/request-cache', () => ({ getCoachProgramPulse: vi.fn(), getCoachChatContext: async () => ({ roster: [] }) }));
 
+const corrections = vi.hoisted(() => ({ read: vi.fn(async (_db: unknown, _in: unknown) => null as Map<string, unknown> | null) }));
+vi.mock('../coachhelm-corrections', () => ({ readCorrections: corrections.read }));
+
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { InsightEvidence } from '@/lib/coachhelm/core/insights/types';
 import { roundWindowOf } from '../coachhelm-dive-shape';
@@ -174,5 +177,17 @@ describe('the read’s own rounds, read beside it', () => {
     const again = await loadPlayerRead({ playerId: PID, insightId: 'in-27' });
     if (again.status !== 'ready') throw new Error(again.status);
     expect(again.data.coach).toBeUndefined();
+  });
+});
+
+describe('Is this read right? on the read page', () => {
+  it('a coach’s page asks for the coach’s own answer on the opened read alone, and carries it', async () => {
+    corrections.read.mockClear();
+    corrections.read.mockResolvedValueOnce(new Map([['in-27', { role: 'coach', latest: { kind: 'confirm', reason: null }, laterRounds: null }]]));
+    delivery.coach.mockResolvedValue([read({})]);
+    const out = await loadCoachRead({ scope, insightId: 'in-27' });
+    if (out.status !== 'ready') throw new Error(out.status);
+    expect(corrections.read.mock.calls.map((c) => c[1])).toEqual([{ role: 'coach', reads: [{ id: 'in-27', playerId: PID }] }]);
+    expect(out.data.read?.insight.engine?.corrections).toMatchObject({ role: 'coach', latest: { kind: 'confirm' } });
   });
 });

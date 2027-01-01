@@ -138,3 +138,24 @@ describe('Reopen squad', () => {
     expect(pushes).toEqual([]);
   });
 });
+
+describe('the reason a place at a tied cut was given', () => {
+  const given = { qualifier_id: 'q1', player_id: 'p1', selection_type: 'top_score' as const, coach_reasoning: 'Won the last hole', selected_at: '', selected_by_user_id: 'u-coach' };
+  const pick = { ...given, player_id: 'p2', selection_type: 'coach_pick' as const, coach_reasoning: 'Course fit' };
+  const reasonAfterConfirm = async (candidates: SelectionCandidate[]) => {
+    const sb = world('closed');
+    loader.mockResolvedValue(ws({ candidates, selection_slots_total: 2, selection_slots_coach_pick: 1 }));
+    expect((await confirmSelection(sb as unknown as Sb, { qualifier_id: 'q1', user_id: 'u-coach' })).ok).toBe(true);
+    const { data, error } = await sb.from('golf_qualifier_selections').select('player_id, coach_reasoning').eq('qualifier_id', 'q1').eq('player_id', 'p1');
+    expect(error).toBeNull();
+    return (data as Array<{ coach_reasoning: string | null }>)[0]!.coach_reasoning ?? null;
+  };
+
+  it('is kept at confirm when the other level player became the coach’s pick, which ends the tie', async () => {
+    const level = { leaderboard_position: 2, leaderboard_tied: true };
+    expect(await reasonAfterConfirm([cand('p1', { ...level, selection: given }), cand('p2', { ...level, leaderboard_rank: 2, is_top_score_slot: false, selection: pick })])).toBe('Won the last hole');
+  });
+  it('goes when the player is on score outright, level with nobody', async () => {
+    expect(await reasonAfterConfirm([cand('p1', { leaderboard_position: 1, selection: given }), cand('p2', { leaderboard_position: 2, leaderboard_rank: 2, is_top_score_slot: false, selection: pick })])).toBeNull();
+  });
+});

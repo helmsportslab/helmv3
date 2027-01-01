@@ -1,8 +1,7 @@
 'use client';
 
 import { ChevronRight, CircleX, History, MapPin, MessageSquare, Pencil, RotateCcw, type LucideIcon } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -10,14 +9,13 @@ import { WasValue } from '../../ui/WasValue';
 import { haptic } from '../../lib/haptics';
 import { restyleClock } from '../../lib/clock-format';
 import type { ChClock } from '../../lib/clock-cookie';
-import { CH_DUR, CH_EASE_IOS_CSS } from '../../lib/motion';
-import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useMark, useMarkReader } from '../../lib/use-change-marks';
 import { useChClock } from '../../lib/use-clock';
 import { rebuiltHref } from '../../shell/nav';
 import { messagesPrefillHref } from '../messages/prefill';
 import type { ChCalChange, ChMovedAway } from './change-view';
 import type { ChCalEvent } from './model';
+import { Settle } from './settle';
 
 /**
  * Change marks on the Calendar (P-14): the small badge beside a row, the struck old value under its title, and the panel at
@@ -136,16 +134,9 @@ export function markAria(location: string | null, change: ChCalChange, clock: Ch
   }
 }
 
-/** The siblings after an element, in the order they sit. */
-function after(el: Element): HTMLElement[] {
-  const out: HTMLElement[] = [];
-  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (n instanceof HTMLElement) out.push(n);
-  return out;
-}
-
 /**
  * The panel at the top of an event's detail: what changed, who and when. Got it removes it and leaves one quiet line with
- * Show it again; what sits below glides up by a transform (FLIP), never by animating a height. A cancelled event with no live
+ * Show it again; either way what sits below glides to its place (`Settle`). A cancelled event with no live
  * mark still says when it was cancelled and why.
  *
  * A coach who can edit the event also gets Message players: Messages opens with the invitees chosen and the change written
@@ -154,10 +145,15 @@ function after(el: Element): HTMLElement[] {
  */
 export function ChangeNote({ e, coach = false }: { e: Pick<ChCalEvent, 'change' | 'cancelled' | 'cancelNote' | 'people' | 'title'>; coach?: boolean }) {
   const clock = useChClock();
-  const reduced = useChReducedMotion();
   const change = e.change ?? null;
   const mark = useMark(change?.id);
   const slot = useRef<HTMLDivElement | null>(null);
+  // Got it and Show it again take each other's place, so the keyboard goes on to the other one.
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    if (held.current && document.activeElement === document.body) slot.current?.querySelector<HTMLElement>('.ch-change-note__again, .ch-change-note__got')?.focus();
+    held.current = false;
+  }, [mark.got]);
 
   if (!change) {
     if (!e.cancelled || !e.cancelNote) return null;
@@ -180,17 +176,9 @@ export function ChangeNote({ e, coach = false }: { e: Pick<ChCalEvent, 'change' 
   const message = reach ? rebuiltHref(messagesPrefillHref({ players: e.people, draft: `${change.title}. See Calendar for details.`, title: e.title }) ?? '') : null;
 
   const hide = () => {
-    const el = slot.current;
-    const below = el ? after(el) : [];
-    const tops = below.map((n) => n.getBoundingClientRect().top);
+    held.current = true;
     haptic('success');
-    flushSync(() => mark.gotIt());
-    if (reduced) return;
-    below.forEach((n, i) => {
-      const dy = tops[i]! - n.getBoundingClientRect().top;
-      if (Math.abs(dy) < 0.5 || typeof n.animate !== 'function') return;
-      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: CH_EASE_IOS_CSS });
-    });
+    mark.gotIt();
   };
 
   return (
@@ -198,7 +186,7 @@ export function ChangeNote({ e, coach = false }: { e: Pick<ChCalEvent, 'change' 
       {hidden ? (
         <p className="ch-change-note__hidden">
           <span>Change hidden on this device.</span>
-          <Button data-ctl="CTL-P006-032" variant="ghost" size="sm" feel={null} className="ch-change-note__again" aria={{ label: 'Show the change again' }} onClick={() => mark.showAgain()}>
+          <Button data-ctl="CTL-P006-032" variant="ghost" size="sm" feel={null} className="ch-change-note__again" aria={{ label: 'Show the change again' }} onClick={() => ((held.current = true), mark.showAgain())}>
             Show it again
           </Button>
         </p>
@@ -240,6 +228,7 @@ export function ChangeNote({ e, coach = false }: { e: Pick<ChCalEvent, 'change' 
           )}
         </div>
       )}
+      <Settle on={String(hidden)} within=".ch-in" of=".ch-in > *, .ch-change-slot > *" frame />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { AnimatePresence, m, useIsPresent, type Variants } from 'motion/react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { CH_DUR, CH_EASE, CH_EASE_OUT, chSpring } from '../lib/motion';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
 
 /**
@@ -54,9 +55,10 @@ export function Swap({
     if (Math.abs(dy) < 1) return;
     for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
       if (!(n instanceof HTMLElement) || typeof n.animate !== 'function') continue;
-      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` });
+      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], glideTiming());
     }
   }, [swapKey, inline, motion]);
+  useCurrentHeight(frame, lastH, inline);
   const Frame = inline ? 'span' : 'div';
   const Item = inline ? m.span : m.div;
   useGlideAfter(frame, glideAfter, swapKey, inline, motion);
@@ -77,6 +79,11 @@ export function Swap({
       </AnimatePresence>
     </Frame>
   );
+}
+
+/** Two swaps in one tap can both move the same neighbour: their glides add up instead of the second replacing the first. Shot entry keeps today's. */
+function glideTiming(): KeyframeAnimationOptions {
+  return { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})`, composite: onShotEntryPage() ? 'replace' : 'add' };
 }
 
 /** The leaving copy keeps its pixels for the fade but drops out of the accessibility tree and focus order at once. */
@@ -111,9 +118,23 @@ function useGlideAfter(frame: { current: HTMLElement | null }, selector: string 
     if (Math.abs(dy) < 1) return;
     for (let n = el.parentElement?.closest(selector)?.nextElementSibling; n; n = n.nextElementSibling) {
       if (!(n instanceof HTMLElement) || typeof n.animate !== 'function') continue;
-      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` });
+      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], glideTiming());
     }
   }, [frame, selector, swapKey, inline, motion]);
+  useCurrentHeight(frame, lastH, inline || !selector);
+}
+
+/** Keeps the last height current between swaps (a refresh, a turn of the phone), so the next one glides from where things are. */
+function useCurrentHeight(frame: { current: HTMLElement | null }, lastH: { current: number | null }, off: boolean) {
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || off || typeof ResizeObserver === 'undefined' || onShotEntryPage()) return;
+    const watch = new ResizeObserver(() => {
+      lastH.current = el.getBoundingClientRect().height;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [frame, lastH, off]);
 }
 
 const IN = { ...chSpring('settle'), opacity: { duration: CH_DUR.base, ease: CH_EASE } };

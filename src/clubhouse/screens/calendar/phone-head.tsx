@@ -28,7 +28,8 @@ export function Attn({ line, onOpen, week: say }: { line?: string | null; onOpen
   const full = (line ?? held)?.replace(' · ', ', ');
   // The strip above shows which week it is, so the line leaves "this week" to VoiceOver.
   const week = !say && full?.endsWith(' this week');
-  const said = week ? full!.slice(0, -' this week'.length) : full;
+  // Shown, the two words stay together when the line wraps.
+  const said = week ? full!.slice(0, -' this week'.length) : full?.replace(/ this week$/, ' this\u00a0week');
   if (!said || !onOpen) return null;
   return (
     <div className="ch-calm-fold" data-off={line ? undefined : ''} inert={!line}>

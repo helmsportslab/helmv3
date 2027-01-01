@@ -90,8 +90,24 @@ describe('menuTiles: SPEC 3.2', () => {
     expect(tileOf(menuTiles('player', playerItems, SHELL, NO_BADGES, { nextEvent: later }, NOW), 'calendar')).toMatchObject({ figure: 'Fri', hot: false });
   });
 
-  it('CoachHelm switched off leaves its tile out', () => {
-    expect(menuTiles('player', playerItems, { ...SHELL, askAvailable: false }, NO_BADGES, {}, NOW).map((t) => t.id)).not.toContain('coachhelm');
+  it('without Ask a player still has four tiles and a way to CoachHelm: My stats is promoted and CoachHelm leads the rows', () => {
+    const off = { ...SHELL, askAvailable: false };
+    expect(menuTiles('player', playerItems, off, NO_BADGES, {}, NOW).map((t) => t.id)).toEqual(['calendar', 'rounds', 'hub', 'stats']);
+    // Rounds says the average, so My stats beside it says the scores against par, never the same figure twice.
+    const average = menuTiles('player', playerItems, off, NO_BADGES, { average: { value: 74.2, toPar: 2.1 } }, NOW);
+    expect(tileOf(average, 'rounds')).toMatchObject({ figure: '74.2' });
+    expect(tileOf(average, 'stats')).toMatchObject({ figure: '+2.1', line: 'To par on average' });
+    expect(tileOf(menuTiles('player', playerItems, off, NO_BADGES, {}, NOW), 'stats')).toMatchObject({ figure: '—', line: 'Your trends' });
+    const { visible, folded } = menuRows('player', playerItems, off, NO_BADGES, {});
+    expect(visible.map((r) => r.id)).toEqual(['coachhelm', 'messages', 'practice', 'roster']);
+    expect([...visible, ...folded].map((r) => r.id)).not.toContain('stats');
+  });
+
+  it('without Ask a coach’s CoachHelm tile counts what is new and never offers to ask', () => {
+    const tile = (extra: Parameters<typeof menuTiles>[4]) => tileOf(menuTiles('coach', coachItems, { ...SHELL, askAvailable: false }, NO_BADGES, extra, NOW), 'coachhelm');
+    expect(tile({ unreadInsights: { count: 2, newestTitle: 'A focus area got worse' } })).toMatchObject({ figure: '2', unit: 'new', hot: true });
+    expect(tile({ unreadInsights: null })).toMatchObject({ figure: '0', line: 'All caught up', hot: false });
+    expect(tile({})).toMatchObject({ figure: '—', line: 'Reads on your team', hot: false });
   });
 });
 
@@ -119,10 +135,25 @@ describe('menuRows: SPEC 2 and 3.3', () => {
 });
 
 describe('menuUpNext: SPEC 3.1', () => {
+  it('no date until the browser has the page: the server may have drawn it on another day', () => {
+    expect(menuUpNext('coach', { nextEvent: PRACTICE }, null, TZ)).toMatchObject({ eyebrow: 'Today', title: 'Short-game block', when: '3:30 – 5:00 PM' });
+  });
+
   it('an event', () => {
     const u = menuUpNext('coach', { nextEvent: PRACTICE, waits: [{ count: 1, text: 'join request', href: '/r' }, { count: 0, text: 'x', href: '/x' }] }, NOW, TZ);
     expect(u).toMatchObject({ eyebrow: 'Today · Wed, Oct 14', kind: 'Up next · Practice', title: 'Short-game block', when: '3:30 – 5:00 PM', where: 'Practice green', status: null });
     expect(u.waits).toHaveLength(1);
+  });
+
+  it('an event on another day says which, under a line that says today', () => {
+    const on = (day: string) => ({ ...PRACTICE, startsAt: `${day}T19:30:00Z`, endsAt: `${day}T21:00:00Z` });
+    expect(menuUpNext('coach', { nextEvent: on('2026-10-15') }, NOW, TZ).when).toBe('Thu · 3:30 – 5:00 PM');
+    expect(menuUpNext('coach', { nextEvent: on('2026-10-17') }, NOW, TZ).when).toBe('Sat · 3:30 – 5:00 PM');
+    const allDay = { ...on('2026-10-15'), days: { first: '2026-10-15', last: '2026-10-15', label: 'All day', leaves: null } };
+    expect(menuUpNext('coach', { nextEvent: allDay }, NOW, TZ).when).toBe('Thu · All day');
+    // A week ahead has today's weekday, so it is the date; a one-day trip's label is a date already.
+    expect(menuUpNext('coach', { nextEvent: on('2026-10-21') }, NOW, TZ).when).toBe('Wed, Oct 21 · 3:30 – 5:00 PM');
+    expect(menuUpNext('coach', { nextEvent: { ...allDay, days: { ...allDay.days, label: 'Thu, Oct 15' } } }, NOW, TZ).when).toBe('Thu, Oct 15');
   });
 
   it("a player's tee time, trip leg and answer", () => {

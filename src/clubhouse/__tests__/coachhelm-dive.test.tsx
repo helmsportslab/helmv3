@@ -1061,6 +1061,10 @@ describe('the Deep dive ledger and where it happened', () => {
       ['Aug 31', 'Lakeshore', 3, 'tee shot → penalty stroke → bogey or worse'],
       ['Aug 10', 'Pine Ridge', 16, 'tee shot → penalty stroke → bogey or worse'],
     ]);
+    // Stored in any order, they read newest round first, then by hole.
+    const ev = DIVE_PENALTIES_HOLES.evidence as { cause: { example_holes: { round_id: string; hole_number: number }[] } };
+    const mixed = { ...ev, cause: { ...ev.cause, example_holes: [...ev.cause.example_holes.filter((h) => h.round_id !== 'rd-gone'), { round_id: 'rd-01', hole_number: 2 }].reverse() } };
+    expect(whereFor(mixed, byId)?.holes.map((h) => [h.date, h.hole])).toEqual([['Sep 28', 2], ['Sep 28', 7], ['Sep 14', 12], ['Aug 31', 3], ['Aug 10', 16]]);
     expect(whereFor(DIVE_PENALTIES_HOLES.evidence, byId, 'coach')?.counted).toBe('6 of 9 penalties');
     expect(exampleRoundIds(DIVE_PENALTIES_HOLES.evidence)).toEqual(['rd-01', 'rd-03', 'rd-gone', 'rd-05', 'rd-08']);
   });
@@ -1125,6 +1129,8 @@ describe('the Deep dive ledger and where it happened', () => {
     expect(said()).toEqual(['3–5 ft putts', '4–6 ft putts', 'Par 5 scoring']);
     await userEvent.click(screen.getByRole('button', { name: '2 more cleared' }));
     expect(said()).toEqual(['3–5 ft putts', '4–6 ft putts', '6–10 ft putts', 'Par 5 scoring', 'Par 3 scoring']);
+    // The button is gone, so the first row it brought takes the focus.
+    expect(document.activeElement?.querySelector('b')?.textContent).toBe('6–10 ft putts');
     expect(screen.queryByRole('button', { name: /more cleared/ })).toBeNull();
   });
 

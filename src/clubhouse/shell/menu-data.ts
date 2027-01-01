@@ -116,6 +116,17 @@ export const MENU_MORE: Record<ChRole, readonly string[]> = {
   player: ['qualifiers', 'tournaments', 'classes', 'settings'],
 };
 
+/**
+ * A player who can't ask CoachHelm has no live line for its tile, so the next row with a figure, My stats, takes its place
+ * and CoachHelm leads the rows (SPEC 3.2): its section is still there, and the menu is the phone's only way to it. A
+ * coach's tile counts unread insights with or without Ask, so it stays.
+ */
+const askOff = (role: ChRole, shell: Pick<ChShellData, 'askAvailable'>) => role === 'player' && shell.askAvailable === false;
+const tileIds = (role: ChRole, shell: ChShellData): readonly string[] =>
+  askOff(role, shell) ? [...MENU_TILES[role].filter((id) => id !== 'coachhelm'), 'stats'] : MENU_TILES[role];
+const rowIds = (role: ChRole, shell: ChShellData): readonly string[] =>
+  askOff(role, shell) ? ['coachhelm', ...MENU_ROWS[role].filter((id) => id !== 'stats')] : MENU_ROWS[role];
+
 /** Badge text: two digits, then 99+ (matches Bell.tsx). */
 export const badgeText = (n: number): string => (n > 99 ? '99+' : String(n));
 
@@ -152,8 +163,10 @@ export function whenFigure(iso: string, now: Date, timeZone?: string, clock?: Ch
 /**
  * The Calendar tile's figure for the next event: an all-day event or a trip says `Today` once its first day has come (a trip
  * with a departure still ahead says that time instead), else its first day's weekday; a timed event goes by its start.
+ * Without `now` (the page is hydrating) it is always the weekday, which the server and the browser agree on.
  */
-function nextWhenFigure(e: MenuNextEvent, now: Date, timeZone?: string, clock?: ChClock): { figure: string; unit?: string } {
+function nextWhenFigure(e: MenuNextEvent, now: Date | null, timeZone?: string, clock?: ChClock): { figure: string; unit?: string } {
+  if (!now) return { figure: formatWith(new Date(e.startsAt), { timeZone, weekday: 'short' }) };
   const d = e.days;
   if (!d) return whenFigure(e.startsAt, now, timeZone, clock);
   if (d.leaves && Date.parse(d.leaves) > now.getTime()) return whenFigure(d.leaves, now, timeZone, clock);
@@ -173,6 +186,22 @@ function timeRange(e: MenuNextEvent, timeZone?: string, clock?: ChClock): string
   const [, bm] = b.split(/\s+/);
   // "3:30 – 5:00 PM": one meridiem when both ends share it; a 24-hour clock has none.
   return am && am === bm ? `${ac} – ${b}` : `${a} – ${b}`;
+}
+
+/**
+ * "Fri · 1:08 – 3:08 PM": the card's top line is today's date, so a time (or "All day") alone read as today's. The short
+ * weekday, as the Calendar tile has it, keeps the line whole at 320. A week or more ahead it is the date ("Mon, Oct 19"),
+ * as the weekday alone could be today's. A label that is a date already (a trip's) names its own day.
+ */
+function onItsDay(when: string, e: MenuNextEvent, now: Date | null, timeZone?: string): string {
+  // While the page hydrates the day is not known yet, so the time waits with the date line above it.
+  if (!now) return when;
+  const today = dayKey(now, timeZone);
+  const first = e.days?.first ?? dayKey(new Date(e.startsAt), timeZone);
+  if (first <= today || (e.days && /\d/.test(e.days.label))) return when;
+  const noon = new Date(`${first}T12:00:00Z`);
+  const weekAhead = noon.getTime() - Date.parse(`${today}T12:00:00Z`) >= 7 * 24 * 3600e3;
+  return `${weekAhead ? shortDate(noon, 'UTC') : formatWith(noon, { timeZone: 'UTC', weekday: 'short' })} · ${when}`;
 }
 
 const RSVP: Record<'accepted' | 'pending' | 'declined', { text: string; attention: boolean }> = {
@@ -201,9 +230,9 @@ export function isRealUpNext(next: MenuUpNext): boolean {
   return next.kind !== 'Up next';
 }
 
-/** The Up next card (SPEC 3.1). The server writes its labels (a tee time, a trip's first leg) in 12 hours; they are rewritten for the person's clock. */
-export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?: string, clock: ChClock = '12'): MenuUpNext {
-  const eyebrow = `Today · ${shortDate(now, timeZone)}`;
+/** The Up next card (SPEC 3.1). `now` is null while the page hydrates: the server may have drawn it on another day, so the date waits for the browser. The server writes its labels (a tee time, a trip's first leg) in 12 hours; they are rewritten for the person's clock. */
+export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date | null, timeZone?: string, clock: ChClock = '12'): MenuUpNext {
+  const eyebrow = now ? `Today · ${shortDate(now, timeZone)}` : 'Today';
   const calendar = '/golf/dashboard/calendar';
   const e = extra.nextEvent;
   if (e === undefined && extra.loading)
@@ -229,7 +258,7 @@ export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?:
     startsAt: countdownFrom(e),
     kind: `Up next · ${e.kind}`,
     title: e.title,
-    when: label(e.teeTime) ?? label(e.days?.label) ?? timeRange(e, timeZone, clock),
+    when: label(e.teeTime) ?? onItsDay(label(e.days?.label) ?? timeRange(e, timeZone, clock), e, now, timeZone),
     where: label(e.tripFirstLeg) ?? e.place ?? null,
     status: role === 'player' && e.rsvp ? RSVP[e.rsvp] : null,
     waits: (extra.waits ?? []).filter((w) => w.count > 0),
@@ -249,19 +278,19 @@ export function countdownText(startsAt: number | null, now: number): string | nu
   return `in ${Math.ceil(ms / 60e3)} min`;
 }
 
-/** The four big tiles (SPEC 3.2), in order; one whose section the role lacks (or CoachHelm switched off) is left out. */
+/** The four big tiles (SPEC 3.2), in order; one whose section the role lacks is left out. */
 export function menuTiles(
   role: ChRole,
   items: Readonly<Record<string, ChNavItem>>,
   shell: ChShellData,
   badges: MenuBadges,
   extra: MenuExtra,
-  now: Date,
+  now: Date | null,
   clock?: ChClock,
 ): MenuTile[] {
   const tz = shell.timezone;
   const out: MenuTile[] = [];
-  for (const id of MENU_TILES[role]) {
+  for (const id of tileIds(role, shell)) {
     const item = items[id];
     if (!item) continue;
     const t = tile(id, item);
@@ -273,17 +302,17 @@ export function menuTiles(
   function tile(id: string, item: ChNavItem): Omit<MenuTile, 'id' | 'label' | 'href' | 'name'> | null {
     switch (id) {
       case 'coachhelm': {
-        if (shell.askAvailable === false) return null;
         if (role === 'player') return { figure: 'Ask', line: 'about your rounds', hot: false };
         const u = extra.unreadInsights;
-        return u && u.count > 0
-          ? { figure: badgeText(u.count), unit: 'new', line: u.newestTitle, hot: true }
-          : { figure: 'Ask', line: 'about your team', hot: false };
+        if (u && u.count > 0) return { figure: badgeText(u.count), unit: 'new', line: u.newestTitle, hot: true };
+        if (shell.askAvailable !== false) return { figure: 'Ask', line: 'about your team', hot: false };
+        // `null` is a read with nothing new in it; `undefined` is a read that hasn't answered or failed.
+        return u === undefined ? { figure: '—', line: 'Reads on your team', hot: false } : { figure: '0', unit: 'new', line: 'All caught up', hot: false };
       }
       case 'calendar': {
         const e = extra.nextEvent;
         if (!e) return { figure: '—', line: 'Nothing this week', hot: false };
-        const soon = new Date(e.startsAt).getTime() - now.getTime() < 24 * 3600e3;
+        const soon = !!now && new Date(e.startsAt).getTime() - now.getTime() < 24 * 3600e3;
         return { ...nextWhenFigure(e, now, tz, clock), line: e.title, hot: soon && e.rsvp === 'pending' };
       }
       case 'roster': {
@@ -301,6 +330,9 @@ export function menuTiles(
         const r = shell.roundInProgress;
         if (role === 'player' && id === 'rounds' && r) return { figure: r.hole ? `Hole ${r.hole}` : 'Live', line: 'Resume round', hot: true };
         const a = extra.average;
+        // My stats stands beside Rounds here (askOff), which already says the average: it says what the scores are against par.
+        if (role === 'player' && id === 'stats' && !a) return { figure: '—', line: 'Your trends', hot: false };
+        if (role === 'player' && id === 'stats' && a?.toPar != null) return { figure: fmtToPar(a.toPar), line: 'To par on average', hot: false };
         if (!a) return { figure: '—', line: 'No rounds yet', hot: false };
         const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
         // Rounds older than the 30-day window: say which rounds and up to when, so the average never reads as the last round's score.
@@ -330,7 +362,7 @@ export function menuRows(
   badges: MenuBadges,
   extra: MenuExtra,
 ): { visible: MenuRow[]; folded: MenuRow[] } {
-  const tiles = new Set(MENU_TILES[role]);
+  const tiles = new Set(tileIds(role, shell));
   const trailOf = (it: ChNavItem): MenuTrail => {
     const n = badgeCount(it, badges, shell);
     if (n) return { kind: 'badge', count: n };
@@ -343,7 +375,7 @@ export function menuRows(
     const say = !trail ? '' : trail.kind === 'badge' ? `, ${trail.count} new` : trail.kind === 'dot' ? ', new' : `, ${trail.text}`;
     return { id, label: it.label, href: it.href, trail, name: it.label + say };
   };
-  const visible = MENU_ROWS[role].map(make).filter((r): r is MenuRow => !!r);
+  const visible = rowIds(role, shell).map(make).filter((r): r is MenuRow => !!r);
   const folded: MenuRow[] = [];
   for (const r of MENU_MORE[role].map(make)) {
     if (!r) continue;

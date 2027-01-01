@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { chStepOff } from '../lib/sheet-back';
 
 /** The history entry a link's sheet sits on: Back closes the sheet before it leaves the screen. */
-type DeepState = { chDeep?: string } | null;
+type DeepState = { chDeep?: string; chSheet?: number } | null;
 
 function hasParam(param: string, value?: string): boolean {
   const v = new URL(window.location.href).searchParams.get(param);
@@ -51,7 +52,11 @@ export function useDeepLinkSheet(param: string, { value, enabled = true }: { val
   const close = useCallback(() => {
     setOpen(false);
     setAtRest(false);
-    if ((window.history.state as DeepState)?.chDeep === param) window.history.back();
+    const at = window.history.state as DeepState;
+    if (at?.chDeep !== param) return;
+    // The pop-up's own step stands over the link's (lib/sheet-back.ts): it goes first, or this Back only undoes that one.
+    if (at.chSheet) chStepOff(() => window.history.back());
+    else window.history.back();
   }, [param]);
 
   return { open, atRest, close, setOpen };

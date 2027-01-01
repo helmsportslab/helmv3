@@ -2,7 +2,8 @@
 import { Button } from '../../../ui/Button';
 
 import { Lock } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useToast } from '../../../ui/Toast';
 import { setIntent, type ActionResult, type SetIntentInput } from '@/app/golf/actions/v3/intent';
 import { FILE_AIMS, FILE_ALERTS, FILE_AREAS, type ChFileIntent } from '../../../data/coachhelm-file-shape';
 import { haptic } from '../../../lib/haptics';
@@ -25,14 +26,26 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
   const [note, setNote] = useState(start.note ?? '');
   const [asking, setAsking] = useState(false);
   const dirty = aim !== start.aim || alerts !== start.alerts || note !== (start.note ?? '') || watching.join() !== start.watching.join();
+  // A save that failed offers Try again on its notice, which outlives the picks it was made with, and the sheet. It saves what the
+  // sheet says now; with the sheet closed (saved since, or discarded) there is nothing left to save,
+  // and the notice says so instead of reading as saved.
+  const toast = useToast();
+  const now = useRef<ChFileIntent | null>(null);
+  now.current = open ? { aim, alerts, watching, note: note.trim() || null } : null;
   const run = useAction(
     'coachhelm.file.saveIntent',
     async () => {
-      const res = await save({ player_id: playerId, narrative_goal: aim, alert_posture: alerts, highlight_categories: watching, notes: note.trim() || null });
-      if (res.ok) onSaved({ aim, alerts, watching, note: note.trim() || null });
+      const plan = now.current;
+      if (!plan) {
+        toast({ title: `Your plan for ${first} is closed`, body: 'Nothing was saved. Open it to change it.' });
+        return { success: true, data: 'closed' as const };
+      }
+      const res = await save({ player_id: playerId, narrative_goal: plan.aim, alert_posture: plan.alerts, highlight_categories: plan.watching, notes: plan.note });
+      if (res.ok) onSaved(plan);
       return { success: res.ok, error: res.error };
     },
     { done: '', failed: `Couldn’t save your plan for ${first}`, hint: 'Nothing was saved. Try again.', code: 'CH-13760' },
+    (result, copy) => (result.data === 'closed' ? { ...copy, quiet: true } : copy),
   );
   const softClose = () => {
     if (run.pending) return;

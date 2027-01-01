@@ -49,6 +49,8 @@ const ownerFamily = (name) => {
   if (/^(?:answer-look|coachhelm-ask(?:-[a-z]+)?)\.css$/.test(name)) return 'coachhelm-ask.css';
   // Stats' redesigned player ledger is loaded beside stats.css by the Stats route: one page, two files.
   if (/^stats(?:-redesign)?\.css$/.test(name)) return 'stats.css';
+  // The Rounds pages share one masthead frame, and rounds.css seats it on each page: both files load with every Rounds route.
+  if (/^rounds(?:-frame)?\.css$/.test(name)) return 'rounds.css';
   return name;
 };
 

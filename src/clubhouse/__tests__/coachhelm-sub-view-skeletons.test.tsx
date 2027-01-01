@@ -174,7 +174,7 @@ describe('the route’s Suspense', () => {
     expect(src).toContain('<TrackRecordSkeleton chained />');
     expect(src).toContain('<MondayBriefSkeleton chained />');
     expect(src).toContain('<FileSkeleton first={null} chained />');
-    expect(src).toContain('<FileSkeleton first={scope.head.first} chained />');
+    expect(src).toContain('<FileSkeleton first={scope.head.first} name={scope.head.name} chained />');
     expect(src.match(/<ReadSkeleton chained \/>/g)?.length).toBe(2);
     expect(src).not.toMatch(/<CoachHelmSkeleton\b/);
     // The loading part draws a read's skeleton from its own light module, not from the read's page and its writes.

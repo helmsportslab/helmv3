@@ -271,6 +271,12 @@ export interface ChFileField {
   label: string;
 }
 
+/**
+ * A read that counts penalty strokes, so its pop-up draws the penalties of the last rounds. By its metric alone: looking for the word
+ * anywhere drew them on a putting read titled "Downhill putts: a real penalty", and on one measuring what the rough costs.
+ */
+export const countsPenalties = (metric: string): boolean => /^penalt/i.test(metric);
+
 export const FIELD_PLAYER_FLOOR = 5;
 
 const signedOne = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatFixed(Math.abs(v), 1)}`;

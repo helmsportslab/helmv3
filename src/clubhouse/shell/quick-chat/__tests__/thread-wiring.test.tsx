@@ -34,7 +34,7 @@ vi.mock('@/hooks/coachhelm/useCoachHelmChat', () => ({ useCoachHelmChat: fakeCha
 
 import { ClubhouseMarker } from '../../context';
 import { QcCtx, type Ctx } from '../qc-context';
-import QuickChatSession from '../QuickChatSession';
+import QuickChatSession, { inertOthers } from '../QuickChatSession';
 import { QcSeam, type QcSeamValue } from '../qc-seam';
 import { GolfUserProvider } from '../../../../contexts/golf-user-context';
 
@@ -190,5 +190,32 @@ describe('the quick chat’s wires', () => {
     show(seam);
     act(() => screen.getByRole('button', { name: /Open in Ask/ }).click());
     expect([...router.push.mock.calls, ...router.replace.mock.calls].flat()[0]).toBe('/golf/dashboard/coachhelm?view=ask');
+  });
+});
+
+/** Full check, 31 Dec 2026: a coach's first question from the quick chat asked for permission in a pop-up that took no tap. */
+describe('what the quick chat puts out of reach', () => {
+  it('the page behind, never a pop-up or a toast over the chat', () => {
+    document.body.innerHTML = '<div class="ch-root"><div id="app"></div><dialog id="allow"></dialog><div class="ch-toasts" id="toasts"></div><div id="chat"></div></div>';
+    const el = (id: string) => document.getElementById(id) as HTMLElement;
+    const release = inertOthers([el('chat')]);
+    expect(el('app').inert).toBe(true);
+    expect(el('allow').inert).toBeFalsy();
+    expect(el('toasts').inert).toBeFalsy();
+    release();
+    expect(el('app').inert).toBe(false);
+    document.body.innerHTML = '';
+  });
+
+  it('Escape with the + menu open closes the menu, then the chat', () => {
+    show(seam);
+    const plus = screen.getByRole('button', { name: 'Add to your question' });
+    fireEvent.click(plus);
+    expect(plus.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(field(), { key: 'Escape' });
+    expect(plus.getAttribute('aria-expanded')).toBe('false');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(field(), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -178,7 +178,10 @@ export function ActivityIsland({ island, density = 'full', onOpenStep }: { islan
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key !== 'Escape') return;
+      // Spent here, so the quick chat panel the island sits in stays open.
+      e.preventDefault();
+      close();
     };
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element | null;

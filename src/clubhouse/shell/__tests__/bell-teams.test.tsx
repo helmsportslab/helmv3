@@ -26,6 +26,7 @@ vi.mock('@/contexts/golf-user-context', () => ({ useGolfUserOptional: () => who.
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Bell, BellSourceProvider, type ChBellApi } from '../Bell';
 import { bellCards } from '../BellPane';
+import { chNavKind } from '../../lib/nav-motion';
 import { ToastProvider } from '../../ui/Toast';
 
 // The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
@@ -64,18 +65,20 @@ function openBell() {
     markAll: vi.fn(() => Promise.resolve({ success: true })),
     refetchCount: vi.fn(),
   };
-  render(
+  const page = () => (
     <LazyMotion features={domAnimation}>
-      <ToastProvider>
+      <ToastProvider scope={String(who.user?.teamId ?? '')}>
         <div className="ch-root" data-ui="clubhouse">
           <BellSourceProvider api={api}>
             <Bell />
           </BellSourceProvider>
         </div>
       </ToastProvider>
-    </LazyMotion>,
+    </LazyMotion>
   );
-  return api;
+  const { rerender } = render(page());
+  /** The new team's page lands, as the switch's own refresh brings it. */
+  return { ...api, landOn: (teamId: string) => { who.user = { ...who.user, teamId }; rerender(page()); } };
 }
 
 async function showAll(u: ReturnType<typeof userEvent.setup>) {
@@ -121,14 +124,23 @@ describe('another team’s notification', () => {
     const u = userEvent.setup();
     let release: (v: { success: true }) => void = () => {};
     switcher.setActiveTeam.mockImplementation(() => new Promise((r) => (release = r)));
-    openBell();
+    const { landOn } = openBell();
     await showAll(u);
     await u.click(card('Message from Cole Bennett'));
     expect(switcher.setActiveTeam).toHaveBeenCalledWith(DEMO.id);
     expect(routerSpy.push).not.toHaveBeenCalled();
+    // The bell has closed, so the page says something is happening: it fades and takes no taps.
+    const switching = () => document.querySelector('.ch-root')!.hasAttribute('data-ch-switching');
+    expect(switching()).toBe(true);
     release({ success: true });
     await waitFor(() => expect(routerSpy.push).toHaveBeenCalledWith(DEMO_LINK));
+    await waitFor(() => expect(switching()).toBe(false));
+    // Said once the team has landed: a team change clears the notices raised before it, so said earlier it flashed by.
+    expect(screen.queryByText('Switched to Demo University Golf')).toBeNull();
+    landOn(DEMO.id);
     expect(await screen.findByText('Switched to Demo University Golf')).toBeTruthy();
+    // It swaps rather than slides: a slide's copy of the old team's page came back whole under the new one's.
+    expect(chNavKind()).toBe('fade');
   });
 
   it('when the switch is refused, it says why and opens nothing', async () => {
@@ -139,6 +151,7 @@ describe('another team’s notification', () => {
     await u.click(card('Message from Cole Bennett'));
     expect(await screen.findByText('Couldn’t switch to Demo University Golf')).toBeTruthy();
     expect(screen.getByText('You aren’t staffed on that team.')).toBeTruthy();
+    expect(document.querySelector('.ch-root')!.hasAttribute('data-ch-switching')).toBe(false);
     expect(routerSpy.push).not.toHaveBeenCalled();
   });
 
@@ -152,6 +165,21 @@ describe('another team’s notification', () => {
     expect(screen.getByText('Only a head coach staffed on more than one team can switch.')).toBeTruthy();
     expect(switcher.setActiveTeam).not.toHaveBeenCalled();
     expect(routerSpy.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('a notice over the phone’s bell', () => {
+  it('Undo puts the unread marks back and leaves the bell open', async () => {
+    phone.on = true;
+    const u = userEvent.setup();
+    const api = openBell();
+    await u.click(screen.getByRole('button', { name: /Notifications/ }));
+    await u.click(await screen.findByRole('button', { name: /^All$/ }));
+    await u.click(await screen.findByRole('button', { name: 'Mark all read' }));
+    await u.click(await screen.findByRole('button', { name: /^Undo/ }));
+    expect(document.querySelector('.ch-bst')).toHaveAttribute('data-state', 'open');
+    expect(document.querySelectorAll('.ch-bb__row[data-unread]')).toHaveLength(3);
+    expect(api.markAll).not.toHaveBeenCalled();
   });
 });
 

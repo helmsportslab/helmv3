@@ -190,8 +190,8 @@
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-overlay);
-  /* Opened by a tap: it fades in on the quick beat (motion.css ch-in; MOTION-AND-VISUAL 3.4, 3.12). */
-  animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios);
+  /* It grows from the line it hangs from, in and out as a menu does (lib/menu-motion.ts). */
+  transform-origin: top left;
 }
 .ch-ca-pop__head {
   display: flex;
@@ -270,6 +270,10 @@
   font-weight: var(--ch-fw-400);
   text-align: start;
 }
+/* The term's dates on two lines break evenly, never with a day on its own. */
+.ch-ca-foot__row > span {
+  text-wrap: balance;
+}
 .ch-ca-foot__row.is-button {
   cursor: pointer;
 }
@@ -303,6 +307,10 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ink-400);
 }
+/* The phone's dark sheet is lighter than the page: a step up keeps the bars 3:1 on it, and the green line readable over them. */
+[data-fw-theme='dark'] :is(.ch-ca-strip__block, .ch-ca-strip__slot) {
+  background: color-mix(in srgb, var(--ch-ink-400), var(--ch-ink-500) 35%);
+}
 .ch-ca-strip__slot {
   top: auto;
   bottom: 0;
@@ -333,7 +341,7 @@
 }
 .ch-ca-strip__axis {
   position: relative;
-  height: 16px;
+  height: 1lh;
   color: var(--ch-ink-500);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-400);
@@ -342,7 +350,19 @@
 .ch-ca-strip__axis > span {
   position: absolute;
   top: 0;
+  white-space: nowrap;
   transform: translateX(-50%);
+}
+.ch-ca-strip__axis > span[data-end='start'] {
+  transform: none;
+}
+.ch-ca-strip__axis > span[data-end='end'] {
+  transform: translateX(-100%);
+}
+/* At the largest text six hours can't stand side by side: every other one steps aside (its line stays) once a line is over 26px. */
+.ch-ca-strip__axis > span:nth-child(even) {
+  max-width: clamp(0px, calc((26px - 1lh) * 999), 100%);
+  overflow: hidden;
 }
 .ch-ca-strip__legend {
   display: flex;
@@ -461,6 +481,17 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
 }
+/* At large text the value goes under its words instead of past the card's edge. */
+.ch-ca-panel__row:has(> .ch-ca-panel__change) {
+  flex-wrap: wrap;
+}
+.ch-ca-panel__row:has(> .ch-ca-panel__change) > div {
+  flex: 1 1 calc(96 * var(--ch-type-k-read));
+}
+/* What coaches see is read whole here, never cut short. */
+.ch-ca-panel :is(.ch-ca-line > span, .ch-ca-row__line) {
+  white-space: normal;
+}
 .ch-ca-panel__link {
   display: flex;
   align-items: center;
@@ -485,11 +516,15 @@
   padding-top: var(--ch-space-3);
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
+.ch-ca-panel__notices li > span {
+  flex: 1 1 calc(72 * var(--ch-type-k-read));
+}
 .ch-ca-panel__notices li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ch-space-3);
+  gap: 0 var(--ch-space-3);
   min-height: 44px;
   color: var(--ch-ink-600);
   font: var(--ch-type-footnote);
@@ -503,12 +538,22 @@
 .ch-ca-detail {
   display: grid;
   gap: var(--ch-space-2);
-  margin-bottom: var(--ch-space-4);
+}
+/* The exams sit straight under Add an exam or their heading: one line parts them, the row's own. */
+.ch-ca-panel .ch-ca-breaks,
+.ch-ca-detail .ch-ca-breaks {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .ch-ca-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--ch-space-3);
+}
+/* A fault under a pair of fields takes the pair's width, not half of it under the wrong one. */
+.ch-ca-2 > .ch-field__help {
+  grid-column: 1 / -1;
 }
 .ch-ca-radios {
   display: grid;
@@ -534,6 +579,11 @@
   color: var(--ch-ink-600);
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
+}
+.ch-ca-radio input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ch-action);
 }
 .ch-ca-radio input:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -589,8 +639,24 @@
 }
 /* Deliver now is text in the dark-safe green (Must 4: never --ch-accent for text), 44px tall. */
 .ch-ca-panel__deliver {
+  justify-self: start;
   min-height: 44px;
+  margin-inline-start: calc(-1 * var(--ch-space-3));
   color: var(--ch-green-600);
+}
+/* A quiet key's words, and a bin, line up with the card's edge as the switch does; the room round them hangs outside it. */
+.ch-ca-panel__notices .ch-btn {
+  margin-inline: calc(-1 * var(--ch-space-3));
+}
+.ch-ca-breaks .ch-iconbtn {
+  margin-inline-end: calc(-1 * var(--ch-space-2));
+}
+/* The In class now sheet's quiet keys, the same way: Edit at the end of its row, Ask for schedules under the names. */
+.ch-ca-foot__row > .ch-btn {
+  margin-inline-end: calc(-1 * var(--ch-space-3));
+}
+.ch-ca-sec > .ch-btn {
+  margin-inline-start: calc(-1 * var(--ch-space-3));
 }
 
 /* The Bell's held row (a player): 52px, a hairline below, no tint, no stripe. */
@@ -615,6 +681,18 @@
   color: var(--ch-green-600);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
+}
+/* On a phone these names are the same 15/20, on the step that keeps growing: the subhead stops first, and at the largest text
+   a name came out smaller than the note under it. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-ca-row__name,
+  .ch-ca-panel__top p,
+  .ch-ca-panel__row > div > p,
+  .ch-ca-panel__link,
+  .ch-ca-radio {
+    font: var(--ch-type-callout);
+    font-weight: var(--ch-fw-400);
+  }
 }
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {

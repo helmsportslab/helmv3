@@ -75,7 +75,8 @@ const ALLOW: Record<string, number> = {
   'styles/roster.css': 1,
   'styles/rounds-recover.css': 1,
   'styles/rounds-setup.css': 2,
-  'styles/rounds.css': 1,
+  // Rounds approved design A (31 Dec 2026): the pictures' own 10 and 14 inside cards, plates and the picker's field.
+  'styles/rounds.css': 7,
   'styles/shell.css': 4,
   'styles/stats.css': 3,
 };

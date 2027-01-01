@@ -6,7 +6,7 @@ import { LinkInbox } from '../screens/tournaments/LinkInbox';
 import type { ChTourLinksData, ChTourLoad } from '../screens/tournaments/types';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const link = vi.fn();
 const dismiss = vi.fn();
 const clear = vi.fn();
@@ -174,6 +174,30 @@ describe('"Not a tournament round" has a way back (I-9)', () => {
   it('CH-16239: says when the set aside rounds didn’t load, never that there are none', () => {
     const c = page({ ...data, dismissed: 4, errors: { aside: true } });
     expect(c.querySelector('[data-ch-code="CH-16239"]')?.textContent).toContain('The rounds you set aside didn’t load');
+  });
+
+  it('counts and explains a set aside round that no longer reads, and never drops it without a word', () => {
+    const list = page({ ...aside, dismissed: 3 }).querySelector('.ch-tour-links-aside') as HTMLElement;
+    expect(list.querySelector('summary')?.textContent).toContain('3 rounds set aside');
+    expect(list.textContent).toContain('2 more are still set aside but can’t be shown');
+    cleanup();
+    const only = page({ ...data, dismissed: 1, aside: [] }).querySelector('.ch-tour-links-aside') as HTMLElement;
+    expect(only.querySelector('summary')?.textContent).toContain('1 round set aside');
+    expect(only.textContent).toContain('It is still set aside but can’t be shown');
+  });
+
+  it('a row fades out in its place instead of vanishing, and so does one that is put back', async () => {
+    dismiss.mockResolvedValue({ success: true, data: null });
+    restore.mockResolvedValue({ success: true, data: null });
+    const c = page({ ...aside, dismissed: 2, aside: [...aside.aside!, { ...aside.aside![0]!, roundId: 'g-older', date: '2026-08-20' }] });
+    // Every state the row passes through, since a leaving row is there only while it fades.
+    const left: string[] = [];
+    new MutationObserver((all) => all.forEach((m) => (m.target as Element).hasAttribute('data-leaving') && left.push((m.target as Element).className))).observe(c, { subtree: true, attributes: true, attributeFilter: ['data-leaving'] });
+    fireEvent.click(within(c.querySelector('.ch-tour-links-row') as HTMLElement).getByRole('button', { name: 'Not a tournament round' }));
+    await waitFor(() => expect(left).toContain('ch-tour-links-row'));
+    await waitFor(() => expect(ids(c)).not.toContain(first.roundId));
+    fireEvent.click(within(c.querySelector('.ch-tour-links-aside') as HTMLElement).getAllByRole('button', { name: /^Put back/, hidden: true })[0]!);
+    await waitFor(() => expect(left).toContain('ch-tour-links-miss__row'));
   });
 
   it('shows nothing about set aside rounds when there are none', () => {

@@ -41,7 +41,7 @@ export function SummaryLine({ summary, side, empty }: { summary: ScopeSummary; s
         {summary.nine ? ` + ${summary.nine} nine-hole` : ''}
       </span>
       <span>
-        {day(summary.from ?? '')} – {dayYear(summary.to ?? '')}
+        {summary.from === summary.to ? '' : `${day(summary.from ?? '')} – `}{dayYear(summary.to ?? '')}
       </span>
       <span>{plural(summary.courses, 'course')}</span>
       {summary.players > 1 && <span>{summary.players} players</span>}
@@ -142,6 +142,7 @@ export function ScopeControls({
           <Segmented
             size="sm"
             label={`Rounds ${S}`}
+            block
             value={ev.rounds?.length === 1 ? `r${ev.rounds[0]}` : 'all'}
             onChange={(v) => onChange({ ...scope, context: { kind: 'event', id: ev.id, rounds: v === 'all' ? null : [Number(v.slice(1))] } })}
             options={[{ value: 'all', label: 'All' }, ...(picked?.rounds ?? []).map((r) => ({ value: `r${r.number}`, label: `R${r.number}` }))]}

@@ -413,7 +413,8 @@ export async function executeAnnouncement(plan: AnnouncementPlan): Promise<Actio
   return {
     status: 'completed',
     action: 'Send a team update',
-    summary: `${plan.title} sent to ${count} player${count === 1 ? '' : 's'}.`,
+    // No count here: the receipt's own line says who was told, and a player with no account yet is not one of them.
+    summary: `${plan.title} is sent.`,
     created: [
       {
         kind: 'team update',

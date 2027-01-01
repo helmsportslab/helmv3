@@ -257,18 +257,18 @@ describe('who may count and draw in', () => {
       .sort();
 
   // A new counting figure is a new named figure: add it to the rules and here together, or not at all.
-  it('only the named hero figures count: Home, the Stats team and player heroes, the Rounds season figures and the Team rounds figures (RD-004)', () => {
+  it('only the named hero figures count: Home, the Stats team and player heroes, and the one lead number in the Rounds masthead', () => {
     expect(using(/<HeroCount\b|countIn="/)).toEqual([
       // RD-002: Home's one Scoring tile counts the team's average and the player's, the figures PlayerGame and TeamScoring counted.
       'src/clubhouse/screens/home/ScoringTile.tsx',
-      'src/clubhouse/screens/rounds/RoundsLibrary.tsx',
-      // RD-004's deliberate exception (owner, Nick, 2026-12-17; DESIGN_RULES, the ninth): the Team rounds season figures count once per session.
-      'src/clubhouse/screens/rounds/TeamRounds.tsx',
-      'src/clubhouse/screens/rounds/parts.tsx',
       'src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx',
       'src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx',
       'src/clubhouse/screens/stats/TeamTape.tsx',
     ]);
+    // Rounds approved design A (31 Dec 2026, plan section 7): one lead number per page settles from 90%, drawn by the masthead alone.
+    // The lists' and the course page's averages pass one; a round's own score travels from its row and never counts.
+    expect(using(/useLeadCount\(/)).toEqual(['src/clubhouse/screens/rounds/frame/RoundsHead.tsx', 'src/clubhouse/screens/rounds/frame/lead-count.ts']);
+    expect(using(/\bcountTo:/)).toEqual(['src/clubhouse/screens/rounds/CoursePage.tsx', 'src/clubhouse/screens/rounds/RoundsLibrary.tsx', 'src/clubhouse/screens/rounds/TeamRounds.tsx']);
   });
 
   it('only the main Stats trends and the player scoring trend draw in', () => {

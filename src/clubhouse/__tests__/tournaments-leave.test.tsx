@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './dialog-polyfill';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => nav }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => nav }));
 const write = vi.hoisted(() => ({ entries: vi.fn(), update: vi.fn(), create: vi.fn(), reflect: vi.fn(), results: vi.fn(), field: vi.fn() }));
 vi.mock('@/app/golf/actions/tournaments', () => ({ setTournamentEntries: write.entries, publishTournamentLineup: vi.fn(), lockTournamentLineup: vi.fn(), updateTournament: write.update, saveTournamentField: write.field, substituteTournamentPlayer: vi.fn(), markTournament: vi.fn() }));
 vi.mock('@/app/golf/actions/tournaments-player', () => ({ saveTournamentReflection: write.reflect }));

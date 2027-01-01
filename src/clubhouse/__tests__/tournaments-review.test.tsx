@@ -4,7 +4,7 @@ import { tourFixture } from '../preview/fixtures-tournaments';
 import { Review } from '../screens/tournaments/Review';
 import type { ChTourLoad, ChTourReviewData } from '../screens/tournaments/types';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
 
 afterEach(cleanup);
 

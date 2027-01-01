@@ -509,7 +509,10 @@ export function exampleRoundIds(ev: unknown): string[] {
 export function whereFor(ev: unknown, byId: ReadonlyMap<string, DiveRoundRow>, voice: ChViewer['role'] = 'player'): ChDiveWhere | null {
   const seq = storedSequence(ev);
   if (!seq) return null;
-  const holes = seq.refs.flatMap((ref): ChDiveHole[] => {
+  // Newest round first, then by hole, as the rounds behind the read are listed.
+  const dayOf = (ref: { round_id: string }) => byId.get(ref.round_id)?.round_date ?? '';
+  const refs = [...seq.refs].sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || (a.round_id === b.round_id ? a.hole_number - b.hole_number : 0));
+  const holes = refs.flatMap((ref): ChDiveHole[] => {
     const r = byId.get(ref.round_id);
     if (!r) return [];
     return [

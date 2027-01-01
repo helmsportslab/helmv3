@@ -118,9 +118,16 @@ What is on the design's clock, and where it lives:
 | The form's micro-motion | on the v2 scale, not the design's clock: the key lighting and its label crossfade (quick, base), a refusal's glide (base, transform only), the eye (quick, base); the fields' shake borrows the sign-up code's 380ms | `SignInForm`, `use-glide.ts`, `auth.css` (CH-15607 to CH-15611) |
 
 Sign up's ordinary controls came back to the app's scale on 2026-12-30 (look
-refresh): a question arrives in 300ms, the progress rail moves in 300ms, a code
-key lights in 240ms and a hover or a small control takes 180ms. The scene, the
-member card being issued and the hand-off keep the design's clock.
+refresh) and read its tokens since 2026-12-31: a hover, a small control and a
+refusal take `--ch-dur-quick`, a code key `--ch-dur-base`, all on the app's one
+curve; a question and the progress rail take 300ms. The scene and the member
+card being issued keep the design's clock.
+
+When an answer adds or removes something on a form (a refusal, the matched team,
+the handicap scale), what was there glides to its new place and what arrives
+fades in (`useSettle` in `use-glide.ts`). A sheet riding over the keyboard is not
+such a change. Setup's hand-off folds the course from 200ms and changes the page
+at 1150ms, once the fold and the paper have landed.
 
 How it stays inside the rest of the doctrine:
 

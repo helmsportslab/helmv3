@@ -45,6 +45,25 @@ describe('the review history, streamed', () => {
     await waitFor(() => expect(screen.getByRole('list', { name: 'Records' }).textContent).toContain('Season low'));
   });
 
+  it('a save reads the page again: what the history said stays until the new one lands', async () => {
+    let land: (h: ChReviewHistory | null) => void = () => {};
+    const page = (from: Promise<ChReviewHistory | null>) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <RoundReview review={{ ...PREVIEW_REVIEW, history: undefined }} history={from} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(page(Promise.resolve(history)));
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Records' })).toBeTruthy());
+    rerender(page(new Promise((resolve) => (land = resolve))));
+    expect(screen.getByRole('list', { name: 'Records' }).textContent).toContain('Season low');
+    land({ ...history, records: [] });
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Records' })).toBeNull());
+  });
+
   it('a stream that fails draws no history and says once that it didn’t load (CH-11290, GAP-S-27)', async () => {
     const { container } = wrap(<RoundReview review={{ ...PREVIEW_REVIEW, history: undefined }} history={Promise.reject(new Error('cut off'))} />);
     await waitFor(() => expect(container.querySelector('[data-ch-code="CH-11290"]')).not.toBeNull());

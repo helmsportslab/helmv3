@@ -28,6 +28,9 @@ export interface DeskRow {
   sub: string | null;
 }
 
+/** Plays the round in the team's lineup, by the round's own list (after any swap). False before there is one. */
+export const inLineup = (r: ChTourEvent['rounds'][number], playerId: string) => !!r.lineup?.some((e) => e.playerId === playerId && e.role === 'lineup');
+
 /**
  * Lineup players in slot order, then anyone who came in for one of them, then alternates, then individuals (who are never
  * in the team score). A substitute can be missing from the entries, so whoever played a round has a row too: without it,
@@ -40,8 +43,14 @@ export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): 
     if (known.has(p.playerId) || p.role === 'alternate') continue;
     if (p.role === 'lineup' || !added.has(p.playerId)) added.set(p.playerId, { playerId: p.playerId, role: p.role, slot: null, squad: p.squad });
   }
+  // Swapped into a round that hasn't started: no score row yet, but they are who plays it.
+  for (const r of event.rounds) {
+    for (const e of r.lineup ?? []) if (e.role === 'lineup' && !known.has(e.playerId) && !added.has(e.playerId)) added.set(e.playerId, { ...e, slot: null });
+  }
   const subRounds = (e: ChTourEntry) =>
-    e.role === 'lineup' && !added.has(e.playerId) ? [] : event.playerRounds.filter((p) => p.playerId === e.playerId && p.role === 'lineup').map((p) => p.roundNumber);
+    e.role === 'lineup' && !added.has(e.playerId)
+      ? []
+      : event.rounds.filter((r) => inLineup(r, e.playerId) || event.playerRounds.some((p) => p.playerId === e.playerId && p.roundNumber === r.number && p.role === 'lineup')).map((r) => r.number);
   const order = (e: ChTourEntry) => (subRounds(e).length ? 1 : e.role === 'lineup' ? 0 : e.role === 'alternate' ? 2 : 3);
   const sorted = [...event.entries, ...added.values()].sort((a, b) => order(a) - order(b) || (a.slot ?? 99) - (b.slot ?? 99));
   return sorted.map((entry) => {

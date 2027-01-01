@@ -6,7 +6,7 @@ import { chPageBefore } from '../lib/back-to';
 import { chHoldLeaving, chLeaveNow } from '../lib/leave-guard';
 import { chNavStarted, usePushOnce } from '../lib/nav-once';
 import { refusedMoves } from '../lib/refused-move';
-import { useSheetBack } from '../lib/sheet-back';
+import { chStepOff, useSheetBack } from '../lib/sheet-back';
 import { DiscardAsk } from './DiscardAsk';
 
 export interface ChLeaveGuard {
@@ -55,7 +55,8 @@ export function useLeaveGuard(dirty: boolean, parent: string): ChLeaveGuard {
   const leave = useCallback(
     (href: string, how?: { replace: boolean }) => {
       setLeft(true);
-      chLeaveNow(() => (how?.replace ? router.replace(href) : push(href)));
+      if (how?.replace) chStepOff(() => chLeaveNow(() => router.replace(href)));
+      else chLeaveNow(() => push(href));
     },
     [push, router],
   );

@@ -114,6 +114,9 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
   const counter = useRef(0);
   const seen = useRef(new Set<string>());
   const queuedRef = useRef<LiveSnapshot | null>(null);
+  /** The rounds the channel has spoken for, by when: a read that set out before then has an older answer for them. */
+  const told = useRef(new Map<string, number>());
+  const clock = useRef(0);
   const channelUp = useRef(false);
   const reschedule = useRef<() => void>(() => {});
   const holdRef = useRef(hold);
@@ -203,10 +206,17 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
   );
 
   const read = useCallback(async () => {
+    const started = ++clock.current;
     try {
       const client = opts.client ? opts.client() : (createClient() as LiveClient);
       const next = await fetchLiveSnapshot(client, { teamId: shown.current.teamId, role, playerId, now: new Date(), zone, roster: shown.current.roster, prev: shown.current.lanes });
-      incoming(next);
+      if (next.error) return incoming(next);
+      // A message that landed while this read was on its way is the newer word on its round: a score stays, and a round that
+      // was hidden or deleted does not come back.
+      const current = new Map((queuedRef.current ?? shown.current).lanes.map((l) => [l.roundId, l]));
+      const newer = new Set([...told.current].flatMap(([id, at]) => (at > started && (current.get(id)?.seq ?? Infinity) > (next.lanes.find((l) => l.roundId === id)?.seq ?? -1) ? [id] : [])));
+      const kept = [...newer].flatMap((id) => current.get(id) ?? []);
+      incoming(newer.size ? { ...next, lanes: [...next.lanes.filter((l) => !newer.has(l.roundId)), ...kept] } : next);
     } catch (error) {
       chReport(error, { surface: 'live.poll', severity: 'low' });
       setFeed('paused');
@@ -260,6 +270,8 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
     (payload: unknown) => {
       const base = queuedRef.current ?? shown.current;
       const res = applyBroadcast(base.lanes, payload, base.roster);
+      const said = payload as { k?: unknown; r?: unknown } | null;
+      if (typeof said?.r === 'string' && (said.k === 'hide' || said.k === 'gone' || (res.changed && !res.needsSnapshot))) told.current.set(said.r, ++clock.current);
       if (res.needsSnapshot) void read();
       // A lane whose player's name is not known yet waits for the snapshot that brings it.
       // After a first read that failed, one player's message is not the team: the read answers, or the page keeps saying it failed.
@@ -319,5 +331,6 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
     await read();
   }, [read]);
 
-  return { lanes: snapshot.lanes, snapshot, waiting: queued, moments, changes, feed, updatedAt, pending, applyPending, refresh };
+  // Nothing is held back while the list is free: the update lands within the second, with no pill to come and go.
+  return { lanes: snapshot.lanes, snapshot, waiting: queued, moments, changes, feed, updatedAt, pending: hold ? pending : 0, applyPending, refresh };
 }

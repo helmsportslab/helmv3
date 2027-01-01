@@ -54,13 +54,15 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
           })}
         </Group>
       )}
-      {requestsFailed ? (
+      {requestsFailed && (
         <Group title="Assistant coach requests" code="CH-8213">
           <InlineNotice title="Requests didn’t load" body="Nothing was changed. Try again." onRetry={staff.retry} />
         </Group>
-      ) : (
-        requests.length > 0 && (
-          <Group title={`Assistant coach requests · ${requests.length}`} note="These people signed up with your program and chose assistant coach. They can see nothing until you approve them.">
+      )}
+      {/* The last request answered: its card fades out, then the rest close up. */}
+      <ListPresence>
+      {!requestsFailed && requests.length > 0 && (
+          <Group key="requests" title={`Assistant coach requests · ${requests.length}`} note="These people signed up with your program and chose assistant coach. They can see nothing until you approve them.">
             {/* F3 / L1: a request approved or declined leaves in place and the rows close up. */}
             <ListPresence>
             {requests.map((c) => (
@@ -77,8 +79,8 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
             ))}
             </ListPresence>
           </Group>
-        )
       )}
+      </ListPresence>
       <ActionSheet
         open={!!declining}
         onClose={() => setDeclining(null)}
@@ -101,8 +103,9 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
         <Group title="Staff invitations" note={invite.made ? staffInviteNote(invite.made) : STAFF_ROLE_HELP[invite.role]}>
           <PickerRow label="Staff role" value={invite.role} options={STAFF_ROLE_OPTIONS} onPick={invite.setRole} />
           <ActionRow data-ctl="CTL-P008-081" label={invite.create.pending ? 'Making…' : 'Create invite'} disabled={invite.create.pending} onClick={() => void invite.create.run(invite.role)} />
+          <ListPresence>
           {invite.made && (
-            <div className="ch-setm-invite">
+            <PresenceRow as="div" key="made" className="ch-setm-invite">
               <div className="ch-setm-invite__top">
                 <span className="ch-setm-invite__c">
                   <span>Staff code</span>
@@ -125,8 +128,9 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
                   Copy link
                 </button>
               </div>
-            </div>
+            </PresenceRow>
           )}
+          </ListPresence>
         </Group>
       )}
     </>

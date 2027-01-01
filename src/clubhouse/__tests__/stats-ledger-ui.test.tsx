@@ -26,7 +26,7 @@ import { ShsTeamSkeleton } from '../screens/stats/ShsSkeleton';
 import { StatsTeamBentoSkeleton } from '../screens/stats/StatsBentoSkeleton';
 import { resetLedgerMotion } from '../screens/stats/ledger/ledger-motion';
 import { CH_STATS_LEDGER } from '../lib/motion';
-import { asDesktop, asPhone, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
+import { asDesktop, asPhone, browserBack, detailShown, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
 
 const show = (data: ChTeamStats, ledger?: boolean) => render(tree(ledger === undefined ? <StatsTeam data={data} /> : <StatsTeam data={data} ledger={ledger} />));
 const code = (c: string) => document.querySelector<HTMLElement>(`[data-ch-code="${c}"]`);
@@ -445,6 +445,19 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 
+  // The server's page is already on the screen by then: fading it in from nothing would blank it first.
+  it('opened directly under Reduce Motion, the page already drawn stays drawn', async () => {
+    const { renderToString } = await import('react-dom/server');
+    motion.mode = 'fade';
+    const page = tree(<StatsTeam data={LEDGER} ledger />);
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(page);
+    render(page, { container, hydrate: true });
+    await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+    expect(calls).toHaveLength(0);
+    container.remove();
+  });
+
   it('full motion: the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
     motion.mode = 'full';
     show(LEDGER, true);
@@ -468,5 +481,107 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     show(LEDGER, true);
     expect(calls).toEqual([]);
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+  });
+});
+
+describe('opening and closing a pillar’s detail', () => {
+  const pillar = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: .*Open details$`) });
+  /** The leg read in the newest detail: one still sliding away stays in the page beside it. */
+  const leg = () => [...document.querySelectorAll('.ch-pscreen')].at(-1)?.querySelector('.ch-shs-drow.is-pinned')?.getAttribute('aria-label') ?? null;
+
+  it('desktop: Overview gives the keyboard back to the pillar that was opened, not the page', async () => {
+    show(LEDGER, true);
+    fireEvent.click(pillar('Around the green'));
+    fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Around the green')));
+  });
+
+  it('desktop: so does Escape', async () => {
+    show(LEDGER, true);
+    fireEvent.click(pillar('Scoring'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Scoring')));
+  });
+
+  it('the phone: Back gives the keyboard back to the pillar that was opened', async () => {
+    asPhone();
+    show(LEDGER, true);
+    fireEvent.click(pillar('Putting'));
+    await waitFor(() => expect(detailShown()).toBe('sd-team-game'));
+    await browserBack();
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Putting')));
+  });
+
+  it('the phone: a second pillar opened while the first is still sliding away shows its own leg', async () => {
+    asPhone();
+    motion.mode = 'full';
+    show(LEDGER, true);
+    fireEvent.click(pillar('Approach'));
+    await waitFor(() => expect(leg()).toMatch(/^Approach/));
+    // Slid all the way in, so leaving has somewhere to go.
+    await waitFor(() => expect(document.querySelector<HTMLElement>('.ch-pscreen')!.style.transform).not.toContain('100%'), { timeout: 3000 });
+    await act(async () => {
+      fireEvent.click(document.querySelector('.ch-pbar__back')!);
+      await new Promise<void>((done) => window.addEventListener('popstate', () => done(), { once: true }));
+    });
+    expect(detailShown(), 'still leaving').toBe('sd-team-game');
+    fireEvent.click(document.querySelector('[data-ch-ledger="phone"] .ch-stl-prow[aria-label^="Putting"]')!);
+    expect(leg()).toMatch(/^Putting/);
+  });
+
+  it.each(['Overview', 'Escape'])('desktop: a detail opened from a link stays closed after %s, and its name leaves the address', async (by) => {
+    window.history.replaceState(null, '', '/golf/dashboard/stats#sd-team-score');
+    show(LEDGER, true);
+    await waitFor(() => expect(detailShown()).toBe('sd-team-score'));
+    if (by === 'Escape') fireEvent.keyDown(document.body, { key: 'Escape' });
+    else fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(detailShown()).toBeNull());
+    await waitFor(() => expect(window.location.hash).toBe(''));
+    expect(window.location.pathname).toBe('/golf/dashboard/stats');
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Scoring')));
+  });
+
+  it.each(['Overview', 'Escape'])('desktop: a new window chosen in a linked detail is kept when %s closes it', async (by) => {
+    window.history.replaceState(null, '', '/golf/dashboard/stats#sd-team-score');
+    show(LEDGER, true);
+    await waitFor(() => expect(detailShown()).toBe('sd-team-score'));
+    // What the window switch does: the router pushes the new window's address, which names no detail.
+    act(() => window.history.pushState(null, '', '/golf/dashboard/stats?window=season'));
+    if (by === 'Escape') fireEvent.keyDown(document.body, { key: 'Escape' });
+    else fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(detailShown()).toBeNull());
+    await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+    expect(window.location.search).toBe('?window=season');
+    expect(detailShown()).toBeNull();
+  });
+
+  // WindowCrossfade's fading copy of the overview is a clone, so it wears .ch-shs-desk too: with this motion it would fade in.
+  it('the overview’s return never plays on the copy a new window fades out', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/clubhouse/styles/stats-ledger.css', 'utf8');
+    const rules = css.match(/[^{}]*data-ch-stl-move[^{}]*\{/g)!.join('');
+    expect(rules).toContain('.ch-shs-desk');
+    expect(rules).not.toMatch(/\.ch-shs-desk(?!:not\(\.ch-shs-xfade-ghost\))/);
+  });
+
+  it('desktop says Select, the phone says Tap', () => {
+    show(LEDGER, true);
+    fireEvent.click(pillar('Putting'));
+    fireEvent.click(screen.getByRole('button', { name: /^Putting: .* a round/ }));
+    expect(text()).toContain('Select a leg to read it.');
+    expect(text()).not.toContain('Tap a');
+  });
+
+  it('Team putting explains the Tour’s mark only when one is drawn', () => {
+    const bands = LEDGER.putting!.bands;
+    const open = (bench: number | null) => {
+      cleanup();
+      resetAddress();
+      show({ ...LEDGER, putting: { ...LEDGER.putting!, bands: bands.map((b) => ({ ...b, bench })) } } as ChTeamStats, true);
+      fireEvent.click(pillar('Scoring'));
+      return document.querySelector('.ch-shs-dfull .ch-stm-note')!.textContent;
+    };
+    expect(open(50)).toContain('The mark is the Tour make rate.');
+    expect(open(null)).not.toContain('The mark');
   });
 });

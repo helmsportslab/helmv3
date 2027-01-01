@@ -1,5 +1,6 @@
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from '../data/team-events';
-import { teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from '../data/team-rounds-shape';
+import { teamSeasonFrom, toTeamRounds, type ChTeamRound, type ChTeamRoundRow, type ChTeamRounds } from '../data/team-rounds-shape';
+import type { ChWaitingCorrection } from '../data/waiting-corrections';
 import { beadOrder, EMPTY_SNAPSHOT, thruOf, toParOf, type LiveHole, type LiveLane, type LiveSnapshot } from '../live/model';
 import { initials } from '../lib/names';
 import { previewRoundId } from './fixtures-rounds';
@@ -91,7 +92,8 @@ export const PREVIEW_TEAM_ROUNDS_NO_ROSTER: ChTeamRounds = { ...PREVIEW_TEAM_ROU
  * `previewTeamRounds(state)` is what the preview page draws for each `?state=`; the older exports above stay for the tests that pin them.
  */
 
-type DemoVariant = 'full' | 'one' | 'long' | 'wd' | 'pnone';
+type DemoVariant = 'full' | 'one' | 'long' | 'wd' | 'pnone' | 'former' | NinesVariant | 'noevents' | 'nopractice';
+type NinesVariant = 'nines' | 'nines-many' | 'nines-all';
 
 const DEMO_PLAYERS: Array<{ id: string; name: string; mean: number; year: number }> = [
   { id: 'cole', name: 'Cole Bennett', mean: 2.4, year: 2027 },
@@ -241,7 +243,24 @@ function demoSeason(variant: DemoVariant) {
   }
   for (const [date, ck, who, holes] of DEMO_PRACTICE) for (const id of who) mk(player(id), date, ck, 'practice', null, null, holes, 0.4);
 
+  // The last event with nines on its board: round 1 or 2 of these players was 9 holes. In `nines` Tyler played one round only.
+  const ninesOf: Partial<Record<DemoVariant, (r: (typeof rounds)[number]) => boolean>> = {
+    nines: (r) => (r.playerId === 'cole' && r.rnum === 1) || (r.playerId === 'theo' && r.rnum === 2),
+    'nines-many': (r) => r.rnum === 2,
+    'nines-all': () => true,
+  };
+  const isNine = ninesOf[variant];
+  if (isNine)
+    for (const r of rounds.filter((x) => x.ev === 't4' && isNine(x))) {
+      const toPar = Math.round(r.toPar / 2);
+      const score = r.par / 2 + toPar;
+      Object.assign(r.row, { score_to_par: toPar, total_score: score, front_nine: score, back_nine: null, holes_played: 9, total_putts: 16, total_gir: 5, total_gir_possible: 9, total_fairways_hit: 4, total_fairways: 7 });
+    }
+
   let kept = rounds;
+  if (variant === 'nines') kept = rounds.filter((x) => !(x.ev === 't4' && x.playerId === 'tyler' && x.rnum === 2));
+  if (variant === 'noevents') kept = rounds.filter((x) => !x.ev);
+  if (variant === 'nopractice') kept = rounds.filter((x) => x.ev);
   if (variant === 'one') {
     const keep = rounds.find((x) => x.ev === 'q1' && x.playerId === 'theo' && x.rnum === 1)!;
     pin('q1', 'theo', 1, 1);
@@ -267,11 +286,15 @@ function demoSeason(variant: DemoVariant) {
   const qualifiers: ChQualifierRow[] = events
     .filter((e) => e[2] === 'qualifier')
     .map((e) => ({ id: eventUuid(e[0]), name: e[1], status: 'completed', start_date: e[4][0]!, end_date: e[4].at(-1)!, num_rounds: e[4].length, course_name: courses[e[3]]!.name }));
-  const roster = [...players, ...(variant === 'pnone' ? [{ id: 'sam', name: 'Sam Ortiz', mean: 5, year: 2030 }] : [])]
+  // `former`: Tyler left the team, with practice and event rounds behind. The rows stay and the roster doesn't have them.
+  const roster = [...players.filter((p) => variant !== 'former' || p.id !== 'tyler'), ...(variant === 'pnone' ? [{ id: 'sam', name: 'Sam Ortiz', mean: 5, year: 2030 }] : [])]
     .map((p) => ({ id: p.id, name: p.name, graduationYear: p.year }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return { rows: kept.map((r) => r.row), tourLinks, qualifiers, roster };
 }
+
+/** The states whose two season counts are the design page's own numbers; the later ones count their own rounds. */
+const DESIGN_COUNTS: ReadonlySet<DemoVariant> = new Set(['full', 'long', 'wd', 'pnone']);
 
 function demoTeamRounds(variant: DemoVariant, over: { unscored?: number } = {}): ChTeamRounds {
   const { rows: demoRows, tourLinks, qualifiers, roster } = demoSeason(variant);
@@ -287,7 +310,7 @@ function demoTeamRounds(variant: DemoVariant, over: { unscored?: number } = {}):
     players: roster,
     // The design page counts every posted round (117, 26 of them practice, the 9-hole ones too); the loader's own count leaves the
     // 9-hole practice rounds out, so the season's two counts are the design's numbers here, the rest is the page's own rule.
-    season: variant !== 'one' ? { ...teamSeasonFrom(linked, SEASON_START), rounds: 117, practice: 26 } : teamSeasonFrom(linked, SEASON_START),
+    season: DESIGN_COUNTS.has(variant) ? { ...teamSeasonFrom(linked, SEASON_START), rounds: 117, practice: 26 } : teamSeasonFrom(linked, SEASON_START),
     events: season.events,
     eventsError: false,
   };
@@ -317,13 +340,39 @@ function demoEarlier(): ChTeamRounds {
   return { ...demoTeamRounds('full'), rounds: { list: linked, error: false }, season: teamSeasonFrom(linked, SEASON_START), events: season.events };
 }
 
+/** What waits above the coach's tools: two changed holes, two rounds never posted, and tournament rounds that look like one event. */
+function demoWaiting(): ChTeamRounds {
+  const base = demoTeamRounds('full');
+  const inEvent = (eventId: string, playerId: string) => base.rounds.list.find((r) => r.event?.id === eventId && r.playerId === playerId)!;
+  const asked = (n: number, r: ChTeamRound, hole: number, scoreBefore: number, scoreAfter: number): ChWaitingCorrection => ({ id: demoUuid('p', 300 + n), roundId: r.id, playerId: r.playerId, player: r.player, date: r.date, course: r.course, hole, scoreBefore, scoreAfter });
+  return {
+    ...base,
+    corrections: [asked(1, inEvent(eventUuid('t3'), 'dylan'), 7, 6, 5), asked(2, inEvent(eventUuid('t4'), 'owen'), 14, 5, 4)],
+    unsent: [
+      { id: demoUuid('p', 311), playerId: 'jack', player: 'Jackson Hale', date: '2026-11-10', course: DEMO_COURSES.finley!.name, kind: 'tournament', event: null, qualifierId: null, qualifierRound: null, scored: 18, holes: 18 },
+      { id: demoUuid('p', 312), playerId: 'marcus', player: 'Marcus Reed', date: '2026-09-29', course: DEMO_COURSES.p8!.name, kind: 'qualifier', event: 'Pinehurst qualifier', qualifierId: eventUuid('q2'), qualifierRound: 3, scored: 13, holes: 18 },
+    ],
+    suggestion: {
+      key: 'preview-suggestion',
+      course: DEMO_COURSES.umstead!.name,
+      start: '2026-11-21',
+      end: '2026-11-22',
+      playerIds: ['cole', 'theo', 'owen', 'luca'],
+      players: ['Cole Bennett', 'Theo Marchetti', 'Owen Cole', 'Luca Ferri'],
+      roundIds: Array.from({ length: 8 }, (_, i) => demoUuid('p', 320 + i)),
+    },
+  };
+}
+
 const demoRosterOnly = (over: Partial<ChTeamRounds>): ChTeamRounds => ({ ...demoTeamRounds('full'), rounds: { list: [], error: false }, season: teamSeasonFrom([], SEASON_START), events: [], ...over });
 
 /**
  * What `/clubhouse-preview/team-rounds?state=<name>` draws. loaded (the default), player, practice, nomatch and stale share
  * the full season (the player, the tab and the search are the screen's own state, `?player=`); pnone adds Sam, who has no round
  * this season; wd has Tyler withdraw from the last event; one has a single round; long has long names. earlier: rounds from
- * before this season; unscored: two posted rounds with no score; eventserror: the events read failed.
+ * before this season; unscored: two posted rounds with no score; eventserror: the events read failed. former: Tyler left the team;
+ * nines, nines-many, nines-all: two, five and all rounds of the last event were 9 holes; waiting: the three cards above the tools;
+ * waiting-failed: two of their reads failed; noevents: practice only; nopractice: events only.
  */
 export function previewTeamRounds(state: string | undefined): ChTeamRounds {
   switch (state) {
@@ -331,7 +380,17 @@ export function previewTeamRounds(state: string | undefined): ChTeamRounds {
     case 'long':
     case 'wd':
     case 'pnone':
+    case 'former':
+    case 'nines':
+    case 'nines-many':
+    case 'nines-all':
+    case 'noevents':
+    case 'nopractice':
       return demoTeamRounds(state);
+    case 'waiting':
+      return demoWaiting();
+    case 'waiting-failed':
+      return { ...demoTeamRounds('full'), corrections: null, unsent: null };
     case 'earlier':
       return demoEarlier();
     case 'unscored':

@@ -150,6 +150,35 @@ describe('P-5 the tournament section', () => {
     expect(within(toast as HTMLElement).queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
+  it('set up from one entry a day: every day is a round on its own entry; days that say different things open one at a time', async () => {
+    t.create.mockResolvedValue({ success: true, data: { tournamentId: 'tour-1', version: 1, replayed: false, rounds: [] } });
+    const from: ChCalEvent = { ...PREVIEW_CALENDAR.events.find((e) => e.type === 'tournament')!, seriesId: null, recurring: null, cancelled: false, allDay: true, span: null, round: undefined };
+    const day = (n: number) => new Date(Date.parse(`${PREVIEW_CALENDAR.today}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    const entries = [1, 2, 3].map((n): ChCalEvent => ({ ...from, id: `fc-${n}`, title: `Fall Classic · R${n}`, date: day(n) }));
+    let sentName = '';
+    const setUp = async (events: ChCalEvent[]) => {
+      wrap(data({ events }), { initialEvent: 'fc-2' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit event' }));
+      const dlg = await waitFor(editor);
+      fireEvent.click(within(dlg).getByRole('switch', { name: 'Track in Tournaments' }));
+      await pickCourse(dlg);
+      fireEvent.click(within(dlg).getByRole('button', { name: 'Set up tournament' }));
+      await waitFor(() => expect(t.create).toHaveBeenCalledTimes(1));
+      sentName = (t.create.mock.calls[0]![0] as { name: string }).name;
+      return (t.create.mock.calls[0]![0] as { rounds: Array<{ date: string; eventId?: string }> }).rounds.map((r) => [r.date, r.eventId]);
+    };
+    expect(await setUp(entries)).toEqual([[day(1), 'fc-1'], [day(2), 'fc-2'], [day(3), 'fc-3']]);
+    // Each round's own title is the name and its number, so the name carries no number.
+    expect(sentName).toBe('Fall Classic');
+    cleanup();
+    t.create.mockClear();
+    // Another course on one day: set up together, one course would be written over both places.
+    expect(await setUp(entries.map((e, i) => (i === 2 ? { ...e, location: 'Old Course' } : e)))).toEqual([[day(2), 'fc-2']]);
+    cleanup();
+    t.create.mockClear();
+    expect(await setUp(entries.map((e, i) => (i === 2 ? { ...e, notes: 'Bring rain gear' } : e)))).toEqual([[day(2), 'fc-2']]);
+  });
+
   it('CH-6840: Track off and on again is said once each, politely', async () => {
     wrap(data(), { initialNew: true, initialType: 'tournament' });
     const dlg = await waitFor(editor);

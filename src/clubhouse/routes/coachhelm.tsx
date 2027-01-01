@@ -102,7 +102,7 @@ async function CoachReadPage({ coachId, teamId, playerId, insight, from }: { coa
   const head = checked.status === 'ok' ? checked.scope.head : checked.head;
   const voice: ChViewVoice = { role: 'coach', ...head };
   if (checked.status === 'player-off') return <ReadPage load={{ status: 'off', reason: checked.reason }} voice={voice} from={from} />;
-  return <ReadPage load={await loadCoachRead({ scope: checked.scope, insightId: insight })} voice={voice} from={from} />;
+  return <ReadPage load={await loadCoachRead({ scope: checked.scope, insightId: insight })} asked={insight} voice={voice} from={from} />;
 }
 
 const FILE_CARDS: readonly string[] = ['feat', 'plan', 'field', 'reads', 'sg', 'intent', 'track'];
@@ -117,7 +117,7 @@ async function CoachPlayerFilePage({ coachId, teamId, playerId, at, insight }: {
   const { scope } = checked;
   const card = at && FILE_CARDS.includes(at) ? (at as PlayerFileCard) : undefined;
   return (
-    <Suspense fallback={<FileSkeleton first={scope.head.first} chained />}>
+    <Suspense fallback={<FileSkeleton first={scope.head.first} name={scope.head.name} chained />}>
       <CoachPlayerFileRead scope={scope} at={card} insight={insight} />
     </Suspense>
   );
@@ -138,7 +138,7 @@ async function PlayerReadView({ playerId, insight }: { playerId: string; insight
   const gate = await loadPlayerHelmGate(playerId);
   if (gate.status === 'off') return <ReadPage load={{ status: 'off', reason: gate.reason }} voice={{ role: 'player' }} />;
   if (gate.status === 'failed') return <ReadPage load={{ status: 'failed' }} voice={{ role: 'player' }} />;
-  return <ReadPage load={await loadPlayerRead({ playerId, insightId: insight })} voice={{ role: 'player' }} />;
+  return <ReadPage load={await loadPlayerRead({ playerId, insightId: insight })} asked={insight} voice={{ role: 'player' }} />;
 }
 
 /** The coach's Track record (`?view=track-record`). Its loader checks the CoachHelm gate. */

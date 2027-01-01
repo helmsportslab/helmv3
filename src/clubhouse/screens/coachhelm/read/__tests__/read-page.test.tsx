@@ -13,10 +13,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => 
 const device = vi.hoisted(() => ({ phone: false }));
 vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => device.phone, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
 // The phone's bar is drawn in the shell's own slot, which this page alone doesn't have: keep what the page hands it.
-const phoneBar = vi.hoisted(() => ({ back: null as { label: string; onBack: () => void } | null }));
+const phoneBar = vi.hoisted(() => ({ back: null as { label: string; onBack: () => void } | null, action: null as ReactNode }));
 vi.mock('../../../../shell/phone-chrome', async (orig) => ({
   ...(await orig<typeof import('../../../../shell/phone-chrome')>()),
-  PhoneTop: (p: { back?: typeof phoneBar.back }) => ((phoneBar.back = p.back ?? null), null),
+  PhoneTop: (p: { back?: typeof phoneBar.back; action?: ReactNode }) => ((phoneBar.back = p.back ?? null), (phoneBar.action = p.action ?? null), null),
 }));
 vi.mock('../../../../shell/nav', async (orig) => ({ ...(await orig<typeof import('../../../../shell/nav')>()), rebuiltHref: (href: string) => href }));
 vi.mock('@/app/golf/actions/development', () => ({ acceptFocusArea: vi.fn(), createFocusAreaFromInsightV2: vi.fn(), declineFocusArea: vi.fn() }));
@@ -29,6 +29,7 @@ import { CH_TOAST_ACTION_MS, ToastProvider } from '../../../../ui/Toast';
 import { previewReadHead, previewReadView } from '../../../../preview/fixtures-coachhelm-read';
 import { COACH_MONDAY_BRIEF_HREF, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../../data/coachhelm-views-shape';
 import type { ChReadView } from '../../../../data/coachhelm-read-view-shape';
+import { correctionsOf } from '../../../../data/coachhelm-engine-shape';
 import type { ChCoachHelmWrites } from '../../writes';
 import type { ChReadWrites } from '../actions';
 import { ReadPage, ReadSkeleton, readBarTitle } from '../ReadPage';
@@ -97,17 +98,20 @@ describe('the read’s structure', () => {
     const head = article.querySelector('header.ch-hd-dos__h')!;
     expect([...head.querySelectorAll('dl.ch-hd-read dt')].map((n) => n.textContent)).toEqual(['What', 'Why', 'Next', 'When']);
     expect(head.querySelector('.ch-hl-pri')?.textContent).toBe('Priority');
-    expect(head.nextElementSibling?.getAttribute('data-ch-read-actions')).toBe('open');
+    // The next thing under the head is the actions' frame (they swap in it), holding the one row.
+    const rows = head.nextElementSibling!.querySelectorAll<HTMLElement>('[data-ch-read-actions]');
+    expect([...rows].map((n) => n.getAttribute('data-ch-read-actions'))).toEqual(['open']);
+    const acts = rows[0]!;
     // One primary on the page, and it is Assign as focus; Dismiss and Message sit beside it, not in a menu.
     const primaries = main().querySelectorAll('.ch-btn--primary');
     expect(primaries.length).toBe(1);
     expect(primaries[0]?.textContent).toContain('Assign as focus');
-    const row = within(head.nextElementSibling as HTMLElement);
+    const row = within(acts);
     expect(row.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
     const message = row.getByRole('link', { name: 'Message Eli' });
     expect(message.getAttribute('href')).toContain('messages?player=pl-eli');
     // One group of the real keys: Dismiss and Message are the same quiet Button, side by side after the primary.
-    expect([...(head.nextElementSibling as HTMLElement).children].map((n) => n.className.replace(/\s+/g, ' ').trim())).toEqual(['ch-btn ch-btn--primary', 'ch-btn ch-btn--ghost', 'ch-btn ch-btn--ghost']);
+    expect([...acts.children].map((n) => n.className.replace(/\s+/g, ' ').trim())).toEqual(['ch-btn ch-btn--primary', 'ch-btn ch-btn--ghost', 'ch-btn ch-btn--ghost']);
   });
 
   it('desktop draws every section open, in the design’s order, and no tabs', () => {
@@ -578,7 +582,7 @@ describe('the lane stylesheet', () => {
     // Seen in WebKit, 10 Nov: `document.elementFromPoint` at the Cause tab returned a chip, whose ::after filled the page. jsdom has no
     // layout, so the order of the two declarations in the shared rule (coachhelm.css, fixed in 6622146c30) is held here.
     const shared = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const rule = /\n\.ch-hl-cx__c \{([^}]*)\}/.exec(shared)?.[1] ?? '';
+    const rule = /\n\.ch-hl-cx \.ch-hl-cx__c \{([^}]*)\}/.exec(shared)?.[1] ?? '';
     expect(rule.indexOf('all: unset')).toBeGreaterThanOrEqual(0);
     expect(rule.indexOf('position: relative')).toBeGreaterThan(rule.indexOf('all: unset'));
     expect(rules).not.toContain('ch-hl-cx__c');
@@ -654,5 +658,128 @@ describe('CH-C23 a read opened from the Monday brief goes back to it', () => {
     cleanup();
     show('penalties', 'player', { from: 'monday-brief' });
     expect(screen.queryByRole('link', { name: 'Monday brief' })).toBeNull();
+  });
+});
+
+describe('the page over a visit: reads read again, and one read after another', () => {
+  const WrapPage = ({ children }: { children: ReactNode }) => (
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>{children}</ToastProvider>
+    </LazyMotion>
+  );
+  const view = (q: string, state?: string, over: (v: ChReadView) => ChReadView = (v) => v) => over(previewReadView(q, 'coach', state === 'gone', state));
+  const withAnswers = (v: ChReadView): ChReadView => (v.read ? { ...v, read: { ...v.read, insight: { ...v.read.insight, engine: { ...v.read.insight.engine, corrections: correctionsOf(v.read.insight.id, { role: 'coach', latest: null, laterRounds: null }) } } as typeof v.read.insight } } : v);
+  const writes = writesSpy();
+  const rw = readWritesSpy();
+  const page = (data: ChReadView, asked?: string) => <ReadPage load={{ status: 'ready', data }} asked={asked} voice={coachVoice('penalties')} writes={writes} readWrites={rw} holdMs={60} hrefOf={(id) => `/read/${id}`} />;
+
+  it('a read dismissed here stays with its Undo when the page is read again without it; opened by another address it is gone', async () => {
+    const { rerender } = render(page(view('penalties'), 'in-pen'), { wrapper: WrapPage });
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('dismissed'));
+    rerender(page(view('penalties', 'gone'), 'in-pen'));
+    expect(main().getAttribute('data-ch-read-state')).toBe('dismissed');
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).toBeNull();
+    await userEvent.click(within(main().querySelector('[data-ch-read-actions="dismissed"]') as HTMLElement).getByRole('button', { name: 'Undo' }));
+    expect(writes.undo).toHaveBeenCalledTimes(1);
+    rerender(page(view('penalties', 'gone'), 'another-read'));
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).not.toBeNull();
+  });
+
+  it('a read that was gone before the coach came is gone, whatever was dismissed', () => {
+    render(page(view('penalties', 'gone'), 'in-pen'), { wrapper: WrapPage });
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).not.toBeNull();
+  });
+
+  it('a focus removed for good offers Assign again once the page has read it', () =>
+    pastUndo(async () => {
+      const { rerender } = render(page(view('penalties', 'assigned')), { wrapper: WrapPage });
+      await userEvent.click(screen.getByRole('button', { name: 'Remove focus' }));
+      closeUndo();
+      await waitFor(() => expect(rw.removeFocus).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(main().textContent).not.toContain('until Undo closes'));
+      rerender(page(view('penalties')));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Assign as focus' })).toBeTruthy());
+      expect(main().getAttribute('data-ch-read-state')).toBe('open');
+    }));
+
+  it('a focus assigned and then removed in one visit leaves the read open, never Assigned to a focus that is gone', () =>
+    pastUndo(async () => {
+      const { rerender } = render(page(view('penalties')), { wrapper: WrapPage });
+      await userEvent.click(screen.getByRole('button', { name: 'Assign as focus' }));
+      closeUndo();
+      await waitFor(() => expect(writes.assign).toHaveBeenCalledTimes(1));
+      rerender(page(view('penalties', 'assigned')));
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove focus' }));
+      closeUndo();
+      await waitFor(() => expect(rw.removeFocus).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(main().textContent).not.toContain('until Undo closes'));
+      rerender(page(view('penalties')));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Assign as focus' })).toBeTruthy());
+      expect(main().getAttribute('data-ch-read-state')).toBe('open');
+    }));
+
+  it('stepping to another read while a removal waits sends it, and the read is open again on the way back', async () => {
+    // The phone's row leaves with its read at once; the desktop's leaves when the swap has faded, which jsdom never plays out.
+    device.phone = true;
+    const other = (v: ChReadView): ChReadView => ({ ...v, read: v.read && { ...v.read, insight: { ...v.read.insight, id: 'in-two' } } });
+    const { rerender } = render(page(view('penalties', 'assigned')), { wrapper: WrapPage });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove focus' }));
+    rerender(page(view('penalties', undefined, other)));
+    await waitFor(() => expect(rw.removeFocus).toHaveBeenCalledTimes(1));
+    rerender(page(view('penalties')));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('open'));
+    expect(main().textContent).not.toContain('until Undo closes');
+  });
+
+  it('a read dismissed, undone and gone later is gone, not the copy kept for the Undo', async () => {
+    const { rerender } = render(page(view('penalties'), 'in-pen'), { wrapper: WrapPage });
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('dismissed'));
+    await userEvent.click(within(main().querySelector('[data-ch-read-actions="dismissed"]') as HTMLElement).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('open'));
+    rerender(page(view('penalties'), 'in-pen'));
+    rerender(page(view('penalties', 'gone'), 'in-pen'));
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).not.toBeNull();
+  });
+
+  it('an answer and an open How sure belong to their own read, and the answer is there on the way back', async () => {
+    device.phone = true;
+    const pen = view('penalties', undefined, withAnswers);
+    const other: ChReadView = { ...pen, read: pen.read && withAnswers({ ...pen, read: { ...pen.read, insight: { ...pen.read.insight, id: 'in-two' } } }).read };
+    const { rerender } = render(page(pen), { wrapper: WrapPage });
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    await screen.findByText(/Your answer: Good read/);
+    const sure = () => screen.getByRole('button', { name: /How sure is this/ });
+    await userEvent.click(sure());
+    expect(sure().getAttribute('aria-expanded')).toBe('true');
+    rerender(page(other));
+    expect(sure().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(/Your answer: Good read/)).toBeNull();
+    expect(screen.getByRole('group', { name: 'Is this read right?' })).toBeTruthy();
+    rerender(page(pen));
+    expect(screen.getByText(/Your answer: Good read/)).toBeTruthy();
+  });
+
+  it('a clipboard the browser refuses is said (CH-3006), never silence', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    device.phone = true;
+    render(page(view('penalties')), { wrapper: WrapPage });
+    // The bar's More is drawn in the shell's slot: here beside the page.
+    render(phoneBar.action, { wrapper: WrapPage });
+    await user.click(screen.getByRole('button', { name: /More/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Copy/ }));
+    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-3006"]')).not.toBeNull());
+  });
+});
+
+describe('one row of actions gives way to the next', () => {
+  it('the row left behind fades out of reach: one row for a reader and the keyboard', async () => {
+    show('penalties', 'coach', { holdMs: 5000 });
+    await userEvent.click(screen.getByRole('button', { name: 'Assign as focus' }));
+    const live = () => [...main().querySelectorAll('[data-ch-read-actions]')].filter((n) => !n.closest('[aria-hidden="true"]')).map((n) => n.getAttribute('data-ch-read-actions'));
+    expect(live()).toEqual(['assigned']);
+    expect(screen.queryByRole('button', { name: 'Assign as focus' })).toBeNull();
   });
 });

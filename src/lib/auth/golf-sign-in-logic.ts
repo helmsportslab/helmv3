@@ -118,6 +118,11 @@ export function needsOnboardingFor(redirectTo: string | undefined): boolean {
 export function resolveSignInHref(redirectTo: string | undefined, storedReturnTo: string | null): string {
   const needsOnboarding = needsOnboardingFor(redirectTo);
   let destination: string;
+  // An invited coach whose staff row did not land yet has no program, so the server names the new-program setup. The
+  // invitation is where they belong: making a program of their own would leave them outside the one that invited them.
+  if (redirectTo === '/golf/coach' && storedReturnTo?.startsWith('/golf/staff/join/') && isSafeInternalPath(storedReturnTo)) {
+    return storedReturnTo;
+  }
   if (storedReturnTo && !needsOnboarding && isSafeInternalPath(storedReturnTo)) {
     destination = storedReturnTo;
   } else if (storedReturnTo && needsOnboarding && isSafeInternalPath(storedReturnTo)) {

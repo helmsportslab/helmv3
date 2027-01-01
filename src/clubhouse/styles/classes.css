@@ -87,6 +87,7 @@
 }
 .ch-cl-clash {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: flex-start;
   padding: 12px 16px;
@@ -96,8 +97,9 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
 }
+/* The words keep a readable width: on a narrow phone or at large text the key goes under them. */
 .ch-cl-clash > span {
-  flex: 1;
+  flex: 1 1 min(100% - 24px, calc(176 * var(--ch-type-k-read)));
   color: var(--ch-ink-700);
 }
 .ch-cl-clash b {
@@ -155,6 +157,9 @@
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
 }
+.ch-cl-sync__st > svg {
+  flex: none;
+}
 
 /* The add and edit form */
 .ch-cl-form {
@@ -211,6 +216,7 @@
 }
 .ch-cl-detail .ch-cl-clash .ch-btn {
   flex: none;
+  margin-inline-start: auto;
 }
 .ch-cl-facts {
   margin: 0;
@@ -241,6 +247,7 @@
   gap: 16px;
 }
 .ch-cl-drop {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -341,6 +348,7 @@
   box-shadow: var(--ch-elevation-soft);
   font: var(--ch-type-caption);
   color: var(--ch-ink-600);
+  text-align: start;
 }
 .ch-cl-drop__tip svg {
   flex: none;
@@ -610,6 +618,11 @@
   font: var(--ch-type-caption);
   font-style: normal;
   color: var(--ch-warning-600);
+}
+/* The mark keeps its size beside a line that wraps. */
+.ch-cl-rv__b em > svg,
+.ch-cl-rv__term em > svg {
+  flex: none;
 }
 .ch-cl-rv__x {
   display: grid;
@@ -926,6 +939,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-on-green-2);
+  text-wrap: balance;
 }
 [data-ch-crh='on'] .ch-cl-term__over {
   position: relative;
@@ -1108,6 +1122,14 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 [data-ch-crh='on'] .ch-cl-tr__dot.is-team {
   background: var(--ch-cl-team-mark);
   box-shadow: none;
+}
+/* The dot goes with its words when they wrap under the time. */
+[data-ch-crh='on'] .ch-cl-tr__what {
+  display: flex;
+  flex: 1 1 calc(110 * var(--ch-type-k-read));
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
 }
 [data-ch-crh='on'] .ch-cl-tr__b {
   display: grid;
@@ -1456,6 +1478,10 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   color: var(--ch-text-secondary);
   text-align: start;
 }
+/* Opened by hand: the classes fade in where they stand. */
+.ch-cl-deck.is-unfolded {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios);
+}
 .ch-cl-terms__none {
   margin: 0;
   font: var(--ch-type-body);
@@ -1732,6 +1758,13 @@ html[data-fw-theme='dark'] .ch-cl {
   }
   .ch-cl-card__f {
     align-self: start;
+  }
+  /* A start of five figures ("10:00") keeps clear of its tile's edges: a little less between the tiles, and the narrow cut of the face. */
+  .ch-cl-card__week {
+    gap: var(--ch-space-0_5);
+  }
+  .ch-cl-card__week b {
+    font-variation-settings: var(--ch-wdth-dense);
   }
   /* Three to a row needs room for five day tiles with their times: under that two, and one beside the side cards on a small laptop. */
   @container chcl (max-width: 1095px) {

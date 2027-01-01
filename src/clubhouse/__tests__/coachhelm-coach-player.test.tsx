@@ -325,6 +325,68 @@ describe('the action row on a coach’s Deep dive', () => {
     expect(within(dossier()).getByRole('button', { name: 'Assign as focus' })).toBeTruthy();
   });
 
+  it('CH-13901 the dismissal re-reads the page: the read the new list leaves out stays, marked Dismissed, with its Undo', async () => {
+    const u = user();
+    const w = okWrites();
+    const page = (data: ChDeepDive) => wrap(<DeepDive load={{ status: 'ready', data }} voice={voice} initialId="in-brk" writes={w} />);
+    const without: ChDeepDive = { ...PREVIEW_COACH_DIVE, list: PREVIEW_COACH_DIVE.list.filter((i) => i.base.id !== 'in-brk') };
+    const rows = () => [...document.querySelectorAll('.ch-hd-it')].map((b) => b.querySelector('b')!.textContent);
+    const { rerender } = render(page(PREVIEW_COACH_DIVE));
+    const before = rows();
+    await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(code('CH-13901')).not.toBeNull());
+    rerender(page(without));
+    expect(code('CH-13901')).not.toBeNull();
+    expect(code('CH-13910')).toBeNull();
+    expect(rows()).toEqual(before);
+    // Undone, it stays while the page's own list catches up, then is the list's again.
+    await u.click(within(code('CH-13901') as HTMLElement).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(within(dossier()).queryByRole('button', { name: 'Dismiss' })).not.toBeNull());
+    expect(rows()).toEqual(before);
+    rerender(page(PREVIEW_COACH_DIVE));
+    expect(rows()).toEqual(before);
+    // A read that leaves the page any other way is not kept.
+    rerender(page(without));
+    expect(rows()).toHaveLength(before.length - 1);
+  });
+
+  it('CH-13901 several dismissed in turn, the page re-read after each: every read keeps its place; another player’s page starts clean', async () => {
+    const u = user();
+    const w = okWrites();
+    const page = (data: ChDeepDive, v: ChViewVoice = voice) => wrap(<DeepDive load={{ status: 'ready', data }} voice={v} writes={w} />);
+    const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.ch-hd-it')];
+    const names = () => rows().map((b) => b.querySelector('b')!.textContent);
+    const { rerender } = render(page(PREVIEW_COACH_DIVE));
+    const before = names();
+    let list = PREVIEW_COACH_DIVE.list;
+    for (const n of [0, 1, 2]) {
+      const title = before[n];
+      await u.click(rows()[n]!);
+      await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
+      await waitFor(() => expect(code('CH-13901')).not.toBeNull());
+      const gone = vi.mocked(w.dismiss).mock.lastCall![0];
+      list = list.filter((i) => i.base.id !== gone);
+      rerender(page({ ...PREVIEW_COACH_DIVE, list }));
+      expect(names(), `after ${title}`).toEqual(before);
+    }
+    rerender(page({ ...PREVIEW_COACH_DIVE, list }, { ...voice, playerId: 'pl-other' }));
+    expect(names()).toHaveLength(list.length);
+  });
+
+  it('CH-13901 the new list can land before the save answers: the read is kept while it is being dismissed', async () => {
+    const u = user();
+    const w = okWrites();
+    let answer!: (r: { success: boolean }) => void;
+    vi.mocked(w.dismiss).mockImplementationOnce(() => new Promise((ok) => (answer = ok)));
+    const page = (data: ChDeepDive) => wrap(<DeepDive load={{ status: 'ready', data }} voice={voice} initialId="in-brk" writes={w} />);
+    const { rerender } = render(page(PREVIEW_COACH_DIVE));
+    await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
+    rerender(page({ ...PREVIEW_COACH_DIVE, list: PREVIEW_COACH_DIVE.list.filter((i) => i.base.id !== 'in-brk') }));
+    expect(code('CH-13910')).toBeNull();
+    answer({ success: true });
+    await waitFor(() => expect(code('CH-13901')).not.toBeNull());
+  });
+
   it('Message Jonah is a quiet link to the coach’s messages with the player', () => {
     showDive(okWrites(), 'in-pen');
     expect(within(dossier()).getByRole('link', { name: 'Message Jonah' }).getAttribute('href')).toBe('/golf/dashboard/messages?player=pl-jonah');
@@ -367,6 +429,9 @@ describe('every link in and out carries the player', () => {
 
 describe('the coach header', () => {
   const NOW = new Date('2026-10-21T15:00:00Z');
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('the class and the newest round: "Junior · Last round Oct 5, 16 days ago"', () => {
     expect(coachHeadLine('Junior', '2026-10-05', NOW)).toBe('Junior · Last round Oct 5, 16 days ago');
@@ -389,10 +454,11 @@ describe('the coach header', () => {
   });
 
   it('the route draws the header from the scope: name, class and the newest round', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     standingRead.load.mockResolvedValue(new Map(STANDING_ROWS.map((r) => [r.metric_id, { ...r, player_id: PID }])));
     render(wrap(await page({ view: 'standing', player: PID })));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jonah Okafor');
-    expect(document.querySelector('.ch-hl-h')!.textContent).toMatch(/Junior · Last round Oct 5, \d+ days ago/);
+    expect(document.querySelector('.ch-hl-h')!.textContent).toMatch(/Junior · Last round Oct 5, 16 days ago/);
   });
 });
 

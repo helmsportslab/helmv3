@@ -547,6 +547,12 @@
   border-radius: var(--ch-radius-sm);
   outline-offset: 2px;
 }
+/* A way out that waits for a save's answer. */
+.ch-au-alt a[aria-disabled],
+.ch-au-back[aria-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
 /* 44px tall: 19.6px of line plus 12px above and below. */
 .ch-au-alt a::after {
   content: '';
@@ -1336,11 +1342,14 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   .ch-au-veil {
     bottom: auto;
     height: var(--ch-au-phone-window);
-    background: linear-gradient(180deg, rgb(10 51 31 / 0) 40%, rgb(10 51 31 / 0.5) 72%, rgb(10 51 31 / 0.9) 100%);
+    /* The shade at the top is sign in's: it carries the wordmark's light inks over bright sky and dark pine alike. */
+    background:
+      linear-gradient(var(--ch-au-scrim-top), var(--ch-au-scrim-clear)) top / 100% calc(env(safe-area-inset-top) + 72px) no-repeat,
+      linear-gradient(180deg, rgb(10 51 31 / 0) 40%, rgb(10 51 31 / 0.5) 72%, rgb(10 51 31 / 0.9) 100%);
   }
   .ch-au-say {
-    left: 24px;
-    right: 24px;
+    left: 20px;
+    right: 20px;
     bottom: calc(100% - var(--ch-au-phone-window) + 56px);
     gap: 12px;
   }
@@ -1435,11 +1444,13 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
     opacity: 0;
     transition-duration: calc(var(--ch-au-t-kb) / 3);
   }
-  /* With the sheet up, the strip left over the course is pine, not sky: the wordmark takes the dark-sky inks, as at
-     dusk, or the green "Helm" sat on green foliage. */
+  /* The strip over the course is pine and sky by turns, under the shade: the wordmark takes the dark-sky inks at rest, as
+     sign in's lockup does, and with the sheet up, or the green "Helm" sat on green foliage. */
+  .ch-au-mark span,
   .ch-au[data-kb='up'] .ch-au-mark span {
     color: var(--ch-au-ivory);
   }
+  .ch-au-mark b,
   .ch-au[data-kb='up'] .ch-au-mark b {
     color: var(--ch-hero-mint);
   }
@@ -2473,7 +2484,7 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   }
 }
 /* The smallest line on the pane takes the second ink: the third read 4.03:1 over the dark phone sheet's lawn. */
-.ch-au[data-sheet='hug'] .ch-au-panel .ch-au-hsl {
+.ch-au[data-sheet='hug'] .ch-au-panel :is(.ch-au-hsl, .ch-au-legal, .ch-au-legal a) {
   color: var(--ch-text-secondary);
 }
 /* On a desk the course fills the frame and the pane floats on it, so there is no seam and the course does not slide. */

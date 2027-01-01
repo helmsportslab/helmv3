@@ -20,6 +20,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { SkelRows } from '../../ui/States';
 import { examsOfNoClass } from './exam-form';
 import { ExamList, RemoveExamAsk, useExams } from './exams';
+import { useKeyGone } from './sheet-focus';
 import { coachesSee, panelNotices, panelTop, pushesRow, tagTerm } from './panel-model';
 import type { ChClassStatusWrites, ChExam } from './class-status-writes';
 import '../../styles/class-awareness.css';
@@ -55,6 +56,7 @@ export function ClassStatusPanel({
   const clock = useChClock();
   const toast = useToast();
   const [sheet, setSheet] = useState(false);
+  const keyGone = useKeyGone();
   const [override, setOverride] = useState<boolean | null>(null);
   const [removing, setRemoving] = useState<ChExam | null>(null);
   const { exams, failed: examsFailed, loading: examsLoading, reload: reloadExams } = useExams(writes, day?.on ?? '', !!day?.term);
@@ -92,14 +94,14 @@ export function ClassStatusPanel({
   if (!day || !opts || now == null) {
     if (status === 'error') {
       return (
-        <section className="ch-ca-panel" aria-label="Class status">
+        <section className="ch-ca-panel" aria-label="Class status" {...keyGone}>
           <InlineNotice code="CH-12270" title="Class status didn’t load" body="Nothing you set has changed. Try again." onRetry={() => void refetch()} />
         </section>
       );
     }
     // Loading: nothing yet. An RPC that is not there, or a player with no team, also draws nothing.
     return status === 'loading' || status === 'idle' ? (
-      <section className="ch-ca-panel is-loading" aria-label="Class status" aria-busy="true">
+      <section className="ch-ca-panel is-loading" aria-label="Class status" aria-busy="true" {...keyGone}>
         <span className="ch-sr-only" role="status">Loading class status</span>
         <SkelRows rows={3} />
       </section>
@@ -196,8 +198,8 @@ export function ClassStatusPanel({
   };
 
   return (
-    <section className="ch-ca-panel" aria-labelledby="ch-ca-panel-h" data-ch-code="CH-12870">
-      <h2 id="ch-ca-panel-h">Class status</h2>
+    <section className="ch-ca-panel" aria-labelledby="ch-ca-panel-h" data-ch-code="CH-12870" {...keyGone}>
+      <h2 id="ch-ca-panel-h" tabIndex={-1}>Class status</h2>
 
       <div className="ch-ca-panel__top">
         <Icon icon={BookOpen} size={14} />

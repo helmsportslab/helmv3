@@ -174,8 +174,8 @@ test('Team Hub: a player acknowledges the announcement', async ({ page }) => {
   const headline = `Journey bus times ${tag}`;
   await signIn(page, player());
   await open(page, '/golf/dashboard/team-hub');
-  // Since the Team Hub redesign (#2287) Home leads with the post waiting on the player as the Latest post tile, with Got it.
-  const post = page.getByRole('region', { name: 'Latest post', exact: true });
+  // Since the Team Hub redesign (#2287) Home shows the post waiting on the player on its Announcements tile, with Got it.
+  const post = page.getByRole('region', { name: 'Announcements', exact: true });
   await expect(post.getByText(headline, { exact: true })).toBeVisible();
   await post.getByRole('button', { name: 'Got it', exact: true }).click();
   await expect(post.getByText('Acknowledged', { exact: true })).toBeVisible({ timeout: 60_000 });
@@ -254,7 +254,7 @@ test('Messages: a player reads it and replies', async ({ page }) => {
   const reply = `Got it, see you at the range ${tag}`;
   await signIn(page, player());
   const thread = await openChat(page);
-  await expect(thread.getByText(coachText, { exact: true })).toBeVisible();
+  await expect(thread.locator('[data-ch-bubble]').filter({ hasText: coachText })).toBeVisible();
   await send(thread, reply);
   await expect
     .poll(async () => sql('select sender_id from golf_messages where conversation_id = $1 and content = $2', [team.conversationId, reply]))

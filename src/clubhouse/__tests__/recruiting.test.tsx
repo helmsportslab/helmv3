@@ -1791,11 +1791,11 @@ describe('Recruiting · phone', () => {
     const plate = (name: string) => within(screen.getByRole('list')).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
     expect(names().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
     expect(plate('Jack Whitfield')?.className).toContain('is-late');
-    expect(plate('Jack Whitfield')?.textContent).toBe('Overdue: Call · Sep 22');
+    expect(plate('Jack Whitfield')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');
     // REC-C14: Lila has committed, so her old step is never late.
-    expect(plate('Lila Brennan')?.textContent).toBe('Next step: Decision due · Sep 20');
+    expect(plate('Lila Brennan')?.textContent).toBe('Next step: Decision due\u00a0· Sep 20');
     // Beyond the two-week plate, and a label with no day: both shown while sorted by the step.
-    expect(plate('Caleb Nguyen')?.textContent).toBe('Next step: Call · Oct 28');
+    expect(plate('Caleb Nguyen')?.textContent).toBe('Next step: Call\u00a0· Oct 28');
     expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
     expect(plate('Hannah Duarte')).toBeNull();
   });
@@ -1858,7 +1858,7 @@ describe('Recruiting · next step (C1)', () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING_NEXT, w);
-    expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit · Sep 30');
+    expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit\u00a0· Sep 30');
     expect(within(panel('Mason Reilly')).queryByRole('button', { name: /Change/ })).toBeNull();
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: /^Hannah Duarte/ }));
     expect(within(panel('Hannah Duarte')).queryByRole('region', { name: 'Next step' })).toBeNull();
@@ -1877,7 +1877,7 @@ describe('Recruiting · next step (C1)', () => {
     fireEvent.change(within(dlg()).getByRole('textbox', { name: 'Hometown' }), { target: { value: 'Raleigh' } });
     await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-14906');
-    expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit · Sep 30');
+    expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit\u00a0· Sep 30');
   });
 
   it('CH-14802 CH-14307 with the columns present: the column, the panel field, the head count, the sort, and the edit sends the step', async () => {
@@ -1890,15 +1890,15 @@ describe('Recruiting · next step (C1)', () => {
     // Lila's decision is past, but she has committed: the head counts nothing for her. Jack's call is late.
     expect(screen.getByText(/1 visit this month · 1 overdue$/)).toBeTruthy();
     expect(screen.queryByText(/decisions? due/)).toBeNull();
-    expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit · Sep 30');
+    expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit\u00a0· Sep 30');
     // Sorted by the soonest step: Lila (past), Jack (late), Mason, Caleb, then Owen (a step with no day), then everyone without a
     // step by recency. Each row carries its step for a list too narrow for the column; Jack's is overdue.
     await user.click(screen.getByRole('radio', { name: 'Next step due' }));
     expect(rowNames().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
     const jackRow = within(screen.getByRole('table')).getByRole('button', { name: /^Jack Whitfield/ });
-    expect(jackRow.querySelector('.ch-rec-plate.is-late')?.textContent).toBe('Overdue: Call · Sep 22');
-    expect(jackRow.closest('tr')!.querySelector('td.is-next.is-late')?.textContent).toBe('Overdue: Call · Sep 22');
-    expect(within(screen.getByRole('table')).getByRole('button', { name: /^Caleb Nguyen/ }).querySelector('.ch-rec-plate:not(.is-late)')?.textContent).toBe('Next step: Call · Oct 28');
+    expect(jackRow.querySelector('.ch-rec-plate.is-late')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');
+    expect(jackRow.closest('tr')!.querySelector('td.is-next.is-late')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');
+    expect(within(screen.getByRole('table')).getByRole('button', { name: /^Caleb Nguyen/ }).querySelector('.ch-rec-plate:not(.is-late)')?.textContent).toBe('Next step: Call\u00a0· Oct 28');
     // A prospect with no step offers to add one, straight into the form's field.
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: /^Hannah Duarte/ }));
     await user.click(within(code('CH-14307') as HTMLElement).getByRole('button', { name: 'Add' }));
@@ -1908,7 +1908,7 @@ describe('Recruiting · next step (C1)', () => {
     fireEvent.change(form.getByLabelText('Due'), { target: { value: '2026-10-03' } });
     await user.click(form.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-hannah', { next_step_label: 'Unofficial visit', next_step_date: '2026-10-03' }, { next_step_label: null, next_step_date: null }));
-    await waitFor(() => expect(within(panel('Hannah Duarte')).getByRole('region', { name: 'Next step' }).textContent).toContain('Unofficial visit · Oct 3'));
+    await waitFor(() => expect(within(panel('Hannah Duarte')).getByRole('region', { name: 'Next step' }).textContent).toContain('Unofficial visit\u00a0· Oct 3'));
   });
 
   it('the rules: kinds, due, the head count and the sort', () => {

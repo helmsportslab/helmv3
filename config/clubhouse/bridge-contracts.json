@@ -6583,7 +6583,7 @@
     "item": 16,
     "name": "REPLIES_DONT_LOAD",
     "chCode": "CH-6204",
-    "meaning": "Replies don't load (summary)",
+    "meaning": "Replies don't load (above the desktop page, and in the summary)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
@@ -10944,7 +10944,7 @@
     "item": 1,
     "name": "FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED",
     "chCode": "CH-8506",
-    "meaning": "Following a link off Settings with unsaved changes",
+    "meaning": "Following a link off Settings with unsaved changes (a course location not saved yet counts, on both sizes)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -21841,7 +21841,7 @@
     "item": 10,
     "name": "A_FOLDER_OR_A_FILE_WITH_NOTHING",
     "chCode": "CH-14110",
-    "meaning": "A folder, or a file with nothing in it, is dropped",
+    "meaning": "A folder, or a file with nothing in it, is dropped or chosen",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/recruiting.md"
   },
@@ -25099,6 +25099,17 @@
     "name": "PLAYER_EVENT_THE_PLAYERS_OWN_CARD_FAILS",
     "chCode": "CH-16297",
     "meaning": "Player event: the player’s own card fails to load (`errors.card`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160645,
+    "page": "P016",
+    "category": 6,
+    "item": 45,
+    "name": "ANY_TOURNAMENTS_PAGE_A_RE_READ_OF",
+    "chCode": "CH-16298",
+    "meaning": "Any Tournaments page: a re-read of a page already on screen fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

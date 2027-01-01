@@ -1,7 +1,7 @@
 import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { loadCalendar, parseNewType, viewFromAddress } from '../data/calendar';
-import { Calendar } from '../screens/calendar/Calendar';
+import { CalendarAtAddress } from '../screens/calendar/CalendarAtAddress';
 import { CalendarNoTeam } from '../screens/calendar/CalendarNoTeam';
 import { loadLiveRounds } from '../data/live-rounds';
 import { resolveClubhouseTeam } from './team';
@@ -58,5 +58,5 @@ export async function ClubhouseCalendarRoute({
     }),
     team.role === 'coach' ? loadLiveRounds({ teamId: team.teamId, viewer: { role: 'coach', playerId: null } }) : Promise.resolve(undefined),
   ]);
-  return <Calendar data={data} onCourse={onCourse} initialEvent={event} initialNew={isNew} initialWith={withPlayer} initialType={parseNewType(newType)} initialSetUp={setUp} live />;
+  return <CalendarAtAddress data={data} onCourse={onCourse} initialEvent={event} initialNew={isNew} initialWith={withPlayer} initialType={parseNewType(newType)} initialSetUp={setUp} live />;
 }

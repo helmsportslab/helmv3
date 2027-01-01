@@ -75,6 +75,7 @@ Data: golf_qualifiers, golf_qualifier_entries, golf_qualifier_round_courses, gol
       when the round courses are in and the scorecards when the rounds are, and stream behind the first paint)
 ↓
 Realtime: ch-qualifier-<id> (golf_rounds for the qualifier; live qualifiers only) -> router.refresh() after 800ms of quiet
+          A player's feed carries only their own rounds, so their page also refreshes every 60s while on screen
 ↓
 Contract outcomes: CONTRACT.md (Bridge IDs 9ccii, catalog CH-09xxx)
 ↓
@@ -182,6 +183,7 @@ RPCs:     golf_qualifier_selection_reasons (via readQualifierSelectionReasons; t
           until the D-35 migration is applied)
 Storage:  none
 Realtime: ch-qualifier-<id>: golf_rounds filtered to the qualifier, live qualifiers only
+          (a player: own rounds only, plus a re-read every 60s while on screen, `PLAYER_REREAD_MS`; both roles: one when back online)
 Cache:    none on the Clubhouse side. qualifiers/page.tsx sets revalidate 300 (once the Fairway page's); the Clubhouse route
           is a server render.
 Refresh:  a live `router.refresh()` is a transition: the page on screen (standings, courses, cards) stays until the new render,

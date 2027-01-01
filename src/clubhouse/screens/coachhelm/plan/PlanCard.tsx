@@ -314,7 +314,11 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
     const back = document.activeElement as HTMLElement | null;
     fullRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !sheet) return setFull(false);
+      if (e.key === 'Escape' && !sheet) {
+        // Spent here, or the quick chat this plan was written in closes with it.
+        e.preventDefault();
+        return setFull(false);
+      }
       if (e.key !== 'Tab' || !fullRef.current) return;
       const items = [...fullRef.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input,select,textarea,[tabindex="0"]')];
       const first = items[0];
@@ -874,6 +878,8 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
               className="ch-cpv-full is-sheet"
               aria-label={plan.title}
               onCancel={(e) => {
+                // Escape in a pop-up opened from this one comes up React's tree and is not for this one (ui/Modal.tsx).
+                if (e.target !== e.currentTarget) return;
                 e.preventDefault();
                 setFull(false);
               }}

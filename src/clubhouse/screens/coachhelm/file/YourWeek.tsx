@@ -7,7 +7,7 @@ import { EmptyState } from '../../../ui/States';
 import { Check } from 'lucide-react';
 import { isValidElement, useMemo, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import { readsStartLine, type ChPlayerWeek } from '../../../data/coachhelm-file-shape';
+import { countsPenalties, readsStartLine, type ChPlayerWeek } from '../../../data/coachhelm-file-shape';
 import { moreReadsLine } from '../../../data/coachhelm-shape';
 import type { ChViewLoad } from '../../../data/coachhelm-views-shape';
 import { useChPhone } from '../../../lib/use-phone';
@@ -19,6 +19,7 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head } from '../parts';
 import { ProposalRow } from '../Proposals';
+import { useReadAnswers } from '../use-read-answers';
 import { LIVE_PLAYER_WRITES, type ChPlayerWrites } from '../writes';
 import { EarlyFeature, FeatureCard, FieldCard, PlanCard, ReadsCard, SgCard, WorkingCard } from './cards';
 import { FileFailed, PartFailed } from './PlayerFile';
@@ -49,6 +50,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   const phone = useChPhone();
   // The switch (Board, Standing, Deep dive, Ask) is the route's, mounted once above this page (SwitchFrame, N13P-18).
   const [openRead, setOpenRead] = useState<string | null>(null);
+  const answers = useReadAnswers();
   const data = load.status === 'ready' ? load.data : null;
   const all = useMemo(() => {
     const m = new Map<string, ChDeepInsight>();
@@ -113,7 +115,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
     ) : null;
   const feat = cards.feat ? <FeatureCard key="feat" d={cards.feat} lens="player" first="" name="" team={cards.featTeam} teamBasis={cards.featTeamBasis} stage={stage} coach={proposal?.coachName ?? 'Your coach'} actions={actions} onOpen={() => setOpenRead(cards.feat!.base.id)} /> : <EarlyFeature key="feat" lens="player" first="" rounds={data.rounds} progress={data.progress} held={cards.reads.length + (cards.learning?.length ?? 0) > 0} />;
   const empty = !cards.feat && data.rounds === 0;
-  const penalties = open && /penalt/i.test(`${open.base.metric} ${open.base.title}`) ? data.penalties : null;
+  const penalties = open && countsPenalties(open.base.metric) ? data.penalties : null;
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
   const lost = [data.failed.plan && 'Your plan', data.failed.field && 'Last round in context', data.failed.sg && 'Where the strokes go'].filter((x): x is string => !!x);
   const covered = lost.length > 1 && !empty;
@@ -167,7 +169,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
       </div>
       <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={open?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
-        <div className="ins">{openRead && (open ? <ReadPanel read={open.base} deep={open} penalties={penalties} player={{ id: '', name: 'You', first: 'You', rounds: data.rounds ?? 0, early: false }} role="player" roster={[]} fileHost onClose={() => setOpenRead(null)} /> : <GonePanel onClose={() => setOpenRead(null)} />)}</div>
+        <div className="ins">{openRead && (open ? <ReadPanel answers={answers} read={open.base} deep={open} penalties={penalties} player={{ id: '', name: 'You', first: 'You', rounds: data.rounds ?? 0, early: false }} role="player" roster={[]} fileHost onClose={() => setOpenRead(null)} /> : <GonePanel onClose={() => setOpenRead(null)} />)}</div>
       </Modal>
     </main>
   );

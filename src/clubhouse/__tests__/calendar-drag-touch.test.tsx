@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -92,29 +94,32 @@ function data(role: 'coach' | 'player', events: ChCalEvent[]): ChCalendarData {
 }
 
 type MoveFn = Mock<(e: ChCalEvent, to: ChMoveTarget, kind: 'move' | 'resize') => void>;
-function phone({ role = 'coach', onMove = vi.fn() as MoveFn, onDay = vi.fn() as Mock<(d: string) => void>, events = [PRACTICE, CLASS] }: { role?: 'coach' | 'player'; onMove?: MoveFn; onDay?: Mock<(d: string) => void>; events?: ChCalEvent[] } = {}) {
-  const view = render(
+function phone({ role = 'coach', onMove = vi.fn() as MoveFn, onDay = vi.fn() as Mock<(d: string) => void>, events = [PRACTICE, CLASS], anchored = false }: { /** The page's day follows `onDay`, as in the app. */ anchored?: boolean; role?: 'coach' | 'player'; onMove?: MoveFn; onDay?: Mock<(d: string) => void>; events?: ChCalEvent[] } = {}) {
+  let shown = events;
+  const page = (events: ChCalEvent[], day = '2026-10-14') => (
     <LazyMotion features={domAnimation}>
       <CalendarPhone
         data={data(role, events)}
         events={events}
         people={new Map()}
         now={{ date: '2026-10-14', hour: 8 }}
-        anchor="2026-10-14"
+        anchor={day}
         view="day"
         flagged={new Set()}
         selId={null}
         notices={null}
-        onView={(_, d) => onDay(d)}
+        onView={(_, d) => (onDay(d), anchored && view.rerender(page(shown, d)))}
         onStep={() => false}
         onOpen={() => {}}
         onNew={() => {}}
         onMove={role === 'coach' ? onMove : undefined}
       />
-    </LazyMotion>,
+    </LazyMotion>
   );
+  const view = render(page(events));
+  const again = (next: ChCalEvent[]) => view.rerender(page((shown = next)));
   const row = () => view.container.querySelector<HTMLElement>('.ch-calm-page:not(.is-side) [data-ev-id="Practice"] .ch-calm-ev')!;
-  return { ...view, onMove, onDay, row };
+  return { ...view, onMove, onDay, row, again };
 }
 
 let rect: ReturnType<typeof vi.spyOn>;
@@ -390,7 +395,14 @@ describe('Adjust time and the hint', () => {
     // The finger is already up: the peek's keys answer the very next tap.
     const adjust = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes('Adjust time'))!;
     expect(adjust).toBeTruthy();
+    // The click the letting go makes lands on whatever came up under the finger: it picks nothing (the next tap does).
     fireEvent.click(adjust);
+    act(() => void vi.advanceTimersByTime(600));
+    expect(container.querySelector('.ch-tl.is-adjust')).toBeNull();
+    fireEvent.pointerDown(adjust, { pointerType: 'touch', pointerId: 3 });
+    fireEvent.click(adjust);
+    // The hours open once the peek has left and let the page go.
+    act(() => void vi.advanceTimersByTime(600));
     expect(container.querySelector('.ch-tl.is-adjust')).not.toBeNull();
     const b = dayBounds([PRACTICE, CLASS], '2026-10-14');
     const grip = container.querySelector<HTMLElement>('.ch-tl__grip.is-bottom')!;
@@ -401,6 +413,83 @@ describe('Adjust time and the hint', () => {
     });
     fireEvent.click([...container.querySelectorAll('button')].find((x) => x.textContent === 'Done')!);
     expect(onMove).toHaveBeenCalledWith(PRACTICE, { date: '2026-10-14', start: 15.5, end: 18 }, 'resize');
+  });
+
+  it('Adjust time brings the event into view, between the week and the bar, and Cancel puts the page back', () => {
+    const late = ev({ id: 'Practice', start: 18, end: 19.5 });
+    const { row, container, onMove } = phone({ events: [late, CLASS] });
+    const back = vi.fn();
+    window.scrollTo = back as unknown as typeof window.scrollTo;
+    down(row());
+    hold();
+    fireEvent.pointerUp(row(), { pointerType: 'touch', pointerId: 1 });
+    const pick = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes('Adjust time'))!;
+    fireEvent.pointerDown(pick, { pointerType: 'touch', pointerId: 3 });
+    fireEvent.click(pick);
+    act(() => void vi.advanceTimersByTime(600));
+    // Nothing else on the page answers until Cancel or Done: another day would leave the time in hand behind.
+    const others = () => [...container.querySelectorAll<HTMLElement>('.ch-calm-mast, .ch-calm-needs, .ch-calm-pager')].map((x) => x.inert);
+    expect(others()).toEqual([true, true, true]);
+    expect((document.activeElement as HTMLElement).textContent).toBe('Done');
+    const slot = (18 - dayBounds([late, CLASS], '2026-10-14').from) * PHONE_HH;
+    const by = (window.scrollBy as Mock).mock.calls.reduce((n, c) => n + (c[1] as number), 0);
+    // Where the event stands once the page has scrolled, from the top of the screen.
+    expect(slot - by).toBeGreaterThanOrEqual(0);
+    expect(slot - by + 1.5 * PHONE_HH).toBeLessThan(window.innerHeight - 68);
+    back.mockClear();
+    fireEvent.click([...container.querySelectorAll('button')].find((x) => x.textContent === 'Cancel')!);
+    expect(container.querySelector('.ch-tl')).toBeNull();
+    expect(back).toHaveBeenCalledWith(0, window.scrollY);
+    expect(others()).toEqual([false, false, false]);
+    expect(document.activeElement).toBe(row());
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('leaving the page with Adjust time open moves nothing on the next one', () => {
+    const { row, unmount } = phone();
+    const back = vi.fn();
+    window.scrollTo = back as unknown as typeof window.scrollTo;
+    down(row());
+    hold();
+    fireEvent.pointerUp(row(), { pointerType: 'touch', pointerId: 1 });
+    const pick = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes('Adjust time'))!;
+    fireEvent.pointerDown(pick, { pointerType: 'touch', pointerId: 3 });
+    fireEvent.click(pick);
+    act(() => void vi.advanceTimersByTime(600));
+    back.mockClear();
+    unmount();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('Done writes from the event as last saved, not as it was picked up', () => {
+    const { row, container, onMove, again } = phone();
+    down(row());
+    hold();
+    fireEvent.pointerUp(row(), { pointerType: 'touch', pointerId: 1 });
+    const pick = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes('Adjust time'))!;
+    fireEvent.pointerDown(pick, { pointerType: 'touch', pointerId: 3 });
+    fireEvent.click(pick);
+    act(() => void vi.advanceTimersByTime(600));
+    const saved = { ...PRACTICE, startIso: 'saved again' };
+    again([saved, CLASS]);
+    const b = dayBounds([PRACTICE, CLASS], '2026-10-14');
+    fireEvent.pointerDown(container.querySelector<HTMLElement>('.ch-tl__grip.is-bottom')!, { pointerType: 'touch', pointerId: 2, clientX: 200, clientY: (17.5 - b.from) * PHONE_HH });
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 200, clientY: (18 - b.from) * PHONE_HH }));
+      window.dispatchEvent(new MouseEvent('pointerup'));
+    });
+    fireEvent.click([...container.querySelectorAll('button')].find((x) => x.textContent === 'Done')!);
+    expect(onMove).toHaveBeenCalledWith(saved, { date: '2026-10-14', start: 15.5, end: 18 }, 'resize');
+  });
+
+  it('the two grips stand above the chosen event’s own block, so a finger on one takes it', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+    const z = (rule: string) => {
+      const value = new RegExp(`\\n\\s*${rule.replace(/\./g, '\\.')} \\{[^}]*?z-index: ([^;]+);`).exec(css)?.[1] ?? '';
+      const step = /^calc\(var\(--ch-z-raised\) ([+-]) (\d)\)$/.exec(value);
+      return step ? 10 + Number(`${step[1]}${step[2]}`) : Number(value);
+    };
+    expect(z('.ch-tl__grip')).toBeGreaterThan(z('.ch-ev.is-sel'));
   });
 
   it('“Hold an event to move it.” shows once for a coach with a movable event, and its close remembers', () => {
@@ -435,6 +524,20 @@ describe('another day', () => {
     expect(onMove).toHaveBeenCalledWith(PRACTICE, expect.objectContaining({ date: '2026-10-16' }), 'move');
     expect(onDay).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(FOLD_MS));
+    expect(onDay).toHaveBeenCalledWith('2026-10-16');
+  });
+
+  it('a day the coach turns to while the drop is still folding stays: the fold does not turn it back', () => {
+    const { row, container, onDay } = phone({ anchored: true });
+    const touched = row();
+    down(touched);
+    hold();
+    touchMove(touched, 200, 332);
+    touchMove(touched, 200, 400);
+    fireEvent.touchEnd(touched);
+    fireEvent.click(container.querySelector<HTMLElement>('.ch-wks [data-date="2026-10-16"]')!);
+    act(() => vi.advanceTimersByTime(FOLD_MS));
+    expect(onDay).toHaveBeenCalledTimes(1);
     expect(onDay).toHaveBeenCalledWith('2026-10-16');
   });
 

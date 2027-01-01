@@ -12,6 +12,7 @@ import { Select } from '../../ui/Select';
 import { useAction } from '../../lib/use-action';
 import { TIMEZONE_OPTIONS } from '../settings/model';
 import { termComplete, termDefaults, validateTerm, type OtherTerm, type TermValues } from './term-form';
+import { useFaultFocus, useSheetOpener } from './sheet-focus';
 import '../../styles/class-awareness.css';
 import { Input } from '../../ui/Input';
 
@@ -66,6 +67,8 @@ export function TermSheet({
     if (k !== 'label' && k !== 'timeZone') setSuggested(false);
   };
   const issue = validateTerm(v, others.filter((o) => o.id !== editing?.id));
+  const fault = useFaultFocus();
+  const returnTo = useSheetOpener(open);
   const complete = termComplete(v);
   const toast = useToast();
   const save = useAction(
@@ -92,6 +95,7 @@ export function TermSheet({
   };
   const submit = async () => {
     setShown(true);
+    if (issue) fault.show();
     if (!complete || issue || save.pending) return;
     if (await write(editing?.id, v)) onClose();
   };
@@ -99,10 +103,19 @@ export function TermSheet({
   const bad = shown && issue ? issue : null;
   const field = (f: 'label' | 'classesStart' | 'classesEnd' | 'examsEnd') => (bad?.field === f ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-err` } : {});
 
+  // Under the field it is about: at the foot of a phone's sheet it was below the fold.
+  const err = (f: 'label' | 'classesStart' | 'classesEnd' | 'examsEnd') =>
+    bad?.field === f && (
+      <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
+        {bad.message}
+      </span>
+    );
+
   return (
     <Modal
       head="large"
       open={open}
+      fallbackFocus={returnTo}
       onClose={save.pending ? () => {} : onClose}
       width={460}
       title={`${v.label.trim() || 'This'} term`}
@@ -120,6 +133,7 @@ export function TermSheet({
       }
     >
       <form
+        ref={fault.form}
         className="ch-ca-form"
         noValidate
         onSubmit={(e) => {
@@ -133,24 +147,28 @@ export function TermSheet({
             Term name
           </label>
           <Input kind="text" enterKeyHint="done" id={`${id}-label`} className="ch-input" value={v.label} maxLength={40} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Fall 2026" {...field('label')} />
+          {err('label')}
         </div>
         <div className="ch-field">
           <span className="ch-field__label" id={`${id}-start-l`}>
             Classes start
           </span>
           <DateField value={v.classesStart} onChange={(d) => set('classesStart', d)} label="Classes start" today={today} {...field('classesStart')} />
+          {err('classesStart')}
         </div>
         <div className="ch-field">
           <span className="ch-field__label" id={`${id}-end-l`}>
             Last day of classes
           </span>
           <DateField value={v.classesEnd} onChange={(d) => set('classesEnd', d)} label="Last day of classes" anchor={v.classesStart || undefined} min={v.classesStart || undefined} today={today} {...field('classesEnd')} />
+          {err('classesEnd')}
         </div>
         <div className="ch-field">
           <span className="ch-field__label" id={`${id}-exams-l`}>
             Exams end
           </span>
           <DateField value={v.examsEnd} onChange={(d) => set('examsEnd', d)} label="Exams end" anchor={v.classesEnd || undefined} min={v.classesEnd || undefined} today={today} {...field('examsEnd')} />
+          {err('examsEnd')}
         </div>
         <div className="ch-field">
           <label htmlFor={`${id}-tz`} className="ch-field__label">
@@ -158,11 +176,6 @@ export function TermSheet({
           </label>
           <Select id={`${id}-tz`} value={v.timeZone} options={zones} onChange={(z) => set('timeZone', z)} />
         </div>
-        {bad && (
-          <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
-            {bad.message}
-          </span>
-        )}
         {suggested && !bad && <span className="ch-field__help">These are typical dates. Check them against your college’s calendar.</span>}
       </form>
     </Modal>

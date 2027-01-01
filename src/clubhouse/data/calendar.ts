@@ -216,6 +216,8 @@ function classPattern(days: string[] | null): string | null {
   return days.map((d) => DAY_NAMES[d] ?? d.slice(0, 3)).join(', ');
 }
 
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export async function loadCalendar(input: {
   role: 'coach' | 'player';
   teamId: string;
@@ -227,8 +229,9 @@ export async function loadCalendar(input: {
   view: ChCalView;
   date?: string;
   /**
-   * `?event=<id>` without a date (every notification, reminder and the shell's next-event card link that way): the
-   * calendar opens on that event's own day, so an event weeks out is in the loaded window and opens (CAL-03).
+   * `?event=<id>`: the calendar opens on that event's own day, so an event weeks out is in the loaded window and opens
+   * (CAL-03). A date beside it is kept while the event is on that day (a later day of a trip); an event moved since the
+   * link was made opens where it is now.
    */
   event?: string;
 }): Promise<ChCalendarData> {
@@ -237,8 +240,8 @@ export async function loadCalendar(input: {
   // A deep link's event: only its day is read, from the same team-scoped table the window reads, so it shows nothing the
   // window wouldn't. It starts with the first wave (C2), since it needs nothing from it; its day is placed in the zone after.
   const targetRead =
-    !input.date && input.event && UUID.test(input.event)
-      ? supabase.from('golf_events').select('start_time, all_day').eq('id', input.event).eq('team_id', input.teamId).maybeSingle()
+    input.event && UUID.test(input.event)
+      ? supabase.from('golf_events').select('start_time, end_time, all_day').eq('id', input.event).eq('team_id', input.teamId).maybeSingle()
       : null;
   const [settingsRes, teamRes, membersRes] = await Promise.all([
     supabase.from('golf_team_settings').select('timezone').eq('team_id', input.teamId).maybeSingle(),
@@ -264,15 +267,21 @@ export async function loadCalendar(input: {
   const readAt = new Date();
   const nowZ = zoned(readAt.toISOString(), timezone);
   const today = nowZ.date;
-  let eventDate: string | undefined;
+  let day = input.date;
   let targetReadFailed = false;
   if (targetRead) {
     const { data: target, error } = await targetRead;
     if (error) chLogServer('calendar', 'deepLinkEvent', error, 'calendar');
     targetReadFailed = !!error;
-    if (target?.start_time) eventDate = target.all_day ? target.start_time.slice(0, 10) : zoned(target.start_time, timezone).date;
+    if (target?.start_time) {
+      const span = target.all_day ? eventDaySpan({ start_time: target.start_time, end_time: target.end_time, all_day: true }, timezone) : null;
+      const first = span ? ymd(span.first) : target.all_day ? target.start_time.slice(0, 10) : zoned(target.start_time, timezone).date;
+      const last = span ? ymd(span.last) : first;
+      const asked = parseDate(input.date, first);
+      day = asked >= first && asked <= last ? asked : first;
+    }
   }
-  const anchor = parseDate(input.date ?? eventDate, today);
+  const anchor = parseDate(day, today);
   const range = windowFor(anchor);
 
   type PlayerRow = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null; is_test?: boolean | null };
@@ -574,7 +583,6 @@ export async function loadCalendar(input: {
       // local day edges (start 04:00Z, end 03:59Z the day after its last day) is read by eventDaySpan, the canonical
       // helper, so it does not draw a trailing extra day (audit F8). For the app's own rows it gives the same two dates.
       const span = eventDaySpan({ start_time: r.start_time, end_time: r.end_time, all_day: true }, timezone);
-      const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const s = span ? ymd(span.first) : r.start_time.slice(0, 10);
       const e = span ? ymd(span.last) : (r.end_time ?? r.start_time).slice(0, 10);
       drawnOn(s, e);

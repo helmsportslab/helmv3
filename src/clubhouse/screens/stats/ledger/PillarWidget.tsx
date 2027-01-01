@@ -32,7 +32,7 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
   };
   if (variant === 'row')
     return (
-      <button data-ctl="CTL-P004-037" type="button" className={'ch-stl-prow' + (weakest ? ' is-weakest' : '')} onClick={open} aria-label={name} data-ch-ledger-row="">
+      <button data-ctl="CTL-P004-037" type="button" className={'ch-stl-prow' + (weakest ? ' is-weakest' : '')} onClick={open} aria-label={name} data-ch-ledger-row="" data-ch-pillar={pillar.id}>
         <LedgerDot token={pillar.token} square={!sg} />
         <span className="ch-stl-prow__id" aria-hidden="true">
           <b>{pillar.name}</b>
@@ -47,7 +47,7 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
       </button>
     );
   return (
-    <button data-ctl="CTL-P004-038" type="button" className={'ch-stl-card ch-stl-pillar' + (weakest ? ' is-weakest' : '')} onClick={open} aria-label={name} data-ch-ledger-card="" data-ch-press-scale=".98" style={{ '--ch-stl-mark': pillar.token } as CSSProperties}>
+    <button data-ctl="CTL-P004-038" type="button" className={'ch-stl-card ch-stl-pillar' + (weakest ? ' is-weakest' : '')} onClick={open} aria-label={name} data-ch-ledger-card="" data-ch-pillar={pillar.id} data-ch-press-scale=".98" style={{ '--ch-stl-mark': pillar.token } as CSSProperties}>
       <span className="ch-stl-pillar__head" aria-hidden="true">
         <LedgerDot token={pillar.token} square={!sg} />
         <b>{pillar.name}</b>

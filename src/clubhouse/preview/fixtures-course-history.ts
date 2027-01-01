@@ -20,7 +20,8 @@ const CARDS: readonly { date: string; tees: string; type: string; notes: string 
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
-function build(name: string, take: number, who: string | null): ChCourseHistory {
+/** `read`: the holes loaded, their read failed, or no round here has hole scores. */
+function build(name: string, take: number, who: string | null, read: 'holes' | 'failed' | 'none' = 'holes'): ChCourseHistory {
   const cards = CARDS.slice(0, take);
   const holes = new Map<string, ChPlayHole[]>();
   const list = cards.map((c, r): ChCourseListRow => {
@@ -39,7 +40,7 @@ function build(name: string, take: number, who: string | null): ChCourseHistory 
       total_fairways_hit: card.filter((h) => h.fairway).length, total_fairways: card.filter((h) => h.fairway !== null).length, notes: c.notes,
     };
   });
-  const res = toCourseHistory({ rawKey: `n-${encodeURIComponent(name.toLowerCase())}`, list, holes, library: null, coachNote: null, window: 'all', seasonStart: '2026-08-01', who });
+  const res = toCourseHistory({ rawKey: `n-${encodeURIComponent(name.toLowerCase())}`, list, holes: read === 'failed' ? null : read === 'none' ? new Map() : holes, library: null, coachNote: null, window: 'all', seasonStart: '2026-08-01', who });
   if (res.kind !== 'ok') throw new Error(`Preview course history: ${res.kind}`);
   return res.data;
 }
@@ -49,3 +50,6 @@ export const PREVIEW_COURSE_HISTORY_COACH = build('Pine Hollow Golf Club', CARDS
 /** One round here: every average is still under its floor. */
 export const PREVIEW_COURSE_HISTORY_ONE = build('Pine Hollow Golf Club', 1, null);
 export const PREVIEW_COURSE_HISTORY_LONG = build('The Country Club at Old Pine Hollow Lakes, Championship Course', CARDS.length, null);
+/** The rounds loaded and their holes didn't, and rounds posted as totals only: both CH-11333, in different words. */
+export const PREVIEW_COURSE_HISTORY_HOLES_FAILED = build('Pine Hollow Golf Club', CARDS.length, null, 'failed');
+export const PREVIEW_COURSE_HISTORY_FEW_HOLES = build('Pine Hollow Golf Club', CARDS.length, null, 'none');

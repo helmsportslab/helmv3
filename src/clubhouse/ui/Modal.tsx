@@ -6,8 +6,10 @@ import { useId, type ReactNode } from 'react';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
 import { CH_PALETTE_MS } from '../lib/motion';
 import { useSheetKeyboardFit } from './sheet-keyboard';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { useSheetBack } from '../lib/sheet-back';
 import { useSheetDrag, useSheetMedium } from '../lib/sheet-drag';
+import { useSheetResize } from '../lib/sheet-resize';
 import { useSheetTitleFlight } from '../lib/sheet-title-flight';
 import { useChPhone } from '../lib/use-phone';
 import { Icon } from './Icon';
@@ -130,6 +132,7 @@ export function Modal({
   // After useDialogLifetime, so it measures the sheet once it has opened or started to drop. Not gated on `titleFrom`:
   // a caller clears it as the sheet closes (Calendar's selection), and the way back still flies.
   useSheetTitleFlight(ref, open, titleFrom, { enabled: phone && !bare });
+  useSheetResize(ref, { open, phone, reduced });
   const close = () => {
     if (!busy) onClose();
   };
@@ -155,6 +158,9 @@ export function Modal({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(e) => {
+        // React carries a dialog's cancel up its own tree: Escape in a pop-up opened from this one (or a file picker's own
+        // cancel) is not for this one. Shot entry keeps today's behavior.
+        if (e.target !== e.currentTarget && !onShotEntryPage()) return;
         e.preventDefault();
         close();
       }}

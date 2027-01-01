@@ -39,17 +39,42 @@ function layoutBottom(node: HTMLElement): number {
   return y + node.offsetHeight;
 }
 
+/** The room a toast needs under the panel: its own height and the gaps round it. */
+const TOAST_ROOM_PX = 84;
+
+/**
+ * A toast ("Copied", "Couldn't send") stands over the chat, so it must not stand on the message box and Send. Where the panel leaves
+ * no room under it the app's root carries the height to clear, the keyboard included (quick-chat.css); elsewhere the toast keeps its place.
+ */
+export function liftToasts(panel: HTMLElement, keyboard: number): void {
+  const root = panel.closest<HTMLElement>('.ch-root');
+  const foot = panel.querySelector<HTMLElement>('.qc__foot');
+  if (!root || !foot) return;
+  const under = document.documentElement.clientHeight - layoutBottom(panel);
+  if (panel.hidden || (under >= TOAST_ROOM_PX && keyboard === 0)) return dropToasts(panel);
+  root.style.setProperty('--ch-qc-toast-lift', `${Math.max(0, Math.round(under + foot.offsetHeight + keyboard))}px`);
+  root.dataset.qcToast = '';
+}
+function dropToasts(panel: HTMLElement): void {
+  const root = panel.closest<HTMLElement>('.ch-root');
+  root?.style.removeProperty('--ch-qc-toast-lift');
+  if (root) delete root.dataset.qcToast;
+}
+
 /**
  * "Inert others": every sibling of each kept element's ancestors, up to the body, stops taking pointer, key and
- * VoiceOver focus. The page behind stays drawn and alive; only the chat and its key can be reached.
+ * VoiceOver focus. The page behind stays drawn and alive; only the chat and its key can be reached. A pop-up is left alone: it
+ * opens over the chat and has to take a tap (the permission question a first message asks sat here with a dead Allow), and
+ * a closed one can't be reached anyway. So are the toasts, which show over the chat and are read aloud from there.
  */
+const overTheChat = (el: Element) => el.tagName === 'DIALOG' || el.classList.contains('ch-toasts');
 export function inertOthers(keep: readonly Element[]): () => void {
   const changed: HTMLElement[] = [];
   const kept = (el: Element) => keep.some((k) => el === k || el.contains(k));
   for (const k of keep) {
     for (let node: Element | null = k; node && node !== document.body && node.parentElement; node = node.parentElement) {
       for (const sib of node.parentElement.children) {
-        if (sib === node || kept(sib) || !(sib instanceof HTMLElement) || sib.inert || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
+        if (sib === node || kept(sib) || !(sib instanceof HTMLElement) || sib.inert || overTheChat(sib) || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
         sib.inert = true;
         changed.push(sib);
       }
@@ -90,9 +115,16 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => {
       panelH.current = el.getBoundingClientRect().height;
+      liftToasts(el, Number.parseFloat(el.style.getPropertyValue('--ch-qc-kb')) || 0);
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    // The message box grows with its words; the toast keeps clear of it.
+    const foot = el.querySelector('.qc__foot');
+    if (foot) ro.observe(foot);
+    return () => {
+      ro.disconnect();
+      dropToasts(el);
+    };
   }, []);
   const scrim = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -166,6 +198,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       const cover = seam?.keyboard ?? (native > 0 ? measured : (predicted ?? (measured > 120 ? measured : 0)));
       if ((native > 0 || predicted === undefined) && measured > 120) knownKeyboard = measured;
       el.style.setProperty('--ch-qc-kb', `${cover}px`);
+      liftToasts(el, cover);
     },
     [phone, seam?.keyboard],
   );
@@ -199,6 +232,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       if (fine || summoned) field.current?.focus({ preventScroll: true });
       else el.focus({ preventScroll: true });
     } else if (shown) {
+      dropToasts(el);
       releaseInert.current?.();
       releaseInert.current = null;
       motion.close(
@@ -259,6 +293,12 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
       if (t?.tagName === 'INPUT' || t?.closest('[role="menu"], .ch-modal')) return;
+      // On a touch screen the open menu leaves the focus in the text box, so its Escape arrives here: it closes the menu, not the chat.
+      const menuKey = panel.current?.querySelector<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]');
+      if (menuKey) {
+        menuKey.click();
+        return;
+      }
       // First Escape leaves a field that has words in it; the next closes (QC-20).
       if (t?.tagName === 'TEXTAREA' && (t as HTMLTextAreaElement).value) {
         panel.current?.focus({ preventScroll: true });

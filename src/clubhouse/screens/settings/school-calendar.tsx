@@ -7,6 +7,8 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import type { ChClassTerm } from '@/lib/golf/class-day-shape';
 import { loadTeamBreaks, loadTeamTerms, type ChTeamBreak } from '../../data/class-day';
 import { Button } from '../../ui/Button';
+import { ListPresence } from '../../ui/ListPresence';
+import { SkelLine } from '../../ui/States';
 import { TeamBreakSheet } from '../classes/TeamBreakSheet';
 import { TermSheet } from '../classes/TermSheet';
 import { breakLine } from '../classes/term-form';
@@ -124,6 +126,13 @@ export function SchoolCalendarCard({ teamId, teamTimeZone }: { teamId: string; t
   if (c.read?.status === 'failed') return <ReadFailed what="The school calendar" code="CH-8219" onRetry={c.refresh} title="School calendar" description={NOTE} />;
   return (
     <Card id="set-school" code="CH-8321" title="School calendar" description={NOTE}>
+      {/* A term added or taken away comes and goes in place. The rows under it slide. The first read is a swap: a team with one term sees nothing move. */}
+      {!c.ready && (
+        <Row label={<SkelLine line={20} bar={12} width={96} />} help={<SkelLine line={19} bar={11} width={120} />}>
+          {null}
+        </Row>
+      )}
+      <ListPresence view={c.ready ? 'read' : 'waiting'}>
       {c.shown.map((t) => (
         <Row key={t.id} label={t.label} help={termRange(t)}>
           <Button data-ctl="CTL-P008-112" variant="secondary" size="sm" aria={{ label: `Change ${t.label}` }} onClick={() => c.openTerm(t.id)}>
@@ -131,16 +140,17 @@ export function SchoolCalendarCard({ teamId, teamTimeZone }: { teamId: string; t
           </Button>
         </Row>
       ))}
-      <Row label={c.shown.length > 0 ? 'Another term' : 'Term dates'} help={c.ready && c.shown.length === 0 ? 'Not set yet.' : undefined}>
+      <Row key="add" label={!c.ready || c.shown.length > 0 ? 'Another term' : 'Term dates'} help={c.ready && c.shown.length === 0 ? 'Not set yet.' : undefined}>
         <Button data-ctl="CTL-P008-113" variant="secondary" size="sm" disabled={!c.ready} onClick={() => c.openTerm(null)}>
           Add a term
         </Button>
       </Row>
-      <Row label="Days with no classes" help={c.ready ? c.breaks.map(breakLine).join(', ') || 'None marked.' : undefined}>
+      <Row key="days" label="Days with no classes" help={c.ready ? c.breaks.map(breakLine).join(', ') || 'None marked.' : <SkelLine line={19} bar={11} width={84} />}>
         <Button data-ctl="CTL-P008-114" variant="secondary" size="sm" disabled={!c.ready} onClick={c.openBreaks}>
           {c.breaks.length > 0 ? 'Change days' : 'Mark days'}
         </Button>
       </Row>
+      </ListPresence>
       {c.sheets}
     </Card>
   );
@@ -160,17 +170,27 @@ export function SchoolCalendarPhone({ teamId, teamTimeZone }: { teamId: string; 
   return (
     <>
       <Group title="School calendar" note={NOTE} code="CH-8321">
-        {c.shown.map((t) => (
-          <NavRow key={t.id} data-ctl="CTL-P008-115" label={t.label} value={termRange(t)} onClick={() => c.openTerm(t.id)} />
-        ))}
-        <NavRow data-ctl="CTL-P008-116" label="Add a term" disabled={!c.ready} onClick={() => c.openTerm(null)} />
+        {!c.ready && (
+          <div className="ch-setm-row is-info" aria-hidden>
+            <span className="ch-setm-row__l">
+              <SkelLine line={22} bar={13} width={110} />
+            </span>
+          </div>
+        )}
+        <ListPresence view={c.ready ? 'read' : 'waiting'}>
+          {c.shown.map((t) => (
+            <NavRow key={t.id} data-ctl="CTL-P008-115" label={t.label} value={termRange(t)} onClick={() => c.openTerm(t.id)} />
+          ))}
+        <NavRow key="add" data-ctl="CTL-P008-116" label="Add a term" disabled={!c.ready} onClick={() => c.openTerm(null)} />
         <NavRow
+          key="days"
           data-ctl="CTL-P008-117"
           label="Days with no classes"
           value={!c.ready ? undefined : !next ? 'None' : c.breaks.length > 1 ? `${c.breaks.length} breaks` : breakLine({ ...next, label: null })}
           disabled={!c.ready}
           onClick={c.openBreaks}
         />
+        </ListPresence>
       </Group>
       {c.sheets}
     </>

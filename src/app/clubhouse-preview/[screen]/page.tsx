@@ -22,10 +22,10 @@ import { CourseHistorySkeleton, RoundRecoverSkeleton, RoundReviewSkeleton, Round
 import { CoursePage } from '@/clubhouse/screens/rounds/CoursePage';
 import { CourseLoadFailed } from '@/clubhouse/screens/rounds/CourseLoadFailed';
 import { PreviewRoundRecover } from '@/clubhouse/preview/PreviewRoundRecover';
-import { PREVIEW_COURSE_HISTORY, PREVIEW_COURSE_HISTORY_COACH, PREVIEW_COURSE_HISTORY_LONG, PREVIEW_COURSE_HISTORY_ONE } from '@/clubhouse/preview/fixtures-course-history';
+import { PREVIEW_COURSE_HISTORY, PREVIEW_COURSE_HISTORY_COACH, PREVIEW_COURSE_HISTORY_FEW_HOLES, PREVIEW_COURSE_HISTORY_HOLES_FAILED, PREVIEW_COURSE_HISTORY_LONG, PREVIEW_COURSE_HISTORY_ONE } from '@/clubhouse/preview/fixtures-course-history';
 import { previewViewer } from '@/clubhouse/preview/viewer';
-import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH, PREVIEW_REVIEW_COACH_NOTED, PREVIEW_REVIEW_NOTE_FAILED, PREVIEW_REVIEW_PLAYER_NOTED, PREVIEW_REVIEW_HOLE_BY_HOLE, PREVIEW_REVIEW_NO_HOLES, PREVIEW_REVIEW_NO_SG, PREVIEW_REVIEW_NO_SHOTS, PREVIEW_REVIEW_TOTAL_ONLY, PREVIEW_REVIEW_DEBRIEF, PREVIEW_REVIEW_DEBRIEF_THIN } from '@/clubhouse/preview/fixtures-round-review';
-import { PREVIEW_ROUNDS, PREVIEW_ROUNDS_EMPTY, PREVIEW_ROUNDS_FAILED, PREVIEW_ROUNDS_IDLE, PREVIEW_ROUNDS_MANY, PREVIEW_ROUNDS_NO_SEASON, PREVIEW_ROUNDS_UNFINISHED_FAILED } from '@/clubhouse/preview/fixtures-rounds';
+import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH, PREVIEW_REVIEW_COACH_NOTED, PREVIEW_REVIEW_NOTE_FAILED, PREVIEW_REVIEW_PLAYER_NOTED, PREVIEW_REVIEW_HOLE_BY_HOLE, PREVIEW_REVIEW_NO_HOLES, PREVIEW_REVIEW_NO_SG, PREVIEW_REVIEW_NO_SHOTS, PREVIEW_REVIEW_TOTAL_ONLY, PREVIEW_REVIEW_DEBRIEF, PREVIEW_REVIEW_DEBRIEF_THIN, PREVIEW_REVIEW_CORRECTIONS, PREVIEW_REVIEW_DETAILS_MISSING, PREVIEW_REVIEW_FORMER, PREVIEW_REVIEW_HISTORY, PREVIEW_REVIEW_HISTORY_FAILED, PREVIEW_REVIEW_NINE, PREVIEW_REVIEW_NO_RECAP, PREVIEW_REVIEW_ONE_HOLE, PREVIEW_REVIEW_STRESS, PREVIEW_REVIEW_TOUR_FAILED, PREVIEW_REVIEW_TYPE_EDIT, PREVIEW_REVIEW_UNLINKED } from '@/clubhouse/preview/fixtures-round-review';
+import { PREVIEW_ROUNDS, PREVIEW_ROUNDS_EMPTY, PREVIEW_ROUNDS_FAILED, PREVIEW_ROUNDS_HOLES_FAILED, PREVIEW_ROUNDS_IDLE, PREVIEW_ROUNDS_MANY, PREVIEW_ROUNDS_MANY_FAILED, PREVIEW_ROUNDS_NO_SEASON, PREVIEW_ROUNDS_REFRESH_FAILED, PREVIEW_ROUNDS_UNCHECKED, PREVIEW_ROUNDS_UNFINISHED_FAILED, PREVIEW_ROUNDS_UNSCORED } from '@/clubhouse/preview/fixtures-rounds';
 import '@/clubhouse/styles/rounds.css';
 import '@/clubhouse/styles/rounds-recover.css';
 import { TeamRoundsSkeleton } from '@/clubhouse/screens/rounds/TeamRoundsSkeleton';
@@ -210,10 +210,10 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/home-player &live=practice | qualifier | stale | none   (the player's own live card; P-6)
  *   /clubhouse-preview/home-parts ?state=plan | loading | quiet | tiles | strip | strip-empty &plan=none | open | draft | published | updated | done | failed | unavailable &viewer=player   (RD-002: the new Home parts alone; Today's plan, the tile shell, the 18-hole strip)
  *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | one | roundsfail | long | noteam | loading | failwrites, &tab=ann | travel | docs | tasks | rounds | week   (a workspace open over the board; loading draws the board's six tiles; partial: Announcements and Tasks didn't load)
- *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites   (Jonah)
- *   /clubhouse-preview/team-rounds ?state=loaded (default) | player | pnone | live | wd | one | practice | nomatch | stale | long | loading | error | empty | earlier | unscored | eventserror | rosterfailed | noroster, &player=<fixture id>   (the coach's Team rounds over the demo season; player opens Theo and pnone Sam, both overridable with &player=; earlier: rounds from before this season; failed is error's old name)
- *   /clubhouse-preview/round ?state=coach | noshots | noholes | total | holebyhole | nosg | failed | notfound | loading, &from=rounds   (a round's review; from=rounds: opened from Team rounds, so a coach's; failed: CH-11206, notfound: CH-11307)
- *   /clubhouse-preview/course-history ?state=coach | one | long | failed | loading   (one player's rounds at one course; one: a single round, so every average is under its floor)
+ *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites | stale | unscored | holes-failed | unchecked | many-failed | export-failed | loading   (Jonah; stale: a refresh failed over the loaded page; holes-failed: CH-11214, unchecked: CH-11215, many-failed: both among three; export-failed: press Export)
+ *   /clubhouse-preview/team-rounds ?state=loaded (default) | player | pnone | live | wd | one | practice | nomatch | stale | long | loading | error | empty | earlier | unscored | eventserror | rosterfailed | noroster | former | nines | nines-many | nines-all | waiting | waiting-failed | noevents | nopractice, &player=<fixture id>, &view=practice | all   (the coach's Team rounds over the demo season; player opens Theo and pnone Sam, both overridable with &player=; earlier: rounds from before this season; failed is error's old name; former: Tyler left the team; nines: 9-hole rounds on the last board; waiting: the three cards above the tools)
+ *   /clubhouse-preview/round ?state=coach | noshots | noholes | total | holebyhole | nosg | failed | notfound | loading | details-missing | tour-failed | history-failed | history | onehole | nine | norecap | unlinked | former | corrections | stress, &from=rounds   (a round's review; details-missing and former are a coach's; from=rounds: opened from Team rounds, so a coach's; failed: CH-11206, notfound: CH-11307)
+ *   /clubhouse-preview/course-history ?state=coach | one | long | failed | loading | holes-failed | few-holes   (one player's rounds at one course; one: a single round, so every average is under its floor)
  *   /clubhouse-preview/round-recover ?state=one | empty | long | unreadable | partial | failwrites | loading   (the rounds a phone still holds)
  *   /clubhouse-preview/classes ?state=clear | empty | failed | partial | mixed | noteam | loading | failwrites | failsync | read-notschedule | read-fault | read-none | read-warn   (Jonah)
  *   /clubhouse-preview/setup ?state=failcourses | failtees | failholes | failstart | noqualifiers | qualifiersfailed | loading   (new round; loading: CH-11407)
@@ -369,8 +369,13 @@ export default async function ClubhousePreview({
               noseason: PREVIEW_ROUNDS_NO_SEASON,
               failed: PREVIEW_ROUNDS_FAILED,
               'unfinished-failed': PREVIEW_ROUNDS_UNFINISHED_FAILED,
+              unscored: PREVIEW_ROUNDS_UNSCORED,
+              'holes-failed': PREVIEW_ROUNDS_HOLES_FAILED,
+              unchecked: PREVIEW_ROUNDS_UNCHECKED,
+              'many-failed': PREVIEW_ROUNDS_MANY_FAILED,
             }[state ?? ''] ?? PREVIEW_ROUNDS
           }
+          refreshed={state === 'stale' ? PREVIEW_ROUNDS_REFRESH_FAILED : undefined}
         />
       ),
     },
@@ -406,7 +411,7 @@ export default async function ClubhousePreview({
         ) : state === 'coach' ? (
           <CoursePage history={PREVIEW_COURSE_HISTORY_COACH} playerName="Jonah Okafor" playerId="jonah" initialHole={null} />
         ) : (
-          <CoursePage history={state === 'one' ? PREVIEW_COURSE_HISTORY_ONE : state === 'long' ? PREVIEW_COURSE_HISTORY_LONG : PREVIEW_COURSE_HISTORY} playerName={null} playerId={null} initialHole={null} />
+          <CoursePage history={state === 'one' ? PREVIEW_COURSE_HISTORY_ONE : state === 'long' ? PREVIEW_COURSE_HISTORY_LONG : state === 'holes-failed' ? PREVIEW_COURSE_HISTORY_HOLES_FAILED : state === 'few-holes' ? PREVIEW_COURSE_HISTORY_FEW_HOLES : PREVIEW_COURSE_HISTORY} playerName={null} playerId={null} initialHole={null} />
         ),
     },
     'round-recover': {
@@ -425,8 +430,9 @@ export default async function ClubhousePreview({
         <RoundReview
           fromRounds={(await searchParams as { from?: string }).from === 'rounds'}
           review={
-            { coach: PREVIEW_REVIEW_COACH, coachnoted: PREVIEW_REVIEW_COACH_NOTED, playernoted: PREVIEW_REVIEW_PLAYER_NOTED, notefailed: PREVIEW_REVIEW_NOTE_FAILED, noshots: PREVIEW_REVIEW_NO_SHOTS, noholes: PREVIEW_REVIEW_NO_HOLES, total: PREVIEW_REVIEW_TOTAL_ONLY, holebyhole: PREVIEW_REVIEW_HOLE_BY_HOLE, nosg: PREVIEW_REVIEW_NO_SG, debrief: PREVIEW_REVIEW_DEBRIEF, 'debrief-thin': PREVIEW_REVIEW_DEBRIEF_THIN }[state ?? ''] ?? PREVIEW_REVIEW
+            { coach: PREVIEW_REVIEW_COACH, coachnoted: PREVIEW_REVIEW_COACH_NOTED, playernoted: PREVIEW_REVIEW_PLAYER_NOTED, notefailed: PREVIEW_REVIEW_NOTE_FAILED, noshots: PREVIEW_REVIEW_NO_SHOTS, noholes: PREVIEW_REVIEW_NO_HOLES, total: PREVIEW_REVIEW_TOTAL_ONLY, holebyhole: PREVIEW_REVIEW_HOLE_BY_HOLE, nosg: PREVIEW_REVIEW_NO_SG, debrief: PREVIEW_REVIEW_DEBRIEF, 'debrief-thin': PREVIEW_REVIEW_DEBRIEF_THIN, 'details-missing': PREVIEW_REVIEW_DETAILS_MISSING, 'tour-failed': PREVIEW_REVIEW_TOUR_FAILED, 'history-failed': PREVIEW_REVIEW_HISTORY_FAILED, history: PREVIEW_REVIEW_HISTORY, onehole: PREVIEW_REVIEW_ONE_HOLE, nine: PREVIEW_REVIEW_NINE, norecap: PREVIEW_REVIEW_NO_RECAP, unlinked: PREVIEW_REVIEW_UNLINKED, former: PREVIEW_REVIEW_FORMER, corrections: PREVIEW_REVIEW_CORRECTIONS, stress: PREVIEW_REVIEW_STRESS }[state ?? ''] ?? PREVIEW_REVIEW
           }
+          typeEdit={state === 'corrections' ? PREVIEW_REVIEW_TYPE_EDIT : undefined}
         />
       ),
     },
@@ -443,6 +449,7 @@ export default async function ClubhousePreview({
             stale={state === 'stale'}
             player={previewTeamPlayer(state, (await searchParams as { player?: string }).player)}
             state={state}
+            view={view}
           />
         ),
     },
@@ -580,7 +587,7 @@ export default async function ClubhousePreview({
       path: '/golf/dashboard/calendar',
       node:
         state === 'loading' ? (
-          <CalendarSkeleton />
+          <CalendarSkeleton view={calView} />
         ) : state === 'noteam' ? (
           <CalendarNoTeam coach />
         ) : (
@@ -589,7 +596,7 @@ export default async function ClubhousePreview({
             initialEvent={event}
             initialNew={isNew === '1'}
             data={{
-              ...(state === 'empty' ? PREVIEW_CALENDAR_EMPTY : state === 'firstrun' ? PREVIEW_CALENDAR_FIRST : state === 'failed' ? PREVIEW_CALENDAR_FAILED : state === 'partial' ? PREVIEW_CALENDAR_PARTIAL : state === 'planfailed' ? PREVIEW_CALENDAR_PLAN_FAILED : state === 'dense' ? PREVIEW_CALENDAR_DENSE : PREVIEW_CALENDAR),
+              ...(state === 'empty' ? PREVIEW_CALENDAR_EMPTY : state === 'firstrun' ? PREVIEW_CALENDAR_FIRST : state === 'failed' ? PREVIEW_CALENDAR_FAILED : state === 'partial' ? PREVIEW_CALENDAR_PARTIAL : state === 'planfailed' ? PREVIEW_CALENDAR_PLAN_FAILED : state === 'dense' ? PREVIEW_CALENDAR_DENSE : PREVIEW_CALENDAR), range: { from: '2026-08-01', to: '2027-02-28' },
               view: calView,
               anchor: date ?? (state === 'dense' ? PREVIEW_CALENDAR_DENSE.anchor : PREVIEW_CALENDAR.anchor),
             }}
@@ -598,7 +605,7 @@ export default async function ClubhousePreview({
     },
     'calendar-player': {
       path: '/golf/dashboard/calendar',
-      node: state === 'noteam' ? <CalendarNoTeam coach={false} /> : <Calendar frozen initialEvent={event} data={{ ...PREVIEW_CALENDAR_PLAYER, view: calView, anchor: date ?? PREVIEW_CALENDAR.anchor }} />,
+      node: state === 'loading' ? <CalendarSkeleton view={calView} /> : state === 'noteam' ? <CalendarNoTeam coach={false} /> : <Calendar frozen initialEvent={event} data={{ ...PREVIEW_CALENDAR_PLAYER, range: { from: '2026-08-01', to: '2027-02-28' }, ...(state === 'empty' ? { events: [] } : state === 'failed' ? { events: [], eventsError: true } : state === 'partial' ? { rsvpError: true, classesError: true } : {}), view: calView, anchor: date ?? PREVIEW_CALENDAR.anchor }} />,
     },
     messages: {
       path: '/golf/dashboard/messages',

@@ -37,7 +37,8 @@ export const CLASS_DAY_DELETE_DEBOUNCE_MS = 2_000;
 const MAX_TIMEOUT_MS = 2_147_000_000;
 
 export type ChClassDayStatus = 'idle' | 'loading' | 'ready' | 'error';
-type Snapshot<T> = { value: T | null; status: ChClassDayStatus };
+/** `busy`: a read is under way over a value already held. */
+type Snapshot<T> = { value: T | null; status: ChClassDayStatus; busy?: boolean };
 
 type Store<T> = {
   key: string;
@@ -62,7 +63,7 @@ function emit(store: Store<unknown>) {
 }
 
 function set<T>(store: Store<T>, snap: Snapshot<T>) {
-  if (store.snap.value === snap.value && store.snap.status === snap.status) return;
+  if (store.snap.value === snap.value && store.snap.status === snap.status && !store.snap.busy === !snap.busy) return;
   store.snap = snap;
   emit(store as Store<unknown>);
 }
@@ -70,7 +71,7 @@ function set<T>(store: Store<T>, snap: Snapshot<T>) {
 function refetch<T>(store: Store<T>): Promise<void> {
   if (store.inflight) return store.inflight;
   store.lastStartedAt = Date.now();
-  if (!store.snap.value) set(store, { value: null, status: 'loading' });
+  set(store, store.snap.value ? { ...store.snap, busy: true } : { value: null, status: 'loading' });
   const run = (async () => {
     const result = await store.read();
     if (result.kind === 'ok') set(store, { value: result.value, status: 'ready' });
@@ -254,7 +255,11 @@ function useStore<T>(store: Store<T> | null, stale: (value: T) => number) {
   const now = date ? date.getTime() : null;
   const fresh = snap.value != null && now != null && now - stale(snap.value) <= CLASS_DAY_STALE_MS ? snap.value : null;
   const again = useCallback(() => (store ? refetch(store) : Promise.resolve()), [store]);
-  return { value: fresh, status: snap.status, now, refetch: again };
+  // A payload that aged out is not "no class day": say it is being read again, or that it isn't known, or a reader takes the
+  // row away without a word.
+  const aged = snap.value != null && now != null && fresh == null;
+  const status = aged ? (snap.busy ? 'loading' : 'error') : snap.status;
+  return { value: fresh, status, now, refetch: again };
 }
 
 /**

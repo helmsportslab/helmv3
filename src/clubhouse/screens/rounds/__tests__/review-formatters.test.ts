@@ -42,7 +42,7 @@ describe('F-0010 the round kicker reuses its formatters', () => {
   it('says what it always said, read in UTC', () => {
     expect(kickerDay('2026-10-14')).toBe('Wed Oct 14');
     expect(kickerDay('2026-10-14T23:59:00Z')).toBe('Wed Oct 14');
-    expect(buildCard(review('2026-10-14')).kicker).toBe('Cole Bennett · Wed Oct 14 · Practice');
+    expect(buildCard(review('2026-10-14')).kicker).toBe('Cole Bennett, Wed Oct 14, Practice');
   });
 });
 

@@ -1008,12 +1008,16 @@ button.ch-qv2-ins-card__h:focus-visible {
   }
 }
 .ch-qv2-badgecol {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--ch-space-1);
 }
+/* Under the badge without a line of its own, so a card is the same height with and without it. */
 .ch-qv2-qchip {
+  position: absolute;
+  top: 100%;
   font: var(--ch-type-qb-11-s);
   color: var(--ch-text-secondary);
 }

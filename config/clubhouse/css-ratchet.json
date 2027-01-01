@@ -7,7 +7,7 @@
     "raw-shadow": 0,
     "raw-type": 0,
     "raw-space": 0,
-    "raw-motion": 88,
+    "raw-motion": 86,
     "keyframes": 0
   },
   "src/clubhouse/styles/auth.css": {
@@ -39,7 +39,7 @@
     "raw-radius": 0,
     "raw-shadow": 78,
     "raw-type": 17,
-    "raw-space": 286,
+    "raw-space": 284,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -127,7 +127,7 @@
     "raw-radius": 0,
     "raw-shadow": 6,
     "raw-type": 0,
-    "raw-space": 76,
+    "raw-space": 75,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -138,7 +138,7 @@
     "raw-radius": 0,
     "raw-shadow": 6,
     "raw-type": 0,
-    "raw-space": 91,
+    "raw-space": 90,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -182,7 +182,7 @@
     "raw-radius": 0,
     "raw-shadow": 5,
     "raw-type": 2,
-    "raw-space": 43,
+    "raw-space": 42,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -270,7 +270,7 @@
     "raw-radius": 0,
     "raw-shadow": 17,
     "raw-type": 1,
-    "raw-space": 88,
+    "raw-space": 87,
     "raw-motion": 0,
     "keyframes": 3
   },
@@ -414,7 +414,7 @@
     "raw-shadow": 0,
     "raw-type": 0,
     "raw-space": 0,
-    "raw-motion": 80,
+    "raw-motion": 74,
     "keyframes": 0
   },
   "src/clubhouse/styles/onboard.css": {
@@ -424,7 +424,7 @@
     "raw-radius": 0,
     "raw-shadow": 36,
     "raw-type": 12,
-    "raw-space": 134,
+    "raw-space": 133,
     "raw-motion": 0,
     "keyframes": 17
   },
@@ -479,7 +479,7 @@
     "raw-radius": 0,
     "raw-shadow": 19,
     "raw-type": 1,
-    "raw-space": 115,
+    "raw-space": 114,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -528,13 +528,13 @@
     "keyframes": 0
   },
   "src/clubhouse/styles/rounds.css": {
-    "hex": 27,
+    "hex": 8,
     "svg-overflow-visible": 1,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 65,
-    "raw-type": 32,
-    "raw-space": 390,
+    "raw-shadow": 9,
+    "raw-type": 5,
+    "raw-space": 53,
     "raw-motion": 0,
     "keyframes": 0
   },

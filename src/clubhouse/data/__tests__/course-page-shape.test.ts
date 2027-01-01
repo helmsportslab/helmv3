@@ -41,6 +41,19 @@ describe('toCourseHistory (P-7 4.2)', () => {
     expect(h.lastTime?.line).not.toMatch(/tees tees/i);
   });
 
+  it('keeps the All time and This season choice on both pages, so a season page has its way back', () => {
+    const season = [row(76, { round_date: '2026-10-03' }), row(74, { round_date: '2026-09-02' }), row(70, { round_date: '2026-03-14' })];
+    const holes = new Map(season.map((r) => [r.id, card(r.total_score!)]));
+    const windows = (window: 'all' | 'season', of = holes as Map<string, ChPlayHole[]> | null) => {
+      const res = toCourseHistory({ ...base, window, rawKey: 'n-finley%20gc', list: season, holes: of });
+      return res.kind === 'ok' ? res.data.windows : null;
+    };
+    expect(windows('all')).toEqual({ all: 3, season: 2 });
+    expect(windows('season')).toEqual({ all: 3, season: 2 });
+    // The holes not loading takes nothing away either.
+    expect(windows('season', null)).toEqual({ all: 3, season: 2 });
+  });
+
   it('says the course in the hero and the figures', () => {
     const res = toCourseHistory({ ...base, rawKey: 'n-finley%20gc', list, holes: new Map() });
     expect(res.kind).toBe('ok');

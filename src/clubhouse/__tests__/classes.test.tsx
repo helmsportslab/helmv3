@@ -2067,14 +2067,14 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await expectCode('CH-12115', /^Read 5 classes · Fix 1 before you import$/);
-    const go = inSheet().getByRole('button', { name: 'Import 5 classes' }) as HTMLButtonElement;
+    const go = inSheet().getByRole('button', { name: 'Import 4 classes' }) as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     expect(document.getElementById(go.getAttribute('aria-describedby')!)).toBe(code('CH-12115'));
     await user.click(inSheet().getByRole('button', { name: 'PHIL 150 is online or arranged' }));
     expect(code('CH-12115')).toBeNull();
     expect(inSheet().getByText('Read 5 classes · 1 to check')).toBeTruthy();
     expect(inSheet().getByRole('button', { name: 'Edit PHIL 150, Online or arranged' })).toBeTruthy();
-    expect((inSheet().getByRole('button', { name: 'Import 5 classes' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((inSheet().getByRole('button', { name: 'Import 4 classes' }) as HTMLButtonElement).disabled).toBe(false);
     expect(w.importRows).not.toHaveBeenCalled();
   });
 
@@ -2139,7 +2139,7 @@ describe('Classes, import', () => {
     expect(await screen.findByRole('dialog', { name: 'Review your schedule' })).toBeTruthy();
     expect(w.save).not.toHaveBeenCalled();
     expect(inSheet().getByRole('button', { name: 'Edit PHIL 150, Fri · 9:00–9:50 AM' })).toBeTruthy();
-    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     await screen.findByRole('dialog', { name: 'Schedule imported' });
     expect(w.importRows.mock.calls[0]![0].find((r: ChImportRow) => r.code === 'PHIL 150')).toMatchObject({ name: 'Ethics and Society', days: ['F'], start: '09:00', end: '09:50' });
   });
@@ -2177,7 +2177,7 @@ describe('Classes, import', () => {
     await openImport(user);
     await pasteAndRead(user);
     await reviewArrived();
-    expect(inSheet().getByRole('button', { name: 'Import 5 classes' })).toBeTruthy();
+    expect(inSheet().getByRole('button', { name: 'Import 4 classes' })).toBeTruthy();
     await user.click(inSheet().getByRole('button', { name: 'Remove STAT 201' }));
     expect(inSheet().getByRole('button', { name: 'Import 4 classes' })).toBeTruthy();
     for (const c of ['GEOG 110', 'MATH 232', 'ART 101']) await user.click(inSheet().getByRole('button', { name: `Remove ${c}` }));
@@ -2250,7 +2250,7 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await answerArranged(user);
-    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     await expectCode('CH-12004', /Couldn’t import your schedule.*Nothing was saved\. Try again\./);
     expect(hapticSpy).toHaveBeenCalledWith('error');
     expect(screen.getByRole('dialog', { name: 'Review your schedule' })).toBeTruthy();
@@ -2268,7 +2268,7 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await answerArranged(user);
-    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     expect(await screen.findByRole('dialog', { name: 'Nothing new to import' })).toBeTruthy();
     await expectCode('CH-12307', /Already on your schedule.*That class is already on your schedule, so nothing was imported\. Remove the existing entry first to import again\./);
     expect(w.sync).not.toHaveBeenCalled();
@@ -2288,7 +2288,7 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await answerArranged(user);
-    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     expect(await screen.findByRole('dialog', { name: 'Schedule imported' })).toBeTruthy();
     expect(inSheet().getByText('3 classes imported')).toBeTruthy();
     // The classes that reached the calendar, then the count of the ones the schedule already had.
@@ -2309,7 +2309,7 @@ describe('Classes, import', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await answerArranged(user);
-    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     await waitFor(() => expect(names()).toContain('Global Environmental Change'));
     await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
     expect((w.sync.mock.calls[0] as unknown as [{ id: string }])[0].id).toBe('lost-1');
@@ -2613,7 +2613,8 @@ describe('Classes, calendar sync in the background', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await answerArranged(user);
-    expect((inSheet().getByRole('button', { name: 'Import 4 classes' }) as HTMLButtonElement).disabled).toBe(false);
+    // Every row is on the schedule by now, so the key counts none.
+    expect((inSheet().getByRole('button', { name: 'Import' }) as HTMLButtonElement).disabled).toBe(false);
     await act(async () => held.resolve({ success: true }));
   });
 
@@ -2673,7 +2674,7 @@ describe('Classes, calendar sync in the background', () => {
     await pasteAndRead(user);
     await reviewArrived();
     await answerArranged(user);
-    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    await user.click(inSheet().getByRole('button', { name: 'Import 4 classes' }));
     expect(await inSheet().findByText(/repeat weekly until Dec 4\./)).toBeTruthy();
   });
 

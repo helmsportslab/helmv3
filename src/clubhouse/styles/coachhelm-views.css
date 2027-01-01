@@ -119,3 +119,8 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
+
+/* A range and its unit ("125–175 yd") stay on one line (views/Figures.tsx). */
+.ch-hv-fig {
+  white-space: nowrap;
+}

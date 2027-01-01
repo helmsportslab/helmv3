@@ -18,7 +18,9 @@ import '../../../styles/coachhelm-track.css';
 /** The page's context line is its scope, one line on a phone (#2902). */
 const LINE = 'Each read against the rounds that followed';
 /** What the levels card counts, said as its first line. */
-const LEVELS = 'How often reads at each level were not wrong on the next rounds. The thin line is the target.';
+const LEVELS = 'How often reads at each level were not wrong on the next rounds.';
+/** Said only while a level draws its bar, and so its target. */
+const TARGET = ' The thin line is the target.';
 
 /**
  * The page the Track record is drawn in: on the phone a pushed screen's bar (back to CoachHelm, "Track record"), on desktop a back
@@ -112,7 +114,10 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
           {d.unrated && <p className="ch-htr-note ch-num">{d.unrated}</p>}
         </Tile>
         <Tile title="By level">
-          <p className="ch-htr-lead">{LEVELS}</p>
+          <p className="ch-htr-lead">
+            {LEVELS}
+            {d.rungs.some((r) => r.bar?.target != null) && TARGET}
+          </p>
           <ol className="ch-htr-rungs">
             {d.rungs.map((r) => (
               <RungRow key={r.id} r={r} />

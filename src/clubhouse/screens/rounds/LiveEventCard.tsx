@@ -1,27 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { RotateCw } from 'lucide-react';
 import { LIVE_COPY, LIVE_ROUTE } from '../../live/copy';
 import { feedProblem } from '../../live/FreshnessChip';
-import { groupLanes, thruText, toParText, type LiveLane, type LiveSnapshot } from '../../live/model';
+import { groupLanes, nextHole, orderedHoles, thruText, toParText, toParWords, type LiveLane, type LiveSnapshot } from '../../live/model';
 import { useLiveRounds } from '../../live/use-live-rounds';
 import { useChangedValue } from '../../lib/changed-value';
 import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 import { useNow } from '../../lib/use-now';
-import { Icon } from '../../ui/Icon';
+import { holeLabel } from '../../data/hole-label';
+import { Avatar } from '../../ui/Avatar';
+import { Tile } from '../../ui/Tile';
 import { LiveReadFailed } from '../home/LiveNowCard';
 import { liveReadFailed } from '../home/model';
+import { CardSub } from './EventBoard';
 import '../../styles/live.css';
 
 /**
- * The live round on Team rounds (RD-004): the event in progress as a green feature card in the feature slot. Kicker with a
- * dot that pulses 3 times and rests ("Live · Round 1 of 2"), the type pill, the event name, the course and where the event stands
- * (`liveLine`), one row per player on the course (first name, "thru 14", to par), each opening that player on Live, then "Updates as each hole is posted". It reads the page's
- * LiveSnapshot and keeps it current like the live band did (`useLiveRounds`); a failed read still says so (CH-2222 when there
- * is nothing to show, CH-16604 on the foot when lanes are kept from before).
+ * The live round on Team rounds (approved design A, 31 Dec 2026): the event in progress as a white card above the latest event,
+ * with "Live · Round 1 of 2" and its dot (it pulses 3 times and rests) at the head's end. One row per player on the course, each
+ * opening that player on Live: on desktop hole by hole, on the phone their last five holes; the event's name opens Live. It reads
+ * the page's LiveSnapshot and keeps it current like the live band did (`useLiveRounds`); a failed read still says so (CH-2222
+ * when there is nothing to show, CH-16604 beside the course when lanes are kept from before).
  */
 
 /** Rows before "See all": a team can have the whole squad out. */
@@ -122,41 +124,114 @@ export function LiveEventCard({
   const limit = phone ? ROWS.phone : ROWS.desk;
   const shown = lanes.slice(0, limit);
 
+  const holes = Math.max(9, ...shown.map((l) => l.holesPlanned));
+
   return (
-    <section className={'ch-feat ch-trb-feat ch-trb-live' + (phone ? '' : ' is-desk')} aria-label={`${name}, live`}>
-      <span className="ch-feat__k">
-        <span className="ch-feat__kicker" data-ch-code="CH-11932">
-          <span key={pulse} className="ch-trb-livedot ch-pulse" aria-hidden="true" />
+    <Tile
+      flush
+      list
+      className={'ch-trl-card ch-trl-live' + (phone ? '' : ' is-desk')}
+      title={
+        <Link data-ctl="CTL-P011-242" prefetch={false} href={LIVE_ROUTE} className="ch-trl-name">
+          {name}
+        </Link>
+      }
+      action={
+        <span className="ch-trl-livenow ch-num" data-ch-code="CH-11932">
+          <i key={pulse} className="ch-trl-livedot ch-pulse" aria-hidden="true" />
           Live · Round {no}
           {rounds ? ` of ${rounds}` : ''}
         </span>
-        <span className="ch-feat__chip">{kind === 'qualifier' ? 'Qualifier' : 'Tournament'}</span>
-      </span>
-      <h2 className="ch-feat__title ch-trb-ft">{name}</h2>
-      <span className="ch-feat__line" data-ch-code="CH-11933">
-        {where ? `${where} · ` : ''}
-        {liveLine(lanes, kind)}
-      </span>
-      <ul className="ch-trb-lanes" aria-label={`${name}, players on the course`}>
+      }
+    >
+      <CardSub>
+        <span data-ch-code="CH-11933">
+          {where ? `${where}, ` : ''}
+          {liveLine(lanes, kind)}.
+        </span>{' '}
+        <span role="status" data-ch-code={problem ? problem.code : 'CH-11934'}>
+          {problem ? problem.text : 'Updates as each hole is posted'}
+        </span>
+        <span className="ch-sr-only">, {kind}</span>
+      </CardSub>
+      {!phone && (
+        <div className="ch-trl-lane is-head" style={{ '--ch-trl-holes': holes } as CSSProperties} aria-hidden="true">
+          <span>Player</span>
+          <span />
+          {Array.from({ length: holes }, (_, i) => (
+            <span key={i} className="ch-trl-lane__h">
+              {i + 1}
+            </span>
+          ))}
+          <span className="ch-trl-lane__par">To par</span>
+        </div>
+      )}
+      <ul className="ch-trl-lanes" aria-label={`${name}, players on the course`}>
         {shown.map((l) => (
-          <li key={l.roundId} className="ch-trb-lanei">
-            <Link data-ctl="CTL-P011-194" prefetch={false} href={`${LIVE_ROUTE}?player=${encodeURIComponent(l.playerId)}`} className="ch-trb-lane">
-              <b className="ch-trb-lane__nm">{phone ? firstName(l.name) : l.name}</b>{' '}
-              <span className="ch-trb-lane__thru ch-num">{thruText(l)}</span>{' '}
-              <span className={'ch-trb-lane__par ch-num' + (l.toPar != null && l.toPar < 0 ? ' is-under' : '')}>{toParText(l.toPar)}</span>
+          <li key={l.roundId} data-rf-row="">
+            <Link data-ctl="CTL-P011-194" prefetch={false} href={`${LIVE_ROUTE}?player=${encodeURIComponent(l.playerId)}`} className="ch-trl-lane" style={{ '--ch-trl-holes': holes } as CSSProperties}>
+              <span className="ch-trl-lane__who">
+                <Avatar name={l.name} id={l.playerId} size="sm" />
+                <b className="ch-trl-lane__nm">{l.name}</b>{' '}
+                {phone && <span className="ch-trl-lane__thru ch-num">{thruText(l)}</span>}
+              </span>{' '}
+              {phone ? (
+                <LastHoles lane={l} />
+              ) : (
+                <>
+                  <span className="ch-trl-lane__thru ch-num">{thruText(l)}</span> <LaneHoles lane={l} holes={holes} />
+                </>
+              )}
+              <span className={'ch-trl-lane__par ch-num' + (l.toPar != null && l.toPar < 0 ? ' is-under' : '')}>
+                <span aria-hidden="true">{toParText(l.toPar)}</span>
+                <span className="ch-sr-only">{toParWords(l.toPar)}</span>
+              </span>
             </Link>
           </li>
         ))}
       </ul>
       {lanes.length > limit && (
-        <Link data-ctl="CTL-P011-190" prefetch={false} href={LIVE_ROUTE} className="ch-trb-lanemore" data-ch-code="CH-16606">
-          {LIVE_COPY.seeAll(lanes.length)}
-        </Link>
+        <div className="ch-trl-foot">
+          <Link data-ctl="CTL-P011-190" prefetch={false} href={LIVE_ROUTE} className="ch-trl-more" data-ch-code="CH-16606" data-rf-row="">
+            {LIVE_COPY.seeAll(lanes.length)}
+          </Link>
+        </div>
       )}
-      <div className="ch-feat__foot ch-trb-livefoot" role="status" data-ch-code={problem ? problem.code : 'CH-11934'}>
-        <Icon icon={RotateCw} size={14} />
-        <span>{problem ? problem.text : 'Updates as each hole is posted'}</span>
-      </div>
-    </section>
+    </Tile>
+  );
+}
+
+/** The holes a round of nine on the back is saved as are its places 1 to 9, so the columns line up either way. */
+const placeOf = (lane: LiveLane, n: number) => (lane.holesPlanned === 9 && n > 9 ? n - 9 : n);
+const holeTone = (score: number, par: number | null) => (par == null || score === par ? '' : score < par ? ' is-under' : ' is-over');
+
+/** Desktop: one cell per hole, by its number; the hole the player is on is an empty ring. For the eye: the row says thru and to par. */
+function LaneHoles({ lane, holes }: { lane: LiveLane; holes: number }) {
+  const byPlace = new Map(orderedHoles(lane).map((h) => [placeOf(lane, h.n), h]));
+  const next = nextHole(lane)?.hole ?? null;
+  return (
+    <>
+      {Array.from({ length: holes }, (_, i) => {
+        const h = byPlace.get(i + 1);
+        const tone = h?.score != null ? holeTone(h.score, h.par) : h != null && h.n === next ? ' is-next' : '';
+        return (
+          <span key={i} className={'ch-trl-lane__h ch-num' + tone} aria-hidden="true">
+            {h?.score}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** Phone: the last five holes played, oldest first, under par and over par told apart by shape as well as color. */
+function LastHoles({ lane }: { lane: LiveLane }) {
+  const last = orderedHoles(lane).filter((h) => h.score != null).slice(-5);
+  return (
+    <span className="ch-trl-lane__last" aria-hidden="true">
+      {last.map((h) => (
+        <i key={h.n} className={'ch-trl-pip' + holeTone(h.score!, h.par)} title={`Hole ${holeLabel(h.n)}`} />
+      ))}
+    </span>
   );
 }

@@ -89,6 +89,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   setOnline(true);
   tables.current = {};
   tables.gate = undefined;
@@ -168,17 +169,19 @@ describe('110702 writes refuse offline: nothing is sent, the error haptic fires,
   it('110702 Discard (the library): refused offline with the round kept, and Retry discards it once the browser is back', async () => {
     const user = userEvent.setup();
     const w = showLibrary();
-    await user.click(screen.getByRole('button', { name: 'Discard the round at Finley GC' }));
+    await user.click(screen.getByRole('button', { name: 'More for the round at Finley GC' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Discard round' }));
     const confirm = await screen.findByRole('button', { name: 'Discard round' });
     setOnline(false);
     await user.click(confirm);
     await expectCode('CH-1903', /Couldn’t discard the round at Finley GC: you’re offline/);
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(w.discard).not.toHaveBeenCalled();
-    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More for the round at Finley GC' })).toBeTruthy();
     setOnline(true);
-    await user.click(within(code('CH-1903') as HTMLElement).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByText('No round in progress')).toBeTruthy());
+    await user.click(screen.getByRole('button', { name: 'Discard round' }));
+    await waitFor(() => expect(document.querySelector('.ch-rf__panel')).toBeNull());
+    expect(code('CH-11304')).not.toBeNull();
     expect(w.discard).toHaveBeenCalledTimes(1);
   });
 
@@ -281,6 +284,8 @@ describe('110803 the library loader reads golf_rounds for the signed-in player o
 
 describe('111201 a Start that fails keeps the setup as it was, until the round opens', () => {
   it('111201 the course and tees, the nine, the date and the holes as edited all stay; Start can be pressed again and sends the same setup', async () => {
+    // The field leaves the year off this year's dates.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T15:00:00Z') });
     const start = vi.fn().mockReturnValueOnce(fail('The server is busy')).mockReturnValue(ok({ roundId: 'r-2' }));
     const { user, onStarted } = showSetup({ start });
     await pickFinleyBlue(user);
@@ -429,13 +434,12 @@ describe('111901 the library and the review are the phone build at phone width',
 
   it('B14 the review\'s greens figure takes no tone: hitting greens has no good or bad without a mark to read it against', () => {
     inFrame(<RoundReview review={PREVIEW_REVIEW} />);
-    const zone = screen.getByRole('region', { name: /Tee to green/ }).querySelector('.ch-znbig');
-    expect(zone).toBeTruthy();
-    expect(zone!.className).not.toMatch(/\bis-(gain|loss|even)\b/);
-    // The words looked for are the ones ZoneBig paints with (CONS-20): a toned reading on the same review carries one, so
-    // this can still fail (it went vacuous when the words were is-good and is-bad).
-    const toned = [...document.querySelectorAll('.ch-znbig')].filter((z) => /\bis-(gain|loss)\b/.test(z.className));
-    expect(toned.length).toBeGreaterThan(0);
+    const card = screen.getByRole('heading', { name: 'Tee to green' }).closest('.ch-rv-tile')!;
+    const line = card.querySelector('.ch-rv-sub')!;
+    expect(line.textContent).toMatch(/\d+ of \d+ greens/);
+    expect(line.outerHTML).not.toMatch(/\bis-(gain|loss|even)\b/);
+    // The words looked for are the ones a toned reading on the same page carries, so this can still fail.
+    expect(document.querySelectorAll('.is-gain, .is-loss').length).toBeGreaterThan(0);
   });
 
   it('111901 the review: the top bar is Round with ‹ Rounds for a player and ‹ Stats for a coach', () => {
@@ -458,16 +462,21 @@ describe('111901 the library and the review are the phone build at phone width',
     }
   });
 
-  it('111901 below 860px the round card and the season card stack; at 640px and below the book drops Out · In · Tot and the meters, and a group’s header drops its average and low', async () => {
+  it('111901 the masthead’s blocks stack and the book’s columns close up as the page narrows, by container', async () => {
+    const frame = await css('rounds-frame.css');
+    const at = (sheet: string, query: string) => {
+      const from = sheet.indexOf(query);
+      expect(from, query).toBeGreaterThan(-1);
+      return sheet.slice(from, sheet.indexOf('\n}\n', from) + 3);
+    };
+    // Below 860 the open round takes a row of its own; below 620 everything does (approved design A, 31 Dec 2026).
+    expect(at(frame, '@container chrf (max-width: 860px)')).toMatch(/\.has-panel \.ch-rf__panel \{\s*grid-column: 1 \/ -1/);
+    expect(at(frame, '@container chrf (max-width: 620px)')).toMatch(/\.ch-rf__body \{\s*grid-template-columns: minmax\(0, 1fr\)/);
     const rounds = await css('rounds.css');
-    const at860 = rounds.slice(rounds.indexOf('@container chrd (max-width: 860px)'));
-    expect(at860.slice(0, at860.indexOf('}\n}') + 3)).toMatch(/\.ch-rd-hero\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    const at640 = rounds.slice(rounds.indexOf('@container chrd (max-width: 640px)'));
-    const block = at640.slice(0, at640.indexOf('\n}\n') + 3);
-    expect(block).toMatch(/\.ch-rd-sc__grid\s*\{\s*display:\s*none/);
-    expect(block).toMatch(/\.ch-rd-sc\s*\{\s*grid-template-columns:\s*56px minmax\(0,\s*1fr\) 56px/);
-    expect(block).toMatch(/\.ch-rd-grp__h > span:nth-last-child\(-n \+ 2\)\s*\{\s*display:\s*none/);
-    // The review's hero stacks at its own container width.
+    const book = at(rounds, '@container chrd (max-width: 900px)');
+    expect(book).toMatch(/--ch-rd-cols: 76px minmax\(0, 1fr\) 72px 72px 56px 100px/);
+    expect(book).toMatch(/\.ch-rd-meter__t \{\s*display: none/);
+    // The review stacks at its own container width.
     expect(rounds).toMatch(/@container chrv \(max-width: 640px\)/);
   });
 });
@@ -541,11 +550,12 @@ describe('112001 every sheet is the shell’s Modal: Esc closes it and focus goe
   it('112001 Discard (CH-11501): Esc keeps the round and sends nothing', async () => {
     const user = userEvent.setup();
     const w = showLibrary();
-    const opener = screen.getByRole('button', { name: 'Discard the round at Finley GC' });
+    const opener = screen.getByRole('button', { name: 'More for the round at Finley GC' });
     await user.click(opener);
+    await user.click(await screen.findByRole('menuitem', { name: 'Discard round' }));
     await closesAndReturns('CH-11501', opener);
     expect(w.discard).not.toHaveBeenCalled();
-    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More for the round at Finley GC' })).toBeTruthy();
   });
 
   it('112001 the course picker (CH-11510) and Add a course (CH-11511): Esc closes each, the picker comes back under Add a course', async () => {

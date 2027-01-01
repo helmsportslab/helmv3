@@ -29,9 +29,10 @@ describe('Render must-fixes (A24, A29)', () => {
     expect(hub).not.toMatch(/\.ch-hb-seg[^{]*\{[^}]*overflow-x/);
   });
 
-  it('the phone round card’s strokes gained sit on one baseline, and the season’s Putts column is the wide one', () => {
-    const rounds = css('rounds.css');
-    expect(rounds).toMatch(/\.ch-rcard-sg \{\s*align-items: end;/);
-    expect(rounds).toMatch(/\.ch-rd\.is-phone \.ch-rd-season__f \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.4fr\) minmax\(0, 1fr\);/);
+  it('the masthead’s figures keep the width their words need, so no label wraps under another', () => {
+    // The old round card and season card are gone (Rounds approved design A, 31 Dec 2026): both now stand in the masthead.
+    const frame = css('rounds-frame.css');
+    expect(frame).toMatch(/\.ch-rf__figs \{[^}]*justify-content: space-between;/);
+    expect(frame).toMatch(/\.ch-rf__lead \{[^}]*align-items: (?:center|flex-end);/);
   });
 });

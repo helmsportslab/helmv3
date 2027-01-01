@@ -19,8 +19,9 @@ describe('Team rounds empty states have an action (F-0030)', () => {
     expect(link.getAttribute('href')).toBe('/golf/dashboard/roster?invite=1');
   });
 
-  it('no rounds: Open roster', () => {
+  // The approved design (Rounds, 31 Dec 2026) offers the invite here too, in place of Open roster.
+  it('no rounds: Invite players', () => {
     render(<TeamRounds data={PREVIEW_TEAM_ROUNDS_EMPTY} teamId="t1" />);
-    expect(screen.getByRole('link', { name: 'Open roster' }).getAttribute('href')).toBe('/golf/dashboard/roster');
+    expect(screen.getByRole('link', { name: 'Invite players' }).getAttribute('href')).toBe('/golf/dashboard/roster?invite=1');
   });
 });

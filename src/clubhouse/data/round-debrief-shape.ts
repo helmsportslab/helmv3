@@ -1,5 +1,6 @@
 import type { ChReviewHole, ChRoundReview } from './round-review-shape';
 import { formatToPar } from '../lib/format';
+import { holeLabel } from './hole-label';
 
 /**
  * The player's 30-second debrief on a round (CoachHelm chs-30; supercharge 04 example 9 and layout 3): one number that moved
@@ -170,12 +171,14 @@ function teeMissOf(h: ChReviewHole): { lie: string; side: string | null } | null
  * a tee shot into the same trouble, that, as a count of this round. With no double, the three-putts; with neither, that it had none.
  * Null without holes scored.
  */
-export function roundFacts(holes: readonly ChReviewHole[]): string | null {
+export function roundFacts(holes: readonly ChReviewHole[], nineStart: 1 | 10 = 1): string | null {
+  // Holes are looked up by their saved number and named by the printed one.
+  const named = (ns: readonly number[]) => holeList(ns.map((n) => holeLabel(n, nineStart)));
   const scored = holes.filter((h) => h.score != null && h.par != null);
   if (scored.length === 0) return null;
   const doubles = scored.filter((h) => (h.score as number) - (h.par as number) >= 2).map((h) => h.n);
   if (doubles.length > 0) {
-    const head = `${countWord(doubles.length)} ${doubles.length === 1 ? 'double bogey or worse' : 'doubles or worse'} (${doubles.length === 1 ? `hole ${doubles[0]}` : `holes ${holeList(doubles)}`})`;
+    const head = `${countWord(doubles.length)} ${doubles.length === 1 ? 'double bogey or worse' : 'doubles or worse'} (${doubles.length === 1 ? `hole ${named(doubles)}` : `holes ${named(doubles)}`})`;
     if (doubles.length < 2) return `${head}.`;
     const misses = doubles.map((n) => teeMissOf(scored.find((h) => h.n === n) as ChReviewHole));
     const first = misses[0];
@@ -189,7 +192,7 @@ export function roundFacts(holes: readonly ChReviewHole[]): string | null {
   if (withPutts.length === 0) return 'No doubles or worse.';
   const threes = withPutts.filter((h) => (h.putts as number) >= 3).map((h) => h.n);
   if (threes.length === 0) return 'No doubles or worse and no three-putts.';
-  return `No doubles or worse; ${threes.length === 1 ? `a three-putt on hole ${threes[0]}` : `three-putts on holes ${holeList(threes)}`}.`;
+  return `No doubles or worse; ${threes.length === 1 ? `a three-putt on hole ${named(threes)}` : `three-putts on holes ${named(threes)}`}.`;
 }
 
 /** This round's value of the read's measure, said beside the read's own; only measures one round's card can say. */
@@ -238,7 +241,7 @@ export function buildDebrief(r: ChRoundReview, inputs: ChDebriefInputs): ChDebri
   const d: ChDebrief = {
     moved: movedNumber(r, inputs.history),
     read: inputs.read ? { id: inputs.read.id, title: inputs.read.title, change: readChange(inputs.read, holes) } : null,
-    facts: roundFacts(holes),
+    facts: roundFacts(holes, r.nineStart),
     next: nextOf(inputs.next),
   };
   return d.moved || d.read || d.facts || d.next ? d : null;

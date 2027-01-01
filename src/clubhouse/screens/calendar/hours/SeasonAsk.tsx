@@ -1,10 +1,10 @@
 'use client';
 
-import { saveHoursSettings } from '@/app/golf/actions/hours';
 import { Button } from '../../../ui/Button';
 import { useAction } from '../../../lib/use-action';
 import { monthDay } from './model';
-import type { ChHoursRange, ChHoursSettings } from './rules';
+import type { ChHoursRange } from './rules';
+import type { useHoursSettings } from './use-hours-settings';
 
 /**
  * Practice hours: the question a team with no season dates is asked (CAL-C53). Divisions I and II allow 20 hours a week in
@@ -12,28 +12,24 @@ import type { ChHoursRange, ChHoursSettings } from './rules';
  * team's own tournaments when it has some; the coach says yes to them, or opens Limits and writes their own.
  */
 export function SeasonAsk({
-  teamId,
-  settings,
-  untimedHours,
+  send,
   idea,
   onSet,
   onSaved,
 }: {
-  teamId: string;
-  settings: ChHoursSettings;
-  untimedHours: number | null;
+  send: ReturnType<typeof useHoursSettings>['send'];
   idea: { fall: ChHoursRange | null; spring: ChHoursRange | null } | null;
   onSet: () => void;
   onSaved: () => void;
 }) {
   const save = useAction(
     'calendar.hours.saveSeason',
-    async (next: ChHoursSettings) => {
-      const res = await saveHoursSettings({ teamId, settings: next, untimedHours });
+    async (settings: { fall: ChHoursRange | null; spring: ChHoursRange | null }) => {
+      const res = await send({ settings });
       if (res.success) onSaved();
       return res;
     },
-    () => ({ done: 'Season dates saved', failed: 'Couldn’t save the season dates', hint: 'Nothing was changed. Try again.', code: 'CH-6080' }),
+    () => ({ done: 'Season dates saved', failed: 'Couldn’t save the season dates', hint: 'Nothing was changed. Try again.', code: 'CH-6080', about: 'hours settings' }),
   );
   const range = (r: ChHoursRange) => `${monthDay(r.from)} to ${monthDay(r.to)}`;
   const words = [idea?.fall && `fall ${range(idea.fall)}`, idea?.spring && `spring ${range(idea.spring)}`].filter(Boolean).join(', ');
@@ -46,7 +42,7 @@ export function SeasonAsk({
       </span>
       <span className="ch-hrs-ask">
         {idea && (
-          <Button data-ctl="CTL-P006-194" size="sm" variant="primary" busy={save.pending} onClick={() => void save.run({ ...settings, fall: idea.fall, spring: idea.spring })}>
+          <Button data-ctl="CTL-P006-194" size="sm" variant="primary" busy={save.pending} onClick={() => void save.run({ fall: idea.fall, spring: idea.spring })}>
             Use these dates
           </Button>
         )}

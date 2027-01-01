@@ -12,6 +12,7 @@ import { EMPTY_COPY, InlineNotice } from '../../../ui/Notices';
 import { BackLink, Section } from '../../../ui/Section';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
+import { Swap } from '../../../ui/Swap';
 import { EmptyState } from '../../../ui/States';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { useChPhone } from '../../../lib/use-phone';
@@ -25,6 +26,7 @@ import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, seasonDecides, SEGMEN
 import { SeasonAsk } from './SeasonAsk';
 import { AdjustSheet, LimitsSheet } from './sheets';
 import { UntimedAsk } from './UntimedAsk';
+import { useHoursSettings } from './use-hours-settings';
 import { WeekFigure } from './WeekFigure';
 
 /**
@@ -272,6 +274,13 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   const router = useRouter();
   const { refresh, refreshing } = useRefresh();
   const [moving, startMove] = useTransition();
+  // The week last asked for, so a second press of an arrow before it arrives goes on from there.
+  const [aim, setAim] = useState(data.days[0]!);
+  // Which way the page last turned: the new week comes from that side.
+  const [turn, setTurn] = useState<{ week: string; dir: 1 | -1 }>({ week: data.days[0]!, dir: 1 });
+  if (turn.week !== data.days[0]!) setTurn({ week: data.days[0]!, dir: data.days[0]! > turn.week ? 1 : -1 });
+  const team = useHoursSettings(data);
+  const [standard, setStandard] = useState<string | null>(null);
   const [limitsOpen, setLimitsOpen] = useState(false);
   const [changing, setChanging] = useState<ChHoursLine | null>(null);
   const coach = data.role === 'coach';
@@ -296,7 +305,11 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   );
   const title = weekTitle(data.days, data.today);
   const thisWeek = data.days.includes(data.today);
-  const go = (date: string | null) => startMove(() => router.replace(date ? `${PATH}?date=${date}` : PATH, { scroll: false }));
+  const go = (date: string | null) => {
+    setAim(date ?? data.today);
+    startMove(() => router.replace(date ? `${PATH}?date=${date}` : PATH, { scroll: false }));
+  };
+  const step = (days: number) => go(addDays(moving ? aim : data.days[0]!, days));
   const noRoster = coach && !data.membersError && data.people.length === 0;
   // A player's own row comes from the roster read too, so a failed one is never an empty week (CH-6286).
   const blocked = data.eventsError || data.membersError;
@@ -325,11 +338,13 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
 
   const stepper = (
     <div className="ch-hrs-step" role="group" aria-label="Week">
-      <IconButton data-ctl="CTL-P006-106" icon={ChevronLeft} variant="secondary" label="Previous week" onClick={() => go(addDays(data.days[0]!, -7))} />
+      <IconButton data-ctl="CTL-P006-106" icon={ChevronLeft} variant="secondary" label="Previous week" onClick={() => step(-7)} />
       <span className="ch-hrs-step__t ch-num" aria-live="polite">
-        {title}
+        <Swap swapKey={title} kind="slide" dir={turn.dir} inline>
+          {title}
+        </Swap>
       </span>
-      <IconButton data-ctl="CTL-P006-107" icon={ChevronRight} variant="secondary" label="Next week" onClick={() => go(addDays(data.days[0]!, 7))} />
+      <IconButton data-ctl="CTL-P006-107" icon={ChevronRight} variant="secondary" label="Next week" onClick={() => step(7)} />
       {!thisWeek && (
         <Button data-ctl="CTL-P006-108" size="sm" variant="ghost" leftIcon={CalendarCheck} onClick={() => go(null)}>
           This week
@@ -346,6 +361,28 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       code="CH-6082"
       surface="calendar.hours.export"
     />
+  );
+
+  // Under a week they turn and make room with it; with no week to show they stand alone.
+  const shown = !blocked && !noRoster;
+  const rules = (
+    <Section id="ch-hrs-rules" title="The rules this week is read against" meta={limits.source}>
+      {limits.cites.length > 0 ? (
+        <ul className="ch-hrs-cites">
+          {limits.cites.map((c) => (
+            <li key={c.bylaw + c.rule}>
+              <span>{c.rule}</span>
+              <span className="ch-hrs-cites__by ch-num">Bylaw {c.bylaw}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="ch-hrs-draft">
+        {coach
+          ? 'A draft from the calendar and attendance for your compliance office, which keeps the official record. Check it against what happened before anyone signs.'
+          : 'A draft from the calendar and your attendance. Your coach and compliance office keep the official record.'}
+      </p>
+    </Section>
   );
 
   return (
@@ -384,9 +421,11 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       </header>
 
       {status && (
-        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length || week.noTimes.length || unknownSeason ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
-          {status}
-        </p>
+        <div className={'ch-hrs-status' + (week.flagged || week.teamFlags.length || week.noTimes.length || unknownSeason ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
+          <Swap swapKey={status} glideAfter=".ch-hrs-status">
+            {status}
+          </Swap>
+        </div>
       )}
 
       {coach && data.storeMissing && (
@@ -461,83 +500,85 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
               retrying={refreshing}
             />
           )}
-          {canSave && unknownSeason && (
-            <SeasonAsk teamId={data.teamId} settings={data.settings} untimedHours={data.untimedHours} idea={data.seasonIdea} onSet={() => setLimitsOpen(true)} onSaved={refresh} />
-          )}
-          {week.teamFlags.map((f) => (
-            <div key={f.kind} className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6383">
-              <b>{f.text}</b>
-              <span>
-                Division III asks for one day a week with nobody on the team at a countable activity. Players off on different days don’t meet it.
-                {f.bylaw && <span className="ch-num"> Bylaw {f.bylaw}</span>}
-              </span>
-            </div>
-          ))}
-          {week.noTimes.length > 0 && (
-            <div className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6381">
-              <b>{gapWords}</b>
-              <span>
-                {canSave
-                  ? `Figures marked + leave those hours out. ${noneTimed ? 'Add times on' : 'Fix the times on'} the calendar, set hours for one event with Change, or count each as a standard. You can change it in Limits.`
-                  : `Figures marked + leave those hours out until times are ${noneTimed ? 'added' : 'fixed'}.`}
-              </span>
-              {canSave && data.untimedHours == null && (
-                <UntimedAsk teamId={data.teamId} settings={data.settings} usual={usualPractice(data.events)} count={week.noTimes.length} onSaved={refresh} />
-              )}
-            </div>
-          )}
+          {/* A step to another week turns the page the way it went. Within a week, an answered question or a cleared
+              warning leaves in place and the week moves up into its room. */}
+          <Swap swapKey={data.days[0]!} kind="slide" dir={turn.dir} className="ch-hrs-turn">
+            <div className="ch-hrs-body">
+              <ListPresence>
+                {canSave && unknownSeason && (
+                  <PresenceRow as="div" key="season">
+                    <SeasonAsk send={team.send} idea={data.seasonIdea} onSet={() => setLimitsOpen(true)} onSaved={refresh} />
+                  </PresenceRow>
+                )}
+                {week.teamFlags.map((f) => (
+                  <PresenceRow as="div" key={f.kind} className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6383">
+                    <b>{f.text}</b>
+                    <span>
+                      Division III asks for one day a week with nobody on the team at a countable activity. Players off on different days don’t meet it.
+                      {f.bylaw && <span className="ch-num"> Bylaw {f.bylaw}</span>}
+                    </span>
+                  </PresenceRow>
+                ))}
+                {week.noTimes.length > 0 && (
+                  <PresenceRow as="div" key="untimed" className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6381">
+                    <b>{gapWords}</b>
+                    <span>
+                      {canSave
+                        ? `Figures marked + leave those hours out. ${noneTimed ? 'Add times on' : 'Fix the times on'} the calendar, set hours for one event with Change, or count each as a standard. You can change it in Limits.`
+                        : `Figures marked + leave those hours out until times are ${noneTimed ? 'added' : 'fixed'}.`}
+                    </span>
+                    {canSave && data.untimedHours == null && (
+                      <UntimedAsk settings={team.settings} send={team.send} typed={standard} onType={setStandard} usual={usualPractice(data.events)} count={week.noTimes.length} onSaved={refresh} />
+                    )}
+                  </PresenceRow>
+                )}
 
-          <SectionBoundary surface="calendar.hours.week" label="The week" code="CH-6284">
-            {phone ? <HoursList week={week} self={!coach} /> : <HoursTable week={week} title={title} />}
-          </SectionBoundary>
+                <PresenceRow as="div" key="week">
+                  <SectionBoundary surface="calendar.hours.week" label="The week" code="CH-6284">
+                    {phone ? <HoursList week={week} self={!coach} /> : <HoursTable week={week} title={title} />}
+                  </SectionBoundary>
+                </PresenceRow>
 
-          <Section id="ch-hrs-ev" title="What counted" meta={week.lines.length ? 'Every event on the calendar this week' : undefined}>
-            {week.lines.length === 0 ? (
-              <EmptyState
-                kind="first-run"
-                code="CH-6382"
-                compact
-                icon={Clock}
-                title={EMPTY_COPY.noEvents('this week')}
-                body={
-                  coach
-                    ? 'Practices, qualifiers, tournaments and meetings you add show here with their hours.'
-                    : 'Events your coach invites you to will show up here with their hours.'
-                }
-              />
-            ) : (
-              <EventLines week={week} coach={coach} onChange={canSave ? setChanging : null} />
-            )}
-          </Section>
+                <PresenceRow as="div" key="counted">
+                  <Section id="ch-hrs-ev" title="What counted" meta={week.lines.length ? 'Every event on the calendar this week' : undefined}>
+                    {week.lines.length === 0 ? (
+                      <EmptyState
+                        kind="first-run"
+                        code="CH-6382"
+                        compact
+                        icon={Clock}
+                        title={EMPTY_COPY.noEvents('this week')}
+                        body={
+                          coach
+                            ? 'Practices, qualifiers, tournaments and meetings you add show here with their hours.'
+                            : 'Events your coach invites you to will show up here with their hours.'
+                        }
+                      />
+                    ) : (
+                      <EventLines week={week} coach={coach} onChange={canSave ? setChanging : null} />
+                    )}
+                  </Section>
+                </PresenceRow>
+
+                <PresenceRow as="div" key="rules">
+                  {rules}
+                </PresenceRow>
+              </ListPresence>
+            </div>
+          </Swap>
         </>
       )}
 
-      <Section id="ch-hrs-rules" title="The rules this week is read against" meta={limits.source}>
-        {limits.cites.length > 0 ? (
-          <ul className="ch-hrs-cites">
-            {limits.cites.map((c) => (
-              <li key={c.bylaw + c.rule}>
-                <span>{c.rule}</span>
-                <span className="ch-hrs-cites__by ch-num">Bylaw {c.bylaw}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="ch-hrs-draft">
-          {coach
-            ? 'A draft from the calendar and attendance for your compliance office, which keeps the official record. Check it against what happened before anyone signs.'
-            : 'A draft from the calendar and your attendance. Your coach and compliance office keep the official record.'}
-        </p>
-      </Section>
+      {!shown && rules}
 
       {canSave && (
         <Fragment>
           <LimitsSheet
             open={limitsOpen}
             onClose={() => setLimitsOpen(false)}
-            teamId={data.teamId}
-            settings={data.settings}
-            untimedHours={data.untimedHours}
+            send={team.send}
+            settings={team.settings}
+            untimedHours={team.untimedHours}
             today={data.today}
             onSaved={refresh}
           />

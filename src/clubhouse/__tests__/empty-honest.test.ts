@@ -53,7 +53,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/qualifiers/QualifierSelection.tsx': 2,
   'screens/qualifiers/QualifiersList.tsx': 1,
   'screens/roster/Roster.tsx': 1,
-  'screens/rounds/RoundReview.tsx': 1,
   'screens/rounds/TeamRounds.tsx': 1,
   'screens/stats/GameDetail.tsx': 6,
   'screens/stats/OverviewZones.tsx': 1,

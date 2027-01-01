@@ -142,3 +142,17 @@ describe('the copy', () => {
     });
   }
 });
+
+/** Full check, 31 Dec 2026: beside a chat, where nothing can be asked, the trend still said "Ask about this trend" as words that did nothing. */
+describe('the trend’s ask key', () => {
+  const trend = STUDIO_COMPOSED.map((c) => c.part).find((part) => part.kind === 'trend' && (part.data as { form?: string }).form !== 'seasons')!;
+
+  it('is there where it can ask, and gone where it cannot', () => {
+    const asked = vi.fn();
+    const { queryByText, unmount } = render(<Studio part={trend} size="full" onAsk={asked} />);
+    fireEvent.click(queryByText('Ask about this trend')!);
+    expect(asked).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(render(<Studio part={trend} size="full" />).queryByText('Ask about this trend')).toBeNull();
+  });
+});

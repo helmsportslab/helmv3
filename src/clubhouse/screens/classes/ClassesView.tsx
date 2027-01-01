@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, meetsOn, orderClasses, sameTerm, shortDay, splitByTerm, syncStartFor, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
+import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, daysLabel, groupConflicts, importKey, inOwnTerm, meetsOn, orderClasses, sameTerm, shortDay, splitByTerm, syncStartFor, termNamer, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
+import { refetchMyClassDay } from '../../lib/use-class-day';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PhoneIconAction } from '../../ui/PhoneBar';
@@ -17,8 +18,9 @@ import { ClassDetail } from './ClassDetail';
 import { ClassStatusPanel } from './ClassStatusPanel';
 import type { ChClassStatusWrites } from './class-status-writes';
 import { ClassForm } from './ClassForm';
-import { ImportSchedule } from './ImportSchedule';
+import { ImportSchedule, notAddedLine, type ChImported } from './ImportSchedule';
 import { ClassCard, CoachNote, SyncStatus, timetableDays } from './parts';
+import { noteOwn, withOwnChanges, type OwnChanges } from './own-changes';
 import { newClassId, type ChClassesWrites, type ChRemoveAllData, type ChSyncFrom } from './writes';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chScrollIntoView } from '../../lib/smooth-scroll';
@@ -78,14 +80,17 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const [askingAll, setAskingAll] = useState(false);
   // The two lists under this term's classes (CAL-C74): terms that are over wait closed, terms still to come are open.
   const [showing, setShowing] = useState({ past: false, later: true });
+  // A list opened by hand fades in; one that is open as the page arrives is just there.
+  const [unfolded, setUnfolded] = useState<'past' | 'later' | null>(null);
   const [importing, setImporting] = useState(false);
   // Read when an import lands: the sheet may have been closed while it saved, and then a short message gives the result (RD-024 I-23).
   const importOpen = useRef(false);
   importOpen.current = importing;
   const toast = useToast();
-  const [imported, setImported] = useState<{ classes: ChClass[]; skipped: string[] } | null>(null);
-  // The server sent fresh classes (Try again): they win over what this page holds.
-  useEffect(() => setClasses(data.classes.list), [data.classes.list]);
+  const [imported, setImported] = useState<ChImported | null>(null);
+  // The server sent fresh classes (Try again, or with a calendar write's answer): they win over what this page holds, except over what it has just written.
+  const written = useRef<OwnChanges>(new Map());
+  useEffect(() => setClasses(withOwnChanges(data.classes.list, written.current)), [data.classes.list]);
   // Added to, never replaced: a class whose new times didn't sync still has its old meetings, and the load can't tell.
   useEffect(() => {
     const add = (prev: Set<string>) => (data.offCalendar?.some((id) => !prev.has(id)) ? new Set([...prev, ...data.offCalendar]) : prev);
@@ -94,7 +99,28 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   }, [data.offCalendar]);
 
   const { term, week, todayIso } = data;
+  // A saved row under the page's own name for its term, as the load gives them.
+  const termName = useMemo(() => termNamer(term, data.teamTerms), [term, data.teamTerms]);
+  const own = (row: ChClassRow) => inOwnTerm(toChClass(row, 'mist'), termName);
   const open = classes.find((c) => c.id === openId) ?? null;
+  // One field changed on classes already here (a term tag, the status switch).
+  // Its answer can come after another change to the class, or its removal: the class is read as it is now.
+  const shownNow = useRef(classes);
+  shownNow.current = classes;
+  const changeHere = (pick: (c: ChClass) => boolean, over: Partial<ChClass>) => {
+    const now = shownNow.current.filter(pick).map((c) => ({ ...c, ...over }));
+    noteOwn(written.current, now.map((c) => [c.id, c] as const));
+    setClasses((prev) => prev.map((c) => (pick(c) ? { ...c, ...over } : c)));
+  };
+  // The status card reads the database's own answer for today, so it is asked again when a class is saved, removed or tagged here.
+  const readFor = useRef(classes);
+  useEffect(() => {
+    if (readFor.current === classes) return;
+    readFor.current = classes;
+    void refetchMyClassDay();
+  }, [classes]);
+  // A read already on its way may be from before the write that has just landed, so ask after it.
+  const askStatusAgain = () => void refetchMyClassDay().then(refetchMyClassDay);
   const flag = (set: typeof setFailedSync, ids: string[], on: boolean) =>
     set((prev) => {
       const next = new Set(prev);
@@ -128,6 +154,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     markUnplaced(landed, false);
     // A start belongs to the change it was made for: once that has landed, a later Re-sync decides again.
     for (const id of landed) startedFrom.current.delete(id);
+    // Its "calendar times don't match" line goes once they do.
+    if (landed.length) askStatusAgain();
     const bad = results.filter((x) => !x.ok);
     mark(
       bad.map((x) => x.c.id),
@@ -151,7 +179,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       return {
         ...c,
         failed: total === 1 ? c.failed : `${failed.length} of ${total} classes are saved, but not on your calendar`,
-        hint: `${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ' and more' : ''}${why ? `: ${why}` : '.'} Try again.`,
+        hint: `${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ' and more' : ''}${why ? `: ${why}` : '.'}${why && /try again/i.test(why) ? '' : ' Try again.'}`,
       };
     },
   );
@@ -187,7 +215,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     const res = await writes.save(input, editing, newId);
     const r = normalise(res);
     if (r.success && r.data?.row) {
-      const saved = toChClass(r.data.row, 'mist');
+      const saved = own(r.data.row);
+      noteOwn(written.current, [[saved.id, saved]]);
       setClasses((prev) => orderClasses(editing ? prev.map((c) => (c.id === saved.id ? saved : c)) : [...prev, saved]));
       // A save that answers late must not close a form opened since.
       setForm((f) => (f && (editing ? f.editing?.id === editing.id : f.id === newId) ? null : f));
@@ -218,7 +247,9 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       startedFrom.current.delete(c.id);
     }
     if (normalise(res).success) {
+      noteOwn(written.current, [[c.id, null]]);
       setClasses((prev) => prev.filter((x) => x.id !== c.id));
+      askStatusAgain();
       mark([c.id], false);
       startedFrom.current.delete(c.id);
       setAsking((a) => (a?.id === c.id ? null : a));
@@ -244,7 +275,9 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     if (data) {
       const gone = new Set(data.removed);
       if (gone.size) {
+        noteOwn(written.current, data.removed.map((id) => [id, null] as const));
         setClasses((prev) => prev.filter((x) => !gone.has(x.id)));
+        askStatusAgain();
         mark(data.removed, false);
         for (const id of data.removed) startedFrom.current.delete(id);
         setOpenId((id) => (id && gone.has(id) ? null : id));
@@ -295,25 +328,45 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
 
   // ── Import (CH-12004): the rows are saved here, then put on the calendar ───
   const importAction = async (rows: ChImportRow[]) => {
-    const res = await writes.importRows(rows);
+    const keyOf = (c: Pick<ChClass, 'code' | 'name' | 'semester' | 'days' | 'start' | 'end'>) => importKey(classNameOf(c.code, c.name || c.code || 'Untitled class'), termName(c.semester || term.label), c);
+    // The database compares the names terms are stored under, so a class stored under another name for this term would be added twice: it is held back here.
+    const renamed = new Set(classes.filter((c) => c.storedTerm).map(keyOf));
+    // In a term's last weeks a row can keep the other name (`termToSave`), and then the database compares it itself.
+    const held = rows.filter((x) => sameTerm(x.semester || term.label, term.label) && renamed.has(keyOf(x)));
+    const sent = rows.filter((x) => !held.includes(x));
+    const res: Awaited<ReturnType<ChClassesWrites['importRows']>> = sent.length ? await writes.importRows(sent) : { success: true, data: { rows: [], skipped: [] } };
     const r = normalise(res);
     if (r.success) {
       // A skipped class the page has never seen was saved by an earlier attempt whose answer was lost: it joins the page
       // and goes on the calendar like a new one. A class the page already shows stays skipped.
-      const recovered = (r.data?.known ?? []).filter((row) => !classes.some((c) => c.id === row.id)).map((row) => toChClass(row, 'mist'));
-      const added = [...(r.data?.rows ?? []).map((row) => toChClass(row, 'mist')), ...recovered];
+      const recovered = (r.data?.known ?? []).filter((row) => !classes.some((c) => c.id === row.id)).map(own);
+      const added = [...(r.data?.rows ?? []).map(own), ...recovered];
+      noteOwn(written.current, added.map((c) => [c.id, c] as const));
       setClasses((prev) => orderClasses([...prev, ...added.filter((a) => !prev.some((p) => p.id === a.id))]));
-      // One name can be two sections: each class brought back answers for one skipped name, never for every one alike.
       const skipped = [...(r.data?.skipped ?? [])];
+      // Skipped by its name alone, and nothing on the schedule meets when it does: a lab the lecture's name kept out. It is not there, so it is never called so.
+      const saved = [...classes, ...(r.data?.known ?? []).map(own), ...added];
+      const there = new Set(saved.map(keyOf));
+      const names = new Set(saved.map((c) => classNameOf(c.code, c.name)));
+      const notAdded: string[] = [];
+      for (const x of sent) {
+        const called = classNameOf(x.code, x.name || x.code || 'Untitled class');
+        const at = !names.has(called) || there.has(keyOf(x)) ? -1 : skipped.indexOf(called);
+        if (at < 0) continue;
+        skipped.splice(at, 1);
+        notAdded.push([x.code || x.name, daysLabel(x.days)].filter(Boolean).join(', '));
+      }
+      // One name can be two sections: each class brought back answers for one skipped name, never for every one alike.
       for (const c of recovered) {
         const at = skipped.indexOf(classNameOf(c.code, c.name));
         if (at >= 0) skipped.splice(at, 1);
       }
-      setImported({ classes: added, skipped });
+      skipped.push(...held.map((x) => classNameOf(x.code, x.name)));
+      setImported({ classes: added, skipped, notAdded });
       if (!importOpen.current)
         toast({
-          title: added.length ? `${plural(added.length, 'class', 'classes')} imported` : 'Nothing new to import',
-          body: skipped.length ? `${skipped.length} already on your schedule and skipped.` : undefined,
+          title: added.length ? `${plural(added.length, 'class', 'classes')} imported` : notAdded.length ? 'Some classes weren’t added' : 'Nothing new to import',
+          body: [skipped.length ? `${skipped.length} already on your schedule and skipped.` : '', notAddedLine(notAdded)].filter(Boolean).join(' ') || undefined,
         });
       markUnplaced(added.map((c) => c.id), true);
       // Like the current importer, each class starts from next Monday, so a schedule read mid-term doesn't fill the calendar with meetings already held,
@@ -361,6 +414,24 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   // Behind the lane's flag: one Back closes the form before it leaves the screen, and it opens at rest (02 CP-02.4).
   const newLink = useDeepLinkSheet('new', { value: '1', enabled: true });
   useHomeDayRollover(data.clock, false);
+  // However the form it opened goes away (saved, cancelled, discarded, Back), the link goes with it.
+  // The form's own step in the history goes first (lib/sheet-back.ts): the link's Back, taken while that step still stands, would only undo it.
+  const linkForm = useRef(false);
+  const { open: linked, close: leaveLink } = newLink;
+  useEffect(() => {
+    if (!linked) return;
+    const had = linkForm.current;
+    linkForm.current = !!form;
+    if (!had || form) return;
+    let timer = 0;
+    const leave = () => {
+      const under = (window.history.state as { chSheet?: number } | null)?.chSheet ?? 0;
+      if (under > 0) timer = window.setTimeout(leave, 50);
+      else leaveLink();
+    };
+    leave();
+    return () => window.clearTimeout(timer);
+  }, [linked, leaveLink, form]);
   useEffect(() => {
     if (newLink.open) setForm((f) => f ?? { editing: null, id: newClassId() });
   }, [newLink.open]);
@@ -371,6 +442,16 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   };
   // One write at a time: a save, an import or a calendar sync running beside a delete of everything would put back what was just taken off.
   const busy = save.pending || remove.pending || doImport.pending || sync.pending || removeAll.pending;
+  // Where focus goes when what opened a sheet has gone: that class's card, else the key that adds one, else the list's heading.
+  const focusHome = (id?: string | null) =>
+    (id ? document.querySelector<HTMLElement>(`[data-class-card="${id}"]:not([data-leaving])`) : null) ??
+    document.querySelector<HTMLElement>(phone ? '[data-ctl="CTL-P012-022"]' : '[data-ctl="CTL-P012-024"]') ??
+    document.getElementById('ch-cl-deck-h');
+  // The question outlives the class it asked about, so who it was is kept for the hand-back.
+  const lastAsked = useRef<string | null>(null);
+  if (asking) lastAsked.current = asking.id;
+  const lastOpen = useRef<string | null>(null);
+  if (openId) lastOpen.current = openId;
   const askRemove = (c: ChClass) => {
     setOpenId(null);
     setAsking(c);
@@ -402,13 +483,16 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
           type="button"
           className="ch-cl-terms__h"
           aria-expanded={showing[which]}
-          onClick={() => setShowing((s) => ({ ...s, [which]: !s[which] }))}
+          onClick={() => {
+            setUnfolded(which);
+            setShowing((s) => ({ ...s, [which]: !s[which] }));
+          }}
         >
           <span>{`${name}, ${list.length} ${pluralWord(list.length, 'class', 'classes')}`}</span>
           <Icon icon={ChevronDown} size={16} className="ch-chev" />
         </button>
         {showing[which] && (
-          <div className="ch-cl-deck">
+          <div className={'ch-cl-deck' + (unfolded === which ? ' is-unfolded' : '')}>
             <ListPresence>{list.map((c) => card(c, timetableDays(list)))}</ListPresence>
           </div>
         )}
@@ -474,7 +558,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
             classes={classes}
             writes={statusWrites}
             termLabel={term.label}
-            onTagged={(termLabel) => setClasses((prev) => prev.map((c) => (c.semester ? c : { ...c, semester: termLabel })))}
+            onTagged={(termLabel) => changeHere((c) => !c.semester, { semester: termLabel })}
             onResync={(id) => {
               const k = classes.find((x) => x.id === id);
               if (k) void syncClasses([k]);
@@ -616,6 +700,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         unsynced={open ? failedSync.has(open.id) : false}
         syncing={sync.pending}
         onClose={() => setOpenId(null)}
+        returnTo={() => focusHome(lastOpen.current)}
         onEdit={(c) => {
           setOpenId(null);
           setForm({ editing: c, id: '' });
@@ -623,17 +708,19 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         onRemove={askRemove}
         onRetrySync={(c) => void syncClasses([c])}
         statusWrites={statusWrites}
-        onStatusEnabled={(id, on) => setClasses((prev) => prev.map((c) => (c.id === id ? { ...c, statusEnabled: on } : c)))}
+        onStatusEnabled={(id, on) => changeHere((c) => c.id === id, { statusEnabled: on })}
       />
       <ClassForm
         open={!!form}
         // Edited from the class's own sheet, which is gone by then: focus goes to its card.
-        returnTo={() => (lastEdited.current ? document.querySelector<HTMLElement>(`[data-class-card="${lastEdited.current}"]`) : null)}
+        returnTo={() => focusHome(lastEdited.current)}
+        atRest={newLink.atRest}
         editing={form?.editing ?? null}
         classes={classes}
         term={term}
         teamTerms={data.teamTerms}
         week={week}
+        todayIso={todayIso}
         saving={save.pending}
         asksFrom={!!form?.editing && !unplaced.has(form.editing.id) && termUnderWay(form.editing.semester, term, todayIso, data.teamTerms)}
         onSave={(input, editing, wholeTerm) => save.run(input, editing, form?.id || newClassId(), wholeTerm)}
@@ -641,6 +728,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       />
       <ImportSchedule
         open={importing}
+        returnTo={() => focusHome()}
         onClose={() => setImporting(false)}
         read={writes.read}
         onImport={(rows) => doImport.run(rows)}
@@ -661,14 +749,17 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       <Modal
         head="large"
         open={!!asking}
-        onClose={() => setAsking(null)}
+        onClose={() => {
+          if (!remove.pending) setAsking(null);
+        }}
+        fallbackFocus={() => focusHome(lastAsked.current)}
         icon={TriangleAlert}
         code="CH-12501"
         title="Remove this class?"
         description={asking ? `${label(asking)} comes off your schedule and your calendar. This can’t be undone.` : undefined}
         footer={
           <>
-            <Button data-ctl="CTL-P012-028" variant="ghost" onClick={() => setAsking(null)}>
+            <Button data-ctl="CTL-P012-028" variant="ghost" disabled={remove.pending} onClick={() => setAsking(null)}>
               Keep it
             </Button>
             <Button data-ctl="CTL-P012-029"
@@ -691,6 +782,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         onClose={() => {
           if (!removeAll.pending) setAskingAll(false);
         }}
+        fallbackFocus={() => focusHome()}
         icon={TriangleAlert}
         code="CH-12503"
         title="Delete all classes?"

@@ -1,5 +1,5 @@
 /* eslint-env serviceworker */
-/* global caches, fetch, Response */
+/* global caches, fetch, Response, URLPattern */
 
 /**
  * GolfHelm Service Worker
@@ -34,10 +34,68 @@ const STATIC_ASSETS = [
 const GOLF_DASHBOARD_PATH = '/golf/dashboard';
 
 // ============================================================================
+// SAVES SENT AS A PAGE CLOSES
+// ============================================================================
+
+// Where a player enters a round, as shotEntry() in src/clubhouse/shell/nav.ts
+// names it (new round, the round itself, the rounds this phone still holds).
+// src/test/sw/service-worker-save-routes.test.ts holds the two together.
+const SHOT_ENTRY_PATHS = [
+  `${GOLF_DASHBOARD_PATH}/rounds/new`,
+  `${GOLF_DASHBOARD_PATH}/rounds/new/`,
+  `${GOLF_DASHBOARD_PATH}/rounds/recover`,
+  `${GOLF_DASHBOARD_PATH}/rounds/recover/`,
+  `${GOLF_DASHBOARD_PATH}/rounds/continue`,
+  `${GOLF_DASHBOARD_PATH}/rounds/continue/*`,
+];
+
+// The one API route sent past this worker: a practice published as its page
+// closes (usePublish.ts). Shot entry never calls it.
+const PRACTICE_PUBLISH_PATH = '/api/golf/practice/publish';
+
+/**
+ * In Chrome a request made in `pagehide` is cut off with the page while this
+ * worker is in charge of it, even with `keepalive`, so a change still waiting
+ * on its Undo was lost when the tab closed (31 Dec 2026). A dashboard save is a
+ * server action, a POST to its page's own address, and the fetch handler below
+ * already leaves every POST alone, so the browser sends it without asking us.
+ *
+ * Shot entry is held as it is: the first matching route wins, and its pages keep
+ * going through the fetch handler. The rest of /api/ and every other path have no
+ * route, so they do too. A browser without static routing (Firefox, Safari
+ * before 27) skips this, and a refused route must never stop the worker from
+ * installing.
+ */
+function addDashboardSaveRoutes(event) {
+  if (typeof event.addRoutes !== 'function' || typeof URLPattern !== 'function') return;
+  const { protocol, hostname, port } = new URL(self.location.href);
+  const post = (pathname, source) => ({
+    condition: {
+      requestMethod: 'POST',
+      urlPattern: new URLPattern({ protocol: protocol.slice(0, -1), hostname, port, pathname, search: '*' }),
+    },
+    source,
+  });
+  try {
+    Promise.resolve(
+      event.addRoutes([
+        ...SHOT_ENTRY_PATHS.map((path) => post(path, 'fetch-event')),
+        post(GOLF_DASHBOARD_PATH, 'network'),
+        post(`${GOLF_DASHBOARD_PATH}/*`, 'network'),
+        post(PRACTICE_PUBLISH_PATH, 'network'),
+      ])
+    ).catch((error) => console.warn('[SW] Save routes refused:', error));
+  } catch (error) {
+    console.warn('[SW] Save routes refused:', error);
+  }
+}
+
+// ============================================================================
 // INSTALL EVENT
 // ============================================================================
 
 self.addEventListener('install', (event) => {
+  addDashboardSaveRoutes(event);
   event.waitUntil(
     caches.open(STATIC_CACHE)
       .then((cache) => {

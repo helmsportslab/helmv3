@@ -60,7 +60,11 @@ export interface RecCtx {
 export interface RecNote {
   /** What is typed for this prospect, or null while nothing is being added. */
   draft: (p: ChProspect) => string | null;
-  /** Starts a note, or changes what is typed. */
+  /** Opens the note box on these words (none by default), with the cursor in it. */
+  open: (p: ChProspect, text?: string) => void;
+  /** Whether this prospect's box was just opened by hand; asking answers once. */
+  takeFocus: (p: ChProspect) => boolean;
+  /** Changes what is typed. */
   type: (p: ChProspect, text: string) => void;
   cancel: (p: ChProspect) => void;
   save: (p: ChProspect) => void;

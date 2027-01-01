@@ -41,22 +41,18 @@ const rule = (sel: string) => {
 afterEach(cleanup);
 
 describe('Team rounds · the phone row keeps one structure', () => {
-  it('a long tee name gives way before the chip beside it takes a third line', () => {
+  it('a name, the course, then what kind of round it was, each on its own line, so nothing is squeezed beside the score', () => {
     show();
-    // Eli Brooks at Carolina GC, from the Championship tees: the name is its own item, so it can end in an ellipsis.
+    // Eli Brooks at Carolina GC. The approved phone row (design A, 31 Dec 2026) leaves the tee to the round's own page.
     const row = screen.getByRole('link', { name: /^Sep 26 Eli Brooks Carolina GC/ });
-    const kind = row.querySelector('.ch-trd-meta__kind')!;
-    expect(kind.querySelector('.ch-trd-meta__tee > .ch-trd-meta__teen')!.textContent).toBe('Championship tees');
-    expect(kind.querySelectorAll('.ch-rd-pill')).toHaveLength(1);
-    const name = rule('.ch-trd-meta__teen');
-    expect(name).toContain('text-overflow: ellipsis');
-    expect(name).toContain('white-space: nowrap');
-    expect(name).toContain('min-width: 0');
-    expect(rule('.ch-trd-meta__tee')).toContain('min-width: 0');
-    // One chip: the line never wraps. Two or more still may.
-    expect(rule('.ch-trd-meta__kind:not(:has(.ch-rd-pill ~ .ch-rd-pill))')).toContain('flex-wrap: nowrap');
-    expect(rule('.ch-trd-meta__kind')).toContain('flex-wrap: wrap');
-    expect(rule('.ch-trd-meta__kind > .ch-rd-pill')).toContain('flex: none');
+    const lines = [...row.querySelector('.ch-trl-row__txt')!.children];
+    expect(lines.map((l) => l.tagName)).toEqual(['B', 'SMALL', 'SMALL']);
+    expect(lines[0]!.textContent).toBe('Eli Brooks');
+    expect(lines[1]!.textContent).toBe('Carolina GC');
+    expect(row.textContent).not.toContain('Championship');
+    // A long name wraps inside its own column; it is never cut.
+    expect(rule('.ch-trl-row__txt')).toContain('min-width: 0');
+    expect(css).not.toMatch(/\.ch-trl-row__txt[^{]*\{[^}]*text-overflow/);
   });
 
   it('the score column is in tabular numerals, so a +3 over a 75 lines up with an E over a 72', () => {
@@ -65,10 +61,11 @@ describe('Team rounds · the phone row keeps one structure', () => {
     expect(scores.length).toBe(PREVIEW_TEAM_ROUNDS.rounds.list.length);
     for (const s of scores) {
       expect(s.querySelector('b')!.classList.contains('ch-num')).toBe(true);
-      expect(s.querySelector('em')!.classList.contains('ch-num')).toBe(true);
+      const em = s.querySelector('em')!;
+      expect(em.querySelector('.ch-num') != null || em.textContent === 'No data').toBe(true);
     }
-    // The season's captions and the head line carry figures too.
-    expect([...document.querySelectorAll('.ch-fgr__note')].every((n) => n.querySelector('.ch-num') != null)).toBe(true);
-    expect(document.querySelector('.ch-rd-k')!.classList.contains('ch-num')).toBe(true);
+    // The season's sentence and each month's caption carry figures too.
+    expect(document.querySelector('.ch-rf .ch-num')).toBeTruthy();
+    expect([...document.querySelectorAll('.ch-trl-month__h')].every((n) => n.querySelector('.ch-num') != null)).toBe(true);
   });
 });

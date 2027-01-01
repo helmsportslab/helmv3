@@ -51,8 +51,27 @@ export function cardSwipeCommit(dx: number, velocityPxS: number): 'read' | 'keep
   return dx < 0 ? 'read' : 'keep';
 }
 
+/**
+ * Where the button goes, for a row whose kind's own word would say something else: a trip, a lineup, a practice plan, a
+ * qualifier and a staff change are all filed under event or team updates, and "Open event" opened none of those.
+ */
+const PLACE_WORDS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/golf\/dashboard\/?$/, 'Go to Home'],
+  [/^\/golf\/dashboard\/calendar$/, 'Open calendar'],
+  [/^\/golf\/dashboard\/team-hub\?(?=.*\btab=travel\b)(?=.*\btrip=)/, 'Open trip'],
+  [/^\/golf\/dashboard\/team-hub\?(?=.*\btab=travel\b)/, 'Open travel'],
+  [/^\/golf\/dashboard\/tournaments\/[^/?#]+/, 'See lineup'],
+  [/^\/golf\/dashboard\/qualifiers\/[^/?#]+/, 'Open qualifier'],
+  [/^\/golf\/dashboard\/practice\/plan\/[^/?#]+/, 'Open plan'],
+  [/^\/golf\/dashboard\/settings\b/, 'Open settings'],
+  [/^\/golf\/dashboard\/roster$/, 'Open roster'],
+  [/^\/golf\/dashboard\/messages$/, 'Open messages'],
+];
+
 export function buttonWordFor(item: Pick<UnifiedNotificationItem, 'category' | 'action_url'>): string | null {
-  return item.action_url ? KIND_WORDS[item.category].button : null;
+  const url = item.action_url;
+  if (!url) return null;
+  return PLACE_WORDS.find(([place]) => place.test(url))?.[1] ?? KIND_WORDS[item.category].button;
 }
 
 /** Counts per kind in the briefing's order, for the line and its icons. */

@@ -14,7 +14,8 @@ export function usePopoverFit(ref: RefObject<HTMLElement | null>, open = true) {
       const anchor = panel.offsetParent;
       if (!(anchor instanceof HTMLElement)) return;
       const r = anchor.getBoundingClientRect();
-      const width = panel.getBoundingClientRect().width;
+      // Its laid-out width: the panel is still at .96 of it while it opens.
+      const width = panel.offsetWidth;
       const height = panel.scrollHeight;
       const viewport = window.visualViewport;
       const bottom = Math.min(window.innerHeight, viewport ? viewport.offsetTop + viewport.height : window.innerHeight);

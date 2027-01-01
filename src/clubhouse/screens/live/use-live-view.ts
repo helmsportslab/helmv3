@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { groupLanes, momentsFrom, sortLanes, type LiveEventRow, type LiveGroups, type LiveLane, type LiveMoment, type LiveRoundType, type LiveSnapshot, type LiveSort } from '../../live/model';
 import { laneMatchesScope, narrowingOf, type LiveNarrowing, type LiveScope } from '../../live/scope';
 import { useLiveRounds, type UseLiveRounds } from '../../live/use-live-rounds';
+import { useFlipRows } from '../../lib/use-flip-rows';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useChClock } from '../../lib/use-clock';
 import { useChPhone } from '../../lib/use-phone';
@@ -94,6 +95,8 @@ export interface LiveViewState {
   narrow: boolean;
   /** The desk reports its own content width here (null when it is not laid out); the phone never does. */
   setDeskWidth: (width: number | null) => void;
+  /** The list's container, whose rows slide when the sort changes. */
+  listRef: React.RefObject<HTMLDivElement | null>;
   /** Handlers for the list's container: the pointer and scrolling hold updates back. */
   holdProps: { onPointerEnter: (e: React.PointerEvent) => void; onPointerLeave: () => void; onScrollCapture: () => void };
 }
@@ -141,10 +144,18 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
     if (s && (SORTS as readonly string[]).includes(s)) setSortState(s as LiveSort);
     if (readStore(ANNOUNCE_KEY) === 'off') setAnnounceState(false);
   }, []);
-  const setSort = useCallback((s: LiveSort) => {
-    setSortState(s);
-    writeStore(SORT_KEY, s);
-  }, []);
+  // A chosen sort slides the players to their new places, as Roster and Team stats do. A new score never moves a row on its
+  // own: it only takes its new place, marked by the wash on its figure.
+  const listRef = useRef<HTMLDivElement>(null);
+  const captureRows = useFlipRows(listRef, sort);
+  const setSort = useCallback(
+    (s: LiveSort) => {
+      captureRows();
+      setSortState(s);
+      writeStore(SORT_KEY, s);
+    },
+    [captureRows],
+  );
   const setAnnounce = useCallback((v: boolean) => {
     setAnnounceState(v);
     writeStore(ANNOUNCE_KEY, v ? 'on' : 'off');
@@ -159,6 +170,10 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   // The list holds still under an open sheet; the round in the sheet doesn't. It reads the update that is waiting, and says
   // the news in it, so following a player never freezes.
   const listed = useMemo(() => scoped.find((l) => l.roundId === selectedId) ?? null, [scoped, selectedId]);
+  // A round that has left the list is not open any more; kept, it would go on holding the list's updates back.
+  useEffect(() => {
+    if (selectedId && !listed) setSelectedId(null);
+  }, [selectedId, listed]);
   const waiting = live.waiting;
   const selected = useMemo(() => (listed && waiting?.lanes.find((l) => l.roundId === listed.roundId)) || listed, [listed, waiting]);
   const moments = useMemo(() => {
@@ -197,6 +212,7 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
     select: setSelectedId,
     narrow,
     setDeskWidth,
+    listRef,
     holdProps: {
       // A mouse resting on the list holds updates back; a finger does not (it scrolls instead, below).
       onPointerEnter: (e) => setPointer(e.pointerType === 'mouse'),

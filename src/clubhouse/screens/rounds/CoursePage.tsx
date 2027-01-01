@@ -1,49 +1,121 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { avgToPar, coachDraft, shortDate, type ChCourseHistory } from '../../data/course-page-shape';
-import { MessageSquare } from 'lucide-react';
-import { messagesPrefillHref } from '../messages/prefill';
-import { Icon } from '../../ui/Icon';
-import { formatFixed } from '../../lib/format';
-import { Button } from '../../ui/Button';
-import { NoData } from '../../ui/NoData';
-import { HoleMap, mostToGain } from './HoleMap';
-import { CourseArc } from './CourseArc';
-import { HowItPlays } from './HowItPlays';
-import { RoundsHere } from './RoundsHere';
-import { CourseNames } from './CourseNames';
-import type { ChCoursePageNames } from '../../data/same-course';
-import { FadeNum, SwapFade } from './course-motion';
-import { chScrollIntoView } from '../../lib/smooth-scroll';
-import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRouter } from 'next/navigation';
+import { useRef, useState, useTransition, type ReactNode } from 'react';
+import { ChevronRight, Plus } from 'lucide-react';
+import { avgToPar, coachDraft, shortDate, type ChCourseHistory } from '../../data/course-page-shape';
+import type { ChLibraryRound } from '../../data/rounds-shape';
+import type { ChCoursePageNames } from '../../data/same-course';
+import { useBackTo } from '../../lib/back-to';
+import { formatFixed, formatToPar, toParWords } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
-import { Segmented } from '../../ui/Segmented';
+import { firstName } from '../../lib/names';
+import { plural } from '../../lib/plural';
+import { useChReducedMotion } from '../../lib/reduced-motion';
+import { chScrollIntoView } from '../../lib/smooth-scroll';
+import { useRefresh } from '../../lib/use-refresh';
+import { useChPhone } from '../../lib/use-phone';
+import { PhoneTop } from '../../shell/phone-chrome';
+import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
+import { NoData } from '../../ui/NoData';
+import { InlineNotice } from '../../ui/Notices';
 import { SectionBoundary, SectionGroup, SectionGroupNotice } from '../../ui/SectionBoundary';
+import { Segmented } from '../../ui/Segmented';
+import { messagesPrefillHref } from '../messages/prefill';
+import { SwapFade } from './course-motion';
+import { CourseArc } from './CourseArc';
+import { CourseNames } from './CourseNames';
+import { DeskBar, useDeskKeys } from './frame/DeskBar';
+import { RoundsBarTitle, RoundsHead, type HeadFigure, type RoundsHeadProps } from './frame/RoundsHead';
+import { ScorePlate } from './frame/ScorePlate';
+import { HoleBars } from './HoleBars';
+import { firstHole, HoleMap, shownHoles } from './HoleMap';
+import { HowItPlays } from './HowItPlays';
+import { MessagePlayer } from './MessagePlayer';
+import { PieceCard } from './PieceCard';
+import { RoundsHere } from './RoundsHere';
 
 /**
- * P-7 4.2 to 4.4: one player's history at one course. The hero is the one green card; everything under it is flush under
- * the double rule (the owner's "phone too cardy"). Numbers draw at their final state: nothing counts up. Later sections
- * (the hole map, how it plays, the average arc, compare) join under the figures.
+ * P-7 4.2 to 4.4: one player's history at one course (design A, 31 Dec 2026). The green masthead says where they stand and
+ * draws every hole; the cards under it are the last time here, the chosen hole, the round as it usually runs, how the course
+ * plays and the rounds. The bars, the hole card and the chart share one chosen hole.
  */
 
+export const COURSE_BACK = '/golf/dashboard/rounds';
 const reviewHref = (id: string) => `/golf/dashboard/rounds/${id}`;
-const toneOf = (toPar: number | null | undefined) => (toPar == null || toPar === 0 ? '' : toPar < 0 ? ' is-under' : ' is-over');
+/** The facts of one line, joined as a sentence would: "Oct 24, +2". */
+const commas = (line: string) => line.split(' · ').join(', ');
+
+/** "6 rounds here since Oct 2025, 3 practice": the Rounds figure and what it says under it, in the lead's own line. */
+function roundsFact(h: ChCourseHistory): string {
+  const f = h.figures.find((x) => x.label === 'Rounds');
+  const here = `${plural(Number(f?.value ?? h.rounds.length), 'round')} here`;
+  const [first, ...rest] = f?.sub ? f.sub.split(' · ') : [];
+  if (!first) return here;
+  return [first.startsWith('Since ') ? `${here} since ${first.slice('Since '.length)}` : `${here}, ${first}`, ...rest].join(', ');
+}
+
+/** The masthead's number: the average here, or the one score there is. */
+function leadOf(h: ChCourseHistory): NonNullable<RoundsHeadProps['lead']> {
+  const f = h.hero.figure;
+  if (f.kind === 'average') {
+    return {
+      value: formatFixed(f.value, 1),
+      countTo: f.value,
+      line: f.toPar == null ? 'Average' : `${avgToPar(f.toPar)} a round`,
+      note: f.early == null ? roundsFact(h) : `Early read, ${roundsFact(h)}`,
+    };
+  }
+  const toPar = h.figures.find((x) => x.label === 'Last time')?.toPar;
+  const when = f.nine ? 'last nine' : 'last time';
+  return {
+    value: String(f.value),
+    line: toPar == null ? when.replace('l', 'L') : `${formatToPar(toPar)} ${when}`,
+    note: h.rounds.length === 1 ? `${shortDate(f.date)}, the only round here` : `${shortDate(f.date)}, ${roundsFact(h)}`,
+  };
+}
+
+/** Best, Last time and Putts. One round here is its best and its last, so it is said once. */
+function figuresOf(h: ChCourseHistory): HeadFigure[] {
+  const only = h.figures.find((f) => f.label === 'Only round');
+  return h.figures
+    .filter((f) => f.label !== 'Rounds' && !(only && f.label === 'Last time' && f.roundId === only.roundId))
+    .map((f) => ({
+      label: f.label,
+      value: f.value ?? <NoData label={f.sub} />,
+      // How many rounds an average is from is said only when it isn't all of them: the title has that number.
+      note: commas(f.sub).replace(`a round, ${plural(h.rounds.length, 'round')}`, 'a round'),
+      href: f.roundId ? reviewHref(f.roundId) : undefined,
+    }));
+}
 
 export function CoursePage({ history: h, playerName, playerId, initialHole, names }: { history: ChCourseHistory; playerName: string | null; playerId: string | null; initialHole: number | null; names?: ChCoursePageNames }) {
   const coach = playerId != null;
   const who = coach ? (playerName ?? 'This player') : null;
+  // Said short in the cards. A name that didn't load is said whole: "This player’s rounds here", never "This’s".
+  const short = playerName && who ? firstName(playerName) : who;
   const router = useRouter();
   const reduced = useChReducedMotion();
-  // A stretch row picks its first hole and brings the map into view (M13).
+  const phone = useChPhone();
+  const onBack = useBackTo(COURSE_BACK);
+  const page = useRef<HTMLElement>(null);
+  const head = useRef<HTMLElement>(null);
+  const holes = shownHoles(h.holes);
+  const [asked, setHole] = useState<number>(() => initialHole ?? firstHole(holes));
+  // Always a hole that is drawn: a back-nine hole asked of a nine-hole card (?hole=14, or a window that holds only the
+  // front nine) falls back to the first, so the bars, the card, the chart and the address all mean the same one.
+  const hole = holes.length && !holes.some((x) => x.n === asked) ? holes[0]!.n : asked;
+  useDeskKeys({ root: page, holes: holes.length || undefined, chosen: hole, onHole: setHole });
+  // A stretch row picks its first hole and brings its card into view (M13).
   const toHole = (n: number) => {
     haptic('select');
     setHole(n);
     chScrollIntoView(document.getElementById('ch-hmap-h'), reduced);
   };
-  const [hole, setHole] = useState<number>(() => initialHole ?? mostToGain(h.holes) ?? 1);
+  // The cards dim while the other window's rounds are on their way, so its key never stands over the old numbers unsaid.
+  const [loading, startLoading] = useTransition();
   // The window the toggle shows, kept here so a press answers at once; it follows the page's window when the page lands.
   const [seenWindow, setSeenWindow] = useState(h.window);
   const [pickedWindow, setPickedWindow] = useState(h.window);
@@ -59,101 +131,110 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
     if (playerId) q.set('player', playerId);
     if (w === 'season') q.set('w', 'season');
     q.set('hole', String(hole));
-    router.replace(`?${q.toString()}`, { scroll: false });
+    startLoading(() => router.replace(`?${q.toString()}`, { scroll: false }));
   };
+
+  const lead = leadOf(h);
+  const title = who ?? h.name;
+  const count = h.hero.kicker.split(' · ').at(-1)!;
+  // The place's first fact is the city, unless the course has none: then it is the tees, which the rounds below say.
+  const place = h.hero.place?.split(' · ')[0] ?? null;
+  const city = place && !h.rounds.some((r) => r.tee && place.startsWith(r.tee)) ? place : null;
+  // P-7 6.4: the coach's way to the player, a prefilled message they send from Messages.
+  const message = coach && playerId ? messagesPrefillHref({ players: [playerId], draft: coachDraft(h), title: h.name }) : null;
+  const action = message ? (
+    <MessagePlayer who={who!} message={message} phone={phone} />
+  ) : !coach && h.courseId ? (
+    <Button data-ctl="CTL-P011-021" variant="primary" leftIcon={Plus} href={`/golf/dashboard/rounds/new?course=${h.courseId}`}>
+      Start a round here
+    </Button>
+  ) : undefined;
+
+  const last = h.lastTime && (
+    <SectionBoundary key="last" surface="rounds.course.last" label="Last time" code="CH-11291">
+      <LastTime t={h.lastTime} round={h.rounds.find((r) => r.id === h.lastTime!.id) ?? null} who={short} />
+    </SectionBoundary>
+  );
+  const card = holes.length ? (
+    <SectionBoundary key="hole" surface="rounds.course.holes" label="Hole by hole" code="CH-11291">
+      <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} />
+    </SectionBoundary>
+  ) : (
+    <NoHoles key="hole" failed={h.holesError} who={short} />
+  );
+  const arc = h.arc && (
+    <SectionBoundary key="arc" surface="rounds.course.arc" label="The round here" code="CH-11291">
+      <CourseArc arc={h.arc} lines={h.arcLines} selected={hole} onSelect={setHole} />
+    </SectionBoundary>
+  );
+  const plays = (
+    <SectionBoundary key="plays" surface="rounds.course.plays" label="How it plays" code="CH-11291">
+      <HowItPlays data={h.howItPlays} who={short} onHole={toHole} />
+    </SectionBoundary>
+  );
+  const roundsTitle = short ? `${short}’s rounds here` : 'Your rounds here';
+  const rounds = (
+    <SectionBoundary key="rounds" surface="rounds.course.rounds" label={roundsTitle} code="CH-11291">
+      <RoundsHere rounds={h.rounds} cards={h.cards} title={roundsTitle} />
+    </SectionBoundary>
+  );
+  // A player asks what to remember, a coach which holes cost most. The columns are written in the order they are read, on
+  // the phone too, so VoiceOver and Tab follow the eye. With no chart the hole's card takes its place beside the last time.
+  const pair = coach ? [card, last] : [last, card];
+  const beside = !phone && !h.arc && holes.length > 0 && !!last;
+  const left: ReactNode[] = phone ? pair : beside ? [pair[0], plays] : [...pair, plays];
+  const right: ReactNode[] = phone ? [arc, plays, rounds] : beside ? [pair[1], rounds] : [arc, rounds];
+
   // GAP-S-10: each part of the course page is its own section, so one that crashes leaves the rest; two or more are said
-  // once under the hero (CH-1210).
+  // once under the masthead (CH-1210).
   return (
     <SectionGroup>
-      <main className="ch-ch" aria-labelledby="ch-ch-title">
-        <CourseHero h={h} coach={coach} who={who} playerId={playerId} />
-        <SectionGroupNotice />
+      <main ref={page} className="ch-ch" data-canopy="" aria-labelledby="ch-ch-title">
+        <PhoneTop heading={false} title={<RoundsBarTitle rest="Course" title={title} head={head} />} back={{ label: 'Rounds', onBack }} />
         <SectionBoundary surface="rounds.course.figures" label="The figures" code="CH-11291">
-          <section className="ch-ch-sec" aria-labelledby="ch-ch-fig-h">
-            <h2 id="ch-ch-fig-h" className="ch-sr-only">
-              Figures
-            </h2>
-            <div className="ch-ch-fig">
-              {h.figures.map((f) => {
-                // A linked figure is named by the words it shows, with its commas for a screen reader (WCAG 2.5.3).
-                const said = (words: string) => f.roundId && <span className="ch-sr-only">{words}</span>;
-                const body = (
-                  <>
-                    <span className="ch-ch-fig__l">
-                      {f.label}
-                      {said(':')}
-                    </span>{' '}
-                    <b className="ch-ch-fig__v">
-                      {f.value != null ? <FadeNum className="ch-num" text={f.value} /> : <span className="ch-num"><NoData label={f.sub} /></span>}
-                      {said(',')}
-                    </b>{' '}
-                    <span className={'ch-ch-fig__s ch-num' + toneOf(f.toPar)}>
-                      {f.sub}
-                      {said('. Open the round')}
-                    </span>
-                  </>
-                );
-                return f.roundId ? (
-                  <Link data-ctl="CTL-P011-019" prefetch={false} key={f.label} className="ch-ch-fig__c is-link" href={reviewHref(f.roundId)}>
-                    {body}
-                  </Link>
-                ) : (
-                  <div key={f.label} className="ch-ch-fig__c">
-                    {body}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <RoundsHead
+            titleId="ch-ch-title"
+            headRef={head}
+            layout="wide"
+            title={title}
+            sub={[who ? h.name : city, count].filter(Boolean).join(', ')}
+            back={{ label: 'Rounds', href: COURSE_BACK, onBack }}
+            actions={action}
+            view={
+              h.windows ? (
+                <Segmented
+                  on="green"
+                  label="Which rounds"
+                  value={pickedWindow}
+                  onChange={setWindow}
+                  options={[
+                    { value: 'all', label: 'All time' },
+                    { value: 'season', label: 'This season' },
+                  ]}
+                />
+              ) : undefined
+            }
+            lead={lead}
+            figures={figuresOf(h)}
+            chart={
+              holes.length ? (
+                // Its own section inside the masthead: bars that crash leave the title and the way back.
+                <SectionBoundary surface="rounds.course.bars" label="Hole by hole" code="CH-11291">
+                  <HoleBars holes={holes} selected={hole} onSelect={setHole} set={h.window} />
+                </SectionBoundary>
+              ) : undefined
+            }
+          />
         </SectionBoundary>
-        {h.lastTime && (
-          <SectionBoundary surface="rounds.course.last" label="Last time" code="CH-11291">
-            <LastTime t={h.lastTime} who={who} />
-          </SectionBoundary>
-        )}
-        {h.windows && (
-          <div className="ch-ch-win">
-            <Segmented
-              label="Which rounds"
-              size="sm"
-              value={pickedWindow}
-              onChange={setWindow}
-              options={[
-                { value: 'all', label: 'All time' },
-                { value: 'season', label: 'This season' },
-              ]}
-            />
-          </div>
-        )}
-        {h.holes.length > 0 ? (
-          <SectionBoundary surface="rounds.course.holes" label="Hole by hole" code="CH-11291">
-            <HoleMap holes={h.holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} />
-          </SectionBoundary>
-        ) : (
-          <section className="ch-ch-sec" aria-labelledby="ch-hmap-h">
-            <div className="ch-ch-sec__h">
-              <h2 id="ch-hmap-h">Hole by hole</h2>
-            </div>
-            <div className="ch-ch-plate" data-ch-code="CH-11333">
-              <b>{h.holesError ? 'The holes didn’t load' : 'Needs 2 rounds with hole scores'}</b>
-              <p>{h.holesError ? 'The rest of your history here is still right. Try again.' : 'Hole scores come from rounds entered hole by hole.'}</p>
-            </div>
-          </section>
-        )}
-        <SectionBoundary surface="rounds.course.plays" label="How it plays" code="CH-11291">
-          <HowItPlays data={h.howItPlays} who={who} onHole={toHole} />
-        </SectionBoundary>
-        {h.arc && (
-          <SectionBoundary surface="rounds.course.arc" label="The round here" code="CH-11291">
-            <CourseArc arc={h.arc} lines={h.arcLines} selected={hole} onSelect={setHole} />
-          </SectionBoundary>
-        )}
-        <SectionBoundary surface="rounds.course.rounds" label={who ? `${who}’s rounds here` : 'Your rounds here'} code="CH-11291">
-          <RoundsHere rounds={h.rounds} cards={h.cards} title={who ? `${who}’s rounds here` : 'Your rounds here'} />
-        </SectionBoundary>
-        {names && who && (names.offer || names.joined.length > 0) && (
+        <DeskBar head={head} title={title} sub={who ? h.name : undefined} figure={lead.value} action={action} />
+        <SectionGroupNotice />
+        <div className="ch-ch-cols" aria-busy={loading || undefined}>
+          <div className="ch-ch-col">{left}</div>
+          <div className="ch-ch-col">{right}</div>
+        </div>
+        {names && short && (names.offer || names.joined.length > 0) && (
           <SectionBoundary surface="rounds.course.names" label="Course names" code="CH-11291">
-            <CourseNames names={names} who={who} />
+            <CourseNames names={names} who={short} />
           </SectionBoundary>
         )}
       </main>
@@ -161,75 +242,78 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
   );
 }
 
-function CourseHero({ h, coach, who, playerId }: { h: ChCourseHistory; coach: boolean; who: string | null; playerId: string | null }) {
-  // P-7 6.4: the coach's way to the player, a prefilled message they send from Messages.
-  const message = coach && playerId ? messagesPrefillHref({ players: [playerId], draft: coachDraft(h), title: h.name }) : null;
-  const f = h.hero.figure;
+/** Its score at the head, its notes, and the way to it along the foot. */
+function LastTime({ t, round, who }: { t: NonNullable<ChCourseHistory['lastTime']>; round: ChLibraryRound | null; who: string | null }) {
+  // The line's own facts, without the score the card prints beside its title; what kind of round it was reads on in lower case.
+  const facts = t.line.split(' · ').filter((x) => x !== String(round?.score));
+  const line = facts.map((x) => (/^(Practice|Tournament|Qualifier)$/.test(x) ? x.toLowerCase() : x)).join(', ');
   return (
-    <header className="ch-ch-hero">
-      <div className="ch-ch-hero__l">
-        <span className="ch-ch-hero__k">{h.hero.kicker}</span>
-        <h1 id="ch-ch-title">{h.name}</h1>
-        {h.hero.place && <p className="ch-ch-hero__p">{h.hero.place}</p>}
-      </div>
-      <div className="ch-ch-hero__r">
-        <div className="ch-ch-hero__f">
-          <b>
-            <span className="ch-num">{f.kind === 'average' ? formatFixed(f.value, 1) : f.value}</span>
-          </b>
-          <span>
-            <em>{f.kind === 'average' ? 'Average' : f.nine ? 'Last nine' : 'Last time'}</em>
-            <span className="ch-num">{f.kind === 'average' ? (f.toPar == null ? '' : `${avgToPar(f.toPar)} to par`) : shortDate(f.date)}</span>
-          </span>
-        </div>
-        {f.kind === 'average' && f.early != null && <p className="ch-ch-hero__e">Early read · {f.early} rounds</p>}
-        {message && (
-          <Button data-ctl="CTL-P011-020" variant="secondary" className="ch-ch-hero__go" href={message}>
-            <Icon icon={MessageSquare} size={16} />
-            Message {who}
-          </Button>
-        )}
-        {!coach && h.courseId && (
-          <Button data-ctl="CTL-P011-021" variant="secondary" className="ch-ch-hero__go" href={`/golf/dashboard/rounds/new?course=${h.courseId}`}>
-            Start a round here
-          </Button>
-        )}
-      </div>
-    </header>
+    <PieceCard
+      className="ch-ch-last"
+      title="Last time here"
+      sub={line}
+      action={
+        round && (
+          <div className="ch-ch-last__s">
+            <b className="ch-num">{round.score}</b> {round.toPar != null && <ScorePlate toPar={round.toPar} text={formatToPar(round.toPar)} label={toParWords(round.toPar)} />}
+          </div>
+        )
+      }
+      foot={
+        <Link data-ctl="CTL-P011-022" className="ch-ch-foot" href={reviewHref(t.id)}>
+          Open the round <Icon icon={ChevronRight} size={16} />
+        </Link>
+      }
+    >
+      {t.note && <Note label={who ? `${who}’s note` : 'Your note'} quiet={!t.coachNote} text={t.note} />}
+      {t.coachNote && <Note label="Coach’s note" text={t.coachNote} />}
+    </PieceCard>
   );
 }
 
-
-function LastTime({ t, who }: { t: NonNullable<ChCourseHistory['lastTime']>; who: string | null }) {
-  return (
-    <section className="ch-ch-sec" aria-labelledby="ch-ch-last-h">
-      <div className="ch-ch-sec__h">
-        <h2 id="ch-ch-last-h">Last time here</h2>
-      </div>
-      <Link data-ctl="CTL-P011-022" className="ch-ch-last__sub ch-num" href={reviewHref(t.id)}>
-        {t.line}
-      </Link>
-      {t.note && <NotePlate label={who ? `${who}’s note` : 'Your note'} text={t.note} />}
-      {t.coachNote && <NotePlate label="Coach’s note" text={t.coachNote} />}
-    </section>
-  );
-}
-
-function NotePlate({ label, text }: { label: string; text: string }) {
+/** One note. `quiet`: the only one and the page's own player's, so its label is for a screen reader. */
+function Note({ label, text, quiet = false }: { label: string; text: string; quiet?: boolean }) {
   const [all, setAll] = useState(false);
   const long = text.length > 220;
   // M12 (audit 2026-11-15, MOT-15): "Show all" sets the note's height at once and the text fades back in over the quick beat.
   return (
     <div className="ch-ch-note">
-      <span className="ch-ch-note__l">{label}</span>
-      <SwapFade swap={all} className="ch-ch-note__b">
+      <h3 className={quiet ? 'ch-sr-only' : 'ch-ch-note__l'}>{label}</h3>
+      <SwapFade swap={all}>
         <p className={long && !all ? 'is-clamped' : undefined}>{text}</p>
       </SwapFade>
       {long && (
-        <button data-ctl="CTL-P011-023" type="button" className="ch-ch-note__more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+        <button data-ctl="CTL-P011-023" type="button" className="ch-ch-textbtn" aria-expanded={all} onClick={() => setAll((v) => !v)}>
           {all ? 'Show less' : 'Show all'}
         </button>
       )}
     </div>
+  );
+}
+
+/** CH-11333 in its two kinds: the holes' own read failed, with its Try again (I-20), or no round here has them yet. */
+function NoHoles({ failed, who }: { failed: boolean; who: string | null }) {
+  const { refresh, refreshing } = useRefresh();
+  if (failed)
+    return (
+      <div className="ch-tile ch-ch-none">
+        <InlineNotice code="CH-11333" title="The holes didn’t load" body={`The rest of ${who ? `${who}’s` : 'your'} history here is still right. Try again.`} onRetry={refresh} retrying={refreshing} />
+      </div>
+    );
+  return (
+    <section className="ch-tile ch-ch-none is-empty" data-ch-code="CH-11333" aria-labelledby="ch-hmap-h">
+      <svg className="ch-ch-none__art" viewBox="0 0 240 90" aria-hidden="true">
+        <path className="is-far" d="M96 90C126 66 156 44 194 44c20 0 34 8 46 16v30z" />
+        <path className="is-near" d="M0 62c34-6 58 0 92 10s88 10 148 6v4a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" />
+        <path className="is-lip" d="M0 62c34-6 58 0 92 10s88 10 148 6" />
+        <path className="is-shot" d="M44 50C82 2 146-2 184 32" />
+        <circle className="is-ball" cx="38" cy="56" r="4.5" />
+        <ellipse className="is-cup" cx="194" cy="47" rx="11" ry="2.6" />
+        <path className="is-pin" d="M194 46V8" />
+        <path className="is-flag" d="M195 9l18 7-18 7z" />
+      </svg>
+      <h2 id="ch-hmap-h">Needs 2 rounds with hole scores</h2>
+      <p>Hole scores come from rounds entered hole by hole.</p>
+    </section>
   );
 }

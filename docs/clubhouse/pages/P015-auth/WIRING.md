@@ -51,6 +51,8 @@ Data: users, golf_coaches, golf_players, golf_team_coach_staff (the destination)
 ↓
 Destination: resolveSignInHref in src/lib/auth/golf-sign-in-logic.ts, shared with the current form
   safe returnTo for someone onboarded -> /golf/welcome?next=<returnTo>
+  a signed-out dashboard link brings its section, view or record along (src/lib/auth/golf-return-path.ts lists the keys);
+  the rest of its query is dropped
   no profile yet -> onboarding, an invite keeping its joinCode; an unsafe returnTo is dropped
   otherwise the server's redirectTo through the welcome
 ↓
@@ -113,7 +115,8 @@ Rollback:    turn the flag off: today's pages render again, with no data to undo
 `extractJoinCode`, `needsOnboardingFor`, `resolveSignInHref`) was imported by
 both `src/components/auth/golf-sign-in-form.tsx` and `SignInForm`. Since
 2026-11-14 the old form is deleted and `SignInForm` (with `sign-in-state.ts`) is
-its only reader; `auth-logic.test.ts` holds the rule.
+its only reader; `auth-logic.test.ts` holds the rule. An invited coach with no
+program yet goes back to `/golf/staff/join/<token>`, not to making a program.
 
 
 ## Sign up and onboarding (phase 2)
@@ -183,7 +186,8 @@ UI (ResetPassword): checking -> form | expired -> sent; form -> saved
 Calls (reset-writes.ts, today's page's): supabase.auth.verifyOtp({ type: 'recovery', token_hash }) once, even when someone
   is signed in; auth.updateUser({ password }); auth.signOut({ scope: 'others' }); requestPasswordResetAction(email)
 Rules: reset-state.ts (describeResetFailure is today's reset-errors.ts; auth-reset.test holds them together)
-Destination: Continue -> /golf/dashboard
+Destination: Continue -> /golf/dashboard; Go to your dashboard and the back link clear the reset marker (forgetRecovery)
+  first, and wait while a save is on its way
 
 Confirm a new email
 /golf/confirm-email: ConfirmEmail reads the address (confirm-email-state.ts), then supabase.auth.getSession() once. Supabase
@@ -209,6 +213,7 @@ CoachOnboard -> coach-guard (today's checks: getUser with five tries, getGolfCoa
 Waiting for approval
 page (unchanged reads: auth, golf_coaches, golf_team_coach_staff -> redirect when approved, organizations) -> CoachPending
 CoachPending: router.refresh() (the page's read again) on Check again, once a minute, and when the tab returns; chSignOut
+  "Sign up with your team code" ends the session, then opens /golf/signup (the proxy sends anyone signed in away from it)
 
 Demo
 DemoEntry: probeSignedIn(browser client) -> enterDemo({ name, email, school, destination? }) (redirects on success)

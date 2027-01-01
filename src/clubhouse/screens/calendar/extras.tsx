@@ -31,6 +31,7 @@ import { BackLink } from '../../ui/Section';
 import { Input } from '../../ui/Input';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { SaveFailed, usePopupSave } from './save-failed';
+import { Settle } from './settle';
 
 const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 const fromHHMM = (v: string) => {
@@ -160,8 +161,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
 export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: boolean }) {
   const trip = useLinkedTrip(eventId, preview);
   const clock = useChClock();
-  if (!trip) return null;
-  const { leaves, returns, hotel } = trip.details ?? { leaves: null, returns: null, hotel: null };
+  const { leaves, returns, hotel } = trip?.details ?? { leaves: null, returns: null, hotel: null };
   const at = (word: string, w: { date: string; time: string | null }) => {
     const hour = hhmmToHour(w.time);
     return `${word} ${dowOf(w.date)} ${dayNum(w.date)}${hour == null ? '' : `, ${fmtHour(hour, true, clock)}`}`;
@@ -183,7 +183,9 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
           <div>{hotel}</div>
         </div>
       )}
-      <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />
+      {trip && <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />}
+      {/* Read after the panel is up: what is under it makes room rather than jumping. */}
+      <Settle on={trip?.id ?? ''} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" frame />
     </>
   );
 }
@@ -192,7 +194,7 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
 export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void }) {
   return (
     <div className="ch-in">
-      <BackLink data-ctl="CTL-P006-188" className="ch-in__up" onClick={onBack}>
+      <BackLink data-ctl="CTL-P006-188" className="ch-in__up is-close" onClick={onBack}>
         Today
       </BackLink>
       <div className="ch-in__plate">
@@ -470,6 +472,7 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
           )}
         </div>
         </div>
+        <Settle on={[allDay, repeat, touched && bad].join()} of=".ch-field, .ch-ed-grp, .ch-ed-grp > *, .ch-ed__opts > *" frame />
       </div>
     </Modal>
     <DiscardAsk guard={guard} />
@@ -557,6 +560,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       return;
     }
     const prev = files;
+    // The row goes with the key that was pressed: the keyboard goes on to Attach, the one key always here (`Settle`).
     setRemoving(true);
     setFiles((s) => (s ?? []).filter((x) => x.id !== f.id));
     try {
@@ -600,8 +604,10 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
 
   // A player sees Files only when the event has some. Not while they load either: the placeholder then went away for
   // the usual event with none, and the sheet dropped 95px just after it rose (WebKit, 2026-10-15).
-  if (!canEdit && !failed && !files?.length) return null;
+  const shown = canEdit || failed || !!files?.length;
   return (
+    <>
+    {shown && (
     <div className="ch-in__sec">
       <div className="ch-in__sechead">
         <b>Files</b>
@@ -633,8 +639,8 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
               <button data-ctl="CTL-P006-100"
                 type="button"
                 className="ch-in__file-open"
-                onClick={() => void open.run(f)}
-                disabled={opening === f.id}
+                onClick={() => opening !== f.id && void open.run(f)}
+                aria-disabled={opening === f.id || undefined}
                 aria-busy={opening === f.id || undefined}
                 aria-label={`Open ${f.title}`}
               >
@@ -665,6 +671,10 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
         />
       )}
     </div>
+    )}
+    {/* Read after the panel is up, then a file less or more: what is under it makes room. */}
+    <Settle on={failed ? 'failed' : files ? `read ${files.map((f) => f.id).join()}` : ''} within=".ch-in" of=".ch-in > *, .ch-in__sec > *, .ch-in__file" out=".ch-in__file" next='[data-ctl="CTL-P006-099"]' frame />
+    </>
   );
 }
 
@@ -757,8 +767,9 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
           <InlineNotice code="CH-6208" title="Documents didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
         ) : !docs ? (
           <div style={{ display: 'grid', gap: 8 }} aria-busy="true" data-ch-code="CH-6404">
-            <Skeleton height={44} />
-            <Skeleton height={44} />
+            <Skeleton height={50} />
+            <Skeleton height={50} />
+            <Skeleton height={50} />
           </div>
         ) : !docs.length ? (
           <p className="ch-in__quiet" data-ch-code="CH-6304">
@@ -784,6 +795,7 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
             {!list.length && <div className="ch-pp__empty">No document matches “{q.trim()}”.</div>}
           </div>
         )}
+        <Settle on={failed ? 'failed' : docs ? 'read' : ''} of=".ch-cal-pick, .ch-in__quiet" next="input" frame />
       </div>
     </Modal>
   );

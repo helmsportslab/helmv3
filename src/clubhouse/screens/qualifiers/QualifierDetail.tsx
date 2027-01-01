@@ -25,7 +25,8 @@ import { boardCaption, closedNote, dayLabel, endedLive, missingRounds, plural, p
 import { ClosingMoves } from './ClosingMoves';
 import { Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToPar, ToParPlate, ViewerLineCard, viewerStandingShare, MixedRounds, OtherCourses } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
-import { useLiveStandings, type ChLiveFeed, type LiveFeedView } from './live';
+import { PLAYER_REREAD_MS, useLiveStandings, type ChLiveFeed, type LiveFeedView } from './live';
+import { useOnline } from '../../lib/use-online';
 import { CrossWash, RankChip } from './RankChip';
 import { lineCrossing, useRankMovers, useRankSlide } from './rank-slide';
 import { RankSlot, useRankSlideArmed } from './RankSlot';
@@ -47,6 +48,7 @@ import '../../styles/qualifiers.css';
 import { useChangedWash } from '../tournaments/use-changed-wash';
 
 const LIST = '/golf/dashboard/qualifiers';
+const PLAYER_REREAD = { everyMs: PLAYER_REREAD_MS } as const;
 
 /**
  * One qualifier. Coaches run it: edit, close and reopen, every scorecard and
@@ -103,14 +105,17 @@ export function QualifierDetail({
   const statusWashed = useChangedWash(status);
   // A player with a round of their own under way is held back (CH-16621): their board stays as it was until the round is posted.
   const heldBack = !!onCourse?.heldBack;
-  const liveFeed = useLiveStandings(data.id, live && status === 'in_progress' && !heldBack, fresh, coach && onCourse ? { teamId: onCourse.teamId } : undefined);
+  // P009-D3: still open after its last day needs closing, and is never Live.
+  const ended = endedLive({ status, endDate: data.endDate, startDate: data.startDate, today: data.today, entrants: data.entrants, numRounds: data.numRounds, submitted: data.board?.submitted ?? null, owed: data.board?.owed ?? null });
+  const liveFeed = useLiveStandings(data.id, live && status === 'in_progress' && !heldBack, fresh, coach && onCourse ? { teamId: onCourse.teamId } : undefined, coach || ended ? undefined : PLAYER_REREAD);
+  const online = useOnline();
   const feed: LiveFeedView = {
     feed: status !== 'in_progress' || heldBack ? 'off' : (forcedFeed?.feed ?? liveFeed.feed),
     version: fresh,
     updatedAt: forcedFeed?.updatedAt,
     refresh: liveFeed.refresh,
-    // P009-D3: still open after its last day needs closing, and is never Live.
-    ended: endedLive({ status, endDate: data.endDate, startDate: data.startDate, today: data.today, entrants: data.entrants, numRounds: data.numRounds, submitted: data.board?.submitted ?? null, owed: data.board?.owed ?? null }),
+    ended,
+    offline: !online,
   };
 
   // What follows a landed write is part of the action, not of the button that started it, so the toast's Retry
@@ -444,7 +449,7 @@ function Leaderboard({
   const order = useMemo(() => (b?.rows ?? []).map((r) => r.playerId), [b]);
   // P009-B1: a refresh that changed the ranks slides the rows to their new places, unless a scorecard tray is open.
   const slide = useRankSlide(order, open !== null);
-  // W7 (motion audit 2026-12-03): only the rows the re-read moved slide, once, and each says how far it went.
+  // W7 (motion audit 2026-12-03): the rows the re-read moved slide over the ones that make room, and say how far they went.
   const moved = useRankMovers(order);
   // pa-mot-02: the rows' boundaries mount after the board lands, so a push into the qualifier starts no view transition.
   const armed = useRankSlideArmed();
@@ -519,7 +524,7 @@ function Leaderboard({
         {lines && i === b.squad && b.squad !== b.topScore && <CutLine muted text={travelCutText(b.topScore, b.squad)} />}
         {/* P009-B1: the row slides to a new rank only when a refresh changed the order (`slide`); otherwise it never moves. */}
         {by ? <RankChip by={by} crossing={crossing} /> : null}
-        <RankSlot id={r.playerId} slide={slide && moved.has(r.playerId)} armed={armed}>
+        <RankSlot id={r.playerId} slide={slide} mover={moved.has(r.playerId)} armed={armed}>
           {/* The row is a mouse target too; the keyboard path is the scorecards button in its last cell (44pt on touch). */}
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus */}
           <div data-ctl="CTL-P009-016"
@@ -529,7 +534,6 @@ function Leaderboard({
             role="row"
             onClick={openable ? () => toggle(r) : undefined}
           >
-            {crossing && <CrossWash tone={crossing.tone} />}
             <span role="cell">
               <Pos position={r.position} tied={r.tied} move={r.move} />
             </span>
@@ -592,6 +596,8 @@ function Leaderboard({
                 </button>
               )}
             </span>
+            {/* Last, so the row's cells keep their places: the columns are set by position. */}
+            {crossing && <CrossWash tone={crossing.tone} />}
           </div>
         </RankSlot>
         {/* CH-09602: the row turns selected (quick) and its scorecards drop 6px into place as they fade in (base),

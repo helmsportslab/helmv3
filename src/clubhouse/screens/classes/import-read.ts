@@ -237,8 +237,10 @@ async function extractTextFromPdf(file: File): Promise<string> {
 /** Rows from parsed text, or the "no classes" answer. */
 function fromText(text: string): ChReadResult {
   const parsed = parseScheduleText(text);
+  // Text that names no season gets a term guessed from the date alone. The review puts such a class in the term a new one goes in, by the coach's dates.
+  const named = /spring|summer|fall|autumn|winter/i.test(text);
   return parsed.length
-    ? { ok: true, rows: parsed.map(toImportRow), warnings: [] }
+    ? { ok: true, rows: parsed.map((p) => toImportRow(named ? p : { ...p, semester: '' })), warnings: [] }
     : { ok: false, kind: 'none', message: "We read the text but couldn’t find course codes or times. Check that each class has a code such as STAT 201, then try again." };
 }
 

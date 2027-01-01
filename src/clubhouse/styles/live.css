@@ -50,8 +50,22 @@ section.ch-lv-card {
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
+/* "now ·" is one piece, so a title that wraps never starts a line with the dot. */
+.ch-lv-card__lead {
+  white-space: nowrap;
+}
+/* How fresh the card is reads whole: it wraps before it is cut. */
+.ch-lv-card__head .ch-lv-sub {
+  min-width: min-content;
+  text-align: end;
+  text-wrap: balance;
+  white-space: normal;
+}
 .ch-lv-card__problem {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: min-content;
+  text-align: end;
+  text-wrap: balance;
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-400);
   color: var(--ch-warning-600);
@@ -165,6 +179,34 @@ section.ch-lv-card {
   border-radius: var(--ch-radius-sm);
 }
 
+/* Scores and holes keep the XXL cap (NA-9, tokens.css: "so a scorecard still fits 390 px"). At the Larger Accessibility
+   Sizes the reading roles drew a row's line at twice its own name, ran holes 10 to 18 into each other and cut the Out
+   column off, so here they are declared again on the capped scale, as tokens.css does for the bars. The words around them
+   (what a round is, its notes, Moments, how to read the card) keep growing. */
+:is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+  --ch-type-footnote: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-caption: var(--ch-fw-500) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-headline: var(--ch-fw-600) calc(16 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+    --ch-type-headline: var(--ch-fw-600) calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+}
+
+/* On a 1x screen the caption is 13, as tokens.css draws it there. */
+@media (max-resolution: 1.5dppx) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+    --ch-type-caption: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(17 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+}
+
+/* On a page small lines are 14 at least (ui.css, "Small lines are 14px at least"); a sheet outside it keeps the steps above. */
+main :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+  --ch-type-footnote: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-caption: 500 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+}
+
 /* ---- The lane ---- */
 .ch-lv-list {
   margin: 0;
@@ -180,19 +222,23 @@ section.ch-lv-card {
   --ch-lv-bead: 8px;
   --ch-lv-gap: var(--ch-space-0_5);
 }
+/* On the card's one-line row the portrait is a step smaller. */
+.ch-lv-lane[data-density='compact'] {
+  --ch-lv-disc: min(calc(28 * var(--ch-type-k)), 38px);
+}
 /* A hairline between lanes, from under the name (not the disc) to the right edge. */
 .ch-lv-lane + .ch-lv-lane::before {
   position: absolute;
   top: 0;
   right: var(--ch-space-4);
-  left: 50px;
+  left: calc(var(--ch-space-3) + var(--ch-lv-disc) + var(--ch-space-2));
   height: var(--ch-hairline-w);
   background: var(--ch-border-subtle);
   content: '';
 }
 .ch-lv-hit {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto 44px 52px;
+  grid-template-columns: var(--ch-lv-disc) minmax(0, 1fr) auto minmax(44px, max-content) minmax(52px, max-content);
   grid-template-areas: 'disc id beads par thru';
   align-items: center;
   column-gap: var(--ch-space-2);
@@ -228,6 +274,15 @@ section.ch-lv-card {
     background: var(--ch-bg-subtle);
   }
 }
+/* The portrait keeps its disc on a pressed or pointed-at row, which takes the disc's own tint. */
+.ch-lv-hit[data-ch-pressed] .ch-lv-disc {
+  background: var(--ch-bg-surface);
+}
+@media (hover: hover) {
+  .ch-lv-hit:hover:not(.is-static) .ch-lv-disc {
+    background: var(--ch-bg-surface);
+  }
+}
 .ch-lv-hit:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
@@ -246,8 +301,8 @@ section.ch-lv-card {
   grid-area: disc;
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--ch-lv-disc);
+  height: var(--ch-lv-disc);
   border-radius: 50%;
   background: var(--ch-bg-subtle);
   color: var(--ch-ink-700);
@@ -452,14 +507,25 @@ section.ch-lv-card {
   color: var(--ch-ink-700);
 }
 
-/* Compact lane on a narrow container: the beads move under the name. */
-@container chlv (max-width: 359px) {
+/* Compact lane on a phone or any narrow card: the live view's two lines. The marks go under the words, which need the
+   room, and "thru" goes under the figure, so neither meets the other at large text. */
+@container chlv (max-width: 479px) {
+  .ch-lv-lane[data-density='compact'] {
+    --ch-lv-disc: min(calc(32 * var(--ch-type-k)), 44px);
+  }
   .ch-lv-lane[data-density='compact'] .ch-lv-hit {
-    grid-template-columns: 28px minmax(0, 1fr) 44px 52px;
+    grid-template-columns: var(--ch-lv-disc) minmax(0, 1fr) auto;
     grid-template-areas:
-      'disc id par thru'
-      'disc beads beads beads';
+      'disc id par'
+      'disc beads thru';
     row-gap: var(--ch-space-0_5);
+    padding: var(--ch-space-2) var(--ch-space-4);
+  }
+  .ch-lv-lane[data-density='compact'] .ch-lv-par {
+    margin-inline-end: calc(-1 * var(--ch-space-1));
+  }
+  .ch-lv-lane[data-density='compact'] + .ch-lv-lane::before {
+    left: calc(var(--ch-space-4) + var(--ch-lv-disc) + var(--ch-space-2));
   }
 }
 
@@ -479,7 +545,7 @@ section.ch-lv-card {
   left: calc(var(--ch-tile-inset, var(--ch-space-3)) + var(--ch-lv-disc) + var(--ch-space-2));
 }
 /* The whole line is read here, never cut: how long ago is the last thing it says. */
-.ch-lv-lane[data-density='full'] :is(.ch-lv-name, .ch-lv-sub) {
+.ch-lv-lane :is(.ch-lv-name, .ch-lv-sub) {
   overflow-wrap: break-word;
   text-wrap: pretty;
   white-space: normal;
@@ -505,6 +571,14 @@ section.ch-lv-card {
   .ch-lv-lane[data-density='full'] {
     --ch-lv-bead: 6px;
   }
+  /* With large text too, eighteen marks close up before they meet the words beside them; each keeps its shape. */
+  .ch-lv-lane[data-density='full'] .ch-lv-beads:has(.has-gap) {
+    justify-content: space-between;
+    gap: var(--ch-space-px);
+    width: 100%;
+    min-width: 0;
+    max-width: 148px;
+  }
 }
 /* Very large text on a small phone: the portrait gives its room to the name. */
 @container chlv (max-width: 15rem) {
@@ -515,14 +589,17 @@ section.ch-lv-card {
     visibility: hidden;
   }
 }
-.ch-lv-lane[data-density='full'] .ch-lv-disc {
-  width: var(--ch-lv-disc);
-  height: var(--ch-lv-disc);
+/* The figure ends where "thru" and the hairline do; its own padding is the wash's. */
+.ch-lv-lane[data-density='full'] .ch-lv-par {
+  margin-inline-end: calc(-1 * var(--ch-space-1));
 }
 
 /* Wide container: one line: disc, name, eighteen marks, the momentum line, to-par, thru. The line needs 668 px: 588 px of
    columns, five 8 px gaps and the card's 20 px each side. */
 @container chlv (min-width: 668px) {
+  .ch-lv-lane[data-density='full'] .ch-lv-par {
+    margin-inline-end: 0;
+  }
   .ch-lv-lane[data-density='full'] {
     --ch-lv-bead: 6px;
     --ch-lv-gap: var(--ch-space-1);
@@ -612,9 +689,17 @@ section.ch-lv-card {
   margin: 0 auto;
   padding: var(--ch-page-head-top) var(--ch-page-gutter) var(--ch-page-bottom);
 }
+/* A page with only a notice on it keeps the page's own sides, so its card lines up with every other page's. */
 .ch-lv--denied {
-  padding: var(--ch-space-10) var(--ch-space-4);
+  max-width: var(--ch-measure-page);
+  margin: 0 auto;
+  padding: var(--ch-space-6) var(--ch-page-gutter) var(--ch-page-bottom);
   text-align: center;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-lv--denied {
+    padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
+  }
 }
 .ch-lv-tools {
   display: flex;
@@ -716,8 +801,10 @@ section.ch-lv-card {
 /* Changing who the panel shows is a change of view: the new card fades in (300; 180 under Reduce Motion, tokens.css). */
 .ch-lv-panel__round {
   animation: ch-in var(--ch-motion-page) both;
+  /* Opacity only, so Reduce Motion keeps it as the 180 fade (base.css). */
+  --ch-rm-animation: var(--ch-dur-fade);
 }
-.ch-lv-panel__line {
+.ch-lv-panel .ch-lv-panel__line {
   margin: 0 0 var(--ch-space-4);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
@@ -861,10 +948,14 @@ section.ch-lv-card {
   background: var(--ch-bg-selected);
   color: var(--ch-ink-900);
 }
+/* On a dark sheet the tint is the sheet's own colour, so the hole takes the ring. */
+:where(html[data-fw-theme='dark']) .ch-lv-ribbon__hole[data-here] {
+  box-shadow: var(--ch-ring-accent-inset);
+}
 .ch-lv-ribbon__token {
   display: inline-grid;
   place-items: center;
-  min-width: 26px;
+  min-width: min(calc(26 * var(--ch-type-k)), 100%);
   height: calc(22 * var(--ch-type-k));
   border-radius: var(--ch-radius-full);
   background: var(--ch-action);

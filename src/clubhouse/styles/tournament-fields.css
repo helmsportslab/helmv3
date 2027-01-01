@@ -129,7 +129,8 @@
 .ch-tfx__sublbl {
   display: none;
 }
-.ch-tfx__help {
+/* Two classes, so the root's paragraph reset (base.css .ch-root p) can't zero the margin. */
+.ch-tfx .ch-tfx__help {
   margin: var(--ch-space-1) 0 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
@@ -292,7 +293,7 @@
   color: var(--ch-green-700);
   cursor: pointer;
 }
-.ch-tfx__lock {
+.ch-tfx .ch-tfx__lock {
   display: flex;
   align-items: center;
   gap: var(--ch-space-1_5);

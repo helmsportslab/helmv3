@@ -34,6 +34,10 @@
   min-height: 52px;
   margin-bottom: var(--ch-space-2);
 }
+/* A head whose words wrap keeps its distance from the card's edge; one line still sits in the middle of the 52. */
+.ch-tile__head:not(:has(.ch-tile__act)) {
+  padding-block: var(--ch-space-3);
+}
 /* The desk's and the phone's page rules both restyle a page's h2: this one is a card's title at any width. */
 [data-ui='clubhouse'] main .ch-tile .ch-tile__title {
   flex: 1 1 auto;

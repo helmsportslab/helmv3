@@ -110,7 +110,7 @@ export function useAccept(e: ChCalEvent, on: { sent: () => unknown; back: () => 
       else on.back();
       return res;
     },
-    () => ({ done: `Accepted, ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010' }),
+    () => ({ done: `Accepted, ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010', about: `accept ${e.id}` }),
   );
 }
 

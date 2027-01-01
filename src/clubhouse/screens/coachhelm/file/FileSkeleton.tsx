@@ -16,7 +16,7 @@ import { FeatureWaiting, FieldWaiting, IntentWaiting, PlanWaiting, ReadsWaiting,
  * their order, two columns at the width the file takes them. No tap opens a sheet (06 §13). `chained`: the route's Suspense
  * draws it after `loading.tsx` in the same place, so its bars do not wait a second time.
  */
-export function FileSkeleton({ first, chained = false }: { first: string | null; chained?: boolean }) {
+export function FileSkeleton({ first, name = first, chained = false }: { first: string | null; /** The name the bar will say, so it does not change under the coach. */ name?: string | null; chained?: boolean }) {
   const label = first ? `Loading ${first}’s file` : 'Loading this player’s file';
   const phone = useChPhone();
   const wide = useWide();
@@ -41,7 +41,7 @@ export function FileSkeleton({ first, chained = false }: { first: string | null;
     // The `Loading` label is how the shell knows a page is a route's loading state (RouteFrame's arrival fade, the top bar's hidden
     // actions, the sign-in curtain's wait): a busy page without it was none of those.
     <main className={'ch-hf is-loading ' + (phone ? 'is-phone' : 'is-desk')} aria-busy="true" aria-label={label} data-skel={chained ? 'chained' : undefined} data-canopy={phone ? undefined : ''}>
-      {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: goBack }} title={first ?? 'CoachHelm'} />}
+      {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: goBack }} title={name ?? 'CoachHelm'} />}
       <div className="dmain" aria-hidden="true" inert>
         <aside className="ch-hf-rail">
           <TileLoading title="By player" flush>

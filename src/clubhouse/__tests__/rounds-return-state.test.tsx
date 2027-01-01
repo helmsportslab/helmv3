@@ -56,20 +56,29 @@ const review = (r = PREVIEW_REVIEW) => (
 );
 const rowLabels = () => screen.getAllByRole('link').map(roundSummary).filter((l): l is string => !!l);
 
-/** How many entries the tab's history holds (jsdom starts with one). Back steps back only when there is an entry behind this one. */
-const historyEntries = { n: 3 };
+/** The page of ours that came before the review, as the browser lists it; null: none (a deep link, a new tab). */
+const cameFrom = (path: string | null) => {
+  const here = { url: window.location.href };
+  const entries = path ? [{ url: new URL(path, window.location.origin).href }, here] : [here];
+  Object.defineProperty(window, 'navigation', { configurable: true, value: { entries: () => entries, currentEntry: { index: entries.length - 1 } } });
+};
+const LIBRARY = '/golf/dashboard/rounds';
+let clock = Date.now();
+let steps: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   markAppRunning();
   sessionStorage.clear();
   phoneState.on = false;
-  historyEntries.n = 3;
-  Object.defineProperty(window.history, 'length', { configurable: true, get: () => historyEntries.n });
+  vi.setSystemTime((clock += 5000)); // a Back pressed in the last test is not this one's double tap
+  steps = vi.spyOn(window.history, 'go').mockImplementation(() => {});
   Object.values(router).forEach((f) => f.mockClear());
 });
 afterEach(() => {
   sessionStorage.clear();
-  delete (window.history as { length?: number }).length;
+  delete (window as { navigation?: unknown }).navigation;
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('CH-11912 Rounds library: the search and the grouping come back', () => {
@@ -116,14 +125,14 @@ describe('CH-11912 Rounds library and review: Back is a real Back when the revie
     const user = userEvent.setup();
     render(library());
     expect(openedFromLibrary(ROUND)).toBe(false);
-    await user.click(screen.getByRole('link', { name: /^26 Sat Sep Finley GC .* E 72$/ }));
+    await user.click(screen.getByRole('link', { name: /^Sep 26 Finley GC,? .* 72 even par$/ }));
     expect(openedFromLibrary(ROUND)).toBe(true);
     expect(openedFromLibrary('a0000000-0000-4000-8000-000000000002')).toBe(false);
   });
 
   it('a new-tab open (a modifier or a non-left button) writes no note: a copied note could not be stepped back from', () => {
     render(library());
-    const row = screen.getByRole('link', { name: /^26 Sat Sep Finley GC .* E 72$/ });
+    const row = screen.getByRole('link', { name: /^Sep 26 Finley GC,? .* 72 even par$/ });
     fireEvent.click(row, { ctrlKey: true });
     fireEvent.click(row, { metaKey: true });
     fireEvent.click(row, { shiftKey: true });
@@ -136,27 +145,41 @@ describe('CH-11912 Rounds library and review: Back is a real Back when the revie
 
   it('a tab with no history behind the review (a copied note in a new tab) goes to the library’s address, not a Back that does nothing', async () => {
     const user = userEvent.setup();
-    historyEntries.n = 1;
+    cameFrom(null);
     noteOpenedFromLibrary(PREVIEW_REVIEW.id);
     const first = render(review());
     await user.click(screen.getByRole('link', { name: /Rounds/ }));
-    expect(router.back).not.toHaveBeenCalled();
+    expect(steps).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith(LIBRARY);
+    router.replace.mockClear();
     first.unmount();
 
     phoneState.on = true;
     render(review());
     await user.click(screen.getByRole('button', { name: 'phone back to Rounds' }));
-    expect(router.back).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalledWith('/golf/dashboard/rounds');
+    expect(steps).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith(LIBRARY);
+  });
+
+  it('a round opened again from its course’s history goes to the library Back names, not back to the course', async () => {
+    const user = userEvent.setup();
+    noteOpenedFromLibrary(PREVIEW_REVIEW.id);
+    cameFrom('/golf/dashboard/rounds/course/finley');
+    render(review());
+    await user.click(screen.getByRole('link', { name: /Rounds/ }));
+    expect(steps).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith(LIBRARY);
   });
 
   it('the review’s Back steps back in history (the library returns with its search and its place), and pushes nothing', async () => {
     const user = userEvent.setup();
     noteOpenedFromLibrary(PREVIEW_REVIEW.id);
+    cameFrom(LIBRARY);
     render(review());
     await user.click(screen.getByRole('link', { name: /Rounds/ }));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(steps).toHaveBeenCalledExactlyOnceWith(-1);
     expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('with no note (a deep link, a fresh tab, Home’s round) Back goes to the library’s address, as before', async () => {
@@ -166,7 +189,7 @@ describe('CH-11912 Rounds library and review: Back is a real Back when the revie
     expect(back.getAttribute('href')).toBe('/golf/dashboard/rounds');
     // The address is the link's own; nothing steps back.
     await user.click(back);
-    expect(router.back).not.toHaveBeenCalled();
+    expect(steps).not.toHaveBeenCalled();
   });
 
   it('a note for another round is not this round’s', async () => {
@@ -174,7 +197,7 @@ describe('CH-11912 Rounds library and review: Back is a real Back when the revie
     noteOpenedFromLibrary('a0000000-0000-4000-8000-000000000002');
     render(review());
     await user.click(screen.getByRole('link', { name: /Rounds/ }));
-    expect(router.back).not.toHaveBeenCalled();
+    expect(steps).not.toHaveBeenCalled();
   });
 
   it('a new-tab click (a modifier) is the address’s: nothing steps back', () => {
@@ -182,42 +205,47 @@ describe('CH-11912 Rounds library and review: Back is a real Back when the revie
     render(review());
     fireEvent.click(screen.getByRole('link', { name: /Rounds/ }), { ctrlKey: true });
     fireEvent.click(screen.getByRole('link', { name: /Rounds/ }), { metaKey: true });
-    expect(router.back).not.toHaveBeenCalled();
+    expect(steps).not.toHaveBeenCalled();
   });
 
   it('a coach who opened the round from Team rounds goes back there, in history', async () => {
     const user = userEvent.setup();
     noteOpenedFromLibrary(PREVIEW_REVIEW_COACH.id);
+    cameFrom(LIBRARY);
     render(review(PREVIEW_REVIEW_COACH));
     await user.click(await screen.findByRole('link', { name: /Rounds/ }));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(steps).toHaveBeenCalledExactlyOnceWith(-1);
   });
 
   it('a coach with no note (a deep link, Stats’ round list) goes back to the player’s rounds on Stats', async () => {
     const user = userEvent.setup();
     render(review(PREVIEW_REVIEW_COACH));
     await user.click(screen.getByRole('link', { name: /Jonah Okafor/ }));
-    expect(router.back).not.toHaveBeenCalled();
+    expect(steps).not.toHaveBeenCalled();
   });
 
   it('on the phone the same: a step back when opened from the library, the address otherwise', async () => {
     const user = userEvent.setup();
     phoneState.on = true;
     noteOpenedFromLibrary(PREVIEW_REVIEW.id);
+    cameFrom(LIBRARY);
     const first = render(review());
     await user.click(screen.getByRole('button', { name: 'phone back to Rounds' }));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(steps).toHaveBeenCalledExactlyOnceWith(-1);
     expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
     first.unmount();
 
     sessionStorage.clear();
+    cameFrom(null);
+    vi.setSystemTime((clock += 5000));
     render(review());
     await user.click(screen.getByRole('button', { name: 'phone back to Rounds' }));
-    expect(router.push).toHaveBeenCalledWith('/golf/dashboard/rounds');
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith(LIBRARY);
+    expect(steps).toHaveBeenCalledTimes(1);
   });
 
-  it('a blocked store costs only the step back: Back goes to the address', async () => {
+  it('a blocked store leaves Back working: it goes to the address when no page of ours came before', async () => {
     const user = userEvent.setup();
     const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
@@ -225,7 +253,7 @@ describe('CH-11912 Rounds library and review: Back is a real Back when the revie
     phoneState.on = true;
     render(review());
     await user.click(screen.getByRole('button', { name: 'phone back to Rounds' }));
-    expect(router.push).toHaveBeenCalledWith('/golf/dashboard/rounds');
+    expect(router.replace).toHaveBeenCalledWith(LIBRARY);
     get.mockRestore();
   });
 });
@@ -249,7 +277,7 @@ describe('CH-11912 Rounds library inside the shell frame: the search and the pla
     await user.type(screen.getByRole('searchbox', { name: 'Search rounds by course' }), 'finley');
     canvas.scrollTop = 520;
     canvas.dispatchEvent(new Event('scroll'));
-    await user.click(screen.getByRole('link', { name: /^26 Sat Sep Finley GC .* E 72$/ }));
+    await user.click(screen.getByRole('link', { name: /^Sep 26 Finley GC,? .* 72 even par$/ }));
 
     view.rerender(page(REV, review()));
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });

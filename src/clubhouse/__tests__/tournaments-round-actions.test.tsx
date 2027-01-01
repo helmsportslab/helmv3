@@ -5,7 +5,7 @@ import { FieldSheet, SwapSheet, useOfficial } from '../screens/tournaments/round
 import './dialog-polyfill';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const saveField = vi.hoisted(() => vi.fn());
 const substitute = vi.hoisted(() => vi.fn());
 const mark = vi.hoisted(() => vi.fn());

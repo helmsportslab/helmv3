@@ -13,6 +13,7 @@ import { GateChecking, GateKey, PasswordInput, PasswordRules } from './gate-fiel
 import { isPlainClick, ResetForm, ResetSent, type ResetWords } from './ForgotPassword';
 import { RESET_FORM_REPLACED, RESET_LINK_EXPIRED, resetFieldProblem, type ResetFieldProblem } from './reset-state';
 import { resetWrites, type ResetWrites } from './reset-writes';
+import { forgetRecovery } from './reset-recovery';
 import { Input } from '../../ui/Input';
 
 export type ResetStage = 'checking' | 'unchecked' | 'form' | 'expired' | 'sent' | 'saved';
@@ -61,6 +62,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
   // The form ended because the device signed in again, not because the link ran out.
   const [replaced, setReplaced] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [saving, setSaving] = useState(false);
   // A one-time token is spent by the first check: a development double effect must not make a second one.
   const started = useRef(false);
 
@@ -106,8 +108,15 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
   // The link signed this device in, so from the form on the way out is the dashboard: sign in would only pass it on.
   const signedIn = view === 'form' || view === 'saved';
   const keepPassword = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Not while the new password is on its way: they would leave thinking the old one stands.
+    if (saving) {
+      e.preventDefault();
+      return;
+    }
     if (!isPlainClick(e)) return;
     e.preventDefault();
+    // They kept the old password, so the link's form is done with: coming back to this page asks for a new link.
+    forgetRecovery();
     to('/golf/dashboard');
   };
 
@@ -115,11 +124,12 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
     <GateFrame
       label="Choose a new password"
       say={{ title: 'Back on the course in a minute.', line: 'A new password, and you’re in' }}
-      back={signedIn ? { href: '/golf/dashboard', label: 'Your dashboard' } : { href: '/golf/login', label: 'Sign in' }}
+      back={signedIn ? { href: '/golf/dashboard', label: 'Your dashboard', onClick: keepPassword, held: saving } : { href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={view}
       dir={dir}
       stageRef={stageRef}
+      settle={view !== 'expired'}
     >
       {view === 'checking' ? (
         <GateChecking title="Reset your password" line="Checking your link…" newPassword code="CH-15430" />
@@ -141,6 +151,8 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
             go('expired');
           }}
           onKeep={keepPassword}
+          saving={saving}
+          setSaving={setSaving}
         />
       ) : view === 'expired' ? (
         <ResetForm
@@ -173,6 +185,8 @@ function NewPassword({
   onSaved,
   onOver,
   onKeep,
+  saving: busy,
+  setSaving: setBusy,
 }: {
   email: string;
   previous: string | null;
@@ -185,6 +199,9 @@ function NewPassword({
   onOver: (why: 'expired' | 'replaced') => void;
   /** They remembered the password they have, so it stays. */
   onKeep: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** The save is on its way: the frame's way back waits for its answer too. */
+  saving: boolean;
+  setSaving: (on: boolean) => void;
 }) {
   const ids = useId();
   const rulesId = `${ids}-rules`;
@@ -195,7 +212,6 @@ function NewPassword({
   const [confirmTouched, setConfirmTouched] = useState(false);
   const [problem, setProblem] = useState<(ResetFieldProblem & { server?: boolean }) | null>(preview?.field ? { ...preview.field, server: true } : null);
   const [banner, setBanner] = useState(preview?.banner ?? '');
-  const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   // Bumped on every refusal so a repeated one still moves focus and shakes again.
   const [nonce, setNonce] = useState(0);
@@ -268,7 +284,9 @@ function NewPassword({
       return;
     }
     // Every OTHER session is signed out (owner 2026-10-18): whoever prompted the reset loses access, this device stays.
-    onSaved(await writes.revokeOthers());
+    const othersOut = await writes.revokeOthers();
+    setBusy(false);
+    onSaved(othersOut);
   }
 
   const shake = nonce > 0 && problem ? (nonce % 2 ? 'a' : 'b') : undefined;
@@ -336,7 +354,7 @@ function NewPassword({
       <GateKey idle="Save password" working="Saving…" busy={busy} code="CH-15431" />
       <p className="ch-au-alt">
         Remembered it?{' '}
-        <Link data-ctl="CTL-P015-022" href="/golf/dashboard" onClick={onKeep}>
+        <Link data-ctl="CTL-P015-022" href="/golf/dashboard" onClick={onKeep} aria-disabled={busy || undefined}>
           Go to your dashboard
         </Link>
       </p>

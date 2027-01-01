@@ -151,7 +151,7 @@ describe('I-1 two classes with one name', () => {
   it('the review says which row is on the schedule, and which is there at another time', () => {
     const row = toImportRow(PREVIEW_PARSED.find((p) => p.course_code === 'STAT 201')!);
     const at = (r: ChImportRow) => checkRows([{ ...r, semester: 'Fall 2026' }], '12', PREVIEW_CLASSES.classes.list, 'Fall 2026').get(r.key);
-    expect(at(row)).toEqual({ text: expect.stringMatching(/won’t be added again/), holds: false });
+    expect(at(row)).toEqual({ text: expect.stringMatching(/won’t be added again/), holds: false, there: true });
     expect(at({ ...row, ...lab })).toEqual({ text: expect.stringMatching(/at another time/), holds: false });
   });
 });

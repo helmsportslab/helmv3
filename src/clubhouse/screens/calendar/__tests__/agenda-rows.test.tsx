@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { LazyMotion, domMax } from 'motion/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -58,9 +59,48 @@ describe('a List row’s words', () => {
   });
 });
 
+describe('the earlier days', () => {
+  const past = ev({ id: 'gone', date: '2026-10-10' });
+  const day = (c: HTMLElement, name: string) => [...c.querySelectorAll<HTMLElement>('.ch-ag__day')].find((d) => d.getAttribute('aria-label') === name);
+  it('leave in place when they are hidden, out of reach at once, while today’s stay', () => {
+    const { container: c } = render(
+      <LazyMotion features={domMax}>
+        <AgendaView events={[past, ...two]} people={new Map()} now={{ date: '2026-10-14', hour: 12 }} selId={null} flagged={flagged} onSelect={() => {}} />
+      </LazyMotion>,
+    );
+    const key = c.querySelector<HTMLButtonElement>('.ch-ag__earlier button')!;
+    fireEvent.click(key);
+    expect(key.getAttribute('aria-expanded')).toBe('true');
+    expect(day(c, 'Sat 10')!.hasAttribute('data-leaving')).toBe(false);
+    fireEvent.click(key);
+    expect(day(c, 'Sat 10')!.hasAttribute('data-leaving')).toBe(true);
+    expect(day(c, 'Sat 10')!.getAttribute('aria-hidden')).toBe('true');
+    expect(day(c, 'Today')!.hasAttribute('data-leaving')).toBe(false);
+  });
+
+  it('a change to what the List shows is not a leaving: the day goes at once', () => {
+    const props = { people: new Map(), now: { date: '2026-10-14', hour: 12 }, selId: null, flagged: new Set<string>(), onSelect: () => {} };
+    const tomorrow = ev({ id: 'next', date: '2026-10-15' });
+    const shown = (events: ChCalEvent[]) => (
+      <LazyMotion features={domMax}>
+        <AgendaView events={events} {...props} />
+      </LazyMotion>
+    );
+    const { container, rerender } = render(shown([...two, tomorrow]));
+    rerender(shown(two));
+    const gone = day(container, 'Tomorrow');
+    expect(!gone || gone.style.display === 'none').toBe(true);
+  });
+});
+
 describe('the Now tag', () => {
   it('opening a day on the iPhone, stands clear of the date at any text size', () => {
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
     expect(css).toMatch(/\.ch-calm \.ch-ag__now:first-child \{ margin-top: calc\(var\(--ch-space-1_5\) \+ 7 \* var\(--ch-type-k\)\); \}/);
+  });
+
+  it('opening a day on the desktop, stands whole inside the day’s card, which clips what leaves it', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-ag__now:first-child \{ margin-top: calc\(var\(--ch-space-1_5\) \+ 10 \* var\(--ch-type-k\)\); \}/);
   });
 });

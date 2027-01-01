@@ -120,6 +120,19 @@ describe('P-5 cancel and restore', () => {
     }
   });
 
+  it('a cancel still on its Undo as the page closes is sent by a request that outlives the page', async () => {
+    const plain = window.fetch;
+    const dialog = await cancelFromInspector();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel R2' }));
+    let kept = false;
+    t.cancel.mockImplementation(async () => ((kept = window.fetch !== plain), { success: true }));
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    expect(t.cancel).toHaveBeenCalledTimes(1);
+    expect(kept).toBe(true);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
+
   it('Undo un-strikes the round and sends nothing', async () => {
     const dlg = await cancelFromInspector();
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel R2' }));

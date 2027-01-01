@@ -3,6 +3,7 @@
 import { plural } from '../../lib/plural';
 import { CalendarPlus, Check, Copy, RotateCw, Info, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { useRouter } from 'next/navigation';
@@ -38,10 +39,12 @@ import { useLinkedTrip } from './extras';
 import { TYPE_ICON } from './views';
 import { tournamentSavedToast, TournamentSaveNotice, TournamentSection, type TrackBlock } from './editor-tournament';
 import { LIVE_WRITES, type ChQWrites } from '../qualifiers/writes';
-import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, validate, type ChTourErrors, type ChTourState } from '../tournaments/fields/rounds-model';
+import { setupDays, titleStem } from '../tournaments/setup-groups';
+import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, tourStateFromDays, validate, type ChTourErrors, type ChTourState } from '../tournaments/fields/rounds-model';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input, Textarea } from '../../ui/Input';
 import { SaveFailed, usePopupSave, type ChSaveFailure } from './save-failed';
+import { Settle } from './settle';
 import { DraftKept, DraftOffer } from '../../ui/DraftOffer';
 import { useLocalDraft } from '../../lib/use-local-draft';
 import { formatClock } from '../../lib/dates';
@@ -437,6 +440,14 @@ export function EventEditor({
               rsvp: false,
             };
           })();
+    // A tournament entered as one entry a day ("Fall Classic · R1" to "R3") is set up whole: each day keeps its own entry.
+    // One save writes one place, set of notes, invites and reply rule to every day, so days that differ are never set up together.
+    const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    const says = (x: ChCalEvent) => JSON.stringify([x.notes ?? '', x.location ?? '', x.rsvpRequired, [...x.people].sort()]);
+    const open = events.filter((x) => x.type === 'tournament' && !x.round && !x.seriesId && !x.cancelled);
+    const days = e?.type === 'tournament' && !e.round ? setupDays(open.map((x) => ({ id: x.id, title: x.title, date: x.span?.from ?? x.date, end: x.span?.to, tee: x.allDay || x.start == null ? null : hhmm(x.start), says: says(x) })), e.id) : [];
+    const group = days.every((d) => d.says === days[0]!.says) ? tourStateFromDays(days) : null;
+    if (group && seed.track) init.title = titleStem(init.title);
     setTitle(init.title);
     setType(init.type);
     setDate(init.date);
@@ -459,7 +470,7 @@ export function EventEditor({
     setTouched(false);
     setEndPicked(false);
     const first = run?.date ?? (e ?? c)?.span?.from ?? init.date;
-    const nextTour = initialTourState(first, addDays(first, run?.extra ?? spanDays(e ?? c)));
+    const nextTour = group ?? initialTourState(first, addDays(first, run?.extra ?? spanDays(e ?? c)));
     setTour(nextTour);
     setTourBaseline(JSON.stringify(nextTour));
     setTrackPref(seed.track ?? null);
@@ -516,7 +527,7 @@ export function EventEditor({
   const tracked = tourOn && !trackBlock && (trackPref ?? !legacyTour);
   const tourState: ChTourState = { ...tour, name: title };
   const tourErrors: ChTourErrors = tracked ? validate(tourState) : {};
-  const orphanRound = tracked && legacyTour ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
+  const orphanRound = tracked && legacyTour && tour.rounds.every((r) => !r.eventId) ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
   // Who this save takes off the event. Until 23 Dec 2026 they weren't told, and found out by turning up: the coach now
   // picks "Save and tell" or a plain "Save" (CAL-C44). An event that is over has no one to tell.
   const takenOff = base ? base.people.filter((p) => !invited.includes(p)) : [];
@@ -980,6 +991,7 @@ export function EventEditor({
             <Button data-ctl="CTL-P006-071" variant="primary" busy={save.pending && !telling} disabled={save.pending && telling} onClick={() => void submit()}>
               {save.pending && !telling ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Adding…') : primary}
             </Button>
+            <Settle on={`${asksToTell} ${tracked}`} of=".ch-btn" />
 
     </>
       }
@@ -1084,6 +1096,10 @@ export function EventEditor({
               track={tracked}
               onTrack={(on) => {
                 setTrackPref(on);
+                // Several days set up together are named without the "· R1" this one's entry carries, or each round's title
+                // would repeat it; turned back off, the entry has its own title again.
+                const own = seed?.event?.title;
+                if (own && tour.rounds.filter((r) => r.eventId).length > 1) setTitle((t) => (on ? titleStem(t) : t === titleStem(own) ? own : t));
                 setSaid(on ? `Tournament details shown. ${plural(tour.rounds.length, 'round')}.` : 'Tournament details hidden.');
               }}
               legacy={legacyTour}
@@ -1244,6 +1260,8 @@ export function EventEditor({
             <Textarea kind="notes" className="ch-textarea" rows={3} placeholder="What to bring, what you’ll work on" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
           </label>
           <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you add it</DraftKept>
+          {/* What a choice above opens or closes: a day, an end, a scope, the tournament's fields, a missing title, a longer line. */}
+          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" frame />
         </div>
 
         <div className="ch-ed__col">
@@ -1448,6 +1466,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
         />
       )}
       {gone && <p className="ch-ed-askmore">{`Dates already played stay, with their attendance.${plansGo}`}</p>}
+      <Settle on={String(gone)} of=".ch-ed-askmore" frame />
     </Modal>
   );
 }
@@ -1582,6 +1601,13 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
     // Focus starts on Keep link, so Enter never confirms by accident.
     askRef.current?.querySelector('button')?.focus();
   }, [asking]);
+  // The question takes the place of the keys that asked it: answered, the keyboard goes back to the one that asked, or to
+  // the row's own key while its link changes.
+  const list = useRef<HTMLDivElement>(null);
+  const answered = (type: FeedKind, kind: keyof typeof FEED_ASK, went: boolean) => {
+    flushSync(() => setAsking(null));
+    list.current?.querySelector<HTMLElement>(`[data-feed="${type}"] ${went ? '[data-feed-key]' : `[data-ask="${kind}"]`}`)?.focus();
+  };
   useEffect(() => {
     if (!open) return;
     let live = true;
@@ -1662,7 +1688,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
   const busy = create.pending || regenerate.pending || remove.pending;
 
   const confirm = (type: FeedKind, kind: keyof typeof FEED_ASK) => {
-    setAsking(null);
+    answered(type, kind, true);
     void (kind === 'new' ? regenerate : remove).run(type);
   };
 
@@ -1698,40 +1724,42 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
           <Skeleton height={44} />
         </div>
       ) : (
-        <div>
+        <div ref={list}>
           {rows.map((r) => {
             const f = feeds.find((x) => x.type === r.type);
             const ask = f && asking?.type === r.type ? FEED_ASK[asking.kind] : null;
             return (
-              <div key={r.type} className="ch-feed">
+              <div key={r.type} className="ch-feed" data-feed={r.type}>
                 <div className="ch-feed__t" style={{ minWidth: 0 }}>
                   <b>{r.name}</b>
                   <span>{r.desc}</span>
                   {f && <code>{webcalUrl(f.url)}</code>}
                 </div>
                 {f && subscribes ? (
-                  <Button data-ctl="CTL-P006-160" size="sm" leftIcon={CalendarPlus} onClick={() => openInCalendar(webcalUrl(f.url))}>
+                  <Button data-ctl="CTL-P006-160" data={{ 'data-feed-key': '' }} size="sm" leftIcon={CalendarPlus} onClick={() => openInCalendar(webcalUrl(f.url))}>
                     Subscribe
                   </Button>
                 ) : f ? (
-                  <Button data-ctl="CTL-P006-084" size="sm" leftIcon={Copy} onClick={() => void copy(f)}>
+                  <Button data-ctl="CTL-P006-084" data={{ 'data-feed-key': '' }} size="sm" leftIcon={Copy} onClick={() => void copy(f)}>
                     Copy link
                   </Button>
                 ) : (
                   <Button data-ctl="CTL-P006-085"
+                    data={{ 'data-feed-key': '' }}
                     size="sm"
                     disabled={busy}
+                    accessibleWhenDisabled
                     onClick={() => void create.run(r.type)}
                   >
                     Create link
                   </Button>
                 )}
                 {f && asking && ask ? (
-                  <div ref={askRef} className="ch-feed__ask" role="group" aria-label={ask.title(r.name)} data-ch-code={ask.code}>
+                  <div key="ask" ref={askRef} className="ch-feed__ask" role="group" aria-label={ask.title(r.name)} data-ch-code={ask.code}>
                     <b>{ask.title(r.name)}</b>
                     <p>{ask.body}</p>
                     <div className="ch-feed__acts">
-                      <Button data-ctl="CTL-P006-086" size="sm" variant="ghost" onClick={() => setAsking(null)}>
+                      <Button data-ctl="CTL-P006-086" size="sm" variant="ghost" onClick={() => answered(r.type, asking.kind, false)}>
                         Keep link
                       </Button>
                       <Button data-ctl="CTL-P006-087" size="sm" variant={asking.kind === 'remove' ? 'danger' : 'primary'} busy={busy} onClick={() => confirm(r.type, asking.kind)}>
@@ -1747,10 +1775,10 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
                           Copy link
                         </Button>
                       )}
-                      <Button data-ctl="CTL-P006-088" size="sm" variant="ghost" leftIcon={RotateCw} disabled={busy} onClick={() => setAsking({ type: r.type, kind: 'new' })}>
+                      <Button data-ctl="CTL-P006-088" data={{ 'data-ask': 'new' }} size="sm" variant="ghost" leftIcon={RotateCw} disabled={busy} onClick={() => setAsking({ type: r.type, kind: 'new' })}>
                         New link
                       </Button>
-                      <Button data-ctl="CTL-P006-089" size="sm" variant="ghost" leftIcon={Trash2} disabled={busy} onClick={() => setAsking({ type: r.type, kind: 'remove' })}>
+                      <Button data-ctl="CTL-P006-089" data={{ 'data-ask': 'remove' }} size="sm" variant="ghost" leftIcon={Trash2} disabled={busy} onClick={() => setAsking({ type: r.type, kind: 'remove' })}>
                         Remove
                       </Button>
                     </div>
@@ -1759,6 +1787,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
               </div>
             );
           })}
+          <Settle on={[asking?.type, asking?.kind, ...feeds.map((f) => f.id)].join()} of=".ch-feed, .ch-feed > *, .ch-feed code" frame />
         </div>
       )}
     </Modal>

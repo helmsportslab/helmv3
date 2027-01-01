@@ -1,10 +1,12 @@
 'use client';
 
 import { usePushOnce } from '../lib/nav-once';
+import { deliverAfterLeaving } from '../lib/leave-write';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { AnimatePresence, m } from 'motion/react';
 import { Bell as BellIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
 import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
@@ -17,7 +19,7 @@ import { haptic } from '../lib/haptics';
 import { chLiveY, takeSheetFling, useSheetDrag } from '../lib/sheet-drag';
 import { useAfterPaint } from '../lib/use-painted';
 import { CH_DUR, CH_EASE_IOS, CH_EASE_OUT, CH_EASE_SHEET, chFade, chSpring, chSpringCurve } from '../lib/motion';
-import { chAfterArrival } from '../lib/nav-motion';
+import { chAfterArrival, chStayTo } from '../lib/nav-motion';
 import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
 import { useChPhone } from '../lib/use-phone';
 import { useSectionSwitch } from './section-switch';
@@ -28,7 +30,7 @@ import { armRelink } from './relink';
 import { badgeCounts, readOlder } from './bell-older';
 import type { OlderShown } from './BellBriefing';
 import { bellOpenPlan } from './notification-team';
-import { TEAM_SWITCH_REFUSED, teamSwitchFor } from './team-switch';
+import { TEAM_SWITCH_REFUSED, teamSwitchFor, useSwitchingMark } from './team-switch';
 import { chReport, chTrail } from '../lib/track';
 import { useAction, type ServerResult } from '../lib/use-action';
 import { useToast } from '../ui/Toast';
@@ -390,8 +392,9 @@ export function Bell() {
       // The glass Bell closes from its scrim and its Bell, both its own.
       if (glassDesk) return;
       const t = e.target as Node;
-      // The filter menu portals outside the panel; a pick in it isn't an outside click.
-      if (t instanceof Element && t.closest('.ch-menu')) return;
+      // The filter menu and a notice portal outside the panel; a pick in one isn't an outside click. Undo on "All
+      // notifications marked read" put them back and shut the bell on them.
+      if (t instanceof Element && t.closest('.ch-menu, .ch-toasts')) return;
       if (!panel.current?.contains(t) && !btn.current?.contains(t)) close(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -498,7 +501,7 @@ export function Bell() {
     toast({
       tone: 'error',
       title: unsaved.length === 1 ? 'Couldn’t mark it read' : `Couldn’t mark ${unsaved.length} notifications read`,
-      body: 'They show as unread again. Try again.',
+      body: unsaved.length === 1 ? 'It shows as unread again. Try again.' : 'They show as unread again. Try again.',
       code: 'CH-1004',
     });
   };
@@ -550,9 +553,14 @@ export function Bell() {
   };
   // Leaving the page writes it, and so does a team switch, which takes the toast (and its Undo) away without a word.
   useEffect(() => {
-    window.addEventListener('pagehide', flushCleared);
+    const leave = () => {
+      // Shot entry's own requests on close are held as they are, and this would change them too.
+      if (clearing.current && !onShotEntryPage()) deliverAfterLeaving();
+      flushCleared();
+    };
+    window.addEventListener('pagehide', leave);
     return () => {
-      window.removeEventListener('pagehide', flushCleared);
+      window.removeEventListener('pagehide', leave);
       flushCleared();
     };
   }, [flushCleared, activeTeamId]);
@@ -566,6 +574,17 @@ export function Bell() {
     toast({ tone: 'error', title: `Couldn’t switch to ${teamName}`, body, code: 'CH-1003' });
   };
 
+  const [switchingTeam, setSwitching] = useState(false);
+  const [arriving, startArriving] = useTransition();
+  useSwitchingMark(switchingTeam || arriving);
+  /** The team a notice is switching to. Said once it has landed: a team change clears every notice raised before it. */
+  const landing = useRef<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!landing.current || landing.current.id !== activeTeamId) return;
+    const { name } = landing.current;
+    landing.current = null;
+    toast({ title: `Switched to ${name}` });
+  }, [activeTeamId, toast]);
   /**
    * Opens another team's item on its own team (coach audit 13 Nov 2026, §2: Guilford's Messages opened on Demo
    * University's conversation with nothing in it). The switch writes the active-team cookie and revalidates the dashboard,
@@ -573,17 +592,26 @@ export function Bell() {
    * nothing (CH-1003, the switcher's own failure).
    */
   const openOnTeam = async (url: string, team: { id: string; name: string }) => {
+    // From the tap to the new team's page, as the team switcher does: the bell has closed, so without it nothing answers.
+    setSwitching(true);
+    landing.current = team;
     const res = await setActiveTeam(team.id).catch((err: unknown) => {
       chReport(err, { surface: 'shell.bell', action: 'switchTeam', severity: 'medium', extra: { teamId: team.id } });
       return null;
     });
+    setSwitching(false);
     if (!res?.success) {
+      landing.current = null;
       switchFailed(team.name, (res && TEAM_SWITCH_REFUSED[res.reason]) || `You’re still on ${activeTeamName}. Try again.`);
       return;
     }
-    toast({ title: `Switched to ${team.name}` });
-    armRelink(url);
-    pushOnce(url);
+    // The page swaps, never slides: a slide draws a copy of the old team's page, which came back whole under the new one's.
+    startArriving(() =>
+      chStayTo(() => {
+        armRelink(url);
+        pushOnce(url);
+      }),
+    );
   };
 
   const openItem = (item: UnifiedNotificationItem) => {

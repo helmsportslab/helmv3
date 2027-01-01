@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { rowsOf } from '../../../__tests__/tournament-rows';
 import { shapeEvent, shapeHoles, type TourHoleRow } from '../../../data/tournaments-shape';
 import { tourFixture } from '../../../preview/fixtures-tournaments';
+import { countsForTeam, playsRound } from '../import/plan';
+import { buildLive } from '../live-model';
 import { deskRows } from '../desk-model';
 import { HoleGrid } from '../HoleGrid';
 import type { ChTourEvent } from '../types';
@@ -65,6 +67,22 @@ describe('a substitute', () => {
     expect(counted).toBe(e.team.result!.total);
     render(<WhoCounted event={e} rows={rows} round="all" view="team" phone={false} onOpen={() => {}} />);
     expect(screen.getByText('Round 2 sub')).toBeInTheDocument();
+  });
+});
+
+describe('a swap before the round starts', () => {
+  it('puts the player who came in, not the one who went out, in Live, Enter holes and an import', () => {
+    const out = lineup[4]!;
+    const e = shaped((raw) => {
+      raw.rounds = raw.rounds.map((r) => (r.round_event_id === second ? { ...r, status: 'upcoming' as const } : r));
+      raw.playerRounds = raw.playerRounds.filter((p) => p.round_event_id !== second);
+      raw.roundLineups = lineup.map((id, i) => ({ round_event_id: second, team_id: 'team', player_id: i === 4 ? 'sub-1' : id, role: 'lineup', slot: i + 1 }) as (typeof raw.roundLineups)[number]);
+    });
+    const ids = buildLive(e, e.rounds.find((r) => r.number === 2)!).lanes.map((l) => l.playerId);
+    expect(ids).toContain('sub-1');
+    expect(ids).not.toContain(out);
+    expect([playsRound(e, 'sub-1', 2), playsRound(e, out, 2)]).toEqual([true, false]);
+    expect(countsForTeam(e, out, 1)).toBe(true);
   });
 });
 

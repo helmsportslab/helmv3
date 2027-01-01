@@ -87,7 +87,8 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-th .acard b { display: block; font: var(--ch-type-headline);  color: var(--ch-text-primary); letter-spacing: var(--ch-track-16); }
 .ch-ak-th .acard span span { display: block; font: var(--ch-type-detail); font-weight: var(--ch-fw-400);  color: var(--ch-text-secondary); }
 .ch-ak-th .acard .go { padding: 6px 12px; border-radius: var(--ch-radius-sm); background: var(--ch-ak-ak-tint); font: var(--ch-type-detail); font-weight: var(--ch-fw-600);  color: var(--ch-ask-accent); }
-.ch-ak-pane { display: flex; flex-direction: column; width: 452px; flex: none; min-height: 0; background: var(--ch-card-bg); border-left: var(--ch-hairline-w) solid var(--ch-separator); }
+/* The draft beside the conversation: it fills the side column the evidence uses (Ask.tsx). */
+.ch-ak-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--ch-card-bg); }
 .ch-ak-pane header { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 20px; border-bottom: var(--ch-hairline-w) solid var(--ch-separator); }
 .ch-ak-pane header > span:first-child { flex: 1; min-width: 0; }
 .ch-ak-pane header b { display: block; font: var(--ch-type-headline); letter-spacing: var(--ch-track-16); }
@@ -348,15 +349,6 @@ html[data-fw-theme='dark'] .ch-ak-th {
   flex: none;
 }
 
-/* M-ASK-28 to 30: the plan pane is an overlay a tap opens: it slides in on the reveal beat and away on release (3.2). */
-.ch-ak-pane { animation: ch-slide-in var(--ch-dur-reveal) var(--ch-ease-ios) both; }
-.ch-ak-pane.is-leaving { animation: ch-slide-out var(--ch-dur-release) var(--ch-ease-out) both; }
-@media (prefers-reduced-motion: reduce) {
-  .ch-ak-pane { --ch-rm-animation: var(--ch-dur-quick); animation: ch-in var(--ch-dur-quick) linear both; }
-  .ch-ak-pane.is-leaving { --ch-rm-animation: var(--ch-dur-quick); animation: ch-out var(--ch-dur-quick) linear both; }
-}
-[data-motion='off'] .ch-ak-pane { animation: none; }
-
 /* M-ASK-33 to 39: the brief. Its panes change in place on a tap (3.1: content does not travel); the dots and the choice settle. */
 .ch-ak-th .qdots i { transition: transform var(--ch-dur-base) var(--ch-ease-ios), background-color var(--ch-dur-base) var(--ch-ease-out); }
 .ch-ak-th .opt { transition: background-color var(--ch-dur-base) var(--ch-ease-out), box-shadow var(--ch-dur-base) var(--ch-ease-out); }
@@ -532,6 +524,11 @@ html[data-fw-theme='dark'] .ch-ak-th {
   /* The labels share one column as wide as the longest, so "Attachment" can't run into its value at any Text Size. */
   .ch-ak-th .conf:not(.is-pub) .evd .ls { grid-template-columns: max-content minmax(0, 1fr); column-gap: 8px; }
   .ch-ak-th .conf:not(.is-pub) .evd .f { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  /* The saved line has the row to itself; Open and Undo sit under its words, not beside them. */
+  .ch-ak-sv .receipt { flex-wrap: wrap; row-gap: 0; }
+  .ch-ak-sv .receipt > div { flex: 1 0 calc(100% - 22px - var(--ch-space-3)); max-width: calc(100% - 22px - var(--ch-space-3)); }
+  .ch-ak-sv .receipt > div + .lk { margin-left: calc(var(--ch-space-6) + var(--ch-space-1)); }
+  .ch-ak-sv .receipt .lk { min-height: 44px; }
 }
 
 /* ASK-1: an artifact's record reads as labelled rows. */
@@ -655,7 +652,14 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 
 /* Save draft (S-ASK.save): the card docked above an artifact's footer, in the pane and above the phone dock. Its receipt shares the kit's rules above. */
 .ch-ak-sv { display: grid; gap: 0; margin: 12px 16px 4px; overflow: hidden; border-radius: var(--ch-radius-lg); background: var(--ch-card-bg); box-shadow: var(--ch-ask-shadow-2); }
+/* It rises over the draft's keys (from clear: the draft's own column slides in solid, and hands that down), and what it says next (saved, removed) fades in where the choices were. Its way out is leave.ts. */
+.ch-ak-sv { --ch-arrive-o: 0; --ch-arrive-t: translateY(8px); animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards; }
+.ch-ak-sv > :is(.receipt, .cxl) { --ch-arrive-t: none; animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-ak-sv, .ch-ak-sv > :is(.receipt, .cxl) { --ch-arrive-t: none; --ch-rm-animation: var(--ch-dur-quick); }
+}
 .ch-ak-sv .hd { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-ak-sv .hd + .receipt { border-top: 0; }
 .ch-ak-sv .pg { display: grid; place-items: center; flex: none; width: 36px; height: 44px; border-radius: var(--ch-radius-sm); background: var(--ch-well-bg-flat); color: var(--ch-text-secondary); }
 .ch-ak-sv .tt { min-width: 0; flex: 1; display: grid; }
 .ch-ak-sv .tt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); }

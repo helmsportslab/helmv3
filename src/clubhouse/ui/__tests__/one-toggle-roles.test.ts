@@ -36,8 +36,8 @@ const RADIOGROUPS: Record<string, number> = {
   'screens/practice/NewPlanSheet.tsx': 3,
   // A player's recruiting stages: a stepped track, not peer keys.
   'screens/recruiting/RecruitingPhone.tsx': 1,
-  // The hole map: a grid of holes that opens a detail.
-  'screens/rounds/HoleMap.tsx': 1,
+  // The hole map's bars, one per hole, each opening its detail (course page design A, 31 Dec 2026: moved out of HoleMap).
+  'screens/rounds/HoleBars.tsx': 1,
   // Tee colour swatches, and the qualifier option rows.
   'screens/rounds/setup/AddCourseSheet.tsx': 1,
   'screens/rounds/setup/RoundSetup.tsx': 1,

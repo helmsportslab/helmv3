@@ -48,7 +48,10 @@ rejected the result; this tree exists so that cannot happen again.
     no lit rim) for four named things, and only these:
     - Hero figures count up once per screen per session, on the first view a
       client renders: Home's figures (`screens/home/ScoringTile.tsx`), the Stats team and player hero figures (the scoring
-      average, a player's SG total) and the Rounds season figures. From 0, or
+      average, a player's SG total). The Rounds screens have one: the green
+      masthead's lead number, from 90% of itself over 460 ms, once as the page
+      lands (approved design A, 31 Dec 2026;
+      `screens/rounds/frame/lead-count.ts`). From 0, or
       from 90% of a decimal figure of 20 or more, from 0 over 525 ms on
       the one curve, ending exactly on the figure (`CH_HERO_COUNT` in
       `lib/motion.ts`; `lib/hero-count.ts`, `ui/HeroCount.tsx`, DigitRoll's

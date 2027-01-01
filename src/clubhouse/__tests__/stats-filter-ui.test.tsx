@@ -35,7 +35,9 @@ async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
 }
-const y = new Date().getUTCFullYear();
+/** Mid-season: a range is named without its year only within the year, and the season opens in August. */
+const NOW = new Date('2026-10-21T15:00:00Z');
+const y = NOW.getUTCFullYear();
 const RANGE = { from: `${y}-09-01`, to: `${y}-09-29` };
 const BASE = '/golf/dashboard/stats';
 
@@ -112,12 +114,16 @@ const lastPush = () => router.push.mock.lastCall?.[0];
 const pickRows = () => [...dialog().querySelectorAll('.ch-sf-list[aria-label] li')].map((li) => li.textContent);
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   hapticSpy.mockClear();
   trailSpy.mockClear();
   router.push.mockClear();
   router.refresh.mockClear();
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('Team stats · the filter bar', () => {
   it('no Filter button before a round exists (the first-run page); a filter that is on always shows, so it can be cleared', async () => {

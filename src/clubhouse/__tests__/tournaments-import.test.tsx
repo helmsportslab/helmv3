@@ -7,7 +7,7 @@ import './dialog-polyfill';
 const save = vi.fn();
 const toast = vi.fn();
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 vi.mock('@/app/golf/actions/tournaments-import', () => ({ importTournamentResults: (...a: unknown[]) => save(...a) }));
 vi.mock('../ui/Toast', async (orig) => ({ ...(await orig<typeof import('../ui/Toast')>()), useToast: () => toast, useDelayedToast: () => () => () => {} }));
 

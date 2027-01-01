@@ -1,92 +1,88 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PREVIEW_REVIEW_COACH } from '../../../preview/fixtures-round-review';
-import { ScoreFlow, worstPlace } from '../RoundZones';
+import type { ChReviewHole } from '../../../data/round-review-shape';
+import { ScoreFlow } from '../RoundZones';
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
+afterEach(cleanup);
 
-const r = PREVIEW_REVIEW_COACH;
-
-/** The size the stylesheet sets the picture's words at, as `useLabelSize` reads it (12 on a desk, 34 on a phone's stage). */
-const drawnAt = (px: number) => {
-  const real = window.getComputedStyle.bind(window);
-  vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) =>
-    el instanceof SVGElement && el.tagName.toLowerCase() === 'text' ? ({ fontSize: `${px}px`, display: 'inline' } as unknown as CSSStyleDeclaration) : real(el, pseudo),
-  );
+const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/rounds.css'), 'utf8');
+/** Par 4s with these strokes to par; null is a hole with no score. */
+const holes = (deltas: (number | null)[]): ChReviewHole[] =>
+  deltas.map((d, i) => ({ n: i + 1, par: 4, yards: null, score: d == null ? null : 4 + d, putts: null, fairway: null, gir: null, penalties: 0, shots: [] }));
+const draw = (deltas: (number | null)[], over: Partial<Parameters<typeof ScoreFlow>[0]> = {}) => {
+  const { container } = render(<ScoreFlow holes={holes(deltas)} outScore={36} outToPar={0} inScore={36} inToPar={0} selected={2} {...over} />);
+  return container;
 };
+const NINE = [0, 1, 0, -1, 0, 0, 1, 0, 0];
 
-const chart = () => {
-  const { container } = render(<ScoreFlow holes={r.holes} outScore={r.front.score} outToPar={r.front.toPar} inScore={r.back.score} inToPar={r.back.toPar} />);
-  const svg = container.querySelector('svg')!;
-  const dots = [...svg.querySelectorAll('.ch-rzdots circle:not(.ch-rzdot__halo)')].map((c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')) }));
-  const ticks = [...svg.querySelectorAll('text[text-anchor="end"].ch-num')].filter((t) => /^(E|[+−]\d+)$/.test(t.textContent ?? ''));
-  const worst = [...svg.querySelectorAll('text')].find((t) => /^Hole \d+: /.test(t.textContent ?? ''));
-  return { dots, ticks, worst };
-};
-
-/**
- * Phone premium sweep (12 Nov 2026), measured in WebKit at 390: the running score's labels are 34 units on a phone's
- * stage. The score labels ended 4px from hole 1's dot and their rows overlapped (16px apart, 17px tall), and "Hole 2: +1"
- * ran through the dots of holes 3 and 4. The axis and the label now follow the words' size; a desk's 12 is as it was.
- */
-describe('the running score on a phone: the axis clears hole 1 and the label clears the line', () => {
-  it('the score labels end a 0.75em gap short of hole 1, and none runs off the left', () => {
-    drawnAt(34);
-    const { dots, ticks } = chart();
-    const hole1 = dots[0]!.x;
-    for (const t of ticks) {
-      const right = Number(t.getAttribute('x'));
-      expect(hole1 - right).toBeGreaterThanOrEqual(0.75 * 34);
-      expect(right - (t.textContent ?? '').length * 34 * 0.62).toBeGreaterThanOrEqual(0);
-    }
+/** The running line of the approved design (design A, 31 Dec 2026): one line on green, par named, no axis and no labels on it. */
+describe('the running line', () => {
+  it('names par once and dots only the holes that moved the score', () => {
+    const c = draw(NINE);
+    expect(c.querySelector('.ch-rzl__parl')!.textContent).toBe('Par');
+    expect([...c.querySelectorAll('.ch-rzl__dot')].map((d) => d.className.replace('ch-rzl__dot ', ''))).toEqual(['is-over', 'is-under', 'is-over']);
+    expect(c.querySelector('svg text')).toBeNull();
   });
 
-  it('the rows written stand at least 1.25em apart, counted from E', () => {
-    drawnAt(34);
-    const { ticks } = chart();
-    const shown = ticks.map((t) => Number(t.getAttribute('y')));
-    expect(shown.length).toBeGreaterThanOrEqual(2);
-    expect(shown).toContain(Number(ticks.find((t) => t.textContent === 'E')!.getAttribute('y')));
-    for (let i = 1; i < shown.length; i++) expect(Math.abs(shown[i]! - shown[i - 1]!)).toBeGreaterThanOrEqual(1.25 * 34);
+  it('rises when the player gains on par', () => {
+    const top = (i: number) => parseFloat(dots[i]!.style.top);
+    const dots = draw([1, -1, -1]).querySelectorAll<HTMLElement>('.ch-rzl__dot');
+    expect(top(1)).toBeLessThan(top(0));
+    expect(top(2)).toBeLessThan(top(1));
   });
 
-  it('the costliest hole’s label covers no dot', () => {
-    drawnAt(34);
-    const { dots, worst } = chart();
-    expect(worst).toBeDefined();
-    const x = Number(worst!.getAttribute('x'));
-    const y = Number(worst!.getAttribute('y'));
-    const w = (worst!.textContent ?? '').length * 34 * 0.6;
-    const left = worst!.getAttribute('text-anchor') === 'end' ? x - w : worst!.getAttribute('text-anchor') === 'middle' ? x - w / 2 : x;
-    for (const d of dots) {
-      const clear = d.x + 9 <= left || d.x - 9 >= left + w || d.y + 9 <= y - 0.72 * 34 || d.y - 9 >= y + 0.22 * 34;
-      expect(clear, `dot at ${d.x},${d.y}`).toBe(true);
-    }
+  it('rings the chosen hole, and strengthens its number and those that moved the score', () => {
+    const c = draw(NINE, { selected: 3 });
+    expect(c.querySelector('.ch-rzl__ring')!.className).toContain('is-par');
+    expect([...c.querySelectorAll('.ch-rzl__ns .is-strong')].map((s) => s.textContent)).toEqual(['2', '3', '4', '7']);
   });
 
-  it('on a desk the axis and the label are where they were: 52, 14 to the left, 30 under the dot', () => {
-    drawnAt(12);
-    const { dots, ticks, worst } = chart();
-    expect(dots[0]!.x).toBe(52);
-    for (const t of ticks) expect(Number(t.getAttribute('x'))).toBe(52 - 14);
-    const worstN = Number(/^Hole (\d+)/.exec(worst!.textContent ?? '')![1]);
-    const dot = dots[r.holes.findIndex((h) => h.n === worstN)]!;
-    expect(Number(worst!.getAttribute('y'))).toBe(dot.y + 30);
+  it('leaves a gap where a hole has no score, and says so when there is too little to draw', () => {
+    const d = draw([0, 1, null, 0, 0]).querySelector('.ch-rzl__line')!.getAttribute('d')!;
+    expect(d.match(/M/g)).toHaveLength(2);
+    expect(draw([0, null, null]).textContent).toContain('needs two holes');
   });
 
-  it('flips over the dot when under it would cross the line', () => {
-    // A dot with the line falling away under it to the right: under is crossed, over is clear.
-    const pts = [
-      { x: 100, y: 100 },
-      { x: 140, y: 100 },
-      { x: 180, y: 140 },
-      { x: 220, y: 160 },
-    ];
-    const at = worstPlace({ at: 140, dotY: 100, text: 'Hole 2: +1', fs: 34, pts, x0: 75, x1: 690, top: 44, par: 44, blocks: [] });
-    expect(at!.y).toBeLessThan(100);
+  it('reads a hole out under a pointer, and takes the card away when it leaves', () => {
+    const c = draw(NINE);
+    const plot = c.querySelector<HTMLElement>('.ch-rzl__plot')!;
+    plot.getBoundingClientRect = () => ({ left: 0, width: 80, top: 0, height: 80, right: 80, bottom: 80, x: 0, y: 0, toJSON: () => '' });
+    const hit = c.querySelector('.ch-rzl__hit')!;
+    fireEvent.pointerMove(hit, { clientX: 31, pointerType: 'mouse' });
+    expect(c.querySelector('.ch-rzl__tip')!.className).toContain('is-shown');
+    expect(c.querySelector('.ch-rzl__tip b')!.textContent).toMatch(/^Hole \d · Par 4$/);
+    fireEvent.pointerLeave(hit);
+    expect(c.querySelector('.ch-rzl__tip')!.className).not.toContain('is-shown');
+  });
+
+  it('picks the hole nearest a click', () => {
+    const onPick = vi.fn();
+    const c = draw(NINE, { onPick });
+    c.querySelector<HTMLElement>('.ch-rzl__plot')!.getBoundingClientRect = () => ({ left: 0, width: 80, top: 0, height: 80, right: 80, bottom: 80, x: 0, y: 0, toJSON: () => '' });
+    fireEvent.click(c.querySelector('.ch-rzl__hit')!, { clientX: 61 });
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(7, 'pointer');
+    // The chosen hole can be tapped again: the page takes the reader back to its card.
+    fireEvent.click(c.querySelector('.ch-rzl__hit')!, { clientX: 10 });
+    expect(onPick).toHaveBeenLastCalledWith(2, 'pointer');
+  });
+
+  it('brings a green plate only where the page has none', () => {
+    expect(draw(NINE).querySelector('.ch-rzl')!.className).toContain('is-plate');
+    expect(draw(NINE, { on: 'green' }).querySelector('.ch-rzl')!.className).not.toContain('is-plate');
+  });
+
+  // Eighteen two-figure numbers met at 320 and at the largest text; each now has at most a share of the row.
+  it.each(['.ch-rzl__ns span', '.ch-rv .ch-rzpt__c em'])('keeps eighteen hole numbers apart at any text size: %s', (sel) => {
+    const rules = css.split(`\n${sel} {`).slice(1).map((r) => r.slice(0, r.indexOf('}'))).join();
+    const [, floor, share] = /font-size: max\((\d+)px, min\(calc\(12 \* var\(--ch-type-k\)\), ([\d.]+)cqi\)\)/.exec(rules)!;
+    const cqi = Number(share);
+    // Two figures are about 1.25 of their size, and the smallest share is a eighteenth of the row.
+    expect(cqi * 1.25).toBeLessThan(100 / 18);
+    // Never under the 11px a label may be, which still fits eighteen across the 256px row of a 320px phone.
+    expect(Number(floor)).toBe(11);
+    expect(Number(floor) * 1.25 * 18).toBeLessThan(256);
   });
 });

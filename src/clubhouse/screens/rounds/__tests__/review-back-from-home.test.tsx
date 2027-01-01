@@ -32,11 +32,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const tree = (fromHome: boolean) => (
+const tree = (fromHome: boolean, review = PREVIEW_REVIEW_COACH) => (
   <LazyMotion features={domAnimation}>
     <ToastProvider>
       <div className="ch-root" data-ui="clubhouse">
-        <RoundReview review={PREVIEW_REVIEW_COACH} fromHome={fromHome} />
+        <RoundReview review={review} fromHome={fromHome} />
       </div>
     </ToastProvider>
   </LazyMotion>
@@ -50,7 +50,7 @@ describe('a round opened from Home names its Back Home (audit 2026-11-18)', () =
 
   it('the desktop Back reads Home and goes there; without it a coach’s still goes to the player’s Stats', () => {
     const back = (fromHome: boolean) => {
-      const a = /<a[^>]*class="ch-rv-back"[^>]*>[\s\S]*?<\/a>/.exec(renderToString(tree(fromHome)))?.[0] ?? '';
+      const a = /<a[^>]*class="ch-rf__back"[^>]*>[\s\S]*?<\/a>/.exec(renderToString(tree(fromHome)))?.[0] ?? '';
       return [a.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim(), /href="([^"]*)"/.exec(a)?.[1]?.replace(/&amp;/g, '&') ?? ''];
     };
     expect(back(true)).toEqual(['Home', '/golf/dashboard']);
@@ -65,6 +65,12 @@ describe('a round opened from Home names its Back Home (audit 2026-11-18)', () =
     cleanup();
     render(tree(false));
     expect(phoneBack.at(-1)?.label).toBe('Stats');
+  });
+
+  it('a former player’s round goes back to Rounds, and the phone bar says so', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
+    render(tree(false, { ...PREVIEW_REVIEW_COACH, playerName: null, playerFormer: true, coachView: true }));
+    expect(phoneBack.at(-1)?.label).toBe('Rounds');
   });
 
   it('the dashboard route reads ?from=home and hands it to the review', () => {

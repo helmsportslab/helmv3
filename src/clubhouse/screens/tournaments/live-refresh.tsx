@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { tourTime } from './format';
+import { useStalePage } from './keep-good';
 import '../../styles/tournaments-live.css';
 
 /** How often a page re-reads while a round is in play: the tournament tables are not in the realtime publication. */
@@ -43,10 +44,12 @@ export function useLiveRefresh(active: boolean, readAt: string, ms: number = LIV
 
 /** When the scores on screen were read, and, while the round is played, that the page keeps up or can't. */
 export function LiveStamp({ readAt, timezone, playing, behind }: { readAt: string; timezone: string; playing: boolean; behind: boolean }) {
+  // Under "This page may be out of date" it says only when the scores were read, not that the page keeps up.
+  const stale = useStalePage();
   return (
     <span className={'ch-tour-live-muted' + (behind ? ' is-behind' : '')} data-ch-live-asof="">
       Updated <span className="ch-num">{tourTime(readAt, timezone)}</span>
-      {playing && !behind ? ' · every 30 seconds' : ''}
+      {playing && !behind && !stale ? ' · every 30 seconds' : ''}
       {/* Said once when it starts, not on every try. */}
       <span role="status">{behind ? ' · Can’t update, retrying' : ''}</span>
     </span>

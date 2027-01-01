@@ -110,7 +110,7 @@ export function HoleSheet({
       }
       return res;
     },
-    (n) => ({ done: '', failed: `Couldn’t save hole ${n}`, hint: 'The score is as it was. Try again.', code: 'CH-16072' }),
+    (n) => ({ done: '', failed: `Couldn’t save hole ${n}`, hint: 'The score is as it was. Try again.', code: 'CH-16072', about: `hole ${roundEventId} ${playerId} ${n}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
 

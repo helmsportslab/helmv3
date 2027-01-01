@@ -70,6 +70,17 @@ describe('the comparison (W-TEAM-11)', () => {
   });
 });
 
+describe('one figure, one unit', () => {
+  it('a gap the read calls points is points in the comparison too, and a rate stays a rate', () => {
+    const { unmount } = show({ ins: read({ value: '23 pts' }) });
+    expect(document.body.textContent).toContain('40 pts');
+    expect(document.body.textContent).not.toContain('40%');
+    unmount();
+    show({ ins: read({ value: '40%' }) });
+    expect(document.body.textContent).toContain('40%');
+  });
+});
+
 describe('by viewer (W-LNS-12, AC-READ-07)', () => {
   it('a coach sees the cause word and Assign; the team sheet offers no Dismiss (W-TEAM-12)', () => {
     show();

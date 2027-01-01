@@ -1,13 +1,24 @@
 /* Launch readiness F-03: Practice hours, under Calendar (screens/calendar/hours). Its own prefix, .ch-hrs-. */
 
-.ch-hrs {
+.ch-hrs,
+.ch-hrs-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.ch-hrs {
   max-width: var(--ch-measure-wide);
   margin: 0 auto;
   padding: var(--ch-space-5) 28px 60px;
   color: var(--ch-text-primary);
+}
+
+/* While a week or a fresh read is on its way what it will replace dims, as the Calendar's page does; the head never does. */
+.ch-hrs-turn {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-hrs[aria-busy='true'] > .ch-hrs-turn {
+  opacity: 0.7;
 }
 
 /* Head: the way back, the team and its association, the title, the limits; the week and the actions beside it. */
@@ -65,6 +76,7 @@
 .ch-hrs-lim {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: var(--ch-space-1) var(--ch-space-3);
   margin: var(--ch-space-1) 0 0;
   font: var(--ch-type-body);
@@ -556,6 +568,20 @@
   gap: var(--ch-space-3);
 }
 
+/* A season's two dates stand side by side while both read in full; a pair with a year in it ("Wed, Mar 10, 2027") takes a
+   line each instead of losing its year (full check, 31 Dec 2026). */
+.ch-hrs-form__set > .ch-hrs-form__row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.ch-hrs-form__set > .ch-hrs-form__row > * {
+  flex: 1 1 max-content;
+  min-width: min(100%, calc(140 * var(--ch-type-k)));
+}
+.ch-hrs-form__set .ch-df__in {
+  field-sizing: content; /* as wide as its date asks; where a browser has no field-sizing the pair stacks */
+}
+
 /* Stage 2, Part 6 (approved Calendar design, 30 Dec 2026): Limits and Adjust in the one form shape. The head, body and foot
    come from the shared pop-up (`.ch-modal--large`, controls.css); this adds the form's own fields and keys. */
 .ch-hrs-sheet {
@@ -618,7 +644,7 @@
   letter-spacing: var(--ch-track-17);
 }
 /* The strip of a save that failed takes the line above the keys. */
-.ch-hrs-sheet .ch-modal__foot:has(.ch-ed-fail) {
+.ch-hrs-sheet .ch-modal__foot:has(.ch-savefail) {
   flex-wrap: wrap;
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -680,6 +706,9 @@
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-hrs-body {
+    gap: var(--ch-space-3);
+  }
   .ch-hrs {
     gap: var(--ch-space-3);
     padding: 0 var(--ch-space-4) 100px;

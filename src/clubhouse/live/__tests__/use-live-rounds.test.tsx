@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 
-import { fakeServer, type ChFakeTables } from '../../__tests__/supabase-fake';
+import { fakeServer, type ChFakeHandle, type ChFakeTables } from '../../__tests__/supabase-fake';
 import type { LiveClient } from '../live-queries';
 import { laneFromPollRow, type PollRoundRow } from '../live-rounds-adapter';
 import { EMPTY_SNAPSHOT, type LiveSnapshot } from '../model';
@@ -21,7 +21,7 @@ const round = (scores: Array<number | null>, over: Partial<PollRoundRow> = {}): 
   golf_holes: scores.map((s, i) => ({ hole_number: i + 1, par: 4, score: s, yardage: 380 })), ...over,
 });
 
-const tables: { current: ChFakeTables } = { current: {} };
+const tables: ChFakeHandle = { current: {} };
 const set = (rows: PollRoundRow[], extra: ChFakeTables = names) => {
   tables.current = { golf_round_live: absent, golf_rounds: { data: rows }, golf_tournament_player_rounds: absent, golf_tournament_rounds: absent, ...extra };
 };
@@ -39,6 +39,7 @@ beforeEach(() => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (visible ? 'visible' : 'hidden') });
 });
 afterEach(() => {
+  delete tables.gate;
   cleanup();
   vi.useRealTimers();
 });
@@ -269,6 +270,37 @@ describe('useLiveRounds: the broadcast channel', () => {
     await act(async () => live()[0]!.handlers.hide!({ payload: { v: 1, k: 'hide', r: 'r1', seq: 50 } }));
     await flush(QUEUE_MS + 10);
     expect(result.current.lanes).toHaveLength(0);
+  });
+
+  it.each([
+    ['a new score', 'lane', lane({ seq: 7, t: 3, tp: -1, h: [hole(3, 3)] }), [3]],
+    ['a round the player stopped sharing', 'hide', { v: 1, k: 'hide', r: 'r1', seq: 7 }, []],
+  ] as const)('a read that was already on its way never undoes %s', async (_what, event, payload, thru) => {
+    const { rt, live } = fakeRealtime();
+    const { result } = await rig([round([4, 4])], { realtime: rt });
+    await flush(10);
+    await act(async () => live()[0]!.status('SUBSCRIBED'));
+    await flush(10);
+    // The next read has seen the round as it was, and answers late.
+    let answer = () => {};
+    const late = new Promise<void>((r) => (answer = r));
+    tables.gate = () => late;
+    await act(async () => void result.current.refresh());
+    await flush(10);
+    await act(async () => live()[0]!.handlers[event]!({ payload }));
+    await flush(QUEUE_MS + 10);
+    expect(result.current.lanes.map((l) => l.thru)).toEqual(thru);
+    await act(async () => answer());
+    await flush(QUEUE_MS + 50);
+    expect(result.current.lanes.map((l) => l.thru)).toEqual(thru);
+  });
+
+  it('an update on its way in is not a held one', async () => {
+    const { result } = await rig([round([4, 4])]);
+    set([round([4, 4, 3])]);
+    await flush(POLL_MS + 20);
+    expect(result.current.waiting).not.toBeNull();
+    expect(result.current.pending).toBe(0);
   });
 
   it('a message after a first read that failed waits for the read, so the page never reads as nobody out', async () => {

@@ -51,6 +51,12 @@ describe('toWhatsNew', () => {
     expect(feed.days.flatMap((d) => d.items).filter((i) => i.good).map((i) => i.what).sort()).toEqual(['Focus area completed', 'Insight resolved']);
   });
 
+  it('a focus area recorded as no change or worse is finished, never good news', () => {
+    const done = (focusAreaId: string, outcome?: string) => item({ type: 'focus_area_completed', focusAreaId, insightId: undefined, outcome });
+    const feed = toWhatsNew([done('a'), done('b', 'improved'), done('c', 'no_change'), done('d', 'worsened')], { nowMs: NOW });
+    expect(feed.days.flatMap((d) => d.items).map((i) => [i.key.split(':')[1], i.good])).toEqual([['a', true], ['b', true], ['c', false], ['d', false]]);
+  });
+
   it('skips an event with no usable time and falls back to the default zone for a bad one', () => {
     const feed = toWhatsNew([item({ occurredAt: 'not a date' }), item({ insightId: 'ok' })], { nowMs: NOW, zone: 'Mars/Olympus' });
     expect(feed.total).toBe(1);
@@ -261,6 +267,35 @@ describe('WhatsNew', () => {
     expect(container.textContent).toContain('Past 7 days');
     expect(container.textContent).not.toMatch(/0 updates/);
     unmount();
+  });
+
+  it('CH-13330 CH-13385 promises only what can arrive: nothing in Clubhouse validates a pattern', () => {
+    for (const data of [PREVIEW_WHATS_NEW_EMPTY, PREVIEW_WHATS_NEW_NO_TEAM]) {
+      const { container, unmount } = render(<WhatsNew data={data} />);
+      expect(container.textContent).toMatch(/insights and focus areas/i);
+      expect(container.textContent).not.toMatch(/pattern/i);
+      unmount();
+    }
+  });
+
+  it('the list settles in on a picked filter (ui/Swap), and never on a refresh', async () => {
+    const shown = () => container.querySelector('.ch-swap:not(.ch-wn-notes) .ch-swap__body:not([aria-hidden])')?.parentElement;
+    const { container, rerender } = render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
+    const first = shown();
+    expect(first).toBeTruthy();
+    rerender(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
+    expect(shown()).toBe(first);
+    await userEvent.click(screen.getByRole('radio', { name: /^Insights/ }));
+    expect(shown()).not.toBe(first);
+  });
+
+  it('CH-13285 a notice that leaves after Try again settles out, so the list below glides up instead of jumping (ui/Swap)', () => {
+    const { container, rerender } = render(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
+    const frame = container.querySelector('.ch-wn-notes');
+    expect(within(frame as HTMLElement).getByText('Some updates didn’t load')).toBeTruthy();
+    rerender(<WhatsNew data={PREVIEW_WHATS_NEW} />);
+    expect(container.querySelector('.ch-wn-notes')).toBe(frame);
+    expect(frame!.querySelector('.ch-swap__body:not([aria-hidden])')!.childElementCount).toBe(0);
   });
 
   it('CH-13430 loads as a skeleton in the page’s shape, busy and named', () => {

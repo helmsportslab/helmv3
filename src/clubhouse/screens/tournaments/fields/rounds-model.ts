@@ -133,6 +133,24 @@ export function initialTourState(first: string, last = first, over: Partial<ChTo
 }
 
 /**
+ * Set up from calendar with a day per entry ("Fall Classic · R1" to "R3"): one round for each, on its own day, keeping its
+ * calendar entry (`eventId`) and its start time (`tee`), and so its replies and files. An entry that spans days (`end`) is
+ * a round on each of them, the first keeping the entry. One entry alone is not a group: its own days are the rounds.
+ */
+export function tourStateFromDays(days: ReadonlyArray<{ id: string; date: string; end?: string; tee?: string | null }>): ChTourState | null {
+  if (days.length < 2) return null;
+  const rounds: ChRoundDraft[] = [];
+  for (const d of days) {
+    const span = d.end && d.end > d.date ? daysBetween(d.date, d.end) : 0;
+    // More days than an event can have are all drawn, so validate says so instead of one going missing.
+    for (let i = 0; i <= span && rounds.length <= MAX_ROUNDS; i += 1) rounds.push({ id: nextRoundId(rounds), date: addDays(d.date, i), tee: d.tee ?? null, startType: 'tee_times', ...(i === 0 ? { eventId: d.id } : {}) });
+  }
+  const first = rounds[0]!.date;
+  const daily = rounds.every((r, i) => r.date === addDays(first, i));
+  return initialTourState(first, rounds[rounds.length - 1]!.date, { mode: daily ? 'daily' : 'custom', rounds });
+}
+
+/**
  * "One round each day": one round per day from the first day to the last (up to 7 days are drawn; validate refuses the
  * seventh). Rows that remain keep their times, start type and course: a shorter range drops rows from the end, a longer
  * one adds them.
@@ -143,7 +161,7 @@ export function roundsFromRange(first: string, last: string, prev: readonly ChRo
   for (let i = 0; i < n; i += 1) {
     const was = prev[i];
     // A new row's id is free among the rows before it and the ones just made.
-    out.push({ id: was?.id ?? nextRoundId([...prev, ...out]), date: addDays(first, i), tee: was?.tee ?? null, startType: was?.startType ?? 'tee_times', ...(was?.courseId !== undefined ? { courseId: was.courseId, courseLabel: was.courseLabel } : {}), ...(was?.saved ? { saved: was.saved } : {}) });
+    out.push({ id: was?.id ?? nextRoundId([...prev, ...out]), date: addDays(first, i), tee: was?.tee ?? null, startType: was?.startType ?? 'tee_times', ...(was?.courseId !== undefined ? { courseId: was.courseId, courseLabel: was.courseLabel } : {}), ...(was?.eventId ? { eventId: was.eventId } : {}), ...(was?.saved ? { saved: was.saved } : {}) });
   }
   return out;
 }
@@ -389,8 +407,12 @@ export function receiptSentence({ state, convert, rsvp, qualifierName }: ChTourR
   const when = n === 1 ? ` on ${shortDay(first)}` : `, ${rangeText(first, last)}`;
   const parts: string[] = [];
   if (convert) {
+    // Set up as a group, the days already on the calendar keep their entries; only a day with none is added.
+    const own = state.rounds.filter((r) => r.eventId).length;
+    const fresh = n - own;
+    if (own > 1) parts.push(`Sets up ${name || 'the tournament'} in Tournaments. ${own === n ? (n === 2 ? 'Both days keep their' : `All ${n} days keep their`) : `The ${own} days on the calendar keep their`} entries, replies and files${fresh > 0 ? `; ${plural(fresh, 'round')} ${fresh === 1 ? 'is' : 'are'} added` : ''}.`);
     const added = n === 1 ? '' : n === 2 ? '; R2 is added' : n === 3 ? '; R2 and R3 are added' : `; R2 to R${n} are added`;
-    parts.push(`Sets up ${name || 'the tournament'} in Tournaments. This event becomes R1 and keeps its replies and files${added}.`);
+    if (own < 2) parts.push(`Sets up ${name || 'the tournament'} in Tournaments. This event becomes R1 and keeps its replies and files${added}.`);
   } else {
     parts.push(`Creates ${name || 'the tournament'} in Tournaments with ${plural(n, 'round')}${when}${where}.`);
   }
@@ -465,7 +487,10 @@ export function toCreatePayload(
   timeZone: string,
   x: { teamId: string; requestId: string; fromEventId?: string | null; description?: string; requiresRsvp: boolean; attendeeIds: string[]; qualifierId?: string | null; itineraryId?: string | null; entries?: ChCreateFromCalendar['entries'] },
 ): ChCreateFromCalendar {
-  const rounds = sortRounds(s.rounds).map((r, i): ChCreateRound => {
+  // Set up as a group, R1 keeps its own entry, whichever of its days the coach opened.
+  const sorted = sortRounds(s.rounds);
+  const from = sorted.some((r) => r.eventId) ? sorted[0]?.eventId : x.fromEventId;
+  const rounds = sorted.map((r, i): ChCreateRound => {
     const own = !s.sameCourse && s.rounds.length > 1 && (r.courseId || r.courseLabel);
     return {
       date: r.date,
@@ -475,14 +500,14 @@ export function toCreatePayload(
       startType: r.startType,
       ...(own ? (r.courseId ? { courseId: r.courseId } : { courseLabel: r.courseLabel ?? undefined }) : {}),
       ...(own ? (r.courseId && r.teeId ? { teeId: r.teeId } : {}) : s.course?.teeId ? { teeId: s.course.teeId } : {}),
-      ...(i === 0 && x.fromEventId ? { eventId: x.fromEventId } : r.eventId ? { eventId: r.eventId } : {}),
+      ...(i === 0 && from ? { eventId: from } : r.eventId ? { eventId: r.eventId } : {}),
     };
   });
   const cols = formatToColumns(s.format, s.counting, s.play, s.count);
   return {
     teamId: x.teamId,
     requestId: x.requestId,
-    ...(x.fromEventId ? { fromEventId: x.fromEventId } : {}),
+    ...(from ? { fromEventId: from } : {}),
     name: s.name.trim(),
     ...(s.course?.id ? { courseId: s.course.id } : s.course?.label ? { courseLabel: s.course.label.trim() } : {}),
     ...cols,

@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Button } from '../../../../ui/Button';
 import { deleteCoachFact, saveCoachFact, setChatTone } from '@/app/golf/actions/coachhelm-ask';
 import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
 import { Modal } from '../../../../ui/Modal';
 import { Segmented } from '../../../../ui/Segmented';
 import { haptic } from '../../../../lib/haptics';
+import { deliverAfterLeaving } from '../../../../lib/leave-write';
 import { isOffline } from '../../../../lib/use-action';
 import { Input } from '../../../../ui/Input';
 import { useToast } from '../../../../ui/Toast';
@@ -69,6 +70,9 @@ export function useAskKnows(loaded: ChAskData['knows']) {
   return { facts, setFacts, tones, setTones, error, setError };
 }
 
+/** Stops a nested pop-up's `cancel` at the panel. React hands it on past any element, though its types name it on a dialog only. */
+const KEEP_CANCEL = { onCancel: (e: SyntheticEvent) => e.stopPropagation() };
+
 /** Tone and "CoachHelm knows". Facts come only from this panel, so nothing the model infers is ever saved (AK8).
  *
  * A fact is changed by tapping it. Remove is held while its toast offers Undo, as a declined proposal is (Proposals.tsx): there is no
@@ -87,9 +91,13 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
   useEffect(() => {
     const waiting = held.current;
     const flush = () => waiting.forEach((r) => r.write());
-    window.addEventListener('pagehide', flush);
+    const leave = () => {
+      if (waiting.size) deliverAfterLeaving();
+      flush();
+    };
+    window.addEventListener('pagehide', leave);
     return () => {
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', leave);
       // A line about this visit goes with it; a delete sent now that fails says so when the sheet is next opened.
       setError(null);
       flush();
@@ -174,7 +182,13 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
       }}
     >
       {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the coach just pressed to write this line */}
-      <Input kind="text" enterKeyHint="done" autoFocus className="ch-input" aria-label="What CoachHelm should know" placeholder="We practice on Tuesdays" maxLength={280} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && stop()} />
+      <Input kind="text" enterKeyHint="done" autoFocus className="ch-input" aria-label="What CoachHelm should know" placeholder="We practice on Tuesdays" maxLength={280} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          // Escape gives up the line, not the sheet it is in: unprevented, the dialog takes the key too and closes.
+          e.preventDefault();
+          e.stopPropagation();
+          stop();
+        }} />
       <span className="acts">
         <Button data-ctl="CTL-P013-088" type="submit" variant="primary" size="sm" disabled={!text.trim() || saving}>
           Save
@@ -186,7 +200,8 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
     </form>
   );
   return (
-    <div className="ch-ak-knows">
+    // React carries a dialog's cancel up its own tree, so Escape in "What CoachHelm can see" also closed the settings it opened from.
+    <div className="ch-ak-knows" {...KEEP_CANCEL}>
       {/* The tone is a chat's own: with no chat open there was nothing to save it to, and the pill moved as if it had saved (prod
           audit 2026-11-15, CHATSET-01). Interim, until a coach-wide default tone exists: the control shows only on an open chat, and a
           save that fails puts the pill back and says so. */}

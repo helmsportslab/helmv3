@@ -3,8 +3,8 @@ import type { ChSettingsSection } from './model';
 /**
  * Each section's cards while they load: the titles and the lines under them (known before the read) over blocks as tall as
  * the loaded card's (measured at 1440 and 402, 30 Dec 2026), so nothing moves when the words land. A test holds the titles
- * to the loaded page's (settings-loading-shape.test.tsx). A card only some people have (a coach waiting for approval, the
- * course, a head coach's invitations) is not drawn.
+ * to the loaded page's (settings-loading-shape.test.tsx). A card only some people have (a coach waiting for approval,
+ * a head coach's invitations) is not drawn.
  */
 export type SkelBlock =
   /** A setting: its name, a line of help, its control at the end (`plain`: words only). */
@@ -26,6 +26,10 @@ export interface SkelCard {
 
 const row = (h = 59, help = true): SkelBlock => ({ as: 'row', h, help });
 const first = row(44);
+/** Said by the loading card and the loaded one (LiveRounds.tsx, course-location.tsx). */
+export const LIVE_NOTE = 'Who can follow a round while you play it. They see your score and the hole you’re on, not your location.';
+export const COURSE_NOTE =
+  'Saves where your home course is, so sunset times match it. Set it while you’re at the course. Your team sees it, to about half a mile. Until it’s set, sunset times follow your team’s time zone.';
 const DANGER = 'Things that can’t be undone.';
 
 const signIn: readonly SkelCard[] = [
@@ -62,6 +66,7 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       { title: 'Team defaults', sub: 'Defaults for new rounds.', body: [row(44, false)] },
       { title: 'Event reminders', sub: 'Players who haven’t replied get a nudge before each event.', body: [row(44, false), { as: 'sliders', h: 190, n: 2 }] },
       { title: 'School calendar', sub: 'Class status follows these dates. Outside them, no one shows as in class.', body: [first, row(47, false), row()] },
+      { title: 'Course location', sub: COURSE_NOTE, body: [{ as: 'line', h: 32 }, { as: 'fields', rows: [1], help: 27, wide: true }, { as: 'line', h: 45 }] },
     ],
     coachhelm: [
       { title: 'CoachHelm', sub: 'The AI coaching assistant on your dashboards.', body: [first, row()] },
@@ -80,11 +85,13 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
     ],
     golf: [
       { title: 'Golf details', sub: 'Your coaches and teammates see your handicap and class on the roster.', body: [{ as: 'fields', rows: [2, 2, 1] }] },
+      { title: 'Live rounds', sub: LIVE_NOTE, body: [row(44, false), row()] },
       { title: 'Team', sub: 'The team you play for on GolfHelm.', body: [first] },
       { title: 'Danger zone', sub: DANGER, body: [first] },
     ],
     notifications: [
       { title: 'Email and push', sub: 'Which updates reach you, and how. Changes save as you make them.', body: [first, row(), { as: 'table', h: 253, n: 5 }] },
+      { title: 'During class', sub: 'Pushes can wait until class ends.', body: [first] },
       { title: 'CoachHelm updates', sub: 'Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you.', body: [first, { as: 'table', h: 703, n: 11 }] },
     ],
     preferences: device,
@@ -129,6 +136,7 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
         { title: 'Team defaults', rows: [R], note: 1 },
         { title: 'Event reminders', rows: [R, R, R], note: 2 },
         { title: 'School calendar', rows: [R, R, R], note: 2 },
+        { title: 'Course location', rows: [R, R, R], note: 5 },
       ],
     },
     coachhelm: {
@@ -147,6 +155,7 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
     golf: {
       groups: [
         { title: 'Golf details', rows: [R, R, R, R, R], note: 2 },
+        { title: 'Live rounds', rows: [R, R], note: 3 },
         { title: 'Team', rows: [R], note: 1 },
         { rows: [R] },
       ],
@@ -155,6 +164,7 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
       lead: 2,
       groups: [
         { rows: [R], note: 1 },
+        { title: 'During class', rows: [R], note: 2 },
         { title: 'This device', rows: [R, R] },
         { title: 'Email and push', rows: [R, R, R, R] },
         { title: 'CoachHelm updates', rows: [R, R, R, R], note: 2 },

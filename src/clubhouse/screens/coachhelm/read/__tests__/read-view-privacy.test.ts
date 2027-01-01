@@ -378,7 +378,7 @@ describe('the trend, the round notes and the hole scores', () => {
     expect(d.trend?.ref).toEqual({ label: 'Tour', value: 0.3, display: '0.3' });
     expect(d.trend?.lowerBetter).toBe(true);
     expect(d.rounds.list.map((r) => r.note ?? null)).toEqual(['2 penalties', '3 penalties', null, '1 penalty', null, '3 penalties', '1 penalty', '2 penalties']);
-    expect(d.cause?.state === 'counted' && d.cause.holes.map((h) => h.toPar)).toEqual(['+1', '+2', '+1', '+1', '+1']);
+    expect(d.cause?.state === 'counted' && d.cause.holes.map((h) => [h.date, h.hole, h.toPar])).toEqual([['Sep 28', 7, '+1'], ['Sep 21', 3, '+1'], ['Sep 21', 14, '+2'], ['Sep 7', 11, '+1'], ['Aug 24', 7, '+1']]);
   });
 
   it('a metric with no per-round source has no trend and no notes: the registry’s word, not a guess', () => {

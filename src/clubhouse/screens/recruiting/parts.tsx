@@ -194,7 +194,7 @@ export function LogReached({ p, note }: { p: ChProspect; note: RecNote }) {
   const how = note.reached(p);
   if (!how || note.draft(p) !== null) return null;
   return (
-    <Button data-ctl="CTL-P014-040" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.type(p, how === 'call' ? 'Called. ' : 'Emailed. ')}>
+    <Button data-ctl="CTL-P014-040" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.open(p, how === 'call' ? 'Called. ' : 'Emailed. ')}>
       {how === 'call' ? 'Log this call' : 'Log this email'}
     </Button>
   );
@@ -224,12 +224,15 @@ export function NotesSection({ p, note, level }: { p: ChProspect; note: RecNote;
   const writing = draft !== null;
   // The page adds the day, the name and a blank line; 80 characters covers them.
   const full = writing && draft.trim().length + (p.notes?.length ?? 0) + 80 > FIELD_LIMITS.notes;
-  // Opening the box puts the cursor after what is already in it ("Called. ").
+  // Opening the box puts the cursor after what is already in it ("Called. "). Words brought back from before wait to be
+  // picked, so the page doesn't scroll to them or raise the keyboard.
   useEffect(() => {
     const el = box.current;
-    if (!writing || !el) return;
+    if (!writing || !el || !note.takeFocus(p)) return;
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
+    // Asked once, as the box appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [writing]);
   return (
     <section className="ch-rec-sec" aria-label="Notes">
@@ -258,9 +261,9 @@ export function NotesSection({ p, note, level }: { p: ChProspect; note: RecNote;
           </span>
         </form>
       )}
-      {p.notes ? <p className="ch-rec-notes">{p.notes}</p> : !writing && <EmptyRow code="CH-14304" icon={NotebookPen} title="No notes yet" body="Where you saw them, what stood out, and what happens next." actionLabel="Add a note" onAction={() => note.type(p, '')} />}
+      {p.notes ? <p className="ch-rec-notes">{p.notes}</p> : !writing && <EmptyRow code="CH-14304" icon={NotebookPen} title="No notes yet" body="Where you saw them, what stood out, and what happens next." actionLabel="Add a note" onAction={() => note.open(p)} />}
       {p.notes && !writing && (
-        <Button data-ctl="CTL-P014-043" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.type(p, '')}>
+        <Button data-ctl="CTL-P014-043" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.open(p)}>
           Add note
         </Button>
       )}

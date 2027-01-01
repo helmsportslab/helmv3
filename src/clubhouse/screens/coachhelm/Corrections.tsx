@@ -55,9 +55,10 @@ const FAILED = 'That answer didn’t save. Try again.';
 
 /**
  * `held` is the parent's Show later state (rounds left, or null when the read is shown) and `onHeld` sets it, so a Show later tap
- * hides the read at once and a failed save brings it back as it was.
+ * hides the read at once and a failed save brings it back as it was. `onAnswer` is told each answer once it is saved, for a parent
+ * that draws the read again in the same visit: the save does not read the page again, and the chips keep their answer only while drawn.
  */
-export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: { c: ChCorrections; held?: number | null; onHeld?: (rounds: number | null) => void; code?: string }) {
+export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-13970' }: { c: ChCorrections; held?: number | null; onHeld?: (rounds: number | null) => void; onAnswer?: (answer: ChCorrectionAnswer) => void; code?: string }) {
   const writes = useContext(CorrectionWritesContext);
   const id = useId();
   const [answer, setAnswer] = useState<ChCorrectionAnswer | null>(c.latest);
@@ -65,6 +66,8 @@ export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  /** Something was said or asked again here: what comes next fades in. An answer already there when the page opens does not. */
+  const [live, setLive] = useState(false);
   const [saving, setSaving] = useState(false);
   if (gone) return null;
 
@@ -78,6 +81,7 @@ export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: {
     setPicking(false);
     setError(null);
     setSaving(true);
+    setLive(true);
     onHeld?.(kind === 'snooze' ? SNOOZE_CHECKPOINTS : null);
     let status: 'recorded' | 'not_available' | 'failed';
     try {
@@ -89,6 +93,7 @@ export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: {
     }
     setSaving(false);
     if (status === 'recorded') {
+      onAnswer?.({ kind, reason });
       haptic('success');
       return;
     }
@@ -106,7 +111,7 @@ export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: {
 
   if (answer && !changing) {
     return (
-      <div className="ch-hl-cx is-done" data-ch-code="CH-13971">
+      <div className={'ch-hl-cx is-done' + (live ? ' is-live' : '')} data-ch-code="CH-13971" key="said">
         <p className="ch-hl-cx__done" role="status">
           {answerLine(answer)}
         </p>
@@ -118,16 +123,23 @@ export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: {
           onClick={() => {
             haptic('select');
             setChanging(true);
+            setError(null);
+            setLive(true);
           }}
         >
           Change
         </button>
+        {error && (
+          <p className="ch-hl-cx__err" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="ch-hl-cx" data-ch-code={code}>
+    <div className={'ch-hl-cx' + (live ? ' is-live' : '')} data-ch-code={code} key="ask">
       <p className="ch-hl-cx__k" id={`${id}-k`}>
         Is this read right?
       </p>

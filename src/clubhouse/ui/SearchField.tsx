@@ -1,6 +1,7 @@
 'use client';
 
 import { Search, X } from 'lucide-react';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
 import { Input } from './Input';
@@ -45,7 +46,17 @@ export function SearchField({
       />
       {value && (
         <Tooltip>
-          <button data-ctl="CTL-P000-038" type="button" className="ch-search__x" aria-label="Clear search" onClick={() => onChange('')}>
+          <button
+            data-ctl="CTL-P000-038"
+            type="button"
+            className="ch-search__x"
+            aria-label="Clear search"
+            onClick={(e) => {
+              // The key goes with the words, so focus returns to the field rather than falling to the page.
+              if (!onShotEntryPage()) e.currentTarget.closest('.ch-search')?.querySelector('input')?.focus();
+              onChange('');
+            }}
+          >
             <Icon icon={X} size={13} />
           </button>
         </Tooltip>

@@ -126,7 +126,7 @@
   font: var(--ch-type-caption);
 }
 
-/* A row: one calm fill with a hairline when selected, no colour flash. */
+/* A row: one calm fill, and a ring when selected: the fill alone is 1.3:1 (1.1:1 dark), under the 3:1 what Enter opens needs. */
 .ch-gl-row {
   display: flex;
   align-items: center;
@@ -142,6 +142,8 @@
 .ch-gl-hit[data-selected='true'] {
   background: var(--ch-gl-sel);
   box-shadow: var(--ch-gl-sel-edge);
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
 }
 .ch-gl-lead {
   display: grid;

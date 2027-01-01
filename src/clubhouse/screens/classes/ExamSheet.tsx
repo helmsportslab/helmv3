@@ -9,6 +9,7 @@ import { TimeField } from '../../ui/TimeField';
 import { addMinutes } from '../../ui/date-time';
 import { newClassId } from './writes';
 import { defaultExamLabel, examComplete, examLabelFor, validateExam, type ExamValues } from './exam-form';
+import { useFaultFocus } from './sheet-focus';
 import '../../styles/class-awareness.css';
 import { Input } from '../../ui/Input';
 
@@ -47,13 +48,21 @@ export function ExamSheet({
   }, [open, c]);
   // Changed values are another exam: the old id would answer with the one it first saved.
   useEffect(() => setRowId(newClassId()), [v]);
+  const fault = useFaultFocus();
   const issue = validateExam(v, term, today);
   const bad = shown && issue ? issue : null;
   const submit = () => {
     setShown(true);
+    if (issue) fault.show();
     if (!c || !examComplete(v) || issue || pending) return;
     onAdd({ ...v, id: rowId, label: examLabelFor(v.label, c) });
   };
+  const err = (f: 'on' | 'end') =>
+    bad?.field === f && (
+      <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
+        {bad.message}
+      </span>
+    );
   return (
     <Modal
       head="large"
@@ -74,6 +83,7 @@ export function ExamSheet({
       }
     >
       <form
+        ref={fault.form}
         className="ch-ca-form"
         noValidate
         onSubmit={(e) => {
@@ -84,7 +94,8 @@ export function ExamSheet({
         <button data-ctl="CTL-P012-034" type="submit" hidden />
         <div className="ch-field">
           <span className="ch-field__label">Date</span>
-          <DateField value={v.on} onChange={(d) => setV((x) => ({ ...x, on: d }))} label="Exam date" min={today} today={today} anchor={term && today < term.classesStart ? term.classesStart : undefined} aria-invalid={bad?.field === 'on' ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
+          <DateField value={v.on} onChange={(d) => setV((x) => ({ ...x, on: d }))} label="Exam date" min={today} today={today} anchor={term && today < term.classesStart ? term.classesStart : undefined} aria-invalid={bad?.field === 'on' ? true : undefined} aria-describedby={bad?.field === 'on' ? `${id}-err` : undefined} />
+          {err('on')}
         </div>
         <div className="ch-ca-2">
           <div className="ch-field">
@@ -93,8 +104,9 @@ export function ExamSheet({
           </div>
           <div className="ch-field">
             <span className="ch-field__label">Ends</span>
-            <TimeField label="Exam end" stepMinutes={5} min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => setV((x) => ({ ...x, end: t }))} aria-invalid={bad?.field === 'end' ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
+            <TimeField label="Exam end" stepMinutes={5} min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => setV((x) => ({ ...x, end: t }))} aria-invalid={bad?.field === 'end' ? true : undefined} aria-describedby={bad?.field === 'end' ? `${id}-err` : undefined} />
           </div>
+          {err('end')}
         </div>
         <div className="ch-field">
           <label htmlFor={`${id}-label`} className="ch-field__label">
@@ -105,11 +117,6 @@ export function ExamSheet({
               setV((x) => ({ ...x, label }));
             }} />
         </div>
-        {bad && (
-          <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
-            {bad.message}
-          </span>
-        )}
       </form>
     </Modal>
   );

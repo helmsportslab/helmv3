@@ -1,35 +1,65 @@
 'use client';
 
+import Link from 'next/link';
 import { AnimatePresence, m } from 'motion/react';
-import { useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { Check, ChevronRight } from 'lucide-react';
 import type { ChCompareCard } from '../../data/compare-rounds';
 import { compareRounds } from '../../data/compare-rounds';
 import { shortDate } from '../../data/course-page-shape';
+import { holeLabel } from '../../data/hole-label';
 import type { ChLibraryRound } from '../../data/rounds-shape';
+import { formatToPar, toParWords } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
-import { chSpring } from '../../lib/motion';
-import { useChReducedMotion } from '../../lib/reduced-motion';
+import { chFade, chTween } from '../../lib/motion';
+import { plural } from '../../lib/plural';
+import { useChMotionMode } from '../../lib/reduced-motion';
+import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { ScorePlate } from './frame/ScorePlate';
+import { TYPE_LABEL } from './labels';
+import { PieceCard } from './PieceCard';
 import { flowGeometry } from './RoundZones';
-import { RoundRow } from './parts';
 
 /**
  * P-7 4.2.7: the player's rounds at the course, newest first, each opening its review; and Compare, which picks two
  * 18-hole rounds with every hole and lays them over each other (CH-11530). A round that can't be compared says why.
- * M9: the compare bar rises from the bottom edge on the smooth spring and leaves the same way; the row circles fade in
- * (CSS, rounds.css). Reduced motion and Animations off show the bar at once, without the translate.
  */
 
-const reviewHref = (id: string) => `/golf/dashboard/rounds/${id}`;
+/** "Tournament" over "Blue tees, 34 putts": what the round was, then what it was played on, and "Not counted" when no figure reads it. */
+function wordsOf(r: ChLibraryRound): { first: string; rest: string } {
+  const facts = [
+    r.type ? TYPE_LABEL[r.type] : null,
+    r.tee,
+    r.holes === 18 && (r.type || r.tee) ? null : `${r.holes} holes`,
+    r.putts == null ? null : plural(r.putts, 'putt'),
+    // Practice counts in this page's average, so only a round left out of every figure says so.
+    r.countable ? null : 'Not counted',
+  ].filter((x): x is string => !!x);
+  return { first: facts[0]!, rest: facts.slice(1).join(', ') };
+}
+
+function RowFace({ r }: { r: ChLibraryRound }) {
+  const { first, rest } = wordsOf(r);
+  return (
+    <>
+      <span className="ch-ch-row__d ch-num">{shortDate(r.date)}</span>{' '}
+      <span className="ch-ch-row__w">
+        <b>{first}</b> {rest && <span className="ch-num">{rest}</span>}
+      </span>{' '}
+      <b className="ch-ch-row__s ch-num">{r.score}</b> {r.toPar != null && <ScorePlate toPar={r.toPar} text={formatToPar(r.toPar)} label={toParWords(r.toPar)} />}
+    </>
+  );
+}
 
 export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[]; cards: Record<string, ChCompareCard>; title: string }) {
   const [comparing, setComparing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
-  const reduced = useChReducedMotion();
+  const mode = useChMotionMode();
+  const press = usePressPrefetch();
   const canCompare = Object.keys(cards).length >= 2;
   const toggle = (id: string) => {
     haptic('select');
@@ -40,21 +70,36 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
     setPicked([]);
     setOpen(false);
   };
-  // Older first reads as "then and now"; the sheet names the newer one first.
+  // The newer round is named first.
   const pair = picked.length === 2 ? ([...picked].map((id) => cards[id]!).sort((a, b) => (a.date < b.date ? 1 : -1)) as [ChCompareCard, ChCompareCard]) : null;
+  const away = mode === 'full' ? { opacity: 0, y: '100%' } : { opacity: 0, y: 0 };
   return (
-    <section className="ch-ch-sec" aria-labelledby="ch-ch-rounds-h">
-      <div className="ch-ch-sec__h">
-        <h2 id="ch-ch-rounds-h">{title}</h2>
-        {canCompare && (
-          <button data-ctl="CTL-P011-045" type="button" className="ch-ch-textbtn" onClick={() => (comparing ? stop() : setComparing(true))}>
-            {comparing ? 'Cancel' : 'Compare'}
-          </button>
-        )}
-      </div>
-      {comparing ? (
-        <ul className="ch-cmp-list">
+    <>
+      <PieceCard
+        className="ch-ch-rounds"
+        flush
+        title={title}
+        action={
+          canCompare ? (
+            <button data-ctl="CTL-P011-045" type="button" className="ch-ch-textbtn" onClick={() => (comparing ? stop() : setComparing(true))}>
+              {comparing ? 'Cancel' : 'Compare'}
+              {!comparing && <Icon icon={ChevronRight} size={16} />}
+            </button>
+          ) : undefined
+        }
+      >
+        <ul className="ch-ch-rows">
           {rounds.map((r) => {
+            if (!comparing) {
+              const href = `/golf/dashboard/rounds/${r.id}`;
+              return (
+                <li key={r.id}>
+                  <Link data-ctl="CTL-P011-047" data-rf-row="" prefetch={false} className="ch-ch-row" href={href} {...press(href)}>
+                    <RowFace r={r} />
+                  </Link>
+                </li>
+              );
+            }
             const ok = !!cards[r.id];
             const on = picked.includes(r.id);
             const why = ok ? null : r.holes === 9 ? 'nine holes' : 'no hole scores';
@@ -63,30 +108,24 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
                 <button data-ctl="CTL-P011-046"
                   type="button"
                   role="checkbox"
+                  data-rf-row=""
                   aria-checked={on}
                   aria-disabled={!ok}
-                  className={'ch-cmp-row' + (on ? ' is-on' : '') + (ok ? '' : ' is-off')}
+                  className={'ch-ch-row ch-cmp-row' + (on ? ' is-on' : '') + (ok ? '' : ' is-off')}
                   aria-label={ok ? `Compare ${shortDate(r.date)}, ${r.score}` : `${shortDate(r.date)}, ${r.score}. Can’t compare: ${why}`}
                   onClick={() => ok && toggle(r.id)}
                 >
                   <span className="ch-cmp-row__c" aria-hidden="true">
                     {on && <Icon icon={Check} size={14} />}
                   </span>
-                  <span className="ch-cmp-row__d ch-num">{shortDate(r.date)}</span>
-                  <span className="ch-cmp-row__t">{r.tee ?? `${r.holes} holes`}</span>
-                  <b className="ch-num">{r.score}</b>
+                  <RowFace r={r} />
+                  {why && <span className="ch-cmp-row__y">Can’t compare: {why}</span>}
                 </button>
               </li>
             );
           })}
         </ul>
-      ) : (
-        <div className="ch-rd-book">
-          {rounds.map((r) => (
-            <RoundRow data-ctl="CTL-P011-047" key={r.id} r={r} href={reviewHref(r.id)} />
-          ))}
-        </div>
-      )}
+      </PieceCard>
       <AnimatePresence>
         {comparing && (
           <m.div
@@ -94,21 +133,16 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
             className="ch-cmp-bar"
             role="region"
             aria-label="Compare"
-            initial={reduced ? false : { transform: 'translateY(100%)' }}
-            animate={{ transform: 'translateY(0%)' }}
-            exit={reduced ? undefined : { transform: 'translateY(100%)' }}
-            transition={chSpring('smooth', reduced)}
+            initial={mode === 'off' ? false : away}
+            animate={{ opacity: 1, y: mode === 'full' ? '0%' : 0 }}
+            exit={away}
+            transition={mode === 'full' ? chTween('base') : chFade(mode)}
           >
             <span className="ch-sr-only" aria-live="polite">
               {picked.length === 2 ? '2 chosen' : `${picked.length} of 2 chosen`}
             </span>
             {pair ? (
-              <Button data-ctl="CTL-P011-048"
-                variant="primary"
-                onClick={() => {
-                  setOpen(true);
-                }}
-              >
+              <Button data-ctl="CTL-P011-048" variant="primary" className="ch-ch-key" onClick={() => setOpen(true)}>
                 Compare {shortDate(pair[0].date)} and {shortDate(pair[1].date)}
               </Button>
             ) : (
@@ -118,54 +152,122 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
         )}
       </AnimatePresence>
       {pair && <CompareSheet open={open} onClose={() => setOpen(false)} a={pair[0]} b={pair[1]} />}
-    </section>
+    </>
   );
 }
 
+const HOLES = 18;
+const AXIS = [1, 3, 6, 9, 12, 15, 18] as const;
+/** The least room between the two end labels, as a share of the chart's height. */
+const LABEL_GAP = 11;
+const total = (scores: readonly number[]) => scores.reduce((t, s) => t + s, 0);
+
 function CompareSheet({ open, onClose, a, b }: { open: boolean; onClose: () => void; a: ChCompareCard; b: ChCompareCard }) {
   const c = useMemo(() => compareRounds(a, b), [a, b]);
-  const W = 720;
-  const all = [...c.cumA, ...c.cumB, 0];
-  const lo = Math.min(...all) - 1;
-  const hi = Math.max(...all) + 1;
-  const { x, y } = flowGeometry({ x0: 40, x1: 700, top: 16, height: 150, holes: 18, lo, hi });
-  const line = (v: number[]) => v.map((p, i) => `${x(i + 1)},${y(p)}`).join(' ');
+  // Both start level with par, one step before hole 1.
+  const lines = { a: [0, ...c.cumA], b: [0, ...c.cumB] };
+  const all = [...lines.a, ...lines.b];
+  const lo = Math.min(...all);
+  const { x, y } = flowGeometry({ x0: 0, x1: 100, top: 0, height: 100, holes: HOLES + 1, lo, hi: Math.max(...all, lo + 1) });
+  const points = (v: readonly number[]) => v.map((p, i) => `${x(i + 1)},${y(p)}`);
+  const at = (left: number, top: number) => ({ '--ch-carc-x': `${left}%`, '--ch-carc-y': `${top}%` }) as CSSProperties;
+  const [endA, endB] = [lines.a[HOLES]!, lines.b[HOLES]!];
+  const [ya, yb] = [y(endA), y(endB)];
+  const push = endA === endB ? 0 : Math.max(0, LABEL_GAP - Math.abs(ya - yb)) / 2;
+  const [la, lb] = ya <= yb ? [ya - push, yb + push] : [ya + push, yb - push];
+  const clear = [la, ...(endA === endB ? [] : [lb])].every((v) => Math.abs(v - y(0)) > LABEL_GAP - 2);
+  const sides = [
+    { key: 'a' as const, card: a, end: endA, tint: 'green' },
+    { key: 'b' as const, card: b, end: endB, tint: 'sand' },
+  ];
+  const summary = `${c.summary.replace(' · ', ', ')}.`;
   return (
-    <Modal open={open} onClose={onClose} title={`${shortDate(a.date)} vs ${shortDate(b.date)}`} width={720} code="CH-11530">
-      <div className="ch-cmp">
-        <div className="ch-carc">
-          <svg viewBox={`0 0 ${W} 190`} className="ch-carc__svg" role="img" aria-label={c.summary}>
-            <line x1={40} x2={700} y1={y(0)} y2={y(0)} stroke="var(--ch-stage-rule)" />
-            <polyline points={line(c.cumA)} fill="none" stroke="var(--ch-stage-line)" strokeWidth={2} />
-            <polyline points={line(c.cumB)} fill="none" stroke="var(--ch-stage-gold)" strokeWidth={2} strokeDasharray="4 3" />
-          </svg>
-        </div>
-        <p className="ch-cmp__sum">{c.summary}.</p>
-        <div className="ch-cmp__strip" role="list" aria-label="Hole by hole">
-          {c.cells.map((cell) => (
-            <span
-              key={cell.n}
-              role="listitem"
-              className={'ch-cmp__cell is-' + cell.better}
-              aria-label={`Hole ${cell.n}: ${cell.a} and ${cell.b}${cell.better === 'level' ? ', level' : `, ${shortDate(cell.better === 'a' ? a.date : b.date)} better`}`}
-            >
-              <em className="ch-num">{cell.n}</em>
-              <b className="ch-num">
-                {cell.a} · {cell.b}
-              </b>
-            </span>
+    <Modal head="large" open={open} onClose={onClose} title={`${shortDate(a.date)} vs ${shortDate(b.date)}`} width={760} code="CH-11530">
+      <div className="ch-cmp2">
+        <div className="ch-cmp2__two">
+          {sides.map((s) => (
+            <div key={s.key}>
+              <span className={`ch-cmp2__k is-${s.key}`}>{shortDate(s.card.date)}</span>
+              <b className="ch-num">{s.card.score}</b>
+              <span className="ch-num">{formatToPar(s.end)}</span>
+            </div>
           ))}
         </div>
+        <p className="ch-cmp2__sum">{summary}</p>
+        <div className="ch-carc is-compare" role="img" aria-label={summary}>
+          <div className="ch-carc__plot" aria-hidden="true">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="ch-carc__svg">
+              <polygon className="ch-carc__band" points={[...points(lines.a), ...points(lines.b).reverse()].join(' ')} />
+              <line className="ch-carc__par" x1={0} x2={100} y1={y(0)} y2={y(0)} />
+              <polyline className="ch-carc__last" points={points(lines.b).join(' ')} />
+              <polyline className="ch-carc__mean" points={points(lines.a).join(' ')} />
+            </svg>
+            {clear && (
+              <span className="ch-carc__lab" style={at(100, y(0))}>
+                Par
+              </span>
+            )}
+            <span className="ch-carc__dot is-b" style={at(100, yb)} />
+            <span className="ch-carc__dot" style={at(100, ya)} />
+            <span className="ch-carc__lab is-end ch-num" style={at(100, la)}>
+              {formatToPar(endA)}
+            </span>
+            {endA !== endB && (
+              <span className="ch-carc__lab ch-num" style={at(100, lb)}>
+                {formatToPar(endB)}
+              </span>
+            )}
+            {AXIS.map((n) => (
+              <span key={n} className="ch-carc__n ch-num" style={at(x(n + 1), 100)}>
+                {holeLabel(n)}
+              </span>
+            ))}
+          </div>
+        </div>
         <ul className="ch-cmp__legend">
-          <li>
-            <i className="is-a" aria-hidden="true" />
-            {shortDate(a.date)}, {a.score} · better holes tinted red
-          </li>
-          <li>
-            <i className="is-b" aria-hidden="true" />
-            {shortDate(b.date)}, {b.score} · better holes tinted amber
-          </li>
+          {sides.map((s) => (
+            <li key={s.key}>
+              <i className={`is-${s.key}`} aria-hidden="true" />
+              {shortDate(s.card.date)}, better holes tinted {s.tint}
+            </li>
+          ))}
         </ul>
+        <div className="ch-cmp2__nines">
+          {[0, 9].map((from) => {
+            const cells = c.cells.slice(from, from + 9);
+            return (
+              <table key={from} className="ch-cmp2__t ch-num">
+                <thead>
+                  <tr>
+                    <th scope="col">Hole</th>
+                    {cells.map((cell) => (
+                      <th key={cell.n} scope="col">
+                        {holeLabel(cell.n)}
+                      </th>
+                    ))}
+                    <th scope="col">{from ? 'In' : 'Out'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sides.map((s) => (
+                    <tr key={s.key}>
+                      <th scope="row">{shortDate(s.card.date)}</th>
+                      {cells.map((cell) => (
+                        <td key={cell.n} className={cell.better === s.key ? `is-${s.key}` : undefined}>
+                          {cell[s.key]}
+                          {cell.better === s.key && <span className="ch-sr-only">, better</span>}
+                        </td>
+                      ))}
+                      <td>
+                        <b>{total(cells.map((cell) => cell[s.key]))}</b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            );
+          })}
+        </div>
       </div>
     </Modal>
   );

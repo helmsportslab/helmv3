@@ -107,9 +107,8 @@ describe('Rounds · small fixes', () => {
     });
   });
 
-  it('RND-C34: the dispersion tip fades where it stands; RND-C50: a lie sits in the middle of its pill', () => {
-    const tip = rule('.ch-rv .ch-rzstage__tip');
+  it('RND-C34: the dispersion tip fades where it stands', () => {
+    const tip = rule('.ch-rzl__tip');
     expect(tip.slice(tip.indexOf('transition'))).not.toContain('translate var');
-    expect(rule('.ch-rv-lie')).toContain('align-items: center');
   });
 });

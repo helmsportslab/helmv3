@@ -58,7 +58,7 @@ describe('Rounds right-click menu', () => {
     render(tree);
     fireEvent.contextMenu(document.querySelectorAll('.ch-rd-more li')[0]!, { clientX: 300, clientY: 300 });
     await user.click(screen.getByRole('menuitem', { name: 'Discard round' }));
-    expect(await screen.findByRole('dialog', { name: 'Discard this round?' })).toBeInTheDocument();
+    expect(await screen.findByRole('alertdialog', { name: 'Discard this round?' })).toBeInTheDocument();
     expect(discard).not.toHaveBeenCalled();
   });
 
@@ -66,6 +66,14 @@ describe('Rounds right-click menu', () => {
     render(tree);
     fireEvent.contextMenu(document.querySelector('.ch-rd-unf')!, { clientX: 300, clientY: 300 });
     expect(menuLabels()).toEqual([expect.stringMatching(/^(Continue|Post round)$/), 'Discard round']);
+  });
+
+  it('a right-click on a row of the open More menu opens no second menu over it', async () => {
+    const user = userEvent.setup();
+    render(tree);
+    await user.click(screen.getByRole('button', { name: 'More for the round at Finley GC' }));
+    fireEvent.contextMenu(await screen.findByRole('menuitem', { name: 'Discard round' }), { clientX: 300, clientY: 300 });
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
   });
 
   it('a posted round opens its review or goes straight to its scorecard; Shift keeps the browser\'s menu', () => {

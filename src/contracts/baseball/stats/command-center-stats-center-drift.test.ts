@@ -45,7 +45,7 @@
 // sides being compared are two different read models, not two tables.
 // =============================================================================
 
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { createFakeSupabase, type FakeSupabase } from '@/test/fixtures/fake-supabase';
 
 let fake: FakeSupabase;
@@ -141,7 +141,13 @@ describe('Command Center vs Stats Center drift (#379)', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- seedTeamStats is imported from a plain .mjs script (no ambient types); its return shape is asserted on directly below.
   let summaries: any;
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(async () => {
+    // Command Center reads the current season, so "now" has to sit in the season seeded below.
+    vi.useFakeTimers({ toFake: ['Date'], now: FIXED_NOW });
     fake = createFakeSupabase({
       user: { id: 'user-1' },
       tables: seedAuthorizedTeam(),

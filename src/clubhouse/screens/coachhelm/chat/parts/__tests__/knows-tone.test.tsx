@@ -70,6 +70,19 @@ describe('What CoachHelm knows, kept by the coach', () => {
     expect(actions.deleteCoachFact).not.toHaveBeenCalled();
   });
 
+  it('a delete still on its Undo as the page closes is sent by a request that outlives the page', async () => {
+    const plain = window.fetch;
+    let kept = false;
+    actions.deleteCoachFact.mockImplementationOnce(async () => ((kept = window.fetch !== plain), { success: true }));
+    render(<Panel knows={withFacts} conversationId={null} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: Avery is hurt' }));
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    expect(actions.deleteCoachFact).toHaveBeenCalledTimes(1);
+    expect(kept).toBe(true);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
+
   it.each([
     ['an answer', () => Promise.resolve({ success: false })],
     ['a dropped connection', () => Promise.reject(new Error('offline'))],
@@ -179,5 +192,36 @@ describe('What CoachHelm can see', () => {
     const text = (await screen.findByText(/sourced golf reference/)).textContent ?? '';
     expect(text).toMatch(/Tour/);
     expect(text).not.toMatch(/college|high-school|high school|division|level/i);
+  });
+});
+
+/** Full check, 31 Dec 2026: the settings are a dialog of their own, and Escape inside them closed the whole sheet. */
+describe('Escape stays with what it was pressed in', () => {
+  const inSheet = (over: { onKey?: () => void; onCancel?: () => void }) => {
+    render(
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- stands in for the sheet around the panel
+      <div onKeyDown={(e) => { if (e.key === 'Escape') over.onKey?.(); }} {...{ onCancel: over.onCancel }}>
+        <Panel knows={{ ...knows, facts: [{ id: 'f1', text: 'We practice on Tuesdays' }] }} conversationId={null} />
+      </div>,
+    );
+  };
+
+  it('in a fact being changed it leaves the fact, not the sheet', async () => {
+    const onKey = vi.fn();
+    inSheet({ onKey });
+    await userEvent.click(screen.getByRole('button', { name: /^Change: / }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(onKey).not.toHaveBeenCalled();
+  });
+
+  it('in “What CoachHelm can see” it closes that pop-up only', async () => {
+    const onCancel = vi.fn();
+    inSheet({ onCancel });
+    await userEvent.click(screen.getByRole('button', { name: /What CoachHelm can see/ }));
+    act(() => {
+      document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    });
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

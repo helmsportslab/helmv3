@@ -192,6 +192,13 @@
   padding-bottom: 16px;
   box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
 }
+/* The sort lays itself out in the bar; with nothing to sort it keeps its place unseen. */
+.ch-rec-sort {
+  display: contents;
+}
+.ch-rec-sort.is-idle {
+  visibility: hidden;
+}
 .ch-rec-search {
   flex: 1 1 calc(180 * var(--ch-type-k));
   min-width: 0;
@@ -243,6 +250,7 @@
   color: var(--ch-text-tertiary);
 }
 .ch-rec-tb .is-next {
+  padding-block: var(--ch-space-1_5);
   text-wrap: balance;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
@@ -258,7 +266,7 @@
   gap: 12px;
   width: 100%;
   min-height: 56px;
-  padding: 0;
+  padding: var(--ch-space-1_5) 0;
   border: 0;
   background: none;
   font: inherit;
@@ -365,8 +373,15 @@
   .ch-rec-tb:has(th.is-next) .ch-rec-tb__sub {
     display: block;
   }
+  /* The name carries the class and hometown here, so it gets the room before a long step does. */
+  .ch-rec-tb:has(th.is-next) th[scope='col']:first-child {
+    width: 36%;
+  }
 }
 @container ch-rec-list (max-width: 31.25rem) {
+  .ch-rec-tb:has(th.is-next) th[scope='col']:first-child {
+    width: auto;
+  }
   .ch-rec-tb .is-when,
   .ch-rec-tb .is-next {
     display: none;
@@ -551,7 +566,8 @@
 .ch-rec-commit {
   display: block;
   height: 1px;
-  margin-top: 8px;
+  /* It takes the place of the panel's hairline under the control, so a prospect who commits doesn't push the panel down. */
+  margin: calc(var(--ch-space-4) - var(--ch-space-px)) 0 calc(-1 * var(--ch-space-4));
   background: var(--ch-champagne-500);
 }
 .ch-rec-commit.is-waiting {
@@ -808,6 +824,9 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ivory-150);
 }
+.ch-rec-up__bar.is-idle {
+  background: none;
+}
 /* The fill is the track's full width, slid in from the left by the share sent: it moves by transform, never by width,
    and keeps its rounded end (the track clips the rest). */
 .ch-rec-up__bar > span {
@@ -815,9 +834,14 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--ch-green-fill-500);
+  background: var(--ch-green-500);
   transform: translateX(-100%);
   transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-rec-up__bar > span {
+    transition: none;
+  }
 }
 /* A part with nothing in it yet: its glyph, what is missing, and the one way to add it. */
 .ch-rec-empty {
@@ -1339,6 +1363,10 @@
   }
   .ch-recm-det > .ch-rec-sec {
     padding: 16px;
+  }
+  /* A tappable row's own room is most of the card's bottom space already. */
+  .ch-recm-det > .ch-rec-sec > .ch-rec-rows:last-child {
+    margin-bottom: calc(-1 * (var(--ch-space-2) + var(--ch-space-0_5)));
   }
   /* Stage, then Email and Call: full-width rows on seams, tinting under the finger. Each way to reach them shows the whole
      address or number it uses, however long. */

@@ -8,8 +8,9 @@ import { firstName } from '../../lib/names';
 import { useToast } from '../../ui/Toast';
 import { Button } from '../../ui/Button';
 import { InlineNotice } from '../../ui/Notices';
-import { SkelRows } from '../../ui/States';
+import { SkelLine } from '../../ui/States';
 import { ListSheet } from '../../ui/FormSheet';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { Card, saveFailureBody } from './parts';
 import { Group, NavRow } from './phone/ui';
 
@@ -56,19 +57,27 @@ function useBlockedPeople() {
 }
 
 function PeopleList({ b }: { b: ReturnType<typeof useBlockedPeople> }) {
-  if (b.load.state === 'loading') return <SkelRows rows={2} />;
+  // One line, as tall as the answer most people get (nobody blocked), so the cards below keep their place.
+  if (b.load.state === 'loading') return <SkelLine line={24} bar={12} width="62%" />;
   if (b.load.state === 'failed') return <InlineNotice code="CH-8218" title="The people you blocked didn’t load" body="Try again." onRetry={b.refresh} />;
-  if (b.load.people.length === 0) return <p className="ch-set-blocked__none" data-ch-code="CH-8305">You haven’t blocked anyone. To block someone, hold one of their messages and choose Block.</p>;
   return (
     <ul className="ch-set-blocked" aria-label="Blocked people">
+      {/* The last person fades out as this line comes in. */}
+      <ListPresence>
       {b.load.people.map((p) => (
-        <li key={p.userId} className="ch-set-blocked__row">
+        <PresenceRow as="li" key={p.userId} className="ch-set-blocked__row">
           <span>{p.name}</span>
           <Button data-ctl="CTL-P008-102" size="sm" variant="secondary" busy={b.busy === p.userId} onClick={() => void b.unblock(p)}>
             {b.busy === p.userId ? 'Unblocking…' : 'Unblock'}
           </Button>
-        </li>
+        </PresenceRow>
       ))}
+      {b.load.people.length === 0 && (
+        <PresenceRow as="li" key="none" className="ch-set-blocked__none" data-ch-code="CH-8305">
+          You haven’t blocked anyone. To block someone, hold one of their messages and choose Block.
+        </PresenceRow>
+      )}
+      </ListPresence>
     </ul>
   );
 }

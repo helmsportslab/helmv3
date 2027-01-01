@@ -31,6 +31,33 @@
 .ch-tour-live.is-phone .ch-tour-live-body {
   gap: var(--ch-space-3);
 }
+.ch-tour-live-keys {
+  display: contents;
+}
+/* A round picked in the switch: the last one dims while it is read, then the new one fades in where it stood. */
+.ch-tour-live-body,
+.ch-tour-live-team,
+.ch-tour-live-acts,
+.ch-tour-live-keys > * {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-tour-live-body[inert],
+.ch-tour-live:has(.ch-tour-live-body[inert]) .ch-tour-live-team,
+.ch-tour-live-acts[inert],
+.ch-tour-live-keys[inert] > * {
+  opacity: 0.6;
+}
+.ch-tour-live-body[data-turned] {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) backwards;
+}
+[data-motion='off'] .ch-tour-live-body[data-turned] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-live-body[data-turned] {
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 
 /* The counting line: the team's to par now, large, with how many counting scores are in beside it. */
 .ch-tour-live-team {
@@ -224,6 +251,8 @@
 }
 .ch-tour-live-sheet__holes.ch-btn {
   align-self: flex-start;
+  /* Its words start on the fields' edge; the ghost key's own inset hangs outside it. */
+  margin-inline-start: calc(-1 * var(--ch-space-3));
   max-width: 100%;
   height: auto;
   white-space: normal;

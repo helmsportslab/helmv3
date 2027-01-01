@@ -53,3 +53,16 @@ describe('event desk hole grid colours', () => {
     expect(under).not.toMatch(/--ch-chart-gain/);
   });
 });
+
+describe('event desk Who counted at the largest text', () => {
+  it('its columns grow with their words, and the table scrolls in its card instead of drawing over itself', () => {
+    const row = rule('.ch-tour-desk-ct.is-phone .ch-tour-desk-ct__row');
+    expect(row).toMatch(/--ch-tour-desk-k:\s*var\(--ch-type-scale-read, 1\)/);
+    expect(row).toMatch(/min-width:\s*calc\(.*var\(--ch-tour-desk-k\)\)/);
+  });
+
+  it('a tab’s cards fade only once a tab is picked: the first paint is still', () => {
+    expect(css).toMatch(/\.ch-tour-desk-panel\[data-swapped\] > \* \{\s*animation: ch-in/);
+    expect(css).not.toMatch(/\.ch-tour-desk-panel > \* \{\s*animation/);
+  });
+});

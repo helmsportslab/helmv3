@@ -11,6 +11,7 @@ import {
   type ChTourLinkTournament,
 } from '../../../data/team-events';
 import type { ChTeamRound } from '../../../data/team-rounds-shape';
+import { FORMER_MEMBER } from '../../../lib/person-fallback';
 import { seasonStartDate } from '../../../data/season';
 import { buildBoard, positionLabel, roundOfRow, type ChQEntrant } from '../../qualifiers/model';
 import { TOUR_ROUTES } from '../../tournaments/paths';
@@ -303,6 +304,24 @@ describe('season sections', () => {
     const r = round('ava', '2026-08-02', 72, { type: 'qualifier', qualifierId: 'q1', qualifierRound: 1 });
     expect(build([r], [], [Q('q1', { start_date: '2026-07-30', end_date: '2026-08-02' })]).events).toHaveLength(1);
     expect(build([r], [], [Q('q1', { start_date: '2026-07-20', end_date: '2026-07-21' })]).events).toHaveLength(0);
+  });
+});
+
+describe('a player who left the team', () => {
+  it('is "Former member" on a qualifier’s board, as in every other list, though the qualifier still names them', () => {
+    const stays = round('ava', '2026-09-10', 72, { type: 'qualifier', qualifierId: 'q1', qualifierRound: 1 });
+    const gone = round('ben', '2026-09-10', 70, { type: 'qualifier', qualifierId: 'q1', qualifierRound: 1, player: FORMER_MEMBER, former: true });
+    const entrants: ChQEntrant[] = [{ playerId: 'ava', name: 'Ava Brooks', classYear: null }, { playerId: 'ben', name: 'Ben Carter', classYear: null, out: 'left' }];
+    const board = buildBoard({
+      entrants,
+      rounds: [stays, gone].map((r) => roundOfRow({ id: r.id, player_id: r.playerId, qualifier_round_number: 1, total_score: r.score, score_to_par: r.toPar, round_date: r.date, course_name: r.course, holes_played: 18 })),
+      squad: 0,
+      picks: 0,
+      status: 'completed',
+      selectionState: 'open',
+      selections: null,
+    });
+    expect(build([stays, gone], [], [Q('q1', { board })]).events[0]!.board.map((e) => e.player)).toEqual(['Ava Brooks', FORMER_MEMBER]);
   });
 });
 

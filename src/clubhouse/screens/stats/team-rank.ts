@@ -1,6 +1,6 @@
 import type { ChRankSample, ChTeamStats } from '../../data/stats-team';
 import { formatSigned } from '../../lib/format';
-import { earlyTag, needsText, POOLED_SD, rankWithTies, sampleState, standardError, type FloorKind, type SampleState, type SpreadKind } from '../../lib/stats-signal';
+import { earlyTag, FLOORS, needsText, POOLED_SD, rankWithTies, sampleState, standardError, type FloorKind, type SampleState, type SpreadKind } from '../../lib/stats-signal';
 import { shortName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 
@@ -90,7 +90,8 @@ export function teamRankRows(grid: ChTeamStats['grid'], metric: TeamRankMetric):
       se,
       n,
       state,
-      tag: state === 'early' ? earlyTag(n) : state === 'none' ? needsText(def.floor) : undefined,
+      // Enough rounds and still no figure: what is missing is shots, so "Needs 3 rounds" never stands beside "10 rounds".
+      tag: state === 'early' ? earlyTag(n) : state === 'none' ? needsText(def.floor) + (raw == null && def.value !== 'score' && FLOORS[def.floor].unit === 'round' && g.rounds >= FLOORS[def.floor].show ? ' with shots' : '') : undefined,
     };
   });
   const byId = new Map(base.map((r) => [r.id, r]));

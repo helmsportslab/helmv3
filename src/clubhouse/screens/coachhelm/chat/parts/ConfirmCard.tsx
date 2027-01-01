@@ -19,7 +19,7 @@ import { haptic } from '../../../../lib/haptics';
 import { chReport } from '../../../../lib/track';
 import { plural } from '../../../../lib/plural';
 import { flyDraftHome } from '../ask-flight';
-import { isOutOfDate, isUnclear } from '../cards/truth';
+import { channelChip, isOutOfDate, isUnclear } from '../cards/truth';
 import { DateTile, GoalDraft, LineupDraft, NoteDraft, TaskDraft, TripDraft, draftDate, LockPreview, QualDraft, WeekDraft } from './DraftVisual';
 import { failedWords } from './failed-words';
 import { useChClockText } from '../../../../lib/use-clock';
@@ -643,8 +643,10 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     const delivered = r.notifications.filter((n) => n.status !== 'failed');
     // Option A's done band, in the design's words: where it landed, and who was told by what.
     const onCalendar = r.created.some((c) => c.kind === 'event');
-    const toldCount = delivered.reduce((sum, n) => sum + n.recipients, 0);
-    const toldWords = delivered.length > 0 ? `${plural(toldCount, 'player')} told \u00b7 ${delivered.map((n) => n.channel.toLowerCase()).join(' and ')}` : null;
+    // One entry for each way of telling (a push, the app, an email), so the same players stand in each: counted once, never added up.
+    const toldNames = new Set(delivered.flatMap((n) => n.to ?? []));
+    const toldCount = Math.max(toldNames.size, ...delivered.map((n) => n.recipients));
+    const toldWords = delivered.length > 0 && toldCount > 0 ? `${plural(toldCount, 'player')} told \u00b7 ${delivered.map((n) => channelChip(n.channel).toLowerCase()).join(', ')}` : null;
     return (
       <>
         <div className={'receipt in' + (isLive ? ' is-live' : '')}>

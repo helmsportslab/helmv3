@@ -90,6 +90,7 @@ import { ClubhouseCalendarRoute } from '../routes/calendar';
 import { resolveClubhouseTeam } from '../routes/team';
 import { monthCells, type ChCalEvent, type ChCalType } from '../screens/calendar/model';
 import { Calendar, washTargets } from '../screens/calendar/Calendar';
+import { CalendarAtAddress } from '../screens/calendar/CalendarAtAddress';
 import { CalendarSkeleton } from '../screens/calendar/CalendarSkeleton';
 import { CalendarNoTeam } from '../screens/calendar/CalendarNoTeam';
 import { CH_TOAST_ACTION_MS, ToastProvider } from '../ui/Toast';
@@ -222,6 +223,20 @@ describe('Calendar · drag to reschedule (P006-B3)', () => {
     });
     view.unmount();
     expect(a.updateGolfEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('a move still on its Undo as the page closes asks the browser to deliver it; closing with nothing held changes no request', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const plain = window.fetch;
+    wrap(cal());
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(window.fetch).toBe(plain);
+    fireEvent.keyDown(block(/^Travel briefing/), { key: 'ArrowDown', altKey: true });
+    const at = a.updateGolfEvent.mockImplementation(async () => ({ success: window.fetch !== plain }));
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    await expect(at.mock.results[0]!.value).resolves.toEqual({ success: true });
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
   });
 
   it('Undo after the hover outlasts the 10-second window still puts it back, and nothing is ever written', async () => {
@@ -805,6 +820,42 @@ describe('Calendar · saves that fail', () => {
     await waitFor(() => expect(a.addCoachBlockedTime).toHaveBeenCalledTimes(6));
     expect(ids()[5]).toMatch(UUID);
     expect(ids()[5]).not.toBe(ids()[3]);
+  });
+
+  it('CH-1990 a busy-time add that lands after the coach stopped waiting leaves the sheet opened since on the page', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let land: (v: { success: true; data: { id: string } }) => void = () => {};
+      a.addCoachBlockedTime.mockImplementation(() => new Promise((r) => (land = r)));
+      wrap(cal());
+      const open = async () => {
+        await user.click(screen.getByRole('button', { name: /More/ }));
+        await user.click(await screen.findByRole('menuitem', { name: /Add busy time/ }));
+        return within((await screen.findByRole('heading', { name: 'Add busy time' })).closest('dialog') as HTMLElement);
+      };
+      let d = await open();
+      await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
+      await user.click(d.getByRole('button', { name: 'Add busy time' }));
+      await act(async () => vi.advanceTimersByTimeAsync(20_500));
+      const slow = screen.getByText('This is taking longer than usual').closest('[data-ch-code="CH-1990"]') as HTMLElement;
+      await user.click(within(slow).getByRole('button', { name: 'Cancel' }));
+      await screen.findByText('Stopped waiting');
+      await user.click(d.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+      await user.click(await screen.findByRole('button', { name: 'Discard' }));
+      d = await open();
+      await user.type(d.getByPlaceholderText('Recruiting call'), 'Visit');
+      await act(async () => land({ success: true, data: { id: 'b-late' } }));
+      await screen.findByText('Busy time added · Film');
+      const sheet = screen.getByRole('heading', { name: 'Add busy time' }).closest('dialog')!;
+      expect(sheet.hasAttribute('open')).toBe(true);
+      expect((within(sheet as HTMLElement).getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Visit');
+    } finally {
+      // The open sheet's own tidying runs on this clock: let it finish here, or the next tests' menus never leave.
+      cleanup();
+      await vi.advanceTimersByTimeAsync(10_000);
+      vi.useRealTimers();
+    }
   });
 
   it('CH-6008 CH-6207 CH-6403 CH-6303 files: loading, failing, empty, and a failed remove', async () => {
@@ -1910,7 +1961,7 @@ describe('Calendar · pop-ups, questions and failed saves', () => {
     await eventMenu(user, 'Cancel event');
     await act(async () => answer({ success: false, error: 'Only coaches can cancel this event' }));
     await expectCode('CH-6002', /Couldn’t cancel Travel briefing/);
-    expect(document.querySelector('.ch-ed-fail')).toBeNull();
+    expect(document.querySelector('.ch-savefail')).toBeNull();
     // The server's reason is kept, as it was before the strip.
     expect(code('CH-6002')!.textContent).toMatch(/Only coaches can cancel this event/);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -1966,7 +2017,7 @@ describe('Calendar · pop-ups, questions and failed saves', () => {
       const answer = await twoForms(user);
       await answer({ success: false, error: 'nope' });
       await expectCode('CH-6001', /Couldn’t add Short game/);
-      expect(document.querySelector('.ch-ed-fail')).toBeNull();
+      expect(document.querySelector('.ch-savefail')).toBeNull();
       expect(typed()).toBe('Film');
       a.createGolfEvent.mockResolvedValue({ success: true, data: { id: 'x1' } });
       await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -2322,7 +2373,7 @@ describe('Calendar · who may open it, and what the route reads for them', () =>
     signedInAs('coach');
     teamOf('coach');
     const coach = (await route())!;
-    expect([coach.type, coach.props.data.role, coach.props.data.viewerPlayerId, coach.props.data.teamId]).toEqual([Calendar, 'coach', null, 't1']);
+    expect([coach.type, coach.props.data.role, coach.props.data.viewerPlayerId, coach.props.data.teamId]).toEqual([CalendarAtAddress, 'coach', null, 't1']);
     expect(asCoach.asked.golf_coach_blocked_time![0]).toContainEqual(['eq', ['coach_id', 'c1']]);
     // A player is loaded as that player, with no coach id, and reads no busy time.
     const playerReads = serve(healthy());

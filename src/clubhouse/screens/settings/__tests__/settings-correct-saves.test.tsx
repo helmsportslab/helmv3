@@ -306,9 +306,8 @@ describe.each(SIZES)('Settings saves · %s', (size) => {
       await press(user, f);
       await waitFor(() => expect(saveGolf).toHaveBeenCalledTimes(2));
       await screen.findByText('Golf details saved');
-      // Found again: the notice moves out of the sheet when the sheet closes.
-      await user.click(within(await toast('CH-8016')).getByRole('button', { name: 'Try again' }));
-      expect(await screen.findByText(/changed this again/)).toBeTruthy();
+      // The newer save took the old failure's notice down (31 Dec 2026), so its Try again can't be pressed.
+      await waitFor(() => expect(code('CH-8016')).toBeNull());
       expect(saveGolf).toHaveBeenCalledTimes(2);
       f = await form(size, user, 'Golf details', /^State/);
       expect(f.box.getByLabelText('Hometown')).toHaveValue('Raleigh');
@@ -457,7 +456,9 @@ describe('Settings saves · what the page shows after a Try again', () => {
         <ToastProvider>{children}</ToastProvider>
       </LazyMotion>
     );
-    const { result } = renderHook(() => useRouting({ prefs: {}, quiet: false }, writes), { wrapper });
+    // One read for the whole page, as the page holds it.
+    const read = { prefs: {}, quiet: false };
+    const { result } = renderHook(() => useRouting(read, writes), { wrapper });
     await act(() => result.current.setGroup('goals', ['goal_achieved'], 'push', false, 'Couldn’t change goals') as Promise<never>);
     await act(async () => result.current.setCell('goal_missed', 'email', false));
     await act(async () => result.current.setCell('goal_achieved', 'email', false));
@@ -502,7 +503,7 @@ describe('Settings saves · today’s iPhone screens that had no test', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'Blocked people' }));
     await user.click(sheet.getByRole('button', { name: 'Unblock' }));
     expect(await screen.findByText('Avery is unblocked')).toBeTruthy();
-    expect(sheet.queryByText('Avery Lee')).toBeNull();
+    await waitFor(() => expect(sheet.queryByText('Avery Lee')).toBeNull());
     expect(sheet.getByText(/You haven’t blocked anyone/)).toBeTruthy();
   });
 

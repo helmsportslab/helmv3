@@ -57,6 +57,7 @@ export function ClassDetail({
   onRetrySync,
   statusWrites,
   onStatusEnabled,
+  returnTo,
 }: {
   c: ChClass | null;
   /** All the player's classes: an exam goes to the one its name fits best. */
@@ -74,6 +75,8 @@ export function ClassDetail({
   /** P-10: the player's class status writes. Absent (preview, tests) draws nothing new. */
   statusWrites?: ChClassStatusWrites;
   onStatusEnabled?: (classId: string, enabled: boolean) => void;
+  /** Where focus goes when what opened the sheet is gone (an exam sheet came between). */
+  returnTo?: () => HTMLElement | null;
 }) {
   const hours = useChClock();
   // P-10: the class's status switch and its exams, with the writes given.
@@ -110,6 +113,7 @@ export function ClassDetail({
     <Modal
       head="large"
       open={!!c && !adding && !removing}
+      fallbackFocus={returnTo}
       onClose={onClose}
       detent={0.9}
       title={c ? [tabParts(c).top, tabParts(c).bottom].filter(Boolean).join(' ') : ''}

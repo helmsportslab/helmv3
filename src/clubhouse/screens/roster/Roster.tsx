@@ -303,7 +303,7 @@ export function Roster({ data }: { data: ChRoster; }) {
       if (!res.success) setPlayers((ps) => ps.map((x) => (x.id === p.id ? { ...x, ...before } : x)));
       return res;
     },
-    (p, to) => availabilityCopy(p.name, to),
+    (p, to) => ({ ...availabilityCopy(p.name, to), about: `availability ${p.id}` }),
   );
   const runAvailability = setAvailability.run;
   // The coach-only reason is offered only when its table answered (data.availabilityCoachNotes); a saved note is the note the list holds.

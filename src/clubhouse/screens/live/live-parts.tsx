@@ -25,12 +25,12 @@ const GROUPS: ReadonlyArray<{ key: keyof LiveGroups; title: (n: number) => strin
 
 export function LiveGroupsList({ v, onOpen, density }: { v: LiveViewState; onOpen: (l: LiveLane) => void; density: 'full' | 'compact' }) {
   return (
-    <div className="ch-lv-groups" data-ch-lv-list="" {...v.holdProps}>
+    <div ref={v.listRef} className="ch-lv-groups" data-ch-lv-list="" {...v.holdProps}>
       {GROUPS.map((g) => {
         const lanes = v.groups[g.key];
         if (!lanes.length) return null;
         return (
-          <Tile key={g.key} title={g.title(lanes.length)} flush code={g.code} className="ch-lv-group">
+          <Tile key={g.key} title={g.title(lanes.length)} flush list code={g.code} className="ch-lv-group">
             <ul className="ch-lv-list" aria-label={g.title(lanes.length)}>
               {lanes.map((l) => (
                 <PlayerLane

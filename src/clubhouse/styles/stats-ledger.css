@@ -1195,6 +1195,304 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   min-height: 44px;
 }
 
+/* The details the pillars open (.ch-stl-page is the page's root): their older panels take the same card and ivory head as the cards
+   beside them, and the desk gets the list layout that lived only in the phone's stylesheet. */
+.ch-stl-page .ch-shs-screen .ch-stm-panel {
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+  gap: 0;
+}
+
+.ch-stl-page .ch-shs-screen .ch-stm-panel > .ch-stm-panel__h {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  min-height: 52px;
+  margin: calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-space-4)) var(--ch-space-3);
+  padding: var(--ch-space-3) var(--ch-space-4);
+  background: var(--ch-panel-head-bg, var(--ch-band-bg));
+}
+
+.ch-stl-page .ch-shs-screen .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h h2 {
+  margin: 0;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-panel-head-ink, var(--ch-band-ink));
+}
+
+.ch-stl-page .ch-shs-screen .ch-stm-panel > .ch-stm-panel__h > :not(h2) {
+  color: var(--ch-panel-head-accent, var(--ch-band-accent));
+}
+
+/* A head's line runs under its title, never squeezed beside it. */
+.ch-stl-page .ch-shs-screen .ch-stm-panel > .ch-stm-panel__h > .ch-num {
+  flex: 1 0 100%;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  text-align: left;
+}
+
+.ch-stl-page .ch-stm-gh {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ch-space-1) / 2);
+  min-width: 0;
+}
+
+.ch-stl-page .ch-stm-gh > span {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+}
+
+.ch-stl-page .ch-stm-note {
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+
+.ch-stl-page .ch-stm-putt__r {
+  grid-template-columns: calc(64 * var(--ch-type-k)) minmax(0, 1fr) calc(40 * var(--ch-type-k));
+}
+
+/* .ch-root p takes every paragraph's margins, so these lines sat tight under what they explain. */
+.ch-stl-page .ch-shs-anote {
+  margin-top: var(--ch-space-3);
+}
+
+.ch-stl-page .ch-shs-mini-cap {
+  margin-top: var(--ch-space-1);
+}
+
+.ch-stl-page .ch-sv-tr__inset {
+  padding: 0;
+}
+
+/* The rank and the name keep their own columns at the largest text, where a fixed one ran "T1" into the name. */
+.ch-stl-page .ch-sv-tr.is-phone .ch-sv-tr__plot {
+  --ch-tr-rank: calc(30 * var(--ch-type-k));
+  --ch-tr-who: calc(78 * var(--ch-type-k));
+  --ch-tr-v: calc(46 * var(--ch-type-k));
+}
+
+.ch-stl-page .ch-sv-tr.is-phone .ch-sv-tr__rank {
+  font: var(--ch-type-subhead);
+}
+
+/* Season bests on the phone: one paper with its head, the rows on the head's own edge. */
+.ch-stl-page .ch-shs-screen .ch-st-card {
+  background: var(--ch-card-bg);
+}
+
+.ch-stl-page .ch-shs-screen .ch-best__r {
+  grid-template-columns: calc(96 * var(--ch-type-k)) minmax(0, 1fr) auto;
+  margin-inline: calc(-1.5 * var(--ch-space-1));
+  padding-inline: var(--ch-space-4);
+}
+
+.ch-stl-page .ch-shs-screen .ch-surface__body {
+  padding: 0 var(--ch-space-4) var(--ch-space-4);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-list {
+  display: flex;
+  flex-direction: column;
+  margin: calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-space-4)) calc(-1 * var(--ch-space-4));
+  padding: 0;
+  list-style: none;
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-list li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 60px;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row__b,
+.ch-stl-page .ch-shs-dfull .ch-stm-row__v {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ch-space-1) / 2);
+  min-width: 0;
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row__b {
+  flex: 1;
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row__v {
+  align-items: flex-end;
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row__b > b,
+.ch-stl-page .ch-shs-dfull .ch-stm-row__v > b {
+  font: var(--ch-type-body);
+  font-weight: var(--ch-fw-600);
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row__b > span,
+.ch-stl-page .ch-shs-dfull .ch-stm-row__v > span {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+}
+
+.ch-stl-page .ch-shs-dfull .ch-stm-row__b > span:not(.ch-gain):not(.ch-loss),
+.ch-stl-page .ch-shs-dfull .ch-stm-row__v > span:not(.ch-gain):not(.ch-loss),
+.ch-stl-page .ch-shs-dfull .ch-stm-row__chev {
+  color: var(--ch-text-secondary);
+}
+
+@media (hover: hover) {
+  .ch-stl-page .ch-shs-dfull .ch-stm-row:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+
+/* Team scoring on a desk: Round days is as tall as the season, so the other cards stack beside it instead of under it. */
+@media (min-width: 901px) {
+  .ch-stl-page .ch-shs-dfull__body:has(> [data-ch-anchor='round-days']) {
+    grid-template-rows: repeat(4, auto) 1fr;
+  }
+
+  .ch-stl-page .ch-shs-dfull__body > [data-ch-anchor='round-days'] {
+    grid-row: 3 / span 3;
+    grid-column: 2;
+  }
+
+  .ch-stl-page .ch-shs-dfull__body > [data-ch-anchor='round-days'] ~ * {
+    grid-column: 1;
+  }
+}
+
+/* The desk's cards keep the main page's inset; the head's pull (ui.css, an id's weight) follows it. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-stl-page .ch-shs-dfull .ch-shs-card,
+  .ch-stl-page .ch-shs-dfull .ch-stm-panel {
+    padding-inline: var(--ch-space-5);
+  }
+
+  .ch-stl-page:is(#ch-look, .ch-stl-page) .ch-shs-dfull .ch-shs-card > .ch-shs-ah,
+  .ch-stl-page .ch-shs-dfull .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h {
+    margin-inline: calc(-1 * var(--ch-space-5));
+    padding-inline: var(--ch-space-5);
+  }
+
+  .ch-stl-page .ch-shs-dfull .ch-stm-list {
+    margin-inline: calc(-1 * var(--ch-space-5));
+  }
+
+  .ch-stl-page .ch-shs-dfull .ch-stm-row,
+  .ch-stl-page .ch-shs-dfull .ch-surface__head.ch-surface__head,
+  .ch-stl-page .ch-shs-dfull .ch-surface__body {
+    padding-inline: var(--ch-space-5);
+  }
+}
+
+/* The line that says what picking does reads the same in both details. */
+.ch-stl-page .ch-sv-read:not(.is-on) {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  /* Putting's bars as the desk draws them: the plain fill was 2.1:1 on the dark card. */
+  .ch-stl-page .ch-shs-screen .ch-stm-putt__bar {
+    background: var(--ch-shs-s-track);
+    box-shadow: var(--ch-chart-track-ring);
+  }
+
+  .ch-stl-page .ch-shs-screen .ch-stm-putt__bar i:not(.is-low) {
+    background: var(--ch-shs-s-gain-fill);
+  }
+
+  .ch-stl-page .ch-shs-screen .ch-stm-putt__bar i.is-low {
+    background: var(--ch-shs-s-loss-fill);
+  }
+
+  /* A best's name is read whole: it wraps before it is cut. */
+  .ch-stl-page .ch-shs-screen .ch-best__r .ch-who b {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  /* Words that belong to a figure in a fixed frame stop at the size the figure stops at, as tokens.css has the bars, the week
+     strip and Roster's tiles: at the largest text they outgrew the names and figures they sit under. */
+  .ch-stl-page .ch-stl-legs,
+  .ch-stl-page .ch-stl-prow,
+  .ch-stl-page .ch-stl-plist__row,
+  .ch-stl-page .ch-stl-tile,
+  .ch-stl-page .ch-stl-chip,
+  .ch-stl-page .ch-stm-putt,
+  .ch-stl-page .ch-sv-tr,
+  .ch-stl-page .ch-howc-link {
+    --ch-type-headline: var(--ch-fw-600) calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+    --ch-type-callout: var(--ch-fw-500) calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+    --ch-type-footnote: var(--ch-fw-500) calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+    --ch-type-caption: var(--ch-fw-500) calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+}
+
+/* Season bests on a small phone or at large text: what the best is on its own line, so its player keeps the width. */
+.ch-stl-page.is-big .ch-shs-screen .ch-best__r {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ch-stl-page.is-big .ch-best__k {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 374px) {
+  .ch-stl-page .ch-shs-screen .ch-best__r {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ch-stl-page .ch-shs-screen .ch-best__k {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A detail takes the desk's whole page, so it rises in rather than cutting; the overview it leaves comes back in place. */
+.ch-stl-page[data-ch-stl-move='in'] .ch-shs-dfull,
+.ch-stl-page[data-ch-stl-move='out'] .ch-shs-desk:not(.ch-shs-xfade-ghost) {
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out);
+}
+
+.ch-stl-page[data-ch-stl-move='in'] .ch-shs-dfull {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-stl-page[data-ch-stl-move] .ch-shs-dfull,
+  .ch-stl-page[data-ch-stl-move] .ch-shs-desk:not(.ch-shs-xfade-ghost) {
+    --ch-arrive-t: none;
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
+
+[data-motion='off'] .ch-stl-page[data-ch-stl-move] .ch-shs-dfull,
+[data-motion='off'] .ch-stl-page[data-ch-stl-move] .ch-shs-desk:not(.ch-shs-xfade-ghost) {
+  animation: none;
+}
+
 /* Shadows drop out under forced colours, so the ledger's cards keep an edge there (dsx-07). */
 @media (forced-colors: active) {
   .ch-stl-card,

@@ -38,6 +38,8 @@ const ALLOW: Record<keyof typeof GROUPS, Record<string, number>> = {
     'styles/recruiting.css': 1,
     'styles/rounds-setup.css': 24,
     'styles/rounds-track.css': 32,
+    // The missed-penalty sheet (Rounds approved design A, 31 Dec 2026) restyles the shot screen's own options for itself alone.
+    'styles/rounds.css': 1,
   },
   tabs: {
     'screens/coachhelm/chat/SubTabs.tsx': 1,

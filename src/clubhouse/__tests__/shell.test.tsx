@@ -1488,7 +1488,7 @@ describe('Shell · behaviour contracts (P001)', () => {
     await user.click(await screen.findByText('Ava in Varsity team'));
     expect(api.markRead).toHaveBeenCalledTimes(1);
     await expectCode('CH-1004', /Couldn’t mark it read/);
-    expect(code('CH-1004')!.textContent).toMatch(/They show as unread again/);
+    expect(code('CH-1004')!.textContent).toMatch(/It shows as unread again/);
     await openAll(user);
     await waitFor(() => expect(unreadRows()).toHaveLength(1));
   });

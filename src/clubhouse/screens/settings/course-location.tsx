@@ -2,7 +2,7 @@
 
 import { LocateFixed, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { Button, useDoneFlash } from '../../ui/Button';
@@ -10,11 +10,13 @@ import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
-import { Card, ReadFailed, useSaveAction } from './parts';
+import { Card, ReadFailed, useReportDirty, useSaveAction } from './parts';
 import type { ChResult } from './model';
-import { ActionSheet } from './phone/sheets';
+import { ActionSheet, HeldSheetsContext } from './phone/sheets';
 import { Group } from './phone/ui';
 import { Input } from '../../ui/Input';
+import { COURSE_NOTE } from './skeleton-shape';
+import { LateCard, LateGroup } from './waiting';
 
 /**
  * The team's course location (P001-A1, D3-1; owner 2026-10-08): where the Clubhouse's global light takes its sun from,
@@ -200,22 +202,28 @@ function useCourseLocation(teamId: string) {
   const inApp = isNativeApp();
   const point = draft ?? (saved ? { lat: saved.lat, lng: saved.lng } : null);
   const dirty = draft !== null || (saved !== null && label.trim() !== (saved.label ?? ''));
+  useReportDirty('course', dirty);
+  const discard = () => {
+    setDraft(null);
+    setLabel(saved?.label ?? '');
+    setProblem(null);
+  };
   const where = point ? whereText(point, draft ? null : (saved?.label ?? null)) : null;
-  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, clear, justSaved, inApp };
+  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, clear, justSaved, inApp, discard };
 }
 
 const SAVES = 'Saves where your home course is, so sunset times match it.';
-const UNTIL = 'Your team sees it, to about a kilometre. Until it’s set, sunset times follow your team’s time zone.';
+const UNTIL = 'Your team sees it, to about half a mile. Until it’s set, sunset times follow your team’s time zone.';
 const CLEAR_WORDS = { title: 'Clear the course location?', body: 'Sunset times go back to your team’s time zone. To set it again, someone has to be at the course.', action: 'Clear location' };
-const NOTE = `${SAVES} Set it while you’re at the course. ${UNTIL}`;
 const NOTE_IN_APP = `${SAVES} ${SET_ON_THE_WEB} ${UNTIL}`;
 
-/** Desktop: a Settings card under Scoring. Draws nothing until the columns exist. */
+/** Desktop: a Settings card under Scoring, its place held while it reads. Draws nothing where the columns don't exist. */
 export function CourseLocationCard({ teamId }: { teamId: string }) {
   const c = useCourseLocation(teamId);
   const labelId = useId();
   if (c.read?.status === 'failed') return <ReadFailed what="Your course location" code="CH-8320" onRetry={c.retry} title="Course location" />;
-  if (c.read?.status !== 'ok') return null;
+  if (!c.read) return <LateCard of="course" />;
+  if (c.read.status !== 'ok') return null;
   const value = c.point ? { lat: c.point.lat, lng: c.point.lng, label: c.label } : null;
   // In the app a name with no point could never be saved.
   const nameable = !c.inApp || c.point !== null;
@@ -224,7 +232,7 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
       id="set-course"
       code="CH-8320"
       title="Course location"
-      description={c.inApp ? NOTE_IN_APP : NOTE}
+      description={c.inApp ? NOTE_IN_APP : COURSE_NOTE}
       foot={
         <>
           <span className="ch-set-course__state">{c.saved ? `Set${c.saved.label ? `: ${c.saved.label}` : ''}` : 'Not set'}</span>
@@ -305,6 +313,14 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
 export function CourseLocationPhone({ teamId }: { teamId: string }) {
   const c = useCourseLocation(teamId);
   const labelId = useId();
+  // Typed here in the page, not in a sheet: Back out of Team asks before it is lost, as a sheet's would (CH-8509).
+  const register = useContext(HeldSheetsContext);
+  const [leaving, setLeaving] = useState(false);
+  const held = useRef(false);
+  useEffect(() => {
+    held.current = c.dirty;
+  }, [c.dirty]);
+  useEffect(() => register?.({ held: () => held.current, requestClose: () => setLeaving(true) }), [register]);
   if (c.read?.status === 'failed') {
     return (
       <Group title="Course location" code="CH-8320">
@@ -312,13 +328,14 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
       </Group>
     );
   }
-  if (c.read?.status !== 'ok') return null;
+  if (!c.read) return <LateGroup of="course" />;
+  if (c.read.status !== 'ok') return null;
   const value = c.point ? { lat: c.point.lat, lng: c.point.lng, label: c.label } : null;
   // In the app a name with no point could never be saved.
   const nameable = !c.inApp || c.point !== null;
   return (
     <>
-    <Group title="Course location" note={c.inApp ? NOTE_IN_APP : NOTE} code="CH-8320">
+    <Group title="Course location" note={c.inApp ? NOTE_IN_APP : COURSE_NOTE} code="CH-8320">
       <div className="ch-setm-row ch-set-course__prow">
         <span className="ch-setm-row__l">Location</span>
         <span className="ch-setm-row__v ch-num">{c.where ?? 'Not set'}</span>
@@ -352,6 +369,25 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
       )}
     </Group>
     <ActionSheet open={c.clear.open} onClose={c.clear.keep} title={CLEAR_WORDS.title} message={CLEAR_WORDS.body} actions={[{ label: CLEAR_WORDS.action, onClick: c.clear.run }]} />
+    <ActionSheet
+      open={leaving}
+      onClose={() => setLeaving(false)}
+      code="CH-8509"
+      title="Discard your changes?"
+      message="The course location hasn’t been saved."
+      cancelLabel="Keep editing"
+      actions={[
+        {
+          label: 'Discard changes',
+          onClick: () => {
+            setLeaving(false);
+            held.current = false;
+            c.discard();
+            window.history.back();
+          },
+        },
+      ]}
+    />
     </>
   );
 }

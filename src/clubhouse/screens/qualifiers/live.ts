@@ -72,11 +72,34 @@ export interface LiveFeedView {
   refresh: () => void;
   /** Still open after its last day (P009-D3): the pill says what it waits on instead of Live. */
   ended: { outstanding: number | null } | null;
+  /** The browser is offline: the board says so, and offers no Refresh, which could only fail. */
+  offline?: boolean;
 }
 
 /** The least time between two re-reads of the page while a qualifier is live (P-6, 8.14): five seconds. */
 export const REFRESH_GAP_MS = 5_000;
 const DEBOUNCE_MS = 800;
+/**
+ * How often a player's live page reads the standings again. The access rules send a player only their own rounds, so the
+ * feed never brings a teammate's: without this the page said Live over a board that stood still.
+ */
+export const PLAYER_REREAD_MS = 60_000;
+/** A server that didn't answer is asked again after this long, or as soon as the browser says it is back online. */
+export const RETRY_MS = 15_000;
+
+/**
+ * Whether the server answers now. Asked before a re-read nothing else vouches for: the router answers a refresh that
+ * fails by leaving the page, and a phone on a weak signal still says it is online.
+ */
+async function serverAnswers(): Promise<boolean> {
+  if (navigator.onLine === false) return false;
+  try {
+    const res = await fetch('/api/ping', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5_000) });
+    return res.status === 204;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * How long to wait before the next re-read: the usual 800 ms debounce, stretched so two re-reads are never closer than
@@ -125,7 +148,7 @@ export interface ChLiveStandings {
  * label (P009-B2); it is still reported. `version` is the data on screen: when
  * it changes, a fresh read landed.
  */
-export function useLiveStandings(qualifierId: string, enabled: boolean, version?: unknown, push?: LivePush): ChLiveStandings {
+export function useLiveStandings(qualifierId: string, enabled: boolean, version?: unknown, push?: LivePush, reread?: { everyMs: number }): ChLiveStandings {
   const router = useRouter();
   // One refresh gate for both feeds (the 800 ms debounce and the 5 s gap), and whether the push channel is carrying the news.
   const gate = useRef<{ timer: number | undefined; last: number }>({ timer: undefined, last: 0 });
@@ -207,6 +230,51 @@ export function useLiveStandings(qualifierId: string, enabled: boolean, version?
   }, [enabled, teamId, qualifierId, realtime, scheduleRefresh]);
   useEffect(() => () => void (pushUp.current = false), []);
 
+  const everyMs = reread?.everyMs ?? null;
+  useEffect(() => {
+    if (!enabled) return;
+    // When the next read is due, counted from the last one asked for: a page brought back after a while reads at once, and
+    // one glanced away from does not. Never while hidden. A coach's page has its feed, so only a returned connection makes
+    // one due.
+    const next = () => (everyMs === null ? Infinity : Date.now() + everyMs);
+    let due = next();
+    let timer: number | undefined;
+    let alive = true;
+    let asking = false;
+    const tick = async () => {
+      window.clearTimeout(timer);
+      if (asking || due === Infinity || document.visibilityState === 'hidden') return;
+      const left = due - Date.now();
+      if (left > 0) {
+        timer = window.setTimeout(tick, left);
+        return;
+      }
+      asking = true;
+      const up = await serverAnswers();
+      asking = false;
+      if (!alive) return;
+      if (up) {
+        due = next();
+        // The page may have been read by hand meanwhile.
+        if (Date.now() - gate.current.last >= REFRESH_GAP_MS) scheduleRefresh();
+      }
+      timer = window.setTimeout(tick, up ? (everyMs ?? 0) : RETRY_MS);
+    };
+    const onOnline = () => {
+      due = 0;
+      void tick();
+    };
+    void tick();
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('online', onOnline);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [enabled, everyMs, scheduleRefresh]);
+
   useEffect(() => {
     if (!enabled) return;
     const onVis = () => dispatch(document.visibilityState === 'hidden' ? { type: 'hidden', at: Date.now() } : { type: 'visible', at: Date.now() });
@@ -216,6 +284,7 @@ export function useLiveStandings(qualifierId: string, enabled: boolean, version?
 
   const down = state.channel === 'down';
   const refresh = useCallback(() => {
+    gate.current.last = Date.now();
     router.refresh();
     if (down) setEpoch((n) => n + 1);
   }, [router, down]);

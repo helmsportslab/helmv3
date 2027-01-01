@@ -24,6 +24,21 @@
   inset: 0;
   min-height: 100%;
 }
+/* What a swap holds keeps the page's own gap. */
+.ch-wn {
+  --ch-wn-gap: var(--ch-space-4);
+}
+.ch-wn .ch-swap__body {
+  display: grid;
+  gap: var(--ch-wn-gap);
+}
+/* The notices carry the gap below them, so a week with nothing to say has none, and one that leaves glides the page by its full height. */
+.ch-wn-notes .ch-swap__body:not(:empty) {
+  padding-bottom: var(--ch-wn-gap);
+}
+.ch-wn > .ch-wn-notes + * {
+  margin-top: calc(-1 * var(--ch-wn-gap));
+}
 /* A row's lines. */
 .ch-wn-meta {
   display: grid;
@@ -56,9 +71,9 @@
   align-items: center;
 }
 
-/* A row brings its own 12 above and below, so the card's space at the list's two ends is not counted twice. */
+/* A row brings its own 12 below, so the card's space at the list's end is not counted twice. */
 .ch-wn .ch-tile .ch-lgr {
-  margin-block: calc(-1 * var(--ch-space-2));
+  margin-bottom: calc(-1 * var(--ch-space-2));
 }
 /* The time is the row's lead: one width for every time ("9:20 AM", "10:05 AM"), so the titles line up, and titles wrap. */
 .ch-wn .ch-lgr__lead {
@@ -91,6 +106,9 @@
   }
   .ch-wn .ch-wn-tools--wait {
     width: auto;
+  }
+  .ch-wn {
+    --ch-wn-gap: var(--ch-space-3);
   }
   /* The filter fits any phone at any Text Size: when four kinds and their counts can't share a line they take two, never cut
      and never run into each other. The corner is one row's pill, so the taller track keeps the same end. */

@@ -19,12 +19,13 @@ export function useRankSlideArmed(): boolean {
 
 /**
  * A leaderboard row's slide boundary (P009-B1): the row moves to a new rank only when a refresh changed the order
- * (`slide`, rank-slide.ts), and never enters, leaves or crossfades. Until `armed` the row is drawn without it.
+ * (`slide`, rank-slide.ts), and never enters, leaves or crossfades. Every row slides, so the ones that make room don't
+ * jump under a climber; a `mover` passes over them. Until `armed` the row is drawn without it.
  */
-export function RankSlot({ id, slide, armed, children }: { id: string; slide: boolean; armed: boolean; children: ReactNode }) {
+export function RankSlot({ id, slide, mover = false, armed, children }: { id: string; slide: boolean; mover?: boolean; armed: boolean; children: ReactNode }) {
   if (!armed) return children;
   return (
-    <ViewTransition name={`ch-rank-${id}`} update={slide ? 'ch-rank' : 'none'} enter="none" exit="none" share="none" default="none">
+    <ViewTransition name={`ch-rank-${id}`} update={slide ? (mover ? 'ch-rank ch-rank-mover' : 'ch-rank') : 'none'} enter="none" exit="none" share="none" default="none">
       {children}
     </ViewTransition>
   );

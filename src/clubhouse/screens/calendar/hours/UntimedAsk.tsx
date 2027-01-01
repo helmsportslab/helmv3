@@ -1,13 +1,13 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { saveHoursSettings } from '@/app/golf/actions/hours';
 import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
 import { pluralWord } from '../../../lib/plural';
 import { useAction } from '../../../lib/use-action';
 import { checkHoursSettings, fmtHours, type ChHoursSettings } from './rules';
 import { figure } from './sheets';
+import type { useHoursSettings } from './use-hours-settings';
 
 /**
  * Practice hours: the question about events saved with no times, asked where they are missed (CAL-C18). Yes saves the
@@ -15,30 +15,35 @@ import { figure } from './sheets';
  * then counts says "your 2.5-hour standard".
  */
 export function UntimedAsk({
-  teamId,
   settings,
+  send,
+  typed,
+  onType,
   usual,
   count,
   onSaved,
 }: {
-  teamId: string;
   settings: ChHoursSettings;
+  send: ReturnType<typeof useHoursSettings>['send'];
+  /** What the coach has typed, kept by the page so a step to another week doesn't lose it; null until they do. */
+  typed: string | null;
+  onType: (text: string) => void;
   /** What this week's practices with times usually ran, to start from; null leaves the figure to the coach. */
   usual: number | null;
   count: number;
   onSaved: () => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(usual != null ? fmtHours(usual) : '');
+  const text = typed ?? (usual != null ? fmtHours(usual) : '');
   const [problem, setProblem] = useState<string | null>(null);
   const save = useAction(
     'calendar.hours.saveStandard',
     async (untimedHours: number) => {
-      const res = await saveHoursSettings({ teamId, settings, untimedHours });
+      const res = await send({ untimedHours });
       if (res.success) onSaved();
       return res;
     },
-    (h: number) => ({ done: `Counting ${fmtHours(h)} hours for each untimed event`, failed: 'Couldn’t save the standard', hint: 'Nothing was changed. Try again.', code: 'CH-6080' }),
+    (h: number) => ({ done: `Counting ${fmtHours(h)} hours for each untimed event`, failed: 'Couldn’t save the standard', hint: 'Nothing was changed. Try again.', code: 'CH-6080', about: 'hours settings' }),
   );
   const submit = () => {
     const hours = figure(text);
@@ -62,7 +67,7 @@ export function UntimedAsk({
         className="ch-input ch-num"
         value={text}
         onChange={(e) => {
-          setText(e.target.value);
+          onType(e.target.value);
           setProblem(null);
         }}
         aria-invalid={problem ? true : undefined}

@@ -129,6 +129,9 @@ describe('holes and the next hole: current_hole is a hole NUMBER', () => {
   it('with no current hole it is the first unscored in play order, and null once every hole is scored', () => {
     expect(nextHole(lane({ currentHole: null }))?.hole).toBe(4);
     expect(nextHole(lane({ holes: holes(PARS), currentHole: 18 }))).toBeNull();
+    // A round that was stopped or posted is over, whatever it left unscored.
+    expect(nextHole(lane({ phase: 'stopped' }))).toBeNull();
+    expect(nextHole(lane({ phase: 'posted' }))).toBeNull();
   });
   it('a nine-hole round wraps inside its nine', () => {
     expect(nextHole(lane({ holesPlanned: 9, holes: holes([4, 5, 4, 3], 9), currentHole: null }))?.hole).toBe(5);
@@ -194,7 +197,7 @@ describe('words', () => {
     expect(laneAria(lane({ toPar: -2, thru: 3, currentHole: 4 }), NOW)).toBe('Sofia Reyes, 2 under par through 3, playing hole 4, par 3. Qualifier, round 2.');
     expect(laneAria(lane({ toPar: 1, thru: 3, heardAt: iso(14), lastHoleAt: iso(20) }), NOW)).toContain('Last update 14 minutes ago.');
     expect(laneAria(lane({ phase: 'posted', strokes: 70, toPar: -2 }), NOW)).toBe('Sofia Reyes, finished, 70, 2 under par. Qualifier, round 2.');
-    expect(laneAria(lane({ phase: 'stopped', thru: 9 }), NOW)).toContain('Stopped through 9.');
+    expect(laneAria(lane({ phase: 'stopped', thru: 9, toPar: 0 }), NOW)).toBe('Sofia Reyes, even par. Qualifier, round 2. Stopped through 9.');
   });
 });
 

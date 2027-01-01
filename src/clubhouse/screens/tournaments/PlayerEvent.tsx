@@ -28,6 +28,7 @@ import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
+import { useSheet } from './use-sheet';
 import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
@@ -400,12 +401,12 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   // A reflection is about golf they played: open with a score (or to change one already saved), promised to a player who
   // may still get one, and not asked of the alternate, of a player who stayed home, or after an event they have no score in.
   const wrote = !!ev.reflection?.body || !!data.errors.reflection;
-  const out = ev.reveal?.status === 'alternate' || ev.reveal?.status === 'not_travelling' || e.status === 'complete';
+  const out = ev.reveal?.status === 'alternate' || ev.reveal?.status === 'not_travelling' || e.status === 'complete' || e.cancelled;
   const reflects = wrote || e.playerRounds.some((p) => p.total != null) ? 'now' : out ? 'never' : 'later';
   const retry = { onRetry: refresh, retrying: refreshing };
   const spot = data.errors.reveal ? (
     <InlineNotice code="CH-16293" title="Your spot didn’t load" body={FAILURE_COPY.shown} {...retry} />
-  ) : (
+  ) : e.cancelled && !ev.reveal ? null : (
     <>
       <Lineup ev={ev} started={started} timezone={data.team.timezone} />
       {data.errors.finals && <InlineNotice code="CH-16293" title="Whether your scores counted didn’t load" body={FAILURE_COPY.shown} {...retry} />}
@@ -485,7 +486,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
         line={[tourRange(e.startDate, e.endDate), ...ev.courseNames].join(' · ')}
         meta={
           <div className="ch-tour-pl-meta">
-            {e.trust === 'suspended' || e.trust === 'official' ? <TrustChip state={e.trust} /> : <TourState show={e.show} viewer="player" />}
+            {e.trust === 'suspended' || e.trust === 'official' ? <TrustChip state={e.trust} /> : <TourState show={e.show} viewer="player" cancelled={e.cancelled} />}
             {playing && <LiveStamp readAt={data.now} timezone={data.team.timezone} playing behind={behind} />}
             {e.resultsUrl && <OfficialResults data-ctl="CTL-P016-173" href={e.resultsUrl} />}
           </div>
@@ -524,7 +525,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
 
 /** The player's own card for the round in play: hole by hole, on the same rows Fairway's round tracker keeps. */
 function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<ChTourPlayerEvent['card']> }) {
-  const [open, setOpen] = useState(false);
+  const sheet = useSheet<true>();
   const line = cardLine(card.holes);
   return (
     <TourCard id="ch-tour-pl-card" title="Your card" count={`Round ${card.roundNumber}`}>
@@ -532,11 +533,11 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
         <span className="ch-tour-pl-muted">
           {line.thru === 0 ? 'Nothing scored yet.' : <>Through <span className="ch-num">{line.thru}</span> of <span className="ch-num">{card.holes.length}</span>{line.toPar != null && <> · <ToPar value={line.toPar} /></>}</>}
         </span>
-        <Button data-ctl="CTL-P016-101" variant="primary" onClick={() => setOpen(true)}>
+        <Button data-ctl="CTL-P016-101" variant="primary" onClick={() => sheet.show(true)}>
           {line.thru === 0 ? 'Score your round' : line.thru >= card.holes.length ? 'Check your card' : 'Continue your card'}
         </Button>
       </div>
-      {open && <HoleSheet key={card.roundEventId} open onClose={() => setOpen(false)} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
+      {sheet.value && <HoleSheet key={`${card.roundEventId}:${sheet.key}`} open={sheet.open} onClose={sheet.hide} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
     </TourCard>
   );
 }
@@ -612,7 +613,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
       }
       return res;
     },
-    () => ({ done: 'Reflection saved', failed: 'Couldn’t save your reflection', hint: 'What you wrote is still here. Try again.', code: 'CH-16092' }),
+    () => ({ done: 'Reflection saved', failed: 'Couldn’t save your reflection', hint: 'What you wrote is still here. Try again.', code: 'CH-16092', about: `reflection ${ev.event.id}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (

@@ -758,6 +758,13 @@
 .ch-ask.ch-ask-a:not(.is-phone):has(.ch-ask-pick) .ch-ask-scroll.is-thread {
   filter: blur(7px);
 }
+/* The phone's toast ("Copied") stands above the message bar, not over its box and Send. The bar's height comes from use-dock-height,
+   safe area included; a toast inside an open sheet keeps its place at the top. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-toasts:not(.ch-toasts--in-dialog) {
+    bottom: calc(var(--ch-ask-toast-lift, 84px) + var(--ch-space-2) + var(--keyboard-height, 0px));
+  }
+}
 /* The Chats sheet: the same grabber and title as the rest. */
 .ch-ask.ch-ask-a dialog.ch-ask-drawer .ch-grab {
   display: block;
@@ -2725,15 +2732,19 @@
   max-inline-size: 740px;
   margin-inline: auto;
 }
+/* A written draft is read, not glanced at: it takes a wider side column than the reads do. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.has-draft {
+  --ch-ask-side-w: min(452px, 46%);
+}
 @container (min-width: 781px) {
   .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.has-evidence {
-    grid-template-columns: 0 minmax(0, 1fr) 340px;
+    grid-template-columns: 0 minmax(0, 1fr) var(--ch-ask-side-w, 340px);
   }
   .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.has-panel.has-evidence {
-    grid-template-columns: 280px minmax(0, 1fr) 340px;
+    grid-template-columns: 280px minmax(0, 1fr) var(--ch-ask-side-w, 340px);
   }
   .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-solo.has-evidence {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) var(--ch-ask-side-w, 340px);
   }
 }
 .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
@@ -2935,6 +2946,10 @@
 }
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(2) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-follow)); }
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(3) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-follow) * 2); }
+/* The reasons under a thumb answer the press, so they don't wait for the answer to settle first. */
+.ch-ask.ch-ask-a .ch-ak-page.is-last .chips.ch-ak-rate__why > * {
+  animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards;
+}
 
 /* RD-010, "Streaming": each word the reveal releases (reveal.ts, unchanged) fades in once. Reduce Motion: no fade. */
 .ch-ask.ch-ask-a .ch-th-prose[data-streaming] .w {
@@ -3035,15 +3050,19 @@
   position: relative;
   overflow-x: clip;
 }
-.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev {
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev[inert] {
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
   z-index: 2;
   inline-size: min(340px, 92%);
 }
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev.is-draft[inert] {
+  inline-size: min(452px, 46%);
+}
 @container (max-width: 780px) {
-  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev {
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev[inert],
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev.is-draft[inert] {
     inline-size: min(380px, 92%);
   }
 }

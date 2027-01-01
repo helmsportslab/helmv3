@@ -49,8 +49,8 @@ describe('Rounds library: a failed refresh keeps the old library (rule 2)', () =
     rerender(lib(PREVIEW_ROUNDS_FAILED));
     expect(code('CH-11213')!.textContent).toMatch(/Your rounds may be out of date.*last time/);
     expect(rows()).toHaveLength(before);
-    expect(screen.getByText('In progress')).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Season scoring' })).toBeTruthy();
+    expect(document.querySelector('.ch-rd-unf__c')!.textContent).toBe('Finley GC');
+    expect(document.querySelector('.ch-rf__n .ch-sr-only')!.textContent).toBe('72.8');
     // Neither the error nor an empty copy replaces them.
     expect(code('CH-11201')).toBeNull();
     expect(code('CH-11301')).toBeNull();
@@ -66,7 +66,7 @@ describe('Rounds library: a failed refresh keeps the old library (rule 2)', () =
     rerender(lib(PREVIEW_ROUNDS));
     expect(code('CH-11213')).toBeNull();
     expect(code('CH-11201')).toBeNull();
-    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(document.querySelector('.ch-rd-unf__c')!.textContent).toBe('Finley GC');
   });
 
   it('CH-11213 a failed in-progress read on refresh keeps the old card (not CH-11202), and the old list with it', () => {
@@ -74,7 +74,7 @@ describe('Rounds library: a failed refresh keeps the old library (rule 2)', () =
     rerender(lib(PREVIEW_ROUNDS_UNFINISHED_FAILED));
     expect(code('CH-11213')).not.toBeNull();
     expect(code('CH-11202')).toBeNull();
-    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(document.querySelector('.ch-rd-unf__c')!.textContent).toBe('Finley GC');
   });
 
   it('CH-11201 a first load that fails is the error, never an old figure and never the stale notice', () => {

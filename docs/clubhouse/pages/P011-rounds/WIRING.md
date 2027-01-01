@@ -34,7 +34,7 @@ Clubhouse route adapter: src/clubhouse/routes/rounds.tsx ClubhouseRoundsRoute (s
                          team only sets today's time zone)
 Server loader:           src/clubhouse/data/rounds.ts loadRoundsLibrary (pure steps in data/rounds-shape.ts; each failed
                          read logs through chLogServer('rounds', …) and never throws)
-Screen:                  src/clubhouse/screens/rounds/RoundsLibrary.tsx -> parts.tsx (UnfinishedCard, SeasonCard, Ribbon, RoundRow)
+Screen:                  src/clubhouse/screens/rounds/RoundsLibrary.tsx -> frame/RoundsHead.tsx, parts.tsx (UnfinishedCard, ParChart, RoundRow)
 Skeleton:                src/clubhouse/screens/rounds/RoundsSkeleton.tsx (CH-11401), from rounds/loading.tsx, which draws
                          TeamRoundsSkeleton instead for a coach (useClubhouseRole; ClubhouseSwitch was deleted)
 Route error:             rounds/error.tsx (the shared RouteErrorBoundary, which draws Clubhouse's RouteErrorView inside the Clubhouse shell; corrected 2026-10-17)
@@ -49,7 +49,7 @@ Clubhouse route adapter: src/clubhouse/routes/round-review.tsx ClubhouseRoundRev
 Server loader:           src/clubhouse/data/round-review.ts loadRoundReview (pure steps in data/round-review-shape.ts; logs
                          through chLogServer('rounds.review', …)); the round-type options beside it
                          (data/rounds-type-options.ts readRoundTypeOptions, CH-11522)
-Screen:                  src/clubhouse/screens/rounds/RoundReview.tsx (ReviewNine, HoleCard) and ReviewLoadFailed.tsx (CH-11206)
+Screen:                  src/clubhouse/screens/rounds/RoundReview.tsx (frame/RoundsHead, card/RoundCard, HoleCard, RoundMenu) and ReviewLoadFailed.tsx (CH-11206)
 Recap:                   screens/rounds/use-round-recap.ts useRoundRecap: a completed round with no stored recap (`recapPending`)
                          asks generateRoundRecap once after mount, as Fairway's useDeferredRoundRecap did (111504)
 Skeleton:                RoundReviewSkeleton from rounds/[id]/loading.tsx (110206; ClubhouseSwitch was deleted)
@@ -285,7 +285,7 @@ the ports.
 | `screens/rounds/card/` | The round card after a submit and its share image (`RoundCard`, `share-card.ts`) | — |
 | `screens/live/` | The live view (LIVE block above) | — |
 | `screens/rounds/RoundsLibrary.tsx` | The library container: header, the two cards, more unfinished rounds, tools, the book, the discard question | 110101 · CH-11301, CH-11303 · CH-11201 · CH-11501 |
-| `screens/rounds/parts.tsx` | `UnfinishedCard`, `SeasonCard`, `Ribbon`, `RoundRow`, `TeeSwatch`, `TypePill` | CH-11202, CH-11302, CH-11304 · CH-11802, CH-11803, CH-11801 |
+| `screens/rounds/parts.tsx` | `UnfinishedCard`, `ParChart`, `MonthSpark`, `RoundRow`, `TeeSwatch`, `TypePill` | CH-11202, CH-11302, CH-11304 · CH-11802, CH-11803, CH-11801 |
 | `screens/rounds/writes.ts` | The writes interface and `LIVE_ROUNDS_WRITES`; preview and tests pass their own set | (none) |
 | `screens/rounds/RoundsSkeleton.tsx` | Route skeletons: the library's, and `RoundRuntimeSkeleton` for a round being continued | CH-11401 · CH-11407 |
 | `screens/rounds/setup/RoundEntrySkeleton.tsx`, `SetupPhoneChrome.tsx` | New round's loading: the setup page drawn inert (`LiveShareWaiting` is the live field's own wait), and the phone chrome it hides | CH-11407 |

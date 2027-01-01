@@ -10,8 +10,9 @@
  * - No first-paint entrance: the board is on screen whole on its first frame (src/clubhouse/AGENTS.md: content is visible
  *   on the first frame, no first-paint stagger). Only a change the coach is watching moves.
  * - A re-read that changed the board (useBoardReplay): this extends useRankSlide. The same gate decides whether the board
- *   may move (not while scrolling, under a sheet or with reduced motion), rankMovers decides who moves, and the cards
- *   FLIP from where they were drawn: climbers with a lift, the others without, a newly scored card from below. A new
+ *   may move (not while scrolling, under a sheet or with reduced motion), rankMovers decides who climbed, and every card
+ *   whose place changed FLIPs from where it was drawn: climbers with a lift, over the others, which slide to make room; a
+ *   newly scored card from below. A new
  *   round's dot pops and its card's tint flashes once.
  * - The race dots and the Rounds-in ring tween to new values (useTweenX, useRingTween).
  */
@@ -48,8 +49,8 @@ export interface ChMove {
 /**
  * Which cards move and how (MOTION.md, new round, step 3 and 4): every mover rankMovers named that is drawn in both
  * frames slides from where it was; a climber (moved up) lifts. A card that is on the board now and was not before
- * (`entered`) enters from below. Rows that kept their order, and moves under a pixel, hold still. `drawn` holds the cards
- * still moving from the update before: each goes on from where it is drawn, a mover or not.
+ * (`entered`) enters from below. The cards it passed slide to make room; moves under a pixel hold still. `drawn` holds the
+ * cards still moving from the update before: each goes on from where it is drawn.
  */
 export function movesOf(before: ReadonlyMap<string, number>, after: ReadonlyMap<string, number>, moved: ReadonlyMap<string, number>, entered: ReadonlySet<string>, drawn: ReadonlyMap<string, { y: number; scale: number }> = new Map()): ChMove[] {
   const out: ChMove[] = [];
@@ -62,12 +63,12 @@ export function movesOf(before: ReadonlyMap<string, number>, after: ReadonlyMap<
     if (Math.abs(dy) < 1) continue;
     out.push({ id, dy, kind: by > 0 ? 'lift' : 'slide', ...(mid ? { from: mid.scale } : {}) });
   }
-  // Still moving and not a mover this time, but its place shifted under it.
-  for (const [id, mid] of drawn) {
+  // Not a mover, but its place shifted: it makes room in step, never in one jump under the climber.
+  for (const [id, now] of after) {
     const was = before.get(id);
-    const now = after.get(id);
-    if (moved.has(id) || was == null || now == null || Math.abs(was - now) < 1) continue;
-    out.push({ id, dy: was + mid.y - now, kind: 'slide', from: mid.scale });
+    const mid = drawn.get(id);
+    if (moved.has(id) || was == null || Math.abs(was - now) < 1) continue;
+    out.push({ id, dy: was + (mid?.y ?? 0) - now, kind: 'slide', ...(mid ? { from: mid.scale } : {}) });
   }
   for (const id of entered) if (after.has(id) && !before.has(id)) out.push({ id, dy: 0, kind: 'enter' });
   return out;
@@ -94,9 +95,10 @@ export function playMoves(root: HTMLElement, moves: readonly ChMove[], start: nu
       run(
         el,
         [
-          { transform: first },
-          { transform: `translateY(${m.dy * (1 - M.liftAt)}px) scale(${M.liftScale})`, offset: M.liftAt },
-          { transform: 'none' },
+          // Over the cards it passes, which are later in the list and on their way too.
+          { transform: first, zIndex: 1 },
+          { transform: `translateY(${m.dy * (1 - M.liftAt)}px) scale(${M.liftScale})`, zIndex: 1, offset: M.liftAt },
+          { transform: 'none', zIndex: 1 },
         ],
         M.liftMs,
         running ? 0 : start,

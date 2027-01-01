@@ -22,7 +22,7 @@ describe('held prefetch pages are dropped after a write (A21)', () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
     expect(read('src/clubhouse/screens/rounds/entry/RoundRuntime.tsx')).toMatch(/invalidatePrefetchTabs\(\)/);
     expect(read('src/clubhouse/screens/rounds/writes.ts')).toMatch(/invalidatePrefetchTabs\(\)/);
-    expect(read('src/clubhouse/screens/rounds/RoundReview.tsx')).toMatch(/invalidatePrefetchTabs\(\)/);
+    expect(read('src/clubhouse/screens/rounds/RoundMenu.tsx')).toMatch(/invalidatePrefetchTabs\(\)/);
   });
 
   it('the round submit revalidates Roster with the other section pages', () => {

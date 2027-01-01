@@ -10,6 +10,7 @@ import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
+import { useSheet } from './use-sheet';
 import type { ChTourEvent, ChTourFieldTeam, ChTourPlayer } from './types';
 import { Input, Textarea } from '../../ui/Input';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
@@ -122,7 +123,7 @@ export function SwapSheet({
       }
       return res;
     },
-    () => ({ done: `${nameOf(inId)} plays for ${nameOf(out)} from round ${roundNumber}`, failed: 'Couldn’t swap the player', hint: 'Nothing was changed. Try again.', code: 'CH-16073' }),
+    () => ({ done: `${nameOf(inId)} plays for ${nameOf(out)} from round ${roundNumber}`, failed: 'Couldn’t swap the player', hint: 'Nothing was changed. Try again.', code: 'CH-16073', about: `swap ${roundEventId} ${out}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (
@@ -144,17 +145,19 @@ export function SwapSheet({
         </>
       }
     >
-      <div className="ch-field">
-        <label className="ch-field__label" htmlFor="ch-tour-swap-out">
-          Out
-        </label>
-        <Select id="ch-tour-swap-out" value={out} onChange={setOut} options={lineup.map((id) => ({ value: id, label: nameOf(id) }))} />
-      </div>
-      <div className="ch-field">
-        <label className="ch-field__label" htmlFor="ch-tour-swap-in">
-          In
-        </label>
-        <Select id="ch-tour-swap-in" value={inId} onChange={setIn} options={candidates.map((p) => ({ value: p.id, label: p.name }))} />
+      <div className="ch-tour-live-sheet">
+        <div className="ch-field">
+          <label className="ch-field__label" htmlFor="ch-tour-swap-out">
+            Out
+          </label>
+          <Select id="ch-tour-swap-out" value={out} onChange={setOut} options={lineup.map((id) => ({ value: id, label: nameOf(id) }))} />
+        </div>
+        <div className="ch-field">
+          <label className="ch-field__label" htmlFor="ch-tour-swap-in">
+            In
+          </label>
+          <Select id="ch-tour-swap-in" value={inId} onChange={setIn} options={candidates.map((p) => ({ value: p.id, label: p.name }))} />
+        </div>
       </div>
     </Modal>
   );
@@ -225,7 +228,7 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
       }
       return res;
     },
-    () => ({ done: 'The field is saved', failed: 'Couldn’t save the field', hint: 'Nothing was changed. Try again.', code: 'CH-16024' }),
+    () => ({ done: 'The field is saved', failed: 'Couldn’t save the field', hint: 'Nothing was changed. Try again.', code: 'CH-16024', about: `field ${event.id}` }),
     (result, c) => (result.success ? c : result.error === 'busy' ? { ...c, quiet: true } : { ...c, hint: result.error ?? c.hint }),
   );
   const guard = useDiscardGuard({ open, dirty: now !== opened, busy: save.pending, onClose });
@@ -327,30 +330,31 @@ export interface OfficialAct {
 export function useOfficial(event: ChTourEvent): OfficialAct | null {
   const router = useRouter();
   const official = event.trust === 'official';
-  const [reopening, setReopening] = useState(false);
+  const reopening = useSheet<true>();
   const toast = useToast();
   const mark = useAction<['official' | 'reopened', string?], unknown>(
     'tournaments.official',
     async (state, why) => {
       const res = await markTournament(event.id, state, why ?? null);
       if (res.success) {
-        setReopening(false);
+        reopening.hide();
         router.refresh();
         // Marking official is one tap, so its message offers the way back; the record keeps both, with this as the reason.
-        if (state === 'official')
-          toast({
-            title: `${event.short}’s results are official`,
-            replace: `tour-official:${event.id}`,
-            action: { label: 'Undo', run: () => void mark.run('reopened', 'Undone right after it was marked official.') },
-          });
+        // Reopening takes that message's place: an Undo of something already undone must not stay on screen.
+        toast({
+          title: `${event.short}’s results are ${state}`,
+          replace: `tour-official:${event.id}`,
+          action: state === 'official' ? { label: 'Undo', run: () => void mark.run('reopened', 'Undone right after it was marked official.') } : undefined,
+        });
       }
       return res;
     },
     (state) => ({
-      done: state === 'official' ? '' : `${event.short}’s results are reopened`,
+      done: '',
       failed: state === 'official' ? 'Couldn’t mark the results official' : 'Couldn’t reopen the results',
       hint: 'Nothing was changed. Try again.',
       code: 'CH-16074',
+      about: `official ${event.id}`,
     }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
@@ -358,12 +362,12 @@ export function useOfficial(event: ChTourEvent): OfficialAct | null {
   return {
     official,
     busy: mark.pending,
-    run: () => (official ? setReopening(true) : void mark.run('official')),
+    run: () => (official ? reopening.show(true) : void mark.run('official')),
     sheet: (
       <ReasonSheet
-        key={reopening ? 'open' : 'shut'}
-        open={reopening}
-        onClose={() => setReopening(false)}
+        key={`reopen-${reopening.key}`}
+        open={reopening.open}
+        onClose={reopening.hide}
         busy={mark.pending}
         title="Reopen the results"
         description="The results stop being official, so scores can change once a round is reopened. The reason is kept with the results."

@@ -411,8 +411,10 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
-  padding: 0 8px;
+  /* A row of 34 that grows when its words wrap at large text, so no row lies over the next. */
+  height: auto;
+  min-height: 34px;
+  padding: var(--ch-space-1) var(--ch-space-2);
   border: 0;
   border-radius: var(--ch-radius-md);
   background: none;
@@ -425,6 +427,10 @@
   /* The press wash (motion 3.8): in over the press beat; --ch-sel and --ch-ease-out land with the motion branch, and
      until then the wash is today's press well on the base curve. */
   transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+/* Shot entry keeps its fixed rows (the phone's 44 below). */
+:where(.ch-root[data-ch-entry]) .ch-menu__item {
+  height: 34px;
 }
 .ch-menu__item svg {
   flex: none;
@@ -535,6 +541,7 @@
   html:not([data-reduce-transparency]) .ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette'])::backdrop,
   html:not([data-reduce-transparency]) .ch-fsheet-dlg::backdrop,
   html:not([data-reduce-transparency]) .ch-fsheet-act::backdrop,
+  html:not([data-reduce-transparency]) .ch-cpv-full::backdrop,
   html:not([data-reduce-transparency]) .ch-peek::backdrop {
     -webkit-backdrop-filter: var(--ch-glass-filter);
     backdrop-filter: var(--ch-glass-filter);
@@ -550,6 +557,7 @@
     html:not([data-reduce-transparency]) .ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette'])::backdrop,
     html:not([data-reduce-transparency]) .ch-fsheet-dlg::backdrop,
     html:not([data-reduce-transparency]) .ch-fsheet-act::backdrop,
+    html:not([data-reduce-transparency]) .ch-cpv-full::backdrop,
     html:not([data-reduce-transparency]) .ch-peek::backdrop {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -558,6 +566,42 @@
       --ch-over-a: revert;
       --ch-scrim: revert;
       --ch-scrim-deep: revert;
+    }
+  }
+}
+/* And never grayed (Nick, 22 Dec 2026: "For pop up screens I want just the screen and then blur behind it"): where the page
+   behind is blurred, the tint is clear, in light and dark, and the panel's own edge stands it off (--ch-elevation-popup).
+   Ask's drawer, quick chat and a bell card's reader draw their own layer from the same two tokens, so they are named here
+   too, with Messages' held bubble (its tint, --ch-scrim-msg, is set at the root). Under Reduce Transparency
+   or forced colors nothing is blurred, so the solid tint stays. Shot entry keeps its tint ([data-ch-entry], shell/nav.ts
+   shotEntry): its screens are not part of this change. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x, .ch-mso-lift, .ch-sl-ws, .ch-cpv-full) {
+    --ch-scrim: transparent;
+    --ch-scrim-deep: transparent;
+    --ch-scrim-msg: transparent;
+  }
+  /* Team Hub's workspace and CoachHelm's full plan drew the tint with no blur; they step back the same way. */
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) .ch-sl-ws__scrim {
+    -webkit-backdrop-filter: var(--ch-glass-filter);
+    backdrop-filter: var(--ch-glass-filter);
+  }
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) .ch-sl-ws.is-desk > .ch-sl-ws__panel {
+    box-shadow: var(--ch-elevation-popup);
+  }
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog) > .ch-modal__panel, .ch-fsheet, .ch-fsheet-act, .ch-peek__card, .ch-peek__menu, .ch-qcs) {
+    --ch-elevation-overlay: var(--ch-elevation-popup);
+    --ch-elevation-sheet: var(--ch-glass-specular), var(--ch-elevation-popup);
+  }
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x, .ch-mso-lift, .ch-sl-ws, .ch-cpv-full) {
+      --ch-scrim: revert;
+      --ch-scrim-deep: revert;
+      --ch-scrim-msg: revert;
+    }
+    html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) .ch-sl-ws__scrim {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 }
@@ -795,6 +839,9 @@
   }
   /* A menu's rows are 44px tall on the phone (the rows touch, so a hit area around them would overlap). */
   .ch-menu__item {
+    min-height: 44px;
+  }
+  :where(.ch-root[data-ch-entry]) .ch-menu__item {
     height: 44px;
   }
   /* The keyboard never resizes the WebView: an open sheet sits on top of the keyboard, shrinks to the
@@ -855,6 +902,19 @@
     content: '';
     position: absolute;
     inset: min(0px, calc(50% - 12px));
+  }
+}
+/* A finger on a wide screen (an iPad) gets the phone's 44 x 44 hit area too, and nothing else of the phone's: the controls
+   are drawn as on a desk. After the 24 above, which has the same zero specificity. Shot entry stays as it is
+   ([data-ch-entry]). */
+@media (pointer: coarse) and (min-width: 821px) and (min-height: 501px) {
+  :where(.ch-root:not([data-ch-entry])) :where(.ch-btn, .ch-seg__b, .ch-pill, .ch-hm-link, .ch-msp-link, .ch-spm-head__msg, .ch-search__x, .ch-hs-ld__why, .ch-switch) {
+    position: relative;
+  }
+  :where(.ch-root:not([data-ch-entry])) :where(.ch-btn, .ch-seg__b, .ch-pill, .ch-hm-link, .ch-msp-link, .ch-spm-head__msg, .ch-search__x, .ch-hs-ld__why, .ch-switch)::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - var(--ch-target-min) / 2));
   }
 }
 
@@ -2548,5 +2608,60 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   .ch-modal.ch-modal--large .ch-modal__foot > .ch-btn {
     flex: 1 1 0;
     min-width: fit-content;
+  }
+}
+
+/* A save that failed while its pop-up is open (ui/SaveFailed.tsx; approved design, 30 Dec 2026): a quiet strip above the
+   buttons, 12 clear of them (the footer's own gap is 8). Rises 8 in 240; Reduce Motion fades it, Animations off just
+   shows it. */
+.ch-savefail {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+  display: flex;
+  flex: 1 0 100%;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  box-sizing: border-box;
+  min-width: 0;
+  margin-bottom: var(--ch-space-1);
+  padding: var(--ch-space-3) calc(var(--ch-space-3) + var(--ch-space-0_5));
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  text-align: start;
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-savefail > svg {
+  flex: none;
+  margin-top: var(--ch-space-px);
+  color: var(--ch-danger-600);
+}
+.ch-savefail > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-savefail p {
+  margin: 0;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-savefail .ch-savefail__t {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-savefail .ch-savefail__b {
+  margin-top: var(--ch-space-0_5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-savefail {
+    --ch-arrive-t: none;
+    animation-duration: var(--ch-dur-fade);
+  }
+}
+[data-ui='clubhouse'][data-motion='off'] .ch-savefail {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .ch-savefail {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }

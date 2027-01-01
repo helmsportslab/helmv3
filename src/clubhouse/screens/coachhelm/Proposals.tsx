@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
 import { messageCoachHref } from '../home/player-links';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import type { ChPlayerWrites } from './writes';
 
 /**
@@ -54,9 +55,13 @@ export function ProposalRow({ p, writes, quiet = false }: { p: ChProposal; write
   // Leaving the page writes a waiting decline at once, as the calendar's held move does.
   useEffect(() => {
     const flush = () => held.current?.write();
-    window.addEventListener('pagehide', flush);
+    const leave = () => {
+      if (held.current) deliverAfterLeaving();
+      flush();
+    };
+    window.addEventListener('pagehide', leave);
     return () => {
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', leave);
       flush();
     };
   }, []);

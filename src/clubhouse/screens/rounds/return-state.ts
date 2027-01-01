@@ -12,11 +12,14 @@
  */
 
 const FROM_KEY = 'ch:rounds:from-library';
+/** The round to mark in the list on the way back. Its own key: `openedFromLibrary` still needs FROM_KEY after the mark is taken. */
+const OPENED_KEY = 'ch:rounds:just-opened';
 
 /** A review is being opened from the library: remember which. */
 export function noteOpenedFromLibrary(roundId: string): void {
   try {
     sessionStorage.setItem(FROM_KEY, JSON.stringify({ roundId: roundId.toLowerCase() }));
+    sessionStorage.setItem(OPENED_KEY, roundId.toLowerCase());
   } catch {
     /* Back goes to the library's address */
   }
@@ -30,5 +33,17 @@ export function openedFromLibrary(roundId: string): boolean {
   } catch {
     // No storage, or a note that doesn't parse: Back goes to the library's address.
     return false;
+  }
+}
+
+/** The round the list was left for, in lower case: given once, then forgotten, so a later visit marks nothing. Null when there is none. */
+export function takeOpenedRound(): string | null {
+  try {
+    const id = sessionStorage.getItem(OPENED_KEY);
+    sessionStorage.removeItem(OPENED_KEY);
+    return id || null;
+  } catch {
+    // No storage: no row is marked.
+    return null;
   }
 }

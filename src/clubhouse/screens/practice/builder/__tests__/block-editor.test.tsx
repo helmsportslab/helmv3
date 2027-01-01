@@ -93,6 +93,11 @@ describe('sections by kind, in order', () => {
     expect(screen.getByText('4:40 to 4:55 PM')).toBeTruthy();
   });
 
+  it('the Drill row carries its own control id', () => {
+    show(team(), { drills: DRILLS });
+    expect(screen.getByRole('button', { name: /^Drill, / }).getAttribute('data-ctl')).toBe('CTL-P017-179');
+  });
+
   it('Stations: Length, Turns, Stations, Groups, Who goes where, Move between turns', () => {
     show(stations(), { drills: DRILLS });
     expect(labels()).toEqual(['Length', 'Turns', 'Stations', 'Groups', 'Who goes where', 'Move between turns']);

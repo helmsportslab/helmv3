@@ -58,3 +58,19 @@ describe('What’s new: when an insight matured', () => {
     expect(mocks.logServerError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ action: 'getWhatsNewForCoach.names' }));
   });
 });
+
+describe('What’s new: focus areas', () => {
+  const area = (id: string, over: Record<string, unknown>) => ({ id, player_id: 'player-abcdef12', title: `Area ${id}`, description: null, created_at: ago(1), completed_at: ago(1), status: 'active', outcome_status: null, ...over });
+
+  it('leaves out one the player declined: it is not new work', async () => {
+    mocks.answers.golf_player_focus_areas = [{ data: [area('kept', {}), area('no', { status: 'declined' })], error: null }];
+    const res = await getWhatsNewForCoach();
+    expect(res.items!.map((i) => i.focusAreaId)).toEqual(['kept']);
+  });
+
+  it('carries the outcome the coach recorded', async () => {
+    mocks.answers.golf_player_focus_areas = [{ data: [], error: null }, { data: [area('worse', { status: 'completed', outcome_status: 'worsened' })], error: null }];
+    const res = await getWhatsNewForCoach();
+    expect(res.items!.map((i) => [i.type, i.outcome])).toEqual([['focus_area_completed', 'worsened']]);
+  });
+});

@@ -1,18 +1,22 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createTournamentFromRounds } from '@/app/golf/actions/tournaments-suggest';
 import type { ChEventSuggestion } from '../../data/team-rounds-shape';
 import { firstName } from '../../lib/names';
-import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
-import { Section } from '../../ui/Section';
+import { Tile } from '../../ui/Tile';
 import { useToast } from '../../ui/Toast';
 import { useTourPaths } from '../tournaments/paths';
-import { dateRange } from './EventBoard';
+import { dateRange, Opens, WaitingDot } from './EventBoard';
+import { SaveFailed, usePopupSave } from './frame/SaveFailed';
 
+/** Keeps the dates on one line of the question: "Dec" never ends a line with "28–29" on the next. */
+const NBSP = '\u00a0';
 const PREFIX = 'ch-not-event:';
+/** The answer stays on the button this long before the card folds away (Rounds plan, section 7). */
+const SAID_MS = 700;
 
 /** "Ann, Ben and Cole", or the first three and how many more. */
 export function namesLine(players: readonly string[]): string {
@@ -26,7 +30,7 @@ export function namesLine(players: readonly string[]): string {
  * and links them, so they get a board. "Not one event" is remembered on this device and changes nothing, so the rounds can still be
  * linked one by one from Tournaments.
  */
-export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEventSuggestion; onMade: () => void }) {
+export function EventSuggestion({ suggestion: s, onAnswering, onMade }: { suggestion: ChEventSuggestion; /** The event is being made: keep the card until it has folded (null), though the page no longer asks. */ onAnswering: (s: ChEventSuggestion | null) => void; onMade: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -38,19 +42,29 @@ export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEvent
       // Storage that is blocked: the question is asked again next time.
     }
   }, [s.key]);
-  const make = useAction('rounds.eventFromRounds', createTournamentFromRounds, { done: '', failed: 'Couldn’t make the event', hint: 'No event was made and the rounds are as they were. Try again.', code: 'CH-11938' });
+  /** Answered: the card folds away, then goes. */
+  const [closing, setClosing] = useState(false);
+  const [made, setMade] = useState(false);
+  const id = useId();
+  // A failure is said on the card while it is here (CH-11938), so the question and both answers stay in reach.
+  const make = usePopupSave('rounds.eventFromRounds', createTournamentFromRounds, { done: '', failed: 'Couldn’t make the event', hint: 'No event was made and the rounds are as they were. Try again.', code: 'CH-11938' }, { open: !hidden });
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   if (hidden) return null;
   const create = async () => {
+    onAnswering(s);
     const res = await make.run(s.roundIds);
+    // Not made: the card keeps the failure, whatever tab the coach has gone to, until it is tried again or answered.
     if (!res.success || !res.data) return;
-    const { id, name } = res.data;
-    setHidden(true);
-    toast({ title: `${name} is set up`, body: 'Open it to change its name or set the lineup.', code: 'CH-11939', action: { label: 'Open', run: () => router.push(paths.desk(id)) } });
+    const { id: event, name } = res.data;
+    setMade(true);
+    timer.current = setTimeout(() => setClosing(true), SAID_MS);
+    toast({ title: `${name} is set up`, body: 'Open it to change its name or set the lineup.', code: 'CH-11939', action: { label: 'Open', run: () => router.push(paths.desk(event)) } });
     onMade();
   };
   const dismiss = () => {
-    setHidden(true);
+    setClosing(true);
     try {
       window.localStorage.setItem(PREFIX + s.key, '1');
     } catch {
@@ -58,18 +72,33 @@ export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEvent
     }
   };
   return (
-    <Section id="ch-trb-suggest" title="Was this a tournament?">
-      <p className="ch-trb-note is-block" data-ch-code="CH-11937">
-        {`${namesLine(s.players)} posted ${s.roundIds.length} tournament rounds at ${s.course}, ${dateRange(s.start, s.end)}. Make it an event and they get a board, and it goes on the team calendar.`}
-      </p>
-      <div className="ch-trd-more">
-        <Button data-ctl="CTL-P011-199" variant="primary" size="sm" busy={make.pending} onClick={() => void create()}>
-          Make the event
-        </Button>
-        <Button data-ctl="CTL-P011-200" variant="secondary" size="sm" disabled={make.pending} onClick={dismiss}>
-          Not one event
-        </Button>
-      </div>
-    </Section>
+    <Opens open={!closing} id={id} className="ch-trl-askbox" onShut={() => onAnswering(null)}>
+      <Tile
+        flush
+        list
+        className="ch-trl-card ch-trl-ask"
+        title={
+          <>
+            <WaitingDot />
+            Was this a tournament?
+          </>
+        }
+      >
+        <div className="ch-trl-ask__in">
+          <p className="ch-trl-ask__q" data-ch-code="CH-11937">
+            {`${namesLine(s.players)} posted ${s.roundIds.length} tournament rounds at ${s.course}, ${dateRange(s.start, s.end).replaceAll(' ', NBSP)}. Make it an event and they get a board, and it goes on the team calendar.`}
+          </p>
+          <SaveFailed failure={make.failure} />
+          <div className="ch-trl-ask__acts">
+            <Button data-ctl="CTL-P011-199" variant="primary" busy={make.pending} done={made} doneLabel="Made" announceDone={false} onClick={() => void create()}>
+              Make the event
+            </Button>
+            <Button data-ctl="CTL-P011-200" variant="secondary" disabled={make.pending || made} onClick={dismiss}>
+              Not one event
+            </Button>
+          </div>
+        </div>
+      </Tile>
+    </Opens>
   );
 }

@@ -2,8 +2,10 @@
    docs/clubhouse/pages/P013-coachhelm/CONTRACT.md and supercharge 02 §9, 03 §7.3. Words and counts; the bar is the same count drawn,
    with the target as a thin line. */
 
-/* The head and the cards under it: the cards' own gap (ui/Tile), so the page reads as one stack. */
-.ch-hl.ch-htr,
+/* The head and the cards under it: 16 on a desk and 12 on the phone, as Standing and Deep dive, so the page reads as one stack. */
+.ch-hl.ch-htr {
+  gap: var(--ch-space-4);
+}
 .ch-hl.ch-htr.is-phone {
   gap: var(--ch-space-3);
 }

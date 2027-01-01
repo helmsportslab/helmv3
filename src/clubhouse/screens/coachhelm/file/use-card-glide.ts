@@ -53,7 +53,7 @@ export function useCardGlide(file: RefObject<HTMLElement | null>, view: string):
     const root = file.current;
     if (!from || !root || mode === 'off' || typeof root.animate !== 'function') return;
     if (mode === 'fade') {
-      root.querySelector('.ch-hf-flow')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: 'linear' });
+      for (const el of root.querySelectorAll<HTMLElement>(':scope > .wrap-collapse:not([data-leaving]), :scope > .ch-hf-flow')) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: 'linear' });
       return;
     }
     const cards = [...root.querySelectorAll<HTMLElement>(CARDS)].filter((el) => !el.hasAttribute('data-leaving'));

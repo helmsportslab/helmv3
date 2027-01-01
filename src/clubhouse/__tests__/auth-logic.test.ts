@@ -71,6 +71,10 @@ describe('CH-15902 where a successful sign-in goes (role routing)', () => {
 
   it('honours a safe returnTo only when the person is onboarded', () => {
     expect(resolveSignInHref('/golf/dashboard', '/golf/join/ABC123')).toBe('/golf/welcome?next=%2Fgolf%2Fjoin%2FABC123');
+    // A coach with no program yet who came from a staff invitation goes back to it, not to making a second program.
+    expect(resolveSignInHref('/golf/coach', '/golf/staff/join/tok.en-1')).toBe('/golf/staff/join/tok.en-1');
+    expect(resolveSignInHref('/golf/player', '/golf/staff/join/tok.en-1')).toBe('/golf/player');
+    expect(resolveSignInHref('/golf/coach', '/golf/dashboard/roster')).toBe('/golf/coach');
     expect(resolveSignInHref('/golf/dashboard', '/golf/dashboard/roster')).toBe('/golf/welcome?next=%2Fgolf%2Fdashboard%2Froster');
   });
 

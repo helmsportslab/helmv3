@@ -205,6 +205,7 @@
 .ch-tour-cmp-ctls__row {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
   gap: 8px;
 }
 .ch-tour-cmp-ctls__row.is-event {
@@ -335,7 +336,7 @@
 /* The plot stands in from the left by a gutter that holds the two words for its scale ("Better than rating" over
    "Worse"): inside the plot they sat under this season's dots, at the right, and could not be read. */
 .ch-tour-cmp-tl__track {
-  --ch-tour-cmp-tl-gutter: 112px;
+  --ch-tour-cmp-tl-gutter: 120px;
   position: relative;
   height: 118px;
   margin: 0 8px 0 calc(8px + var(--ch-tour-cmp-tl-gutter));

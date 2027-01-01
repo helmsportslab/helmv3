@@ -176,6 +176,9 @@ export function AdjustSheet({
   const presses = useRef(0);
   /** The latest press that went out: an earlier one never follows it. */
   const lastSent = useRef(0);
+  /** "Wasn't sent" notices still up, by the change they are about: they leave once that change has saved. */
+  const unsent = useRef(new Map<string, AbortController>());
+  const changeOf = (p: PressedForm) => `${p.playerId}·${p.mode}·${p.round}`;
   const unchanged = (pressed: PressedForm) => !gone.current && now.current.opening === pressed.opening && now.current.entries === pressed.entries;
 
   const save = useAction(
@@ -187,7 +190,11 @@ export function AdjustSheet({
         const on = now.current;
         // Only over the same player, round and kind of change: "then save" must never point at someone else's correction.
         const here = !superseded && !gone.current && on.open && on.opening === pressed.opening && on.playerId === pressed.playerId && on.round === pressed.round && on.mode === pressed.mode;
+        const notice = new AbortController();
+        unsent.current.get(changeOf(pressed))?.abort();
+        unsent.current.set(changeOf(pressed), notice);
         toast({
+          signal: notice.signal,
           title: `${who.name}’s change wasn’t sent`,
           tone: 'error',
           body: here ? 'You’ve edited it since. Check it, then save.' : 'That was an earlier save. Make this change again if it’s still needed.',
@@ -203,6 +210,8 @@ export function AdjustSheet({
           : await writes.setEntryStatus!(qualifierId, who.playerId, mode, mode === 'entered' ? null : why);
       const landed = normalise(res);
       if (landed.success) {
+        unsent.current.get(changeOf(pressed))?.abort();
+        unsent.current.delete(changeOf(pressed));
         if ((landed.data as { notified?: boolean } | undefined)?.notified === false) {
           toast({ title: `${who.name} wasn’t told`, tone: 'error', body: 'The score is corrected. Let them know yourself.', code: 'CH-09014' });
         }
@@ -216,6 +225,7 @@ export function AdjustSheet({
       failed: who ? `Couldn’t save ${who.name}’s change` : 'Couldn’t save the change',
       hint: 'Nothing changed. Try again.',
       code: 'CH-09013',
+      about: `adjust ${qualifierId} ${who?.playerId ?? ''} ${mode === 'correct' ? round : 'status'}`,
     }),
     // The notice above has said it; any other failure gives the server's reason. The server always gives one, so a failure
     // without it is an answer that never came: the change may be saved, and sending the same one again is safe.
@@ -361,7 +371,7 @@ export function AdjustSheet({
         )}
         {mode !== 'entered' && (
           <Field label={mode === 'correct' ? 'Note' : 'Reason'} error={tried ? errors.note : null} count={note.length} max={mode === 'correct' ? 500 : 300}>
-            {(c) => <Textarea kind="notes" {...c} className="ch-input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
+            {(c) => <Textarea kind="notes" {...c} className="ch-textarea" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
           </Field>
         )}
       </div>

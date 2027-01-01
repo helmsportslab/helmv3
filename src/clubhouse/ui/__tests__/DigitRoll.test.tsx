@@ -142,8 +142,8 @@ describe('DigitRoll', () => {
       'src/clubhouse/screens/home/ScoringTile.tsx', // the scoring average on Home's Scoring tile, the team's and the player's (RD-002; was TeamScoring)
       'src/clubhouse/screens/practice/RunTime.tsx', // Run's changed times (PRAC-9)
       'src/clubhouse/screens/qualifiers/parts.tsx', // a standing
-      'src/clubhouse/screens/rounds/RoundsLibrary.tsx', // the counted rounds (MO-3)
-      'src/clubhouse/screens/rounds/parts.tsx', // a player's season average and score to par (MO-3)
+      'src/clubhouse/screens/rounds/RoundReview.tsx', // a round's SG total (was drawn through ui/Zone)
+      'src/clubhouse/screens/rounds/RoundsLibrary.tsx', // the counted rounds and the season's score to par (MO-3)
       'src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx', // a player's SG total
       'src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx', // the team scoring average
       'src/clubhouse/screens/stats/TeamTape.tsx', // the team scoring average

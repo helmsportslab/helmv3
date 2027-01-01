@@ -44,22 +44,9 @@ describe('RecordChips (P-7 4.5.1)', () => {
   });
 });
 
-describe('F3: the records row is reserved while the history streams', () => {
-  it('holds an empty, hidden row of the chip’s height, and the chips take its place', () => {
-    const { container, rerender, queryByRole } = render(<RecordChips marks={[]} pending />);
-    const held = container.querySelector('.ch-rv-rec.is-held')!;
-    expect(held).not.toBeNull();
-    expect(held.getAttribute('aria-hidden')).toBe('true');
-    expect(queryByRole('list')).toBeNull();
-    rerender(<RecordChips marks={[SEASON]} />);
-    expect(container.querySelector('.is-held')).toBeNull();
-    expect(container.querySelectorAll('.ch-rv-rec__chip')).toHaveLength(1);
-  });
-});
-
 describe('W13: the records moment on the round just posted', () => {
   it('fades each chip over the quick beat and scales its glyph 0.8 to 1 over the release beat, once', () => {
-    const { rerender } = render(<RecordChips marks={[]} pending earned />);
+    const { rerender } = render(<RecordChips marks={[]} earned />);
     expect(animate).not.toHaveBeenCalled();
     rerender(<RecordChips marks={[SEASON, COURSE]} earned />);
     const runs = plays();

@@ -28,7 +28,8 @@ export type ChCourseHistoryResult =
   | { kind: 'redirect'; to: string }
   | { kind: 'notFound' }
   | { kind: 'notOnTeam' }
-  | { kind: 'error' };
+  /** The names are what is known without the rounds; none before the player is known to be on the team. */
+  | { kind: 'error'; playerName?: string | null; courseName?: string | null };
 
 const LIST_COLUMNS =
   'id, course_id, course_name, course_city, course_state, tee_id, tees_played, round_date, round_type, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, notes';
@@ -76,7 +77,7 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     viewer.role === 'coach'
       ? supabase.from('golf_team_members').select('id').eq('team_id', viewer.teamId).eq('player_id', viewer.playerId).eq('status', 'active').limit(1)
       : Promise.resolve({ data: [{ id: 'self' }], error: null }),
-    coach ? supabase.from('golf_players').select('first_name').eq('id', viewer.playerId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    coach ? supabase.from('golf_players').select('first_name, last_name').eq('id', viewer.playerId).maybeSingle() : Promise.resolve({ data: null, error: null }),
     key.kind === 'id' ? supabase.from('golf_courses').select('id, name, city, state').eq('id', key.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     zoneTeam ? loadTeamZone(supabase, zoneTeam, 'rounds.course') : Promise.resolve(SEASON_DEFAULT_TZ),
     loadCourseNames(supabase, zoneTeam, (err) => log('course-names', err)),
@@ -86,9 +87,12 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     return { kind: 'error' };
   }
   if (!memberRes.data?.length) return { kind: 'notOnTeam' };
+  // The page's title is the whole name; everywhere else the first one does.
+  const first = playerRes.data?.first_name?.trim() || null;
+  const playerName = [first, playerRes.data?.last_name?.trim()].filter(Boolean).join(' ') || null;
   if (listRes.error) {
     log('list', listRes.error);
-    return { kind: 'error' };
+    return { kind: 'error', playerName, courseName: libraryRes.data?.name ?? null };
   }
   if (libraryRes.error) log('library', libraryRes.error);
   if (playerRes.error) log('player', playerRes.error);
@@ -151,7 +155,6 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
   const [holes, noteRes, teeCards] = await Promise.all([holesRead, supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', ids[0]!).maybeSingle(), cardsRead]);
   if (noteRes.error) log('coach-note', noteRes.error);
 
-  const playerName = playerRes.data?.first_name?.trim() || null;
   const shaped = toCourseHistory({
     rawKey,
     list,
@@ -162,7 +165,7 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     window: opts.window,
     seasonStart: seasonStartDate(new Date(), zone),
     // A coach's page names the player; a name that didn't load reads as "This player", never an invented name.
-    who: coach ? (playerName ?? 'This player') : null,
+    who: coach ? (first ?? playerName ?? 'This player') : null,
   });
   if (shaped.kind === 'redirect') return { kind: 'redirect', to: shaped.key };
   if (shaped.kind === 'notFound') return { kind: 'notFound' };

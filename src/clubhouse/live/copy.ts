@@ -45,9 +45,9 @@ export const LIVE_COPY = {
   emptyAction: 'See finished rounds',
   /** CH-16607: a link narrowed the page. `name` is what it was narrowed to, null when it can't be named. */
   narrowed: (what: LiveNarrowing, name: string | null) => (what === 'type' ? `Showing ${name} rounds only` : `Showing ${name ?? `one ${what}`} only`),
-  /** CH-16608: a narrowed page with nobody on it. */
+  /** CH-16608: a narrowed page with nobody on it. It speaks of live rounds, not of the player: a practice round they keep to themselves isn’t shown here. */
   narrowedEmpty: (what: LiveNarrowing, name: string | null) =>
-    what === 'player' ? `${name ?? 'This player'} isn’t on the course right now` : what === 'type' ? `No one is playing a ${name} round right now` : `No one from ${name ?? `this ${what}`} is on the course right now`,
+    what === 'player' ? `No live round to show for ${name ?? 'this player'}` : what === 'type' ? `No live ${name} rounds right now` : `No one from ${name ?? `this ${what}`} is on the course right now`,
   narrowedEmptyBody: 'This page is showing one part of the team. Others may be out.',
   showEveryone: 'Show everyone',
   /** CH-16620 */

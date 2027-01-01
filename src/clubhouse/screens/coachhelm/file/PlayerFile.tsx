@@ -6,9 +6,10 @@ import { formatWith } from '../../../lib/dates';
 
 import { Check, Eye, MessageSquare, Ellipsis, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import { readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
+import { countsPenalties, readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
+import { moreReadsLine } from '../../../data/coachhelm-shape';
 import { FILE_BYPASS, PLAYER_HELM_HREF, coachPlayerHref, playerFileHref, type ChViewLoad, type PlayerFileCard } from '../../../data/coachhelm-views-shape';
 import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
@@ -20,13 +21,13 @@ import { Menu } from '../../../ui/Menu';
 import { EntityHeader } from '../../../ui/Header';
 import { Modal } from '../../../ui/Modal';
 import { FAILURE_COPY } from '../../../ui/Notices';
-import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
 import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { Swap } from '../../../ui/Swap';
 import { Tile } from '../../../ui/Tile';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head, useFocusActions } from '../parts';
+import { useReadAnswers } from '../use-read-answers';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
 import { CoachActions, EarlyFeature, FeatureCard, FieldCard, FileCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
 import { Avatar } from '../../../ui/Avatar';
@@ -134,10 +135,21 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   const phone = useChPhone();
   const wide = useWide();
   const fa = useFocusActions(writes);
+  const answers = useReadAnswers();
   const [lens, setLens] = useState<FileLens>(initialLens);
   const [openRead, setOpenRead] = useState<string | null>(insight ?? null);
   const [intentOpen, setIntentOpen] = useState(false);
-  const [intent, setIntentValue] = useState<ChFileIntent | null>(data.cards.intent ?? null);
+  // One sheet per opening: closing keeps it, so it leaves the way it came instead of being gone in a frame.
+  const [opening, setOpening] = useState(0);
+  const loaded = data.cards.intent ?? null;
+  const [intent, setIntentValue] = useState<ChFileIntent | null>(loaded);
+  // The page read again (Try again on a plan that did not load, a save on another tab): the plan on the card is the one it read. Kept
+  // from the first load, a plan that failed once stayed "Not set yet", and saving over it wrote the defaults over the coach's own.
+  const [read, setRead] = useState(loaded);
+  if (read !== loaded) {
+    setRead(loaded);
+    setIntentValue(loaded);
+  }
   const flow = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLDivElement>(null);
   const glide = useCardGlide(file, lens);
@@ -168,12 +180,15 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     [glide, lens],
   );
 
-  // On success the sheet closes first, then the card swaps (M-LNS-15, M-LNS-18). A failed write keeps it open (S-FILE.read error).
-  const openId = openRead;
-  const didWrite = !!openId && (!!fa.assigned[openId] || !!fa.dismissed[openId]);
+  // A write that lands from the pop-up closes it, and the card changes as it leaves (M-LNS-15, M-LNS-18). A failed write keeps it open
+  // (S-FILE.read error), and so does a read written earlier in the visit and opened again: only the moment of the write closes it.
+  const written = !openRead ? null : fa.dismissed[openRead] ? 'dismissed' : fa.assigned[openRead] ? 'assigned' : null;
+  const seen = useRef({ id: openRead, written });
   useEffect(() => {
-    if (didWrite) setOpenRead(null);
-  }, [didWrite]);
+    const before = seen.current;
+    seen.current = { id: openRead, written };
+    if (openRead && written && before.id === openRead && before.written !== written) setOpenRead(null);
+  }, [openRead, written]);
 
   // Assign just now: the plan moves to Suggested without a reload; its row chip reads Assigned.
   const planNow: ChFilePlan | null = useMemo(() => {
@@ -189,7 +204,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     { label: `Open ${first}’s profile`, icon: Users, href: `/golf/dashboard/roster?player=${encodeURIComponent(head.playerId)}` },
     { label: `Message ${first}`, icon: MessageSquare, href: messageHref },
   ];
-  const more = (t: (props: never) => ReactNode) => <Menu label={`More for ${first}`} items={moreItems} trigger={t as never} />;
+  const more = (t: ComponentProps<typeof Menu>['trigger']) => <Menu label={`More for ${first}`} items={moreItems} trigger={t} />;
 
   const featActions =
     lens === 'player' ? (
@@ -226,7 +241,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   // The parts of this view that did not load, by their cards' names: two or more are said once, over the cards.
   const lost = [
     data.failed.plan && !isEmpty && `${first}’s plan`,
-    data.failed.field && 'Last round in context',
+    data.failed.field && lens === 'coach' && 'Last round in context',
     data.failed.sg && !isEmpty && 'Where the strokes go',
     lens === 'coach' && data.failed.dismissed && !isEmpty && 'Dismissed reads',
     lens === 'coach' && data.failed.intent && `Your plan for ${first}`,
@@ -261,15 +276,15 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       </Swap>
     ),
     plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
-    field: data.failed.field ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
-    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} /></Swap>,
+    field: data.failed.field && lens === 'coach' ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
+    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
     working: (
       <Fold glide={glide} show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
         <WorkingCard list={data.lens?.working ?? []} onOpen={setOpenRead} />
       </Fold>
     ),
-    intent: <Fold glide={glide} show={lens === 'coach'}>{data.failed.intent ? <PartFailed covered={covered} anchor="intent" title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => setIntentOpen(true)} />}</Fold>,
+    intent: <Fold glide={glide} show={lens === 'coach'}>{data.failed.intent ? <PartFailed covered={covered} anchor="intent" title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => { setOpening((n) => n + 1); setIntentOpen(true); }} />}</Fold>,
     track: <Fold glide={glide} show={lens === 'coach'}>{data.failed.track ? <PartFailed covered={covered} anchor="track" title={`${first}’s track record`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
   };
   // GAP-S-10: each card draws on its own, so a crash in one says so in its place (CH-13204) and the rest of the file stays.
@@ -331,7 +346,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   );
 
   const sheetPlayer = { id: head.playerId, name: head.name, first, rounds: data.rounds ?? 0, early: false };
-  const penalties = deepOpen && /penalt/i.test(`${deepOpen.base.metric} ${deepOpen.base.title}`) ? data.penalties : null;
+  const penalties = deepOpen && countsPenalties(deepOpen.base.metric) ? data.penalties : null;
 
   return (
     <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-label={`${head.name}’s file`} data-ch="player-file" data-canopy={phone ? undefined : ''}>
@@ -339,7 +354,12 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <PhoneTop
           back={{ label: 'CoachHelm', onBack: goBack }}
           title={head.name}
-          action={more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => <PhoneIconAction data-ctl="CTL-P013-153" icon={Ellipsis} label={`More for ${first}`} onClick={p.onClick} />) as never)}
+          // Every one of the menu's own props goes on the button: without its ref the menu had nothing to open from, and drew off the screen.
+          action={more((p) => (
+            <button data-ctl="CTL-P013-153" type="button" className="ch-pbar__icon" aria-label={`More for ${first}`} {...p}>
+              <Icon icon={Ellipsis} size={20} />
+            </button>
+          ))}
         />
       )}
       <div className="dmain">
@@ -376,11 +396,11 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
               toolbar={
                 <>
                   {lensBar}
-                  {more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => (
-                    <button data-ctl="CTL-P013-155" type="button" ref={p.ref} className="ib" data-ch-hf-more="" aria-label={`More for ${first}`} onClick={p.onClick}>
+                  {more((p) => (
+                    <button data-ctl="CTL-P013-155" type="button" className="ib" data-ch-hf-more="" aria-label={`More for ${first}`} {...p}>
                       <Icon icon={Ellipsis} size={19} />
                     </button>
-                  )) as never)}
+                  ))}
                 </>
               }
             />
@@ -398,17 +418,17 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         </div>
       </div>
 
-      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
+      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb" fallbackFocus={() => file.current?.querySelector<HTMLElement>('.ch-swap__body:not([inert]) [data-ch-hf-undo]') ?? null}>
         <div className="ins">
           {openRead &&
             (deepOpen ? (
-              <ReadPanel read={deepOpen.base} deep={deepOpen} penalties={penalties} player={sheetPlayer} fa={lens === 'coach' ? fa : undefined} role={lens} missing={undefined} roster={[{ id: head.playerId }]} dismissible fileHost onClose={() => setOpenRead(null)} />
+              <ReadPanel answers={answers} read={deepOpen.base} deep={deepOpen} penalties={penalties} player={sheetPlayer} fa={lens === 'coach' ? fa : undefined} role={lens} missing={undefined} roster={[{ id: head.playerId }]} dismissible fileHost onClose={() => setOpenRead(null)} />
             ) : (
               <GonePanel onClose={() => setOpenRead(null)} />
             ))}
         </div>
       </Modal>
-      <IntentSheet key={intentOpen ? 'open' : 'closed'} open={intentOpen} playerId={head.playerId} first={first} value={intent} save={saveIntent} onSaved={(v) => { setIntentValue(v); setIntentOpen(false); }} onClose={() => setIntentOpen(false)} />
+      <IntentSheet key={opening} open={intentOpen} playerId={head.playerId} first={first} value={intent} save={saveIntent} onSaved={(v) => { setIntentValue(v); setIntentOpen(false); }} onClose={() => setIntentOpen(false)} />
     </main>
   );
 }

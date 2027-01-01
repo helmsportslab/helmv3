@@ -22,14 +22,15 @@ import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
  *
  * Messages left this list on 2026-11-07 (Messages v2, MSG-102 and MSG-112): its phone inbox has no large title, so its
  * route skeleton has none either; screens/messages/__tests__/inbox-skeleton.test.tsx pins its shape instead.
+ *
+ * Rounds left it on 2026-12-31 (approved design A, Masthead): its title stands in the green masthead (RoundsHead), and the
+ * bar takes it over with the scroll. Its two skeletons draw that same masthead, which the second block below pins.
  */
 const ROOTS: ReadonlyArray<[string, () => ReactElement]> = [
   ['CoachHelm (coach)', () => <CoachHelmSkeleton view="coach" />],
   ['CoachHelm (player)', () => <CoachHelmSkeleton view="player" />],
   ['Team Hub', () => <HubSkeleton />],
   ['Roster', () => <RosterSkeleton />],
-  ['Rounds (player)', () => <RoundsSkeleton />],
-  ['Rounds (coach)', () => <TeamRoundsSkeleton />],
   ['Qualifiers', () => <QualifiersSkeleton />],
   ['Recruiting', () => <RecruitingSkeleton />],
   ['Classes', () => <ClassesSkeleton />],
@@ -53,5 +54,15 @@ describe('phone section-root skeletons draw the large title (owner decision 4, C
     // The skeleton's block, never a real heading: the page's own title arrives with the page.
     expect(titles[0]!.classList.contains('ch-large-title')).toBe(true);
     expect(titles[0]!.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it.each([
+    ['Rounds (player)', () => <RoundsSkeleton />, 'Rounds'],
+    ['Rounds (coach)', () => <TeamRoundsSkeleton />, 'This season'],
+  ] as ReadonlyArray<[string, () => ReactElement, string]>)('%s: the title is the masthead’s own, once, and it is the page’s real one', (_name, skeleton, title) => {
+    const { container } = render(skeleton());
+    expect(container.querySelector('[data-ch-large-title]')).toBeNull();
+    expect([...container.querySelectorAll('h1')].map((h) => h.textContent)).toEqual([title]);
+    expect(container.querySelector('main > .ch-rf[aria-busy="true"] h1.ch-rf__t')).not.toBeNull();
   });
 });

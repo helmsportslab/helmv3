@@ -72,7 +72,7 @@ describe('CoachHelm 30-second debrief (chs-30)', () => {
 
     it('a debrief that never finishes leaves the score and the card on screen, and asks for no recap', () => {
       later(new Promise(() => {}));
-      expect(document.querySelector('.ch-rv-hero__s b')!.textContent).toBe('74');
+      expect(document.querySelector('.ch-rf__n')!.textContent).toBe('74');
       expect(screen.getByTestId('debrief-pending')).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Round debrief' })).toBeNull();
       expect(mocks.generateRoundRecap).not.toHaveBeenCalled();

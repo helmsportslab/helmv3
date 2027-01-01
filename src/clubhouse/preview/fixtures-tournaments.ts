@@ -1032,7 +1032,13 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
         ],
     events: complete.map((e) => ({ id: e.id, name: e.name, rounds: e.rounds.map((r) => ({ number: r.number, roundEventId: r.roundEventId, date: r.date, courseName: COURSES[r.courseId]?.name ?? '' })) })),
     missing: empty ? [] : [{ eventId: 'e32', roundNumber: 3, playerId: 'eli' }],
-    dismissed: empty ? 0 : 2,
+    dismissed: empty ? 0 : 3,
+    aside: empty
+      ? []
+      : [
+          { roundId: 'g-ava-0912', playerId: 'ava', date: '2026-09-12', courseName: 'Dogwood Lakes', score: 77, toPar: 5 },
+          { roundId: 'g-theo-0830', playerId: 'theo', date: '2026-08-30', courseName: null, score: 73, toPar: 1 },
+        ],
     errors: partial ? { candidates: true } : {},
   };
 

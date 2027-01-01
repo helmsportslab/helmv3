@@ -11,7 +11,8 @@ import { previewShsPlayer } from '../../../preview/fixtures-stats-redesign';
 import { GameDetail } from '../GameDetail';
 import { partRails, scrubSgWords } from '../StatsPlayerPhoneShs';
 import { rankedCount, teamLegScale } from '../StatsTeamPhoneShs';
-import { asDesktop, asPhone, detailShown, painted, resetAddress, showPlayer, showTeam } from './_shs-harness';
+import { StatsTeam } from '../StatsTeam';
+import { asDesktop, asPhone, browserBack, detailShown, painted, resetAddress, showPlayer, showTeam, tree } from './_shs-harness';
 
 /** The Stats tab scout's five bugs (2026-12-03), each pinned where it was found. */
 
@@ -104,5 +105,22 @@ describe('5. a scrubbed round with no strokes gained says so', () => {
     expect(scrubSgWords(null, { n: 5, of: 9 })).toBe('Tracked 5 of 9');
     // A round with strokes gained shows it; the chip is only for one without.
     expect(scrubSgWords(-0.4, { n: 11, of: 18 })).toMatch(/SG$/);
+  });
+});
+
+describe('a window change with a team detail open', () => {
+  it('keeps the detail one Back above the summary, in the new window', async () => {
+    const view = showTeam(TEAM);
+    (await painted('tgame')).click();
+    await waitFor(() => expect(detailShown()).not.toBeNull());
+    const open = detailShown();
+    // The router's own push of the new window: no hash, none of our state.
+    window.history.pushState(null, '', '/golf/dashboard/stats?window=season');
+    view.rerender(tree(<StatsTeam data={{ ...TEAM, window: 'season' }} />));
+    await waitFor(() => expect(window.history.state).toMatchObject({ chPhone: 1 }));
+    expect(detailShown()).toBe(open);
+    await browserBack();
+    await waitFor(() => expect(detailShown()).toBeNull());
+    expect(window.location.search).toBe('?window=season');
   });
 });

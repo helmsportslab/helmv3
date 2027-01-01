@@ -23,7 +23,7 @@ vi.mock('@/lib/server-error-logger', () => ({
 vi.mock('@/lib/golf/resolve-team-server', () => ({ resolveCoachTeamIdWithCookie: vi.fn(async () => 'team-1') }));
 vi.mock('@/lib/calendar/fan-out', () => ({ fanOutEventInvitation: fanOut.invitation, fanOutEventCancelled: fanOut.cancelled }));
 
-import { createGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '../calendar-events';
+import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '../calendar-events';
 
 type Row = Record<string, unknown>;
 const COURSE = '0c0c0c0c-0c0c-4c0c-8c0c-0c0c0c0c0c0c';
@@ -157,5 +157,13 @@ describe('PRAC-C11: an event that holds players’ drill scores is kept', () => 
     t.golf_events!.push({ ...cancelled });
     expect(await deleteGolfEventPermanently(EVENT)).toEqual({ success: true });
     expect(t.golf_events).toHaveLength(0);
+  });
+});
+
+describe('signed out', () => {
+  it('a cancel says cancel, and a delete says delete', async () => {
+    fake = createFakeSupabase({ user: null, tables: tables() });
+    expect(await deleteGolfEvent(EVENT)).toEqual({ success: false, error: 'You must be signed in to cancel events' });
+    expect(await deleteGolfEventPermanently(EVENT)).toEqual({ success: false, error: 'You must be signed in to delete events' });
   });
 });

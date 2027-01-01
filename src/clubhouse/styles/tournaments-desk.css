@@ -8,17 +8,17 @@
   min-width: 0;
 }
 
-/* A tab's cards fade in as they arrive: opacity only, so nothing below them moves. */
-.ch-tour-desk-panel > * {
+/* A tab's cards fade in when a tab is picked: opacity only, so nothing below them moves. The first paint is still. */
+.ch-tour-desk-panel[data-swapped] > * {
   animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) both;
 }
 
-[data-motion='off'] .ch-tour-desk-panel > * {
+[data-motion='off'] .ch-tour-desk-panel[data-swapped] > * {
   animation: none;
 }
 /* Under Reduce Motion the cards still fade: nothing moves. */
 @media (prefers-reduced-motion: reduce) {
-  .ch-tour-desk-panel > * {
+  .ch-tour-desk-panel[data-swapped] > * {
     --ch-rm-animation: var(--ch-dur-quick);
   }
 }
@@ -351,6 +351,8 @@ button.ch-tour-desk-sc:focus-visible {
   gap: 6px;
 }
 .ch-tour-desk-key .ch-tour-desk-sc {
+  flex: none;
+  width: max-content;
   min-width: 0;
   min-height: 22px;
   padding: 0 6px;
@@ -360,14 +362,17 @@ button.ch-tour-desk-sc:focus-visible {
 
 /* The phone's Who counted (board .tm-ct): first names, three narrow columns. */
 .ch-tour-desk-ct.is-phone .ch-tour-desk-ct__row {
-  grid-template-columns: minmax(0, 1fr) repeat(var(--ch-tour-desk-n), 48px) 44px;
+  /* The columns grow with the text in them; past the card's width the table scrolls inside it (SideScroll). */
+  --ch-tour-desk-k: var(--ch-type-scale-read, 1);
+  grid-template-columns: minmax(calc(56px * var(--ch-tour-desk-k)), 1fr) repeat(var(--ch-tour-desk-n), calc(48px * var(--ch-tour-desk-k))) calc(44px * var(--ch-tour-desk-k));
   gap: 4px;
-  min-width: 0;
+  min-width: calc((100px + var(--ch-tour-desk-n) * 52px) * var(--ch-tour-desk-k));
   min-height: 52px;
   padding: 8px 8px;
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-ct__scroll.is-single .ch-tour-desk-ct__row {
-  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1fr) calc(48px * var(--ch-tour-desk-k)) minmax(0, 1.2fr);
+  min-width: 0;
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-sc {
   min-width: 44px;

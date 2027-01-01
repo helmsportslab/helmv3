@@ -406,6 +406,20 @@
 .ch-tour-links-row__more[open] > summary {
   margin-bottom: 8px;
 }
+/* The pickers and the set aside rounds settle in from their line, as a table of values does (ui.css .ch-values).
+   Reduce Motion fades it in place; Animations off makes it instant (base.css, tokens.css). */
+.ch-tour-links-row__more[open] > :not(summary),
+.ch-tour-links-aside[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-links-row__more[open] > :not(summary),
+  .ch-tour-links-aside[open] > :not(summary) {
+    --ch-arrive-t: none;
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 .ch-tour-links-row__more > .ch-tour-links-row__act {
   margin-top: 8px;
 }
@@ -428,6 +442,28 @@
 .ch-tour-links-row.is-phone .ch-tour-links-row__act .ch-btn {
   flex: 1 1 0;
   min-height: 44px;
+}
+/* No match suggested: the one other answer sits under "Link to an event…", from the same edge. */
+.ch-tour-links-row.is-phone > .ch-tour-links-row__act:has(> .ch-btn:only-child) {
+  justify-content: flex-start;
+  margin-top: calc(-1 * var(--ch-space-3));
+}
+.ch-tour-links-row.is-phone > .ch-tour-links-row__act > .ch-btn:only-child {
+  flex: none;
+  padding-inline: 0;
+}
+/* The set aside rounds open under their line; the chevron says so and turns with it. */
+.ch-tour-links-aside > summary > svg {
+  flex: none;
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-tour-links-aside[open] > summary > svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-links-aside > summary > svg {
+    transition-duration: 0s;
+  }
 }
 .ch-tour-links-miss__row > span {
   flex: 1 1 calc(110px * var(--ch-type-scale-read, 1));

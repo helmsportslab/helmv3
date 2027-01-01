@@ -259,10 +259,29 @@ describe('Settings · Team · CH-8028 staff invitations (D1)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toMatch(/Couldn’t make the assistant coach invite/);
     expect(alert.textContent).toMatch(/Only a head coach of this team can invite staff/);
-    expect(within(invites).queryByText('STAFF7QX')).toBeNull();
+    // It fades out in place, so it is gone a moment after the error.
+    await waitFor(() => expect(within(invites).queryByText('STAFF7QX')).toBeNull());
     expect(hapticSpy).toHaveBeenCalledWith('error');
     expect(document.querySelector('[data-ch-code="CH-8028"]')).not.toBeNull();
     expect(track.report).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'settings.createStaffInvite' }));
+  });
+
+  it('making another keeps the code on screen until the new one takes its place', async () => {
+    let answer: (v: unknown) => void = () => {};
+    const invite = vi
+      .fn()
+      .mockImplementationOnce(() => Promise.resolve({ success: true, data: INVITE }))
+      .mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const { user } = show(staffWrites({ invite }));
+    const invites = await card('Staff invitations');
+    await user.click(within(invites).getByRole('button', { name: 'Create invite' }));
+    await within(invites).findByText('STAFF7QX');
+    await user.click(within(invites).getByRole('button', { name: 'Create invite' }));
+    await within(invites).findByRole('button', { name: 'Making…' });
+    expect(within(invites).getByText('STAFF7QX').closest('[data-leaving]')).toBeNull();
+    answer({ success: true, data: { ...INVITE, code: 'STAFF9ZZ' } });
+    expect(await within(invites).findByText('STAFF9ZZ')).toBeTruthy();
+    expect(within(invites).queryByText('STAFF7QX')).toBeNull();
   });
 
   it('an invite with no short code still gives the link', async () => {

@@ -53,5 +53,7 @@ describe('a drop’s question', () => {
 
 it('its rows grow with the text, so a second line never lies on the next row', () => {
   const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
-  expect([...css.matchAll(/^\.ch-dd-scope \.ch-menu__item \{([^}]*)\}/gm)].at(-1)![1]).toMatch(/height: auto; min-height: 44px;/);
+  expect([...css.matchAll(/^\.ch-dd-scope \.ch-menu__item \{([^}]*)\}/gm)].at(-1)![1]).toMatch(/height: auto; min-height: 44px; padding-block: var\(--ch-space-2\);/);
+  // The round's two answers stand one above the other when they no longer fit side by side.
+  expect(css.match(/^\.ch-dd-scope\[role='dialog'\] > \.ch-menu__item \{([^}]*)\}/m)![1]).toMatch(/flex: 1 1 0; min-width: max-content;/);
 });

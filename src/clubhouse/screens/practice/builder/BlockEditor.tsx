@@ -147,7 +147,7 @@ function drillWords(ref: DrillRef | null, drills: readonly ChBankDrill[]): { tit
 /* ---------------------------------------------------------------------------------------------- small parts */
 
 /** A row in a card: an icon or a letter tile, its words, what it says at the right, and the chevron when it opens something. */
-function Row({ lead, title, sub, detail, onClick, className = '', label }: { lead?: ReactNode; title: string; sub?: string; detail?: string; onClick?: () => void; className?: string; label?: string }) {
+function Row({ lead, title, sub, detail, onClick, className = '', label, 'data-ctl': ctl }: { lead?: ReactNode; title: string; sub?: string; detail?: string; onClick?: () => void; className?: string; label?: string; 'data-ctl'?: string }) {
   const body = (
     <>
       {lead}
@@ -161,7 +161,7 @@ function Row({ lead, title, sub, detail, onClick, className = '', label }: { lea
   );
   if (!onClick) return <div className={`ch-prb-ed-row ${className}`}>{body}</div>;
   return (
-    <button data-ctl="CTL-P017-178" type="button" className={`ch-prb-ed-row ${className}`} aria-label={label} onClick={onClick}>
+    <button data-ctl="CTL-P017-178" {...(ctl ? { 'data-ctl': ctl } : null)} type="button" className={`ch-prb-ed-row ${className}`} aria-label={label} onClick={onClick}>
       {body}
     </button>
   );

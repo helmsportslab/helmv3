@@ -8,7 +8,7 @@ import { playerSeesMeeting } from '../screens/calendar/model';
 import { homeClock } from './home';
 import { loadTeamBreaks } from './class-day';
 import { readTeamTerms } from './class-day-read';
-import { addDays, classesOffCalendar, termOn, toChClasses, toTeamEvent, weekDates, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent, type ChTerm } from './classes-shape';
+import { addDays, classesOffCalendar, inOwnTerm, termNamer, termOn, toChClasses, toTeamEvent, weekDates, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent, type ChTerm } from './classes-shape';
 import { isoDay } from '../lib/dates';
 
 export type * from './classes-shape';
@@ -111,10 +111,13 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
   const hidden = await hiddenMeetings(supabase, rows, input.playerId);
   const events = rows.filter((r) => !hidden.has(r.id)).map((r) => toTeamEvent(r, clock.tz)).filter((e): e is ChTeamEvent => e != null);
 
-  const list = classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]);
+  const read = classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]);
   const teamTerms = (savedTerms.kind === 'ok' ? savedTerms.value : []).map((t) => ({ label: t.label, start: t.classesStart, end: t.classesEnd, timeZone: t.timeZone }));
-  const term = termOn(todayIso, list.map((c) => c.semester), teamTerms, breaks ?? []);
+  const term = termOn(todayIso, read.map((c) => c.semester), teamTerms, breaks ?? []);
   if (!term) throw new Error('Clubhouse: no academic term for ' + todayIso);
+  // Two names for the coach's one term are one term on the page.
+  const name = termNamer(term, teamTerms);
+  const list = read.map((c) => inOwnTerm(c, name));
 
   // Not asked when no class could be missing.
   const could = classesOffCalendar(list, new Set(), term, todayIso).length > 0;

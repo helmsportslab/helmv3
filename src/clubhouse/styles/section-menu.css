@@ -203,9 +203,11 @@
     color: var(--ch-menu-hero-ink-2);
     white-space: nowrap;
   }
+  /* No item is wider than the card: at 320 or the largest text a long time ends in an ellipsis, not past the edge. */
   .ch-smenu-next__meta > span {
     display: inline-flex;
     flex: none;
+    max-width: 100%;
     align-items: center;
     gap: var(--ch-space-1);
     min-width: 0;

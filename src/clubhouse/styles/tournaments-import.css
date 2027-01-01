@@ -7,6 +7,19 @@
   gap: 16px;
   min-width: 0;
 }
+/* Each step (choose, reading, check, saved) and each part that opens inside one fades in where it stands, as the event
+   page's tabs do: opacity only. */
+.ch-tour-imp[data-swapped] > * {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) both;
+}
+[data-motion='off'] .ch-tour-imp[data-swapped] > * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-imp[data-swapped] > * {
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 
 /* ── Choose a file or paste ── */
 .ch-tour-imp-drop {

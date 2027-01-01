@@ -502,12 +502,22 @@
   letter-spacing: var(--ch-track-15);
   color: #135234;
 }
+/* A coach's names have more fields under them, so the empty line takes no room there; a refusal glides them down. */
+.ch-ox-hello:empty:has(+ .ch-ox-fields) {
+  min-height: 0;
+  margin-top: calc(-1 * var(--ch-space-4));
+}
 .ch-ox-hello > span {
   display: inline-block;
   animation: chOxIn var(--ch-ox-t-key) var(--ch-ox-ease) both;
 }
 .ch-ox-hello[data-error] {
   color: var(--ch-danger-600);
+}
+/* What an answer brings to the question on show: new words over the old, the handicap scale, a chosen photo. What was
+   there glides to its new place (useSettle); this only fades in. */
+.ch-ox-in {
+  animation: chOxFade var(--ch-ox-t-quick) var(--ch-ox-out) both;
 }
 .ch-ox-err {
   animation: chOxFade var(--ch-ox-t-err) var(--ch-ox-out) both;
@@ -739,8 +749,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 30px;
-  margin-top: -8px;
+  /* As tall as Clear's tap area from the start, so the question holds still while its answers come and go. */
+  min-height: 44px;
+  margin-block: calc(-1 * var(--ch-space-4)) calc(-1 * var(--ch-space-2));
 }
 .ch-ox-hint {
   font: var(--ch-type-13);
@@ -1935,6 +1946,10 @@
     max-width: 100%;
     aspect-ratio: auto;
   }
+  /* The card is as tall as its lines here, so the name's auto margin has no room to share: the same step as the row below. */
+  .ch-ox-mc__who {
+    margin-top: var(--ch-space-4);
+  }
   .ch-ox-mc__f b {
     font-size: calc(13 * var(--ch-type-k));
   }
@@ -2250,6 +2265,8 @@
   .ch-ox-hello > span,
   .ch-ox-side__cap span,
   .ch-ox-error,
+  .ch-ox-in,
+  .ch-ox-err,
   .ch-ox-seal,
   .ch-ox-team,
   .ch-ox-drop__in img,
