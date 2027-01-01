@@ -510,7 +510,7 @@ describe('every state looks its own', () => {
     expect((sec('cause') as HTMLElement | null)?.querySelector('dl.ch-hd-dx__d') ?? null).toBeNull();
   });
 
-  it('loading is the page’s own shape: the green head with four label rows, two actions and the first card', () => {
+  it('loading is the page’s own shape: the green head with its scale and four label rows, two actions and the cards that open the page', () => {
     for (const phone of [true, false]) {
       device.phone = phone;
       const Wrap = ({ children }: { children: ReactNode }) => <LazyMotion features={domAnimation}>{children}</LazyMotion>;
@@ -522,7 +522,10 @@ describe('every state looks its own', () => {
       expect(el.getAttribute('data-ch-arrive')).toBe('crossfade');
       expect(el.querySelectorAll('article.ch-hd-dos header.ch-hd-dos__h dl.ch-hd-read > div').length).toBe(4);
       expect(el.querySelectorAll('article.ch-hd-dos .ch-hl-cact .ch-skel').length).toBe(2);
-      expect(el.querySelectorAll('.ch-hr-sec .ch-tile').length).toBe(1);
+      expect(el.querySelectorAll('header.ch-hd-dos__h .ch-gap__l').length).toBe(1);
+      // A desk opens on How it has moved, then What was measured; a phone on the Measured tab.
+      expect([...el.querySelectorAll('.ch-hr-sec')].map((n) => n.getAttribute('data-ch-read-sec'))).toEqual(phone ? ['measured'] : ['moved', 'measured']);
+      expect(el.querySelectorAll('.ch-hr-sec .ch-tile').length).toBe(phone ? 1 : 2);
       expect(!!el.querySelector('.ch-hd-rail')).toBe(!phone);
       cleanup();
     }
@@ -535,7 +538,7 @@ describe('how it has moved', () => {
     const card = sec('moved') as HTMLElement;
     expect(card.querySelector('.ch-line')).toBeTruthy();
     expect(card.textContent).toContain('Penalties per round, oldest to newest');
-    expect(card.textContent).toContain('1.6 a round over the last 8 rounds');
+    expect(card.textContent).toContain('1.6 penalties a round over the last 8 rounds');
     expect(card.textContent).toContain('Tour 0.3');
     const win = within(card).getByRole('radiogroup', { name: 'Rounds shown' });
     expect(within(win).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Last 8', 'Season']);

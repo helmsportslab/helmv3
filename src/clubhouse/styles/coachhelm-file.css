@@ -252,10 +252,10 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
 .ch-hf .sg__row b { text-align: right; font: var(--ch-type-headline); letter-spacing: var(--ch-track-16); }
 .ch-hf .sg b.loss { color: var(--ch-hf-a-loss); } .ch-hf .sg b.gain { color: var(--ch-hf-a-gain); } .ch-hf .sg b.none { color: var(--ch-hf-a-ink-3); }
 /* The yardage-book bar (audit 2026-12-03 broader pass, as Standing's ladder and Ask's charts): no track behind it, the zero a dashed
-   rule through the row, the fill square and 10px tall. */
+   rule through the row, the fill 8px tall. */
 .ch-hf .sg__trk { position: relative; align-self: stretch; }
 .ch-hf .sg__trk::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; border-left: 1px dashed var(--ch-hf-c-zero); }
-.ch-hf .sg__bar { position: absolute; top: calc(50% - 5px); height: 10px; transform-origin: var(--ch-hf-o) 50%; }
+.ch-hf .sg__bar { position: absolute; top: calc(50% - 4px); height: 8px; border-radius: var(--ch-radius-xs); transform-origin: var(--ch-hf-o) 50%; }
 .ch-hf .sg__bar.loss { background: var(--ch-hf-c-loss); right: 50%; --ch-hf-o: 100%; }
 .ch-hf .sg__bar.gain { background: var(--ch-hf-c-gain); left: 50%; --ch-hf-o: 0%; }
 .ch-hf .sg__axis { display: grid; grid-template-columns: subgrid; gap: 8px; margin-top: 8px; padding-inline: var(--ch-tile-inset); font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-3); }
@@ -272,11 +272,14 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
 .ch-hf .form__h { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
 .ch-hf .form__h b { display: block; font: var(--ch-type-display); letter-spacing: var(--ch-track-28); }
 .ch-hf .form__h span { display: block; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-2); }
-.ch-hf .form__v { max-width: 24ch; }
+.ch-hf .form__v { flex: 1 0 100%; }
 .ch-hf .form__v b { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf .form + .rows { border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
 .ch-hf .r.r--form { grid-template-columns: 12px minmax(0, 1fr) auto auto; text-decoration: none; }
 .ch-hf .form__pin { width: 10px; height: 10px; border-radius: 50%; background: var(--ch-hf-c-neutral); }
+.ch-hf .form__pin.is-under { background: var(--ch-hf-c-gain); }
+.ch-hf .form__dash { display: inline-block; width: 14px; margin-right: 4px; vertical-align: 0.3em; border-top: 2px dashed var(--ch-hf-a-ink-2); }
+.ch-hf .form__dash.is-new { border-color: var(--ch-hf-a-brass); }
 .ch-hf .form__pin.is-new { background: var(--ch-hf-a-brass); }
 .ch-hf .form__s { font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .form__s b { color: var(--ch-hf-a-ink); font: var(--ch-type-headline); letter-spacing: var(--ch-track-16); }
@@ -284,23 +287,23 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
 .ch-hf .worth { display: grid; gap: 4px; align-content: center; justify-items: end; grid-column: 3; grid-row: 1 / span 2; min-width: 72px; font: var(--ch-type-footnote); color: var(--ch-hf-a-ink-2); text-align: end; }
 .ch-hf .worth b { color: var(--ch-hf-a-ink); font: var(--ch-type-headline); letter-spacing: var(--ch-track-16); }
 .ch-hf .worth small { font: inherit; }
-.ch-hf .worth > i { display: flex; justify-content: flex-end; width: 100%; height: 4px; border-radius: var(--ch-radius-full); background: var(--ch-hf-c-track); }
+.ch-hf .worth > i { display: flex; width: 100%; height: 4px; border-radius: var(--ch-radius-full); background: var(--ch-hf-c-track); }
 .ch-hf .worth > i > i { height: 100%; border-radius: inherit; background: var(--ch-hf-a-brass); }
-.ch-hf :is(.feat__acts, .ch-hf-start) > .ch-btn { height: auto; min-height: 44px; max-width: 100%; white-space: normal; }
+.ch-hf.ch-hf :is(.feat__acts, .ch-hf-start) > .ch-btn { height: auto; padding-block: 8px; min-height: 44px; max-width: 100%; white-space: normal; }
 .ch-hf .ch-hf-start { display: grid; justify-items: start; }
 /* The step the plan stands at, waiting on someone. */
 .ch-hf .hs__s.is-wait i { box-shadow: inset 0 0 0 3px var(--ch-hf-a-brass); }
 .ch-hf .hs__s.is-wait b { color: var(--ch-hf-a-ink); }
 .ch-hf .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.ch-hf .field__fig { font: var(--ch-type-figure-hero); letter-spacing: -0.03em;  color: var(--ch-hf-a-gain); }
+.ch-hf .field__fig { font: var(--ch-type-display); letter-spacing: var(--ch-track-28);  color: var(--ch-hf-a-gain); }
 .ch-hf .field__fig small { display: block; margin-top: 6px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  letter-spacing: 0; color: var(--ch-hf-a-ink-3); }
 .ch-hf .field__t b { display: block; font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .field__t small { display: block; margin-top: 2px; font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .dots { position: relative; height: 40px; margin-top: 16px; }
 .ch-hf .dots::before { content: ""; position: absolute; left: 0; right: 0; top: 19px; height: 2px; border-radius: var(--ch-radius-full); background: var(--ch-hf-c-track); }
-.ch-hf .dots i { position: absolute; top: 13px; width: 14px; height: 14px; transform: translateX(-50%); border-radius: 50%; background: var(--ch-hf-c-neutral); box-shadow: 0 0 0 2px var(--ch-hf-a-card); }
-.ch-hf .dots i.me { top: 10px; width: 20px; height: 20px; background: var(--ch-hf-a-brass); }
-.ch-hf .dots i.mean { top: 8px; width: 2px; height: 24px; margin-left: -1px; border-radius: var(--ch-radius-full); background: var(--ch-hf-c-zero); box-shadow: none; }
+.ch-hf .dots i { position: absolute; top: 15px; width: 10px; height: 10px; transform: translateX(-50%); border-radius: 50%; background: var(--ch-hf-c-neutral); box-shadow: 0 0 0 1px var(--ch-hf-a-card); }
+.ch-hf .dots i.me { top: 12px; width: 16px; height: 16px; background: var(--ch-hf-a-brass); }
+.ch-hf .dots i.mean { top: 4px; width: 2px; height: 32px; margin-left: -1px; border-radius: var(--ch-radius-full); background: var(--ch-hf-c-zero); box-shadow: none; }
 .ch-hf .dots__lab { display: flex; justify-content: space-between; gap: 8px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-3); }
 .ch-hf .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hf .kv dt { color: var(--ch-hf-a-ink-2); }
@@ -324,9 +327,11 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
 .ch-hf .ask h3 { margin: 0 0 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf .prog { display: flex; align-items: center; gap: 6px; }
 .ch-hf .prog i { width: 28px; height: 6px; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 38%, transparent); }
-.ch-hf .prog i.on { background: var(--ch-hf-a-feat-gain); }
-.ch-hf .prog span { margin-left: 6px; font: var(--ch-type-footnote);  color: var(--ch-hf-a-feat-2); }
-.ch-hf .field__fig.is-level { color: var(--ch-hf-a-ink); }
+.ch-hf .prog i.on { background: var(--ch-brass-glyph); }
+.ch-hf .prog { flex-wrap: wrap; }
+.ch-hf .prog b { margin-right: 4px; font: var(--ch-type-display); letter-spacing: var(--ch-track-28); color: var(--ch-brass-glyph); }
+.ch-hf .prog span { flex-basis: 100%; font: var(--ch-type-footnote);  color: var(--ch-hf-a-feat-2); }
+.ch-hf .field__fig.is-level { font: var(--ch-type-title); letter-spacing: var(--ch-track-title); color: var(--ch-hf-a-ink); }
 .ch-hf .cb-p { margin: 0 0 12px; font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .cb-p:last-child { margin-bottom: 0; }
 .ch-hf .cb-p b { color: var(--ch-hf-a-ink); font-weight:var(--ch-fw-600); }
@@ -348,6 +353,8 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
 /* A row's second line wraps: it ends on how firm the read is, the one word a cut would lose (CH-C40). */
 .ch-hf .r__t small { overflow-wrap: anywhere; }
 .ch-hf .r__t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The one thing a round or a read is known by is never cut, at any text size. */
+.ch-hf :is(.r--seat, .r--form) .r__t :is(b, b.l2) { display: block; overflow: visible; white-space: normal; overflow-wrap: break-word; }
 .ch-hf .r__t b.l2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* A row with a stance chip (All reads, What's working, the track record). Chips of different widths started the titles at three
    left edges and cut them ("Solid re…"), so the title keeps the row's width on one edge and the chip sits on the meta line
@@ -367,7 +374,7 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
 .ch-hf .r.r--chip.r--seat > .worth { grid-column: 4; }
 .ch-hf .r.r--chip.r--seat > .r__e { grid-column: 5; }
 /* In a narrow card the title takes the line, then the chip with what it is worth, then the words. */
-.ch-hf .ch-hf-card { container: chhfc / inline-size; }
+.ch-hf .ch-hf-card { container: chhfc / inline-size; font: var(--ch-type-subhead); }
 @container chhfc (max-width: 440px) {
   .ch-hf .r.r--chip.r--seat { grid-template-columns: 28px minmax(0, 1fr) fit-content(40%) auto; }
   .ch-hf .r.r--chip.r--seat > .ch-badge { grid-row: 2; }
@@ -375,6 +382,13 @@ html[data-fw-theme='dark'] .ch-hf { --ch-hf-a-brass: var(--ch-brass-glyph); }
   .ch-hf .r.r--chip.r--seat > .worth { grid-column: 3; grid-row: 2; }
   .ch-hf .r.r--chip.r--seat > .r__e { grid-column: 4; grid-row: 1 / span 3; }
   .ch-hf .r.r--chip.r--seat > .r__t > b { grid-column: 2 / span 2; }
+}
+/* Text too large for a figure beside the chip: what it is worth takes its own line, left like the words over it. */
+@container chhfc (max-width: 20em) {
+  .ch-hf .r.r--chip.r--seat { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .ch-hf .r.r--chip.r--seat > .r__t > :is(b, small) { grid-column: 2; }
+  .ch-hf .r.r--chip.r--seat > .worth { grid-column: 2; grid-row: 4; justify-items: start; text-align: start; }
+  .ch-hf .r.r--chip.r--seat > .r__e { grid-column: 3; grid-row: 1 / span 4; }
 }
 /* The strokes do the same: the leg over its bar, so the bar has the card's width to be read on. */
 @container chhfc (max-width: 440px) {

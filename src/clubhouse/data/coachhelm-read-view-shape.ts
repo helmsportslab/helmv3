@@ -2,7 +2,7 @@ import { formatFixed, formatToPar } from '../lib/format';
 import { getMetricRenderConfig } from '@/lib/coachhelm/v3/standing/metric-config';
 import { countsInAverages } from './round-scope';
 import { deltaTone, diffSe, meanSe } from '../lib/stats-signal';
-import { fileDay } from './coachhelm-file-shape';
+import { countsPenalties, fileDay } from './coachhelm-file-shape';
 import { dayOf, refreshedDay } from './coachhelm-classify';
 import { formatComparison } from './coachhelm-map';
 import { holeToPar, readPoints, roundNote, roundsAfter, TREND_LAST, TREND_MIN, windowFigure, type ChReadExtras, type ReadPoint } from './coachhelm-read-extras-shape';
@@ -366,7 +366,7 @@ export function trendOf(raw: EvidenceInsight, label: string, ref: { label: strin
   if (last.length < TREND_MIN || lastFigure == null) return { trend: null, noteOf };
   const season = got.points.filter((p) => p.date >= extras.seasonSince);
   const seasonFigure = windowFigure(got.def, season);
-  const perRoundUnit = raw.evidence.unit === 'count' ? ' a round' : '';
+  const perRoundUnit = raw.evidence.unit === 'count' ? (countsPenalties(raw.evidence.metric) ? ' penalties a round' : ' a round') : '';
   const dir = raw.evidence.polarity ?? getMetricRenderConfig(raw.evidence.metric)?.direction;
   // The season is its own window only when it is not the same rounds as the last eight.
   const differs = season.length >= TREND_MIN && (season.length !== last.length || season[0]?.id !== last[0]?.id);

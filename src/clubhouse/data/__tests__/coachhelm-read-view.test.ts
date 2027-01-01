@@ -150,7 +150,7 @@ describe('the read’s own rounds, read beside it', () => {
     if (out.status !== 'ready') throw new Error(out.status);
     expect('team' in out.data).toBe(false);
     expect(out.data.read?.trend?.last.values).toEqual([0, 1, 2, 3]);
-    expect(out.data.read?.trend?.last.said).toBe('1.5 a round over the last 4 rounds');
+    expect(out.data.read?.trend?.last.said).toBe('1.5 penalties a round over the last 4 rounds');
     expect(out.data.read?.rounds.list[0]?.note ?? null).toBeNull();
   });
 

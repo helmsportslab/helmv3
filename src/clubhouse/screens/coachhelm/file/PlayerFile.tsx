@@ -270,7 +270,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         />
       </section>
     ) : shown.feat ? (
-      <Swap swapKey={lens}>
+      <Swap swapKey={`${lens}:${shown.feat.base.id}`}>
         <FeatureCard d={shown.feat} lens={lens} first={first} name={head.name} team={shown.featTeam} teamBasis={shown.featTeamBasis} stage={planNow?.stage ?? 'none'} coach={planNow?.coach ?? 'Your coach'} actions={featActions} onOpen={() => setOpenRead(shown.feat!.base.id)} />
       </Swap>
     ) : (
@@ -278,9 +278,10 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
-    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} ask={lens === 'player' && shown.feat ? 'off' : null} /></Swap>,
+    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} ask={lens === 'player' && shown.feat ? 'off' : null} hasRead={!!shown.feat} /></Swap>,
     field: data.failed.field && lens === 'coach' ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
-    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
+    // Nothing open, learning or dismissed: the green card has said why, so there is no list and no empty place for one.
+    reads: isEmpty || (none && !shown.learning?.length && !shown.dismissed.length && !data.failed.dismissed) ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
     form: shown.form ? <FormCard form={shown.form} /> : null,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go, and the last rounds" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} reads={legReads} onOpen={setOpenRead} /></Swap> : null,
     working: (
@@ -320,8 +321,9 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       </div>
       <div className="col">
         {card.working}
+        {lens === 'coach' && card.reads}
         {card.field}
-        {card.reads}
+        {lens === 'player' && card.reads}
         {lens === 'player' && card.sg}
         {card.intent}
         {card.track}

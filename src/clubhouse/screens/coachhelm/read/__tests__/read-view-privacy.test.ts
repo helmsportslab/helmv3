@@ -384,7 +384,7 @@ describe('the trend, the round notes and the hole scores', () => {
     // Per 18 holes (SC-06): the nine-hole round's one penalty plots as 2 and weighs half, so the eight rounds' 12 penalties are
     // over 7.5 whole rounds, 1.6 a round. Its row still says "1 penalty".
     expect(d.trend?.last.values).toEqual([2, 2, 3, 0, 1, 0, 3, 2]);
-    expect(d.trend?.last.said).toBe('1.6 a round over the last 8 rounds');
+    expect(d.trend?.last.said).toBe('1.6 penalties a round over the last 8 rounds');
     expect(d.trend?.season?.values.length).toBe(10);
     expect(d.trend?.ref).toEqual({ label: 'Tour', value: 0.3, display: '0.3' });
     expect(d.trend?.lowerBetter).toBe(true);

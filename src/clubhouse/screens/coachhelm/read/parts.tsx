@@ -21,7 +21,6 @@ import { ReadAnswer } from '../ReadAnswer';
 import { AreaSeat } from '../AreaSeat';
 import { gapOf, gapWords } from '../gap-marks';
 import { GapScale } from '../GapScale';
-import { pinsOf, ScorePins } from '../ScorePins';
 import type { ChReadAnswers } from '../use-read-answers';
 
 /**
@@ -102,7 +101,7 @@ function Level({ observed, children }: { observed: boolean; children: ReactNode 
  * stance; a player reads only whether it is their focus or a proposal waiting on them. A read older than the newest round says so
  * under the claim (CH-13903), never as current.
  */
-export function ReadHead({ d, voice, pictures = true }: { d: ChReadDetail; voice: ChViewVoice; pictures?: boolean }) {
+export function ReadHead({ d, voice, pictures = true, area }: { /** The part of the game, as the list beside it names it. */ area?: string; d: ChReadDetail; voice: ChViewVoice; pictures?: boolean }) {
   const b = d.insight;
   const coach = voice.role === 'coach';
   const cause = b.engine?.cause;
@@ -118,7 +117,7 @@ export function ReadHead({ d, voice, pictures = true }: { d: ChReadDetail; voice
   return (
     <header className="ch-hd-dos__h">
       <div className="ch-hl-focus__k">
-        <span>{b.category}</span>
+        <span>{area ?? b.category}</span>
         {pill && <span className={'ch-hl-pri is-' + pill.cls}>{pill.word}</span>}
       </div>
       <h2 id="ch-hr-title">
@@ -196,13 +195,27 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
   // Two of the player's own rates have no one to catch: the figure above is their gap already.
   const against = gap?.marks[0]?.label === 'You' ? gap : null;
   const apart = against ? gapWords(against) : null;
+  const lead = apart?.toClose ?? apart?.ahead ?? null;
   return (
     <Card sec="measured" title="What was measured">
       <div className={'ch-hd-meas ' + (b.kind === 'strength' ? 'is-gain' : 'is-warn')}>
-        <div className="ch-hd-meas__v">
-          <b className="ch-num">{d.measured.value}</b>
-          <span>{d.measured.label}</span>
-        </div>
+        {gap && gap.marks.length > 1 && !against ? (
+          // Two rates on the head's scale, their gap named there: what was compared is all that is left to say.
+          <div className="ch-hr-lead">
+            <b>{d.measured.label}</b>
+          </div>
+        ) : lead ? (
+          // The head's scale has the figure: this card opens on what is left, never the same number twice.
+          <div className="ch-hr-lead">
+            <span>{apart?.toClose ? 'Still to close' : 'Ahead by'}</span>
+            <b className="ch-num">{lead}</b>
+          </div>
+        ) : (
+          <div className="ch-hd-meas__v">
+            <b className="ch-num">{d.measured.value}</b>
+            <span>{d.measured.label}</span>
+          </div>
+        )}
         {d.measured.span && <p className="ch-hd-meas__s ch-num">{d.measured.span}</p>}
       </div>
       {pictures && ev.bars && against && (
@@ -211,13 +224,7 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
           <Bars rows={ev.bars.map((x) => ({ key: x.label, label: x.label, width: x.pct, weak: x.weak, value: `${Math.round(x.pct)}%` }))} />
         </div>
       )}
-      {apart?.toClose && (
-        <p className="ch-hr-since ch-num">
-          <span>Still to close</span>
-          <b>{apart.toClose}</b>
-        </p>
-      )}
-      {apart?.ahead && (
+      {apart?.toClose && apart.ahead && (
         <p className="ch-hr-since ch-num">
           <span>Ahead by</span>
           <b>{apart.ahead}</b>
@@ -230,6 +237,15 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
           <span>from {l.note?.replace(/\s*·\s*/g, ', ')}</span>
         </p>
       ))}
+      {d.score && !d.score.clear && (
+        <p className="ch-hr-since ch-num">
+          <span>On the scorecard</span>
+          <b>No clear difference yet</b>
+          <span>
+            {plural(d.score.better.rounds, 'better round')} against {d.score.worse.rounds}
+          </span>
+        </p>
+      )}
       {foot && <div className="ch-hl-ev">{foot}</div>}
       {/* The change the engine stored, as one quiet row: a before and an after are not a trend, so they get no card of their own. */}
       {d.moved && (
@@ -313,7 +329,8 @@ export function Moved({ d }: { d: ChReadDetail }) {
 /** What the rounds scored either side of the player's usual figure for this read: two averages with their counts, no cause claimed. */
 export function Scorecard({ d }: { d: ChReadDetail }) {
   const s = d.score;
-  if (!s) return null;
+  // No clear difference is one line in What was measured, never a card about nothing.
+  if (!s?.clear) return null;
   const all = [...s.better.scores, ...s.worse.scores];
   const lo = Math.min(...all);
   const hi = Math.max(...all);
@@ -339,6 +356,10 @@ export function Scorecard({ d }: { d: ChReadDetail }) {
   );
   return (
     <Card sec="score" title="On the scorecard" aside="Scoring average, all rounds">
+      <div className="ch-hr-lead">
+        <b className="ch-num">{apart} strokes</b>
+        <span>{s.better.average < s.worse.average ? 'lower' : 'higher'} in the better rounds</span>
+      </div>
       <dl className="ch-hr-score">
         {lane('better', `Better than ${s.usual}`)}
         {lane('worse', `Worse than ${s.usual}`)}
@@ -347,7 +368,7 @@ export function Scorecard({ d }: { d: ChReadDetail }) {
         <span>{lo}</span>
         <span>{hi}</span>
       </p>
-      <p className="ch-hr-p ch-num">{s.clear ? `${apart} strokes ${s.better.average < s.worse.average ? 'lower' : 'higher'} in the better rounds.` : 'No clear difference in score yet.'} {s.usual} is the usual figure across them.</p>
+      <p className="ch-hr-p ch-num">{s.usual} is the usual figure across them.</p>
     </Card>
   );
 }
@@ -550,7 +571,6 @@ function RoundRow({ r, note }: { r: ChDiveRound; note?: string | null }) {
 /** The rounds behind it (the Deep dive's rows). A read of the rounds that failed says so in the card, with the way to recover. */
 export function Rounds({ d, failed, voice, covered }: { d: ChReadDetail; failed: boolean; voice: ChViewVoice; /** The page's own notice carries the one Try again. */ covered?: boolean }) {
   const { total, list } = d.rounds;
-  const pins = pinsOf(list);
   const aside = total > 0 ? (list.length > 0 && total > list.length ? `Newest ${list.length} of ${total}` : plural(total, 'round')) : undefined;
   const coach = voice.role === 'coach';
   return (
@@ -559,12 +579,6 @@ export function Rounds({ d, failed, voice, covered }: { d: ChReadDetail; failed:
         <RefreshNotice code="CH-13281" title="The rounds didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       ) : list.length > 0 ? (
         <>
-          {/* With no line of the read's own metric, the rounds' scores are the picture. */}
-          {!d.trend && pins.length >= 3 && (
-            <div className="ch-hr-pins">
-              <ScorePins rounds={pins} />
-            </div>
-          )}
           <ol className="ch-hd-rounds">
             {list.map((r) => (
               <RoundRow key={r.id} r={r} note={r.note} />
@@ -711,7 +725,7 @@ export const readOrder = (view: ChReadView): string[] => flat(view).map((r) => r
 
 /** More on this player (phone): the board's rows in one card, each opening that read. */
 export function NextReads({ view, current, voice, hrefOf }: { view: ChReadView; current: string; voice: ChViewVoice; hrefOf: (id: string) => string }) {
-  const rows = flat(view).filter((r) => r.id !== current);
+  const rows = view.rail.flatMap((g) => g.rows.map((r) => ({ ...r, area: g.label }))).filter((r) => r.id !== current);
   if (rows.length === 0) return null;
   return (
     <div className="ch-hr-next">
@@ -721,7 +735,7 @@ export function NextReads({ view, current, voice, hrefOf }: { view: ChReadView; 
             <Link data-ctl="CTL-P013-239" key={r.id} className="ch-hl-row" href={hrefOf(r.id)}>
               <span className={'ch-hl-row__d is-' + r.cls} aria-hidden="true" />
               <span className="ch-hl-row__b">
-                <em>{r.category}</em>
+                <em>{r.area}</em>
                 <b className="ch-num">{r.title}</b>
                 <span className="ch-sr-only">{r.word}</span>
               </span>

@@ -222,8 +222,9 @@ export function ReadPage({
   }
   if (!read) {
     return frame(
-      titled(<EmptyState
-        size="page"
+      titled(
+        <>
+        <EmptyState
         code="CH-13861"
         icon={Archive}
         title="This read is no longer open"
@@ -233,7 +234,11 @@ export function ReadPage({
             {coach ? `Open ${coach.first}’s reads` : 'Open your reads'}
           </Button>
         }
-      />),
+      />
+        {/* What is still open, so a dead link is not a dead end. */}
+        <NextReads view={data} current={id} voice={voice} hrefOf={to} />
+        </>,
+      ),
       'gone',
     );
   }
@@ -242,7 +247,7 @@ export function ReadPage({
   const mine = held === 'assign' ? 'proposed' : held === 'remove' ? null : (fa.assigned[id] ?? read.insight.assigned);
   // What this visit changed shows on the head's pill and the list at once; the stance the page loaded stays otherwise.
   const shown = coach && mine && !read.insight.assigned ? { ...read, stance: 'Assigned', stanceCls: 'done' } : read;
-  const head = <ReadHead d={shown} voice={voice} pictures={pictures} />;
+  const head = <ReadHead d={shown} voice={voice} pictures={pictures} area={data.rail.find((g) => g.rows.some((r) => r.id === id))?.label} />;
   const actions = coach ? (
     <CoachActions key={id} d={read} coach={coach} fa={fa} writes={readWrites} missing={data.missing} messageHref={messageHref} held={held} onHeld={(kind) => setHeldFor({ id, kind })} removed={removed?.id === id} onRemoved={(focusId) => setRemoved({ id, focusId })} holdMs={holdMs} />
   ) : (

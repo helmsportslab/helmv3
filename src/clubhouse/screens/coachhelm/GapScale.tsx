@@ -2,6 +2,7 @@
 
 import '../../styles/coachhelm-gap.css';
 import type { CSSProperties } from 'react';
+import { gapLabel } from './gap-marks';
 
 export interface GapMark {
   id: 'you' | 'team' | 'tour';
@@ -44,9 +45,10 @@ export function labelPlaces(at: readonly number[]): number[] {
 /**
  * Where a figure stands between the team and the Tour: one line from the figure's own zero, better always to the right, the player
  * over it in brass and the others under it, with the distance to the Tour drawn. Words and figures are plain text in reading order;
- * only the line is hidden from a screen reader. With nobody to compare with it is the figure alone.
+ * only the line is hidden from a screen reader. Under it the brass run is named ("0.8 to close on the Tour"), with which way is better.
+ * With nobody to compare with it is the figure alone.
  */
-export function GapScale({ marks, higherBetter, percent = false }: { marks: readonly GapMark[]; higherBetter: boolean; percent?: boolean }) {
+export function GapScale({ marks, higherBetter, percent = false, cue = true }: { /** Say which way is better; off where the head over it already does. */ cue?: boolean; marks: readonly GapMark[]; higherBetter: boolean; percent?: boolean }) {
   const you = marks.find((m) => m.id === 'you');
   if (!you) return null;
   const rest = marks.filter((m) => m.id !== 'you');
@@ -69,6 +71,7 @@ export function GapScale({ marks, higherBetter, percent = false }: { marks: read
         </p>
       </div>
     );
+  const run = gapLabel({ marks: [...marks], higherBetter, percent });
   return (
     <div className="ch-gap" data-ch-gap="">
       <p className="ch-gap__m is-you" style={x(Math.min(100 - LABEL_EDGE, Math.max(LABEL_EDGE, me)))}>
@@ -98,6 +101,10 @@ export function GapScale({ marks, higherBetter, percent = false }: { marks: read
           </p>
         ))}
       </div>
+      <p className="ch-gap__cap">
+        {run && <b className="ch-num">{run}</b>}
+        {cue && <span aria-hidden="true">Better to the right</span>}
+      </p>
     </div>
   );
 }

@@ -6,14 +6,15 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { SkelLine } from '../../../ui/States';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { Head } from '../parts';
-import { FeatureWaiting, FieldWaiting, FormWaiting, PlanWaiting, ReadsWaiting, StrokesWaiting } from './WaitingCards';
+import { FeatureWaiting, FormWaiting, PlanWaiting, ReadsWaiting, StrokesWaiting } from './WaitingCards';
 
-/** The week's cards in the order YourWeek draws them: on a desk the top read across the page, then the left column, then the right; on a phone one stack. */
+/** The week's cards in the order YourWeek draws them: on a desk the top read across the page, then the left column, then the right; on a phone one stack.
+ * No Last round in context: a player can't read teammates' rounds, so theirs never lands (coachhelm-file.ts). */
 export const YOUR_WEEK_DESK_COLUMNS = [
   ['plan', 'form'],
-  ['w', 'f', 'r', 'sg'],
+  ['w', 'r', 'sg'],
 ] as const;
-export const YOUR_WEEK_PHONE_ORDER = ['feat', 'w', 'plan', 'f', 'form', 'sg', 'r'] as const;
+export const YOUR_WEEK_PHONE_ORDER = ['feat', 'w', 'plan', 'form', 'sg', 'r'] as const;
 
 const CARDS: Record<string, () => ReactNode> = {
   feat: () => <FeatureWaiting key="feat" coach={false} />,
@@ -21,7 +22,6 @@ const CARDS: Record<string, () => ReactNode> = {
   form: () => <FormWaiting key="form" />,
   sg: () => <StrokesWaiting key="sg" />,
   w: () => <ReadsWaiting key="w" title="What’s working" rows={1} />,
-  f: () => <FieldWaiting key="f" />,
   r: () => <ReadsWaiting key="r" title="Also worth knowing" rows={2} />,
 };
 

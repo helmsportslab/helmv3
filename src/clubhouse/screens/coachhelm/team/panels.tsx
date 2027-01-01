@@ -63,7 +63,7 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
         <h4>{read.evidence.label}</h4>
         <span>{points ? 'Smaller gap is better' : c?.higherBetter ? 'Higher is better' : 'Lower is better'}</span>
       </div>
-      <GapScale {...gap} />
+      <GapScale {...gap} cue={false} />
       {!pair && c?.team == null && <p className="ch-gap-plate__h">Team: not measured for this read</p>}
     </section>
   );
@@ -208,7 +208,7 @@ export function ReadPanel({
         {worth ? (
           <Badge tone="warning">{worthWords(worth)}</Badge>
         ) : about > 0 ? (
-          <Badge tone="warning">Worth about {formatFixed(about, 1)} a round</Badge>
+          <Badge tone="warning">Worth about {formatFixed(about, 1)} strokes a round</Badge>
         ) : (
           worthPending && (
             <span className="ev__hold" aria-hidden="true">

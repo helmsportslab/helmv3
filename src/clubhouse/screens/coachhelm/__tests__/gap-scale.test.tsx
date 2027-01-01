@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ChInsight } from '../../../data/coachhelm-shape';
-import { gapOf, gapWords, pairGap } from '../gap-marks';
+import { gapLabel, gapOf, gapWords, pairGap } from '../gap-marks';
 import { GapScale, labelPlaces } from '../GapScale';
 
 afterEach(cleanup);
@@ -50,6 +50,15 @@ describe('the figures a read puts on the scale', () => {
     };
     expect(at(43.6, 54.4, true, '%')).toEqual(['44%', '54%', '10 pts to the Tour']);
     expect(at(33.6, 28.4, false)).toEqual(['34', '28', '6 to the Tour']);
+  });
+
+  it('names the run it draws: what is left, what is ahead, or two rates apart', () => {
+    const at = (own: number, team: number | null, tour: number | null) => gapLabel(gapOf(read({ compare: { own, team, tour, higherBetter: false, unit: '' } }), 'You'));
+    expect(at(1.1, 0.7, 0.3)).toBe('0.8 to close on the Tour');
+    expect(at(0.2, 0.7, 0.3)).toBe('0.1 ahead of the Tour');
+    expect(at(1.1, 0.7, null)).toBe('0.4 to close on the team');
+    expect(at(0.3, null, 0.3)).toBeNull();
+    expect(gapLabel(pairGap(BARS)!)).toMatch(/^\d+ pts apart$/);
   });
 
   it('prints two decimals where one would print different figures alike', () => {

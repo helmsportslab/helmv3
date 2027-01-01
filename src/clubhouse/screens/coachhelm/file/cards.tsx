@@ -193,7 +193,10 @@ export function EarlyFeature({ lens, first, rounds, progress, held = false }: { 
             <i key={i} className={i < counting.counted ? 'on' : ''} />
           ))}
           <span>
-            {counting.counted} of {counting.floor} rounds that count
+            <b className="ch-num">
+              {counting.counted} of {counting.floor}
+            </b>{' '}
+            rounds that count
           </span>
         </div>
       )}
@@ -247,7 +250,7 @@ export function CoachActions({ stage, first, assigning, disabled, messageHref, c
   );
 }
 
-export function PlanCard({ plan, lens, first, onDrawn, ask }: { plan: ChFilePlan | null; lens: FileLens; first: string; onDrawn?: string; /** Ask CoachHelm about the top read, for a player with no focus yet; `off` in the coach's preview of it. */ ask?: string | 'off' | null }) {
+export function PlanCard({ plan, lens, first, onDrawn, ask, hasRead = true }: { /** There is a firm read at the top to make a focus from. */ hasRead?: boolean; plan: ChFilePlan | null; lens: FileLens; first: string; onDrawn?: string; /** Ask CoachHelm about the top read, for a player with no focus yet; `off` in the coach's preview of it. */ ask?: string | 'off' | null }) {
   const mine = lens === 'coach';
   const stage = plan?.stage ?? 'none';
   const meta = stage === 'accepted' ? `Focus since ${plan?.since ?? ''}` : stage === 'declined' ? `Declined ${plan?.handshake.declined ?? ''}` : stage === 'none' ? 'No focus yet' : 'Waiting on an answer';
@@ -261,9 +264,9 @@ export function PlanCard({ plan, lens, first, onDrawn, ask }: { plan: ChFilePlan
       <div className="ch-hf-b">
         {mine ? (
           <div className="hs" data-ch-hs={onDrawn}>
-            <Step on={stage !== 'none'} label="Suggested" date={plan?.handshake.suggested ?? 'Not yet'} next={shownReached || accepted || declined} />
-            <Step on={shownReached || accepted} label={`Shown to ${first}`} date={shown === 'unknown' ? '—' : shownReached ? (shown as string) : accepted ? '—' : 'Not yet'} next={accepted} waiting={stage === 'suggested'} />
-            {declined ? <Step on={false} label="Declined" date={plan?.handshake.declined ?? ''} tone="loss" /> : <Step on={accepted} label="Accepted" date={plan?.handshake.accepted ?? 'Not yet'} waiting={stage === 'shown'} />}
+            <Step on={stage !== 'none'} label="Suggested" waiting={stage === 'none' && hasRead} date={stage === 'none' ? (hasRead ? 'Next, from a read' : '') : (plan?.handshake.suggested ?? 'Not yet')} next={shownReached || accepted || declined} />
+            <Step on={shownReached || accepted} label={`Shown to ${first}`} date={shown === 'unknown' ? '—' : shownReached ? (shown as string) : accepted ? '—' : stage === 'none' ? '' : 'Not yet'} next={accepted} waiting={stage === 'suggested'} />
+            {declined ? <Step on={false} label="Declined" date={plan?.handshake.declined ?? ''} tone="loss" /> : <Step on={accepted} label="Accepted" date={plan?.handshake.accepted ?? (stage === 'none' ? '' : 'Not yet')} waiting={stage === 'shown'} />}
           </div>
         ) : stage === 'none' ? (
           <div className="ch-hf-start">
@@ -308,7 +311,7 @@ export function PlanCard({ plan, lens, first, onDrawn, ask }: { plan: ChFilePlan
           </div>
         )}
       </div>
-      {stage === 'none' && mine && <p className="ch-hf-n">Assign a focus from any read. {first} sees it as yours, by name.</p>}
+      {stage === 'none' && mine && <p className="ch-hf-n">{hasRead ? `Assign a focus from any read. ${first} sees it as yours, by name.` : 'A focus is made from a read, so this opens with the first one.'}</p>}
     </FileCard>
   );
 }
@@ -324,7 +327,7 @@ function Step({ on, label, date, next = false, tone, waiting = false }: { on: bo
         </svg>
       </i>
       <b>{label}</b>
-      <small>{date}</small>
+      {date && <small>{date}</small>}
     </div>
   );
 }
@@ -392,6 +395,9 @@ function GoalBlock({ goal }: { goal: NonNullable<ChFilePlan['goal']> }) {
 export function FieldCard({ field }: { field: ChFileField }) {
   const [lo, hi] = field.scale;
   const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  // Teammates on one score stand one over the other (over the player too), so every one is seen.
+  const stacked = (field.dots ?? []).map((v, i, all) => ({ v, up: all.slice(0, i).filter((x) => x === v).length * 11 + (v === field.me ? 15 : 0) }));
+  const top = Math.max(0, ...stacked.map((d) => d.up));
   return (
     <FileCard anchor="field" title="Last round in context" meta={field.meta}>
       <div className="ch-hf-b">
@@ -405,12 +411,12 @@ export function FieldCard({ field }: { field: ChFileField }) {
             <small>vs the field</small>
           </div>
         </div>
-        <div className="dots" role="img" aria-label={`${field.caption}. ${field.label}.`}>
-          {field.dots?.map((v, i) => (
-            <i key={i} style={{ left: at(v) }} />
+        <div className="dots" role="img" aria-label={`${field.caption}. ${field.label}.`} style={{ marginTop: 8 + top }}>
+          {stacked.map((d, i) => (
+            <i key={i} style={{ left: at(d.v), marginTop: -d.up }} />
           ))}
-          <i className="mean" style={{ left: at(field.mean) }} />
           <i className="me" style={{ left: at(field.me) }} />
+          <i className="mean" style={{ left: at(field.mean) }} />
         </div>
         <div className="dots__lab ch-num">
           <span>{FILE_SIGN(lo)}</span>
@@ -436,14 +442,16 @@ export function SgCard({ sg, who, standingHref, reads = [], onOpen }: { sg: ChFi
   // Where the rounds' strokes gained came from (stats-sg-mix.ts): figures that are all estimate are marked in the head, and the note
   // says how many rounds were shot-tracked. Nothing is added when every round was.
   const mix = sg.needsHoles ? null : sgMixWords(sg.mix);
-  const scale = sgScale([...sg.rows.map((r) => r.strokes), ...sg.rows.map((r) => r.team)]);
+  // To the next half stroke, not the next whole one: a longest bar of 1.1 on a scale of 2 left half the card empty.
+  const legs = [...sg.rows.map((r) => r.strokes), ...sg.rows.map((r) => r.team)];
+  const scale = Math.min(sgScale(legs), Math.max(1, sgScale(legs.map((v) => (v == null ? v : v * 2))) / 2));
   const est = !sg.needsHoles && sgIsEstimate(sg.mix);
   return (
     <FileCard anchor="sg" title="Where the strokes go" meta={`${est ? 'Est.' : who} vs Tour${sg.hasTeam ? ' and team' : ''}`}>
       {/* The mark leads and stands in for the name: added at the end it was the part the phone's head cut off. */}
       <div className={'sg' + (sg.needsHoles ? ' is-empty' : '')}>
         {sg.rows.map((r) => {
-          // A bar's length is its value on the card's own scale (the largest figure, whole strokes, never under 1), so −1.7 and −3.1
+          // A bar's length is its value on the card's own scale (the largest figure, half strokes, never under 1), so −1.7 and −3.1
           // are not both a full bar; a leg that prints 0.0 draws nothing, not a nub (L-014).
           const shown = r.strokes != null && Number(formatFixed(r.strokes, 1)) !== 0;
           const width = r.strokes == null ? 0 : sgShare(r.strokes, scale) * 50;
@@ -524,9 +532,10 @@ export function SgCard({ sg, who, standingHref, reads = [], onOpen }: { sg: ChFi
 export function FormCard({ form }: { form: ChFileForm }) {
   const newest = form.rounds[form.rounds.length - 1]!;
   const row = (r: ChFormRound, name: string, isNew: boolean) => {
+    // The dot is the pin's own: brass for the newest, green under par.
     const body = (
       <>
-        <i className={'form__pin' + (isNew ? ' is-new' : '')} aria-hidden="true" />
+        <i className={'form__pin' + (isNew ? ' is-new' : r.toPar < 0 ? ' is-under' : '')} aria-hidden="true" />
         <span className="r__t">
           <b>{name}</b>
           <small className="ch-num">
@@ -559,7 +568,9 @@ export function FormCard({ form }: { form: ChFileForm }) {
             <p className="form__v">
               <b>{form.halves.word}</b>
               <span className="ch-num">
-                {form.halves.last} in the last five, {form.halves.before} in the five before
+                <i className="form__dash is-new" aria-hidden="true" />
+                {form.halves.last} in the last five, <i className="form__dash" aria-hidden="true" />
+                {form.halves.before} in the five before
               </span>
             </p>
           )}
@@ -595,7 +606,8 @@ function readRow(d: ChDeepInsight, lens: FileLens, assigned: boolean, onOpen: (i
         <span className="worth ch-num">
           <span>
             <span className="ch-sr-only">, worth </span>
-            <b>{formatFixed(worth, 1)}</b> <small>a round</small>
+            <b>{formatFixed(worth, 1)}</b> <small>strokes</small>
+            <span className="ch-sr-only"> a round</span>
           </span>
           <i aria-hidden="true">
             <i style={{ width: `${formatFixed((worth / most) * 100, 1)}%` }} />
@@ -682,14 +694,14 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
         <LearningReads list={learning} onOpen={null} />
       </section>
     );
+  // With nothing to list, the green card has already said why.
+  if (open.length === 0 && dismissed.length === 0 && !dismissedFailed) return null;
   return (
     <FileCard anchor="reads" title={mine ? 'All reads' : 'Also worth knowing'} meta={mine ? `${open.length} open${dismissed.length ? ` · ${dismissed.length} dismissed` : ''}` : undefined}>
-      {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
-        <p className="ch-hf-n ch-hf-none">No open reads</p>
-      ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
+      {firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
         <Swap swapKey={rowsKey} glideAfter={CARD_BOX}>
           <div className="rows">
-            {cards.from && firm.length > 0 && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
+            {firm.length > 0 && (cards.from || most > 0) && <h3 className="ch-hf-from ch-num">{[cards.from, most > 0 ? 'Worth in strokes a round' : null].filter(Boolean).join('. ')}</h3>}
             {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen, most))}
             {mine &&
               dismissed.map((x) => (

@@ -68,9 +68,11 @@ describe('CoachHelm loads in one shape: each skeleton is the page it stands for,
     expect(week).toMatch(/const right = \[<WorkingCard key="w"[^\n]*, fieldCard, <ReadsCard key="r"[^\n]*, sgCard\]/);
     expect(YOUR_WEEK_DESK_COLUMNS).toEqual([
       ['plan', 'form'],
-      ['w', 'f', 'r', 'sg'],
+      ['w', 'r', 'sg'],
     ]);
+    // Last round in context is not held for: a player can't read teammates' rounds, so theirs never lands (data/coachhelm-file.ts).
+    expect(src('../../data/coachhelm-file.ts')).toContain('a player\u2019s own sign-in can\u2019t read teammates\u2019 rounds'.replace(/\u2019/g, "'"));
     const stack = week.slice(week.indexOf(') : phone ? ('), week.indexOf('<div className="grid2">'));
-    expect(orderIn(stack, { feat: '{feat}', w: '<WorkingCard', plan: '{planCard}', f: '{fieldCard}', form: '{formCard}', sg: '{sgCard}', r: '<ReadsCard' })).toEqual([...YOUR_WEEK_PHONE_ORDER]);
+    expect(orderIn(stack, { feat: '{feat}', w: '<WorkingCard', plan: '{planCard}', form: '{formCard}', sg: '{sgCard}', r: '<ReadsCard' })).toEqual([...YOUR_WEEK_PHONE_ORDER]);
   });
 });

@@ -49,14 +49,20 @@ export function ScorePins({ rounds, fives = false }: { rounds: readonly ScorePin
             </text>
           </g>
         ))}
+        {halves.map((five, i) => {
+          const at = y(meanOf(five));
+          const [from, to] = [L + i * 5 * step + 4, L + (i + 1) * 5 * step - 4];
+          return (
+            <g key={i} className={'ch-pins__five' + (i === 1 ? ' is-new' : '')}>
+              <line x1={from} x2={to} y1={at} y2={at} />
+            </g>
+          );
+        })}
         {rounds.map((r, i) => (
           <g key={r.id} className={'ch-pins__pin' + (r.toPar < 0 ? ' is-under' : '') + (i === last ? ' is-new' : '')}>
             <line x1={x(i)} x2={x(i)} y1={y(0)} y2={y(r.toPar)} />
-            <circle cx={x(i)} cy={y(r.toPar)} r={i === last ? 6 : 4} />
+            <circle cx={x(i)} cy={y(r.toPar)} r={i === last ? 5 : 4} />
           </g>
-        ))}
-        {halves.map((five, i) => (
-          <line key={i} className={'ch-pins__five' + (i === 1 ? ' is-new' : '')} x1={L + i * 5 * step + 4} x2={L + (i + 1) * 5 * step - 4} y1={y(meanOf(five))} y2={y(meanOf(five))} />
         ))}
         <text x={L} y={H - 2}>
           {rounds[0]?.date}
