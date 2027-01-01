@@ -26,7 +26,12 @@ import { Segmented } from '../../ui/Segmented';
 import { messagesPrefillHref } from '../messages/prefill';
 import { SwapFade } from './course-motion';
 import { CourseArc } from './CourseArc';
+import { CourseBestCard } from './CourseBestCard';
+import { CourseCosts } from './CourseCosts';
 import { CourseNames } from './CourseNames';
+import { CourseNext } from './CourseNext';
+import { CourseParts } from './CourseParts';
+import { CourseScores } from './CourseScores';
 import { DeskBar, useDeskKeys } from './frame/DeskBar';
 import { RoundsBarTitle, RoundsHead, type HeadFigure, type RoundsHeadProps } from './frame/RoundsHead';
 import { ScorePlate } from './frame/ScorePlate';
@@ -39,8 +44,10 @@ import { RoundsHere } from './RoundsHere';
 
 /**
  * P-7 4.2 to 4.4: one player's history at one course (design A, 31 Dec 2026). The green masthead says where they stand and
- * draws every hole; the cards under it are the last time here, the chosen hole, the round as it usually runs, how the course
- * plays and the rounds. The bars, the hole card and the chart share one chosen hole.
+ * draws every hole. Under it the page leads with the holes that cost the most and why, beside the chosen hole (1 Jan 2027):
+ * the player's "what do I do differently here", the coach's "what is this course taking". Then the best of every hole as one
+ * card, and the evidence: scores over time, each part of the game, the round as it usually runs, how the course plays, and
+ * every round. The bars, the costly holes, the card, the hole and the chart share one chosen hole.
  */
 
 export const COURSE_BACK = '/golf/dashboard/rounds';
@@ -157,7 +164,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
   );
   const card = holes.length ? (
     <SectionBoundary key="hole" surface="rounds.course.holes" label="Hole by hole" code="CH-11291">
-      <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} />
+      <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} told={!!h.costs?.holes.some((x) => x.n === hole)} />
     </SectionBoundary>
   ) : (
     <NoHoles key="hole" failed={h.holesError} who={short} />
@@ -178,12 +185,52 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
       <RoundsHere rounds={h.rounds} cards={h.cards} title={roundsTitle} />
     </SectionBoundary>
   );
-  // A player asks what to remember, a coach which holes cost most. The columns are written in the order they are read, on
-  // the phone too, so VoiceOver and Tab follow the eye. With no chart the hole's card takes its place beside the last time.
-  const pair = coach ? [card, last] : [last, card];
-  const beside = !phone && !h.arc && holes.length > 0 && !!last;
-  const left: ReactNode[] = phone ? pair : beside ? [pair[0], plays] : [...pair, plays];
-  const right: ReactNode[] = phone ? [arc, plays, rounds] : beside ? [pair[1], rounds] : [arc, rounds];
+  // On a desk the hole's card is near what chose it; on the phone the choice takes the reader to it.
+  const choose = (n: number) => {
+    if (phone) return toHole(n);
+    haptic('select');
+    setHole(n);
+  };
+  const costs = h.costs && (
+    <SectionBoundary key="costs" surface="rounds.course.costs" label="Where the shots go" code="CH-11291">
+      <CourseCosts
+        costs={h.costs}
+        holes={holes}
+        selected={hole}
+        onHole={choose}
+      />
+    </SectionBoundary>
+  );
+  const best = h.bestCard && (
+    <SectionBoundary surface="rounds.course.best" label="Best on every hole" code="CH-11291">
+      <CourseBestCard
+        card={h.bestCard}
+        selected={hole}
+        who={short}
+        onSelect={choose}
+      />
+    </SectionBoundary>
+  );
+  const scores = h.scores && (
+    <SectionBoundary key="scores" surface="rounds.course.scores" label="Scores here" code="CH-11291">
+      <CourseScores scores={h.scores} />
+    </SectionBoundary>
+  );
+  const parts = h.parts && (
+    <SectionBoundary key="parts" surface="rounds.course.parts" label="Strokes gained here" code="CH-11291">
+      <CourseParts parts={h.parts} statsHref={coach ? `/golf/dashboard/stats?player=${playerId}` : '/golf/dashboard/stats'} />
+    </SectionBoundary>
+  );
+  // The cards are written in the order they are read, on the phone too, so VoiceOver and Tab follow the eye. What was written
+  // last time stands beside the hole when no hole stands out yet.
+  const top: ReactNode[] = costs ? [costs, card] : [card, last ?? arc];
+  const lastLater = costs ? last : null;
+  const arcLater = costs || last ? arc : null;
+  const hasPlays = h.howItPlays.rows.length > 0 || h.howItPlays.sample != null;
+  const below = [scores, parts, lastLater, arcLater, hasPlays ? plays : null].filter(Boolean);
+  // Two columns of about one height: the tall charts on the left, the shorter cards on the right.
+  const left: ReactNode[] = [scores, arcLater].filter(Boolean);
+  const right: ReactNode[] = [lastLater, parts, hasPlays ? plays : null].filter(Boolean);
 
   // GAP-S-10: each part of the course page is its own section, so one that crashes leaves the rest; two or more are said
   // once under the masthead (CH-1210).
@@ -202,16 +249,18 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
             actions={action}
             view={
               h.windows ? (
-                <Segmented
-                  on="green"
-                  label="Which rounds"
-                  value={pickedWindow}
-                  onChange={setWindow}
-                  options={[
-                    { value: 'all', label: 'All time' },
-                    { value: 'season', label: 'This season' },
-                  ]}
-                />
+                <div className="ch-br-seg">
+                  <Segmented
+                    on="green"
+                    label="Which rounds"
+                    value={pickedWindow}
+                    onChange={setWindow}
+                    options={[
+                      { value: 'all', label: 'All time' },
+                      { value: 'season', label: 'This season' },
+                    ]}
+                  />
+                </div>
               ) : undefined
             }
             lead={lead}
@@ -228,9 +277,19 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
         </SectionBoundary>
         <DeskBar head={head} title={title} sub={who ? h.name : undefined} figure={lead.value} action={action} />
         <SectionGroupNotice />
-        <div className="ch-ch-cols" aria-busy={loading || undefined}>
-          <div className="ch-ch-col">{left}</div>
-          <div className="ch-ch-col">{right}</div>
+        <div className="ch-ch-body" aria-busy={loading || undefined}>
+          {h.next && <CourseNext next={h.next} />}
+          <div className={`ch-ch-pair${top.filter(Boolean).length < 2 ? ' is-one' : ''}`}>{top}</div>
+          {best}
+          {phone || !left.length || !right.length ? (
+            below.length > 0 && <div className="ch-ch-col">{below}</div>
+          ) : (
+            <div className="ch-ch-cols">
+              <div className="ch-ch-col">{left}</div>
+              <div className="ch-ch-col">{right}</div>
+            </div>
+          )}
+          {rounds}
         </div>
         {names && short && (names.offer || names.joined.length > 0) && (
           <SectionBoundary surface="rounds.course.names" label="Course names" code="CH-11291">

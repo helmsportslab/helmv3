@@ -5686,12 +5686,12 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   gap: var(--ch-space-4);
 }
 /* The masthead's parts dim from inside: their own opacity is the phone's scroll fade. */
-.ch-ch-cols,
+.ch-ch-body,
 .ch-ch :is([data-rf-fade] > *, .ch-hmap) {
   transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-ch-cols[aria-busy='true'],
-.ch-ch:has(> .ch-ch-cols[aria-busy='true']) :is([data-rf-fade] > *, .ch-hmap) {
+.ch-ch-body[aria-busy='true'],
+.ch-ch:has(> .ch-ch-body[aria-busy='true']) :is([data-rf-fade] > *, .ch-hmap) {
   opacity: 0.55;
 }
 .ch-ch-col {
@@ -5703,15 +5703,26 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 .ch-ch-col > :last-child {
   flex: 1 0 auto;
 }
-/* A long list of rounds is taller than the page beside it: the last card there keeps its own height, not a hollow one. */
-.ch-ch-cols:has(.ch-ch-rows > :nth-child(9)) .ch-ch-col > :last-child {
-  flex: 0 0 auto;
+/* What costs the most, and the hole it chooses, side by side and ending together. */
+.ch-ch-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+}
+.ch-ch-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-4);
+}
+.ch-ch-pair.is-one {
+  grid-template-columns: minmax(0, 1fr);
 }
 .ch-ch > :is(.ch-es, .ch-empty-page) {
   flex: 1 0 auto;
 }
 @media (max-width: 1000px), (max-height: 500px) and (pointer: coarse) {
-  .ch-ch-cols {
+  .ch-ch-cols,
+  .ch-ch-pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -5720,6 +5731,8 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
     --ch-rf-gap: var(--ch-space-3);
   }
   .ch-ch,
+  .ch-ch-body,
+  .ch-ch-pair,
   .ch-ch-cols,
   .ch-ch-col {
     gap: var(--ch-space-3);
@@ -5758,6 +5771,27 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   color: var(--ch-text-secondary);
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+/* With an icon the seat stands before the title, and the line under it starts at the seat. */
+.ch-ch-card.has-icon.ch-tile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.ch-ch-card.has-icon > .ch-tile__head > .ch-br-seat {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin-inline: var(--ch-tile-inset) 0;
+}
+[data-ui='clubhouse'] main .ch-ch-card.has-icon.ch-tile .ch-tile__title {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding-inline-start: 0;
+}
+.ch-ch-card.has-icon .ch-tile__act {
+  grid-area: 1 / 3 / span 2;
+}
+.ch-ch-card.has-icon .ch-ch-card__sub {
+  grid-area: 2 / 1 / auto / span 2;
+  padding-block-start: var(--ch-space-1);
 }
 .ch-ch-card__in {
   grid-column: 1 / -1;
@@ -6209,7 +6243,15 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 
 /* The round here, and the two rounds of Compare: the lines stretch to the card, and every word stands on its own place. */
 .ch-carc-card.ch-tile {
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto 1fr;
+}
+/* Beside a taller column the plot takes the room, not the gaps around it. */
+.ch-carc-card .ch-ch-card__in {
+  display: flex;
+  flex-direction: column;
+}
+.ch-carc-card .ch-carc {
+  flex: 1 0 auto;
 }
 .ch-carc {
   position: relative;
@@ -6323,6 +6365,17 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 :is(.ch-carc.is-used, .ch-carc:focus-visible) .ch-carc__at {
   opacity: 1;
 }
+.ch-carc__quiet {
+  stroke: var(--ch-brass-mark);
+  stroke-width: 1.5;
+}
+.ch-carc__quiet.is-last {
+  stroke: var(--ch-text-secondary);
+  stroke-dasharray: 5 4;
+}
+.ch-carc:not(.is-compare) .ch-carc__best {
+  stroke: var(--ch-brass-mark);
+}
 /* The line that was chosen fades in, and the one before goes. */
 .ch-carc__ov {
   transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
@@ -6388,6 +6441,757 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 button.ch-hip__row {
   cursor: pointer;
 }
+button.ch-hip__row > b {
+  flex: 1;
+}
+/* Nines and pars: a bar from par, over to the right of the line and under to its left. */
+.ch-hip__row.has-bar {
+  display: grid;
+  grid-template-columns: minmax(min-content, calc(84 * var(--ch-type-k))) minmax(0, 1fr) auto;
+  column-gap: var(--ch-space-3);
+}
+.ch-hip__row.has-bar > span {
+  max-width: none;
+}
+.ch-hip__row.has-bar > b {
+  min-width: calc(104 * var(--ch-type-k));
+}
+.ch-hip__b {
+  position: relative;
+  height: var(--ch-space-3);
+  border-inline-start: var(--ch-hairline-w) solid var(--ch-chart-zero);
+  margin-inline-start: 28%;
+}
+.ch-hip__b::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+  background: var(--ch-chart-loss-fill);
+  transform: scaleX(var(--ch-hip-v));
+  transform-origin: 0 50%;
+  content: '';
+}
+.ch-hip__b.is-under::before {
+  right: 100%;
+  left: -38.8%;
+  border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
+  background: var(--ch-chart-gain-fill);
+  transform-origin: 100% 50%;
+}
+
+/* ---------- What the course takes, and what it gives (1 Jan 2027) ---------- */
+/* Brass on this page is the best the player has done here, the hole that is chosen and the mark to measure by. Its values
+   are the shared ones (tokens.css, --ch-brass*): the mark on a card, the fill and the bright figure on the green. */
+/* Where the shots go. */
+.ch-cost .ch-ch-card__in {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding-top: var(--ch-space-3);
+}
+.ch-cost__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  margin: 0;
+  padding: 0 var(--ch-tile-inset) var(--ch-space-3);
+}
+.ch-cost__lead b {
+  font: var(--ch-type-34-strong);
+  letter-spacing: var(--ch-track-34);
+  font-variation-settings: 'wdth' 90;
+  color: var(--ch-text-primary);
+}
+.ch-cost__lead span {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-cost__rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cost__rows > li {
+  display: flex;
+  flex: 1;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-cost__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--ch-space-3) var(--ch-tile-inset);
+  border: 0;
+  background: none;
+  color: var(--ch-text-secondary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-cost__row[aria-pressed='true'] {
+  background: var(--ch-bg-selected);
+}
+.ch-cost__n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: calc(40 * var(--ch-type-k));
+  height: calc(40 * var(--ch-type-k));
+  border: 1px solid var(--ch-brass-rim);
+  border-radius: 50%;
+  background: var(--ch-brass-wash);
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-brass-ink);
+  transition:
+    background-color var(--ch-dur-quick) var(--ch-ease-out),
+    color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-cost__w {
+  display: grid;
+  flex: 1;
+  gap: var(--ch-space-1_5);
+  min-width: 0;
+}
+.ch-cost__t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+}
+.ch-cost__t b {
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
+}
+.ch-cost__y {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  text-wrap: pretty;
+}
+.ch-cost .ch-cmix-key {
+  padding: var(--ch-space-3) var(--ch-tile-inset) var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+
+/* How a hole's scores fell, in one bar. */
+.ch-cmix {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+}
+.ch-cmix__p {
+  display: grid;
+  flex-basis: 0;
+  place-items: center;
+  min-width: calc(18 * var(--ch-type-k));
+  height: calc(18 * var(--ch-type-k));
+  font: var(--ch-type-12-medium);
+  color: var(--ch-text-primary);
+}
+.ch-cmix__p:first-child {
+  border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
+}
+.ch-cmix__p:last-child {
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+}
+.ch-cmix__p:only-child {
+  border-radius: var(--ch-radius-xs);
+}
+:is(.ch-cmix__p, .ch-cmix-key i).is-under {
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
+}
+/* Level par is the plain outline: nothing gained, nothing lost. */
+:is(.ch-cmix__p, .ch-cmix-key i).is-par {
+  box-sizing: border-box;
+  border: 1px solid var(--ch-hm-ring-level);
+}
+:is(.ch-cmix__p, .ch-cmix-key i).is-bogey {
+  background: var(--ch-hm-over-2);
+}
+/* The amber of a loss, deep enough to hold its count. */
+:is(.ch-cmix__p, .ch-cmix-key i).is-double,
+.ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-three {
+  background: color-mix(in srgb, var(--ch-chart-loss-fill) 70%, var(--ch-chart-loss));
+  color: var(--ch-score-fill-ink);
+}
+.ch-cmix-key,
+.ch-cscore__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+:is(.ch-cmix-key, .ch-cscore__key) li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-cmix-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ch-radius-xs);
+}
+.ch-hmap-d__mix {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin-top: var(--ch-space-2);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+
+/* The next event here. */
+.ch-cnext.ch-tile {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-3) var(--ch-tile-inset);
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+}
+.ch-cnext__w {
+  display: grid;
+  /* At a large text size the days left go under the name. */
+  flex: 1 1 calc(150 * var(--ch-type-k));
+  min-width: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+}
+.ch-cnext__w b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-cnext__d {
+  flex: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+
+/* The best of every hole, on the green: a card no one round has matched. */
+.ch-cbest .ch-ch-card__in > .ch-cbest__sum {
+  margin-bottom: var(--ch-space-3);
+}
+.ch-cbest.ch-tile.ch-scoreboard {
+  background: var(--ch-feature-bg);
+  border-radius: var(--ch-radius-card);
+}
+.ch-cbest .ch-ch-card__sub {
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-cbest__sum {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: 0;
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+}
+.ch-cbest__sum > span {
+  max-width: 24ch;
+  text-wrap: balance;
+}
+/* Beside the title the words lead to the figure, which ends where the card's last column does. */
+.ch-cbest .ch-tile__act > .ch-cbest__sum {
+  flex-direction: row-reverse;
+  text-align: end;
+}
+.ch-cbest__sum > b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: calc(56 * var(--ch-type-k));
+  min-height: calc(44 * var(--ch-type-k));
+  padding: 0 var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  font: var(--ch-type-28-strong);
+  letter-spacing: var(--ch-track-28);
+  font-variation-settings: 'wdth' 90;
+  color: var(--ch-brass-on);
+  text-shadow: none;
+}
+.ch-cbest__in {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-cbest__nine {
+  min-width: 0;
+}
+.ch-cbest__nine > p {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-cbest__nine > p > b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+}
+.ch-cbest__nine > p > strong {
+  margin-inline-start: auto;
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-brass-bright);
+}
+.ch-cbest__slide {
+  overflow-x: auto;
+}
+.ch-cbest__t {
+  width: 100%;
+  /* A hole never gets narrower than its mark: the card slides instead. */
+  min-width: calc(250 * var(--ch-type-k));
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--ch-type-15-medium);
+  letter-spacing: 0;
+  color: var(--ch-on-green-ink);
+}
+.ch-cbest__t :is(th, td) {
+  height: calc(34 * var(--ch-type-k));
+  padding: 0;
+  border-bottom: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+  font-weight: inherit;
+  text-align: center;
+  white-space: nowrap;
+}
+.ch-cbest__t tr > :first-child {
+  width: calc(64 * var(--ch-type-k));
+  font: var(--ch-type-13-medium);
+  color: var(--ch-on-green-ink-meta);
+  text-align: start;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-cbest__t tr > :first-child {
+    width: calc(44 * var(--ch-type-k));
+  }
+}
+.ch-cbest__t.is-long {
+  min-width: calc(740 * var(--ch-type-k));
+}
+.ch-cbest__t thead .is-total {
+  width: calc(44 * var(--ch-type-k));
+}
+.ch-cbest__t .is-total {
+  background: var(--ch-on-green-wash-5);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-cbest__t thead th.is-total {
+  font: var(--ch-type-13-medium);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-cbest__t .is-sel {
+  background: var(--ch-on-green-wash-16);
+}
+.ch-cbest__t :is(button, a) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--ch-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-cbest__t thead .is-sel button {
+  color: var(--ch-brass-bright);
+}
+.ch-cbest__t .is-avg :is(td) {
+  font: var(--ch-type-13-medium);
+  color: var(--ch-on-green-ink-meta);
+}
+/* The row the card is for stands between two brass rules. */
+.ch-cbest__t tr:has(+ .is-best) > * {
+  border-bottom: 1px solid var(--ch-brass);
+}
+.ch-cbest__t .is-best > * {
+  border-bottom: 1px solid var(--ch-brass);
+}
+.ch-cbest__t .is-best > th {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-brass-bright);
+}
+.ch-cbest__t .is-best > .is-total {
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-brass-bright);
+}
+
+/* Scores here. */
+.ch-cscore__c {
+  display: flex;
+  height: 232px;
+  padding-bottom: calc(24 * var(--ch-type-k));
+}
+.ch-cscore__ax {
+  position: relative;
+  flex: none;
+  width: calc(28 * var(--ch-type-k));
+  font: var(--ch-type-12-medium);
+  color: var(--ch-text-secondary);
+}
+.ch-cscore__ax > span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+}
+.ch-cscore__p {
+  container-type: inline-size;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.ch-cscore__g,
+.ch-cscore__avg {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--ch-hairline-w);
+  background: var(--ch-border-hairline);
+}
+.ch-cscore__avg {
+  height: 0;
+  border-top: 2px dashed var(--ch-text-secondary);
+  background: none;
+}
+.ch-cscore__l {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ch-green-700);
+  stroke-width: 2;
+}
+.ch-cscore__l > * {
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ch-cscore__rs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cscore__rs > li {
+  flex: 1;
+  min-width: 0;
+}
+.ch-cscore__r {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: var(--ch-radius-sm);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+}
+.ch-cscore__r > :is(i, b) {
+  position: absolute;
+  top: var(--ch-cs-y);
+  left: 50%;
+}
+.ch-cscore__r > i {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--ch-card-bg);
+  border-radius: 50%;
+  background: var(--ch-green-700);
+  transform: translate(-50%, -50%);
+}
+/* Under the pointer or a finger its point grows, and its date shows if the axis left it out. */
+.ch-cscore__r > i {
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-cscore__r:is(:focus-visible, [data-ch-pressed]) > i {
+  transform: translate(-50%, -50%) scale(1.4);
+}
+.ch-cscore__r > b {
+  padding: 0 var(--ch-space-0_5);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-card-bg);
+  font: var(--ch-type-13-strong);
+  transform: translate(-50%, calc(-100% - 8px));
+}
+.ch-cscore__r > span:not(.ch-sr-only) {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding-top: var(--ch-space-1_5);
+  font: var(--ch-type-12-medium);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+/* Where more than six don't fit, every other date is left to the link's own name. */
+@container (max-width: 479px) {
+  .ch-cscore__rs:has(> :nth-child(7)) > :nth-last-child(even) .ch-cscore__r:not(:focus-visible) > span:not(.ch-sr-only) {
+    opacity: 0;
+  }
+  .ch-cscore__r:focus-visible > span:not(.ch-sr-only) {
+    z-index: 1;
+    background: var(--ch-card-bg);
+  }
+}
+@container (max-width: 304px) {
+  .ch-cscore__rs:has(> :nth-child(5)) > :nth-last-child(even) .ch-cscore__r:not(:focus-visible) > span:not(.ch-sr-only) {
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .ch-cscore__r:hover > i {
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+  .ch-cscore__rs > li .ch-cscore__r.ch-cscore__r:hover > span:not(.ch-sr-only) {
+    z-index: 1;
+    background: var(--ch-card-bg);
+    opacity: 1;
+  }
+}
+/* A finger finds the date it holds, as a pointer does. */
+@media (hover: none) {
+  .ch-cscore__rs > li .ch-cscore__r.ch-cscore__r[data-ch-pressed] > span:not(.ch-sr-only) {
+    z-index: 1;
+    background: var(--ch-card-bg);
+    opacity: 1;
+  }
+}
+/* A low point's score goes under it, clear of the line that climbs away. */
+.ch-cscore__r.is-low > b {
+  transform: translate(-50%, 8px);
+}
+.ch-cscore__r.is-practice > i {
+  border-color: var(--ch-green-700);
+  background: var(--ch-card-bg);
+}
+.ch-cscore__r.is-best > i {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ch-card-bg);
+  background: var(--ch-brass-mark);
+  box-shadow: 0 0 0 1.5px var(--ch-brass-mark);
+}
+.ch-cscore__r.is-best > b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.ch-cscore__key {
+  margin-top: var(--ch-space-3);
+}
+.ch-cscore__key i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+.ch-cscore__key .is-best {
+  background: var(--ch-brass-mark);
+}
+.ch-cscore__key .is-practice {
+  border: 2px solid var(--ch-green-700);
+}
+.ch-cscore__key .is-avg {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed var(--ch-text-secondary);
+  border-radius: 0;
+}
+.ch-cscore__key :is(.is-bar, .is-rest) {
+  width: 14px;
+  height: 8px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-brass-mark);
+}
+.ch-cscore__key .is-rest {
+  height: 4px;
+  background: var(--ch-green-700);
+}
+.ch-cscore__key .is-tick {
+  width: 3px;
+  height: 14px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-brass-mark);
+}
+
+/* What the best three had. */
+.ch-chad {
+  margin-top: var(--ch-space-4);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+[data-ui='clubhouse'] main .ch-chad h3 {
+  margin: 0 0 var(--ch-space-2);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-chad dl {
+  margin: 0;
+}
+.ch-chad__r {
+  display: grid;
+  grid-template-columns: calc(72 * var(--ch-type-k)) minmax(0, 1fr);
+  align-items: center;
+  min-height: calc(36 * var(--ch-type-k));
+}
+.ch-chad__r dt {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-chad__r dd {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: 0;
+}
+.ch-chad__b {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.ch-chad__b i {
+  height: 8px;
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+  background: var(--ch-brass-mark);
+  transform-origin: 0 50%;
+}
+.ch-chad__b .is-rest {
+  height: 4px;
+  background: var(--ch-green-700);
+}
+.ch-chad__v {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--ch-space-2);
+  min-width: calc(92 * var(--ch-type-k));
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-chad__v b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+
+/* Each part of the game here. */
+.ch-cpart__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cpart__rows > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  padding: var(--ch-space-2) 0;
+}
+.ch-cpart__rows > li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-cpart__rows .ch-br-seat {
+  grid-row: 1 / span 2;
+}
+.ch-cpart__l {
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-cpart__v {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-cpart__b {
+  position: relative;
+  grid-column: 2 / -1;
+  height: 14px;
+}
+.ch-cpart__b::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--ch-hairline-w);
+  background: var(--ch-chart-zero);
+  content: '';
+}
+.ch-cpart__f {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 50%;
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+  background: var(--ch-hm-ring-level);
+  transform: scaleX(var(--ch-cp-v));
+  transform-origin: 0 50%;
+}
+.is-neg > .ch-cpart__f {
+  left: 0;
+  border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
+  transform-origin: 100% 50%;
+}
+.ch-cpart__b.is-loss > .ch-cpart__f {
+  background: var(--ch-chart-loss-fill);
+}
+.ch-cpart__b.is-gain > .ch-cpart__f {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-cpart__u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% + var(--ch-cp-u) * 50%);
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-brass-mark);
+  box-shadow: 0 0 0 1.5px var(--ch-card-bg);
+}
 
 /* The rounds here, and the same rows with a circle to choose two. */
 .ch-ch-rows {
@@ -6442,7 +7246,62 @@ button.ch-hip__row {
   letter-spacing: var(--ch-track-20);
 }
 .ch-ch-row .ch-rf-plate {
+  flex: none;
   min-width: 38px;
+}
+.ch-ch-row__best {
+  display: inline-block;
+  margin-inline-start: var(--ch-space-1);
+  padding: var(--ch-space-px) var(--ch-space-1_5);
+  border: 1px solid var(--ch-brass-rim);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-brass-wash);
+  font: var(--ch-type-12-medium);
+  color: var(--ch-brass-ink);
+}
+/* The desk's columns, each under its heading. */
+.ch-ch-row__c {
+  flex: 0 1 calc(96 * var(--ch-type-k));
+  min-width: calc(56 * var(--ch-type-k));
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  text-align: end;
+}
+.ch-ch-row__c.is-putts {
+  flex-basis: calc(64 * var(--ch-type-k));
+  min-width: calc(44 * var(--ch-type-k));
+}
+.ch-ch-row__w:has(~ .ch-ch-row__c) {
+  min-width: calc(92 * var(--ch-type-k));
+}
+.ch-ch-row__c ~ .ch-ch-row__s {
+  flex: none;
+  width: calc(64 * var(--ch-type-k));
+  text-align: end;
+}
+.ch-ch-row.ch-ch-rowhead {
+  /* As wide as the rows' circle and their score plate. */
+  --ch-row-check: 22px;
+  --ch-row-plate: 38px;
+  min-height: calc(34 * var(--ch-type-k));
+  padding-block: 0;
+  background: var(--ch-bg-subtle);
+}
+.ch-ch-rowhead.is-comparing {
+  padding-inline-start: calc(var(--ch-tile-inset) + var(--ch-row-check) + var(--ch-space-2) + var(--ch-space-0_5));
+}
+.ch-ch-rowhead > span {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-ch-row__e {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(64 * var(--ch-type-k) + var(--ch-row-plate) + var(--ch-space-2) + var(--ch-space-0_5));
+  padding-inline-end: calc(var(--ch-row-plate) + var(--ch-space-2) + var(--ch-space-0_5));
+  text-align: end;
 }
 .ch-cmp-row {
   cursor: pointer;
@@ -6791,7 +7650,8 @@ button.ch-hip__row {
 .ch-rzl__ring {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--ch-on-green-ink);
+  /* The chosen hole is brass on the green here as it is on a course. */
+  border: 2px solid var(--ch-brass);
   background: var(--ch-feature-solid);
 }
 .ch-rzl__ring:not(.is-par)::after {
@@ -6862,6 +7722,197 @@ button.ch-hip__row {
   .ch-rzl {
     --ch-rzl-h: 82px;
   }
+}
+
+/* The stretch that turned the round, and the two nines under the line (1 Jan 2027). */
+.ch-rzl__turn {
+  position: absolute;
+  top: calc(-1 * var(--ch-space-3));
+  bottom: calc(-1 * var(--ch-space-2));
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-on-green-wash-10);
+}
+.ch-rzl__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-5);
+  margin-top: var(--ch-space-2);
+  padding: 0 calc(var(--ch-space-3) + var(--ch-space-0_5));
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rzl__foot b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+}
+.ch-rzl__turned {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  margin-inline-start: auto;
+  color: var(--ch-on-green-ink);
+}
+.ch-rzl__turned i {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-on-green-wash-16);
+}
+
+/* Each hole's ball on a lane of feet. */
+.ch-rv .ch-rzmiss {
+  margin-top: var(--ch-space-4);
+}
+.ch-rv .ch-rzb .ch-rzlane {
+  margin: var(--ch-space-3) 0;
+}
+.ch-rv .ch-rzmiss h3 {
+  margin: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rzlane__in {
+  padding: 0 calc(12 * var(--ch-type-k));
+}
+.ch-rv .ch-rzlane__b {
+  position: relative;
+  border-bottom: var(--ch-space-px) solid var(--ch-chart-zero);
+}
+.ch-rv .ch-rzlane__m {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(23 * var(--ch-type-k));
+  height: calc(23 * var(--ch-type-k));
+  border-radius: 50%;
+  font: var(--ch-type-12-strong);
+  letter-spacing: 0;
+  transform: translate(-50%, -2px);
+}
+.ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-made {
+  background: var(--ch-chart-gain-fill);
+  color: var(--ch-score-fill-ink);
+}
+.ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-missed {
+  border: 1.5px solid var(--ch-hm-ring-level);
+  background: var(--ch-card-bg);
+  color: var(--ch-text-primary);
+}
+.ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-three {
+  border-radius: var(--ch-radius-xs);
+}
+.ch-rv .ch-rzlane__k {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: var(--ch-space-1_5);
+  border-radius: 50%;
+}
+.ch-rv .ch-rzlane .ch-rzlegend {
+  margin-top: var(--ch-space-2);
+}
+.ch-rv .ch-rzlane__ax {
+  position: relative;
+  height: calc(22 * var(--ch-type-k));
+  font: var(--ch-type-12-medium);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rzlane__ax span {
+  position: absolute;
+  top: var(--ch-space-1);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.ch-rv .ch-rzlane__ax span:last-child {
+  transform: translateX(-70%);
+}
+
+/* Where the misses went. */
+.ch-rv .ch-rzmiss__in {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(140 * var(--ch-type-k)), 1fr));
+  gap: var(--ch-space-4);
+  margin-top: var(--ch-space-2);
+}
+.ch-rv .ch-rzmiss__f {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0;
+}
+.ch-rv .ch-rzmiss__f p {
+  margin: 0;
+  text-align: center;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv :is(.ch-rzmiss__fw, .ch-rzmiss__gr) {
+  position: relative;
+  height: 124px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-green-100);
+}
+.ch-rv .ch-rzmiss__fw {
+  display: grid;
+  grid-template-columns: 1fr 34% 1fr;
+  place-items: center;
+}
+.ch-rv .ch-rzmiss__fw i {
+  width: 100%;
+  height: 100%;
+  background: var(--ch-green-200);
+}
+.ch-rv .ch-rzmiss b {
+  font: var(--ch-type-22-strong);
+  letter-spacing: var(--ch-track-22);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rzmiss b.is-nil {
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rzmiss__gr > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60px;
+  height: 60px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ch-green-200);
+}
+.ch-rv .ch-rzmiss__gr > i > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ch-green-700);
+  transform: translate(-50%, -50%);
+}
+.ch-rv .ch-rzmiss__gr b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.ch-rv .ch-rzmiss__gr b:is(.is-left, .is-long-left, .is-short-left) {
+  left: 15%;
+}
+.ch-rv .ch-rzmiss__gr b:is(.is-right, .is-long-right, .is-short-right) {
+  left: 85%;
+}
+.ch-rv .ch-rzmiss__gr b:is(.is-long, .is-long-left, .is-long-right) {
+  top: 14%;
+}
+.ch-rv .ch-rzmiss__gr b:is(.is-short, .is-short-left, .is-short-right) {
+  top: 86%;
 }
 
 /* A hole and its shots, tee to flag. Along the hole a place is a share of the way from tee to flag. */
@@ -7005,6 +8056,21 @@ button.ch-hip__row {
   letter-spacing: var(--ch-track-22);
   color: var(--ch-text-primary);
 }
+.ch-says__usual {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-primary);
+}
+.ch-says__usual i {
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-brass-mark);
+}
 .ch-says__info {
   position: absolute;
   top: 0;
@@ -7111,19 +8177,18 @@ button.ch-hip__row {
 @container chcn (min-width: 860px) {
   /* The title, its line and its key share one block, and the words stand beside it (approved round--coach--noted). */
   .ch-rv-cn .ch-ch-card.ch-tile {
-    grid-template-columns: calc(280 * var(--ch-type-k)) minmax(0, 1fr);
+    grid-template-columns: auto calc(238 * var(--ch-type-k)) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
-    column-gap: var(--ch-space-8);
   }
   .ch-rv-cn .ch-ch-card__in {
-    grid-area: 1 / 2 / span 2;
-    padding: 0 var(--ch-tile-inset) var(--ch-tile-inset) 0;
+    grid-area: 1 / 3 / span 2;
+    padding: 0 var(--ch-tile-inset) var(--ch-tile-inset) var(--ch-space-5);
   }
   .ch-rv-cn .ch-ch-card__sub {
     padding-block-end: var(--ch-tile-inset);
   }
   .ch-rv-cn .ch-tile__act {
-    grid-area: 1 / 1 / span 2;
+    grid-area: 1 / 1 / span 2 / span 2;
     justify-self: end;
     margin-inline-end: 0;
   }
@@ -7707,12 +8772,22 @@ button.ch-hip__row {
 .ch-hmap__step,
 .ch-hmap-d__pill,
 .ch-hmap-d__all,
-button.ch-hip__row {
+button.ch-hip__row,
+.ch-cbest__t :is(td, th) {
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
+/* All time to This season: a bar goes from one reading to the other. */
+.ch-hip__b::before,
+.ch-cpart__f,
+.ch-chad__b > i {
+  transition: transform var(--ch-dur-base) var(--ch-ease-out);
+}
 @media (hover: hover) {
-  :is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off, .is-on), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list tbody tr:not(.is-sel), button.ch-hip__row):hover {
+  :is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off, .is-on), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list tbody tr:not(.is-sel), button.ch-hip__row, .ch-cost__row:not([aria-pressed='true'])):hover {
     background: var(--ch-bg-subtle);
+  }
+  .ch-cbest__t :is(td, th):not(.is-sel, .is-total):has(> :is(a, button):hover) {
+    background: var(--ch-on-green-wash-8);
   }
   button.ch-hmap__step:hover {
     background: var(--ch-green-200);
@@ -7721,16 +8796,20 @@ button.ch-hip__row {
     background: var(--ch-on-green-wash-8);
   }
 }
-:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, button.ch-hip__row)[data-ch-pressed] {
+:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, button.ch-hip__row, .ch-cost__row)[data-ch-pressed] {
   background: var(--ch-sel);
 }
 .ch-hmap__step[data-ch-pressed] {
   background: var(--ch-green-200);
 }
-:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row, .ch-hmap__step, .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, .ch-carc, button.ch-hip__row):focus-visible {
+:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row, .ch-hmap__step, .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, .ch-carc, button.ch-hip__row, .ch-cost__row, .ch-cscore__r, .ch-cnext.ch-tile):focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
+.ch-cbest__t :is(td, th):has(> [data-ch-pressed]) {
+  background: var(--ch-on-green-wash-16);
+}
+.ch-cbest__t :is(a, button):focus-visible,
 .ch-hmap-t:focus-visible {
   outline: 2px solid var(--ch-border-focus-on-dark);
   outline-offset: -2px;
@@ -7738,6 +8817,11 @@ button.ch-hip__row {
 @media (prefers-reduced-motion: reduce) {
   .ch-cmp-row__c > svg {
     animation: none;
+  }
+  .ch-hip__b::before,
+  .ch-cpart__f,
+  .ch-chad__b > i {
+    transition: none;
   }
 }
 @media (forced-colors: active) {

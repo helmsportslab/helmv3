@@ -7,6 +7,7 @@ import { formatFixed, formatSigned, formatToPar } from '../lib/format';
 import { plural } from '../lib/plural';
 import { holeLabel } from './hole-label';
 import type { ChPlayHole } from './stats-extra';
+import { bestCard, courseCosts, courseParts, courseScores, type ChCourseBestCard, type ChCourseCosts, type ChCourseParts, type ChCourseScores, type ChLegValues } from './course-insights';
 import type { ChCompareCard } from './compare-rounds';
 
 /*
@@ -36,6 +37,13 @@ export interface ChCourseListRow {
   total_fairways_hit: number | null;
   total_fairways: number | null;
   notes: string | null;
+  /** The round's strokes gained by part, and the tee it was played from; absent in older fixtures. */
+  strokes_gained_tee?: number | null;
+  strokes_gained_approach?: number | null;
+  strokes_gained_around_green?: number | null;
+  strokes_gained_putting?: number | null;
+  course_rating?: number | null;
+  course_slope?: number | null;
 }
 
 export type ChCourseWindow = 'all' | 'season';
@@ -88,13 +96,33 @@ export interface ChCourseHistory {
   /** Rounds with hole scores in the window. */
   holeRounds: number;
   /** P-7 4.2.5: how the course plays for the player, in one sentence and the rows past their floors. */
-  howItPlays: { sentence: string; sample: string | null; rows: Array<{ label: string; value: string; hole?: number }> };
+  howItPlays: { sentence: string; sample: string | null; rows: Array<{ label: string; value: string; hole?: number; /** A bar's length, in shots to par, and which scale it is on. */ bar?: { v: number; per: 'round' | 'hole' } }> };
   /** P-7 4.2.7: the 18-hole rounds here with every hole, which can be compared; keyed by round id. */
   cards: Record<string, ChCompareCard>;
   /** P-7 4.2.6: the overlays on the average arc: the best and the last full round here, as running to par. */
   arcLines: { best: { cum: number[]; score: number } | null; last: { cum: number[]; score: number } | null };
   /** The All time / This season choice, when the season holds two rounds with holes and differs from all time; else null. */
   windows: { all: number; season: number } | null;
+  /** The holes the shots go on, and what goes differently there. */
+  costs: ChCourseCosts | null;
+  /** Every 18-hole score here over time, and what the best ones had. */
+  scores: ChCourseScores | null;
+  /** Strokes gained by part, here against the player's other courses. */
+  parts: ChCourseParts | null;
+  /** The best score ever made on each hole, as one card. */
+  bestCard: ChCourseBestCard | null;
+  /** The team's next event on this course; null when there is none, or it didn't load. */
+  next: ChCourseNext | null;
+}
+
+export interface ChCourseNext {
+  id: string;
+  title: string;
+  /** yyyy-mm-dd, first and last day on the team's calendar. */
+  date: string;
+  end: string;
+  /** Whole days from today on the team's calendar. */
+  days: number;
 }
 
 export type ChCourseShapeResult = { kind: 'ok'; data: ChCourseHistory } | { kind: 'redirect'; key: string } | { kind: 'notFound' };
@@ -137,6 +165,8 @@ const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.lengt
 export const avgToPar = (v: number) => (Math.abs(v) < 0.05 ? 'E' : formatSigned(v, 1));
 const perRound = (v: number) => `${avgToPar(v)} a round`;
 const perHole = (v: number) => `${avgToPar(v)} a hole`;
+/** A bar is drawn from the number beside it, so two rows that read the same are as long. */
+const tenth = (v: number) => Math.round(v * 10) / 10;
 const stretchWords = (from: number) => `Holes ${holeLabel(from)} to ${holeLabel(from + 2)}`;
 /** "1.4 a round over your usual": a stretch is measured against the player's own average, so it says so. */
 const againstUsual = (v: number, usual: string) => `${formatFixed(Math.abs(v), 1)} a round ${v > 0 ? 'over' : 'under'} ${usual}`;
@@ -175,11 +205,14 @@ function howItPlays(input: {
   const nineCards = input.withHoles.filter((h) => h.length === 18 && h.every((x) => x.score != null));
   if (nineCards.length >= 2) {
     const nine = (lo: number, hi: number) => mean(nineCards.map((h) => h.filter((x) => x.n >= lo && x.n <= hi).reduce((a, x) => a + (x.score as number) - x.par, 0)));
-    rows.push({ label: 'Front nine', value: perRound(nine(1, 9)) }, { label: 'Back nine', value: perRound(nine(10, 18)) });
+    const [front, back] = [nine(1, 9), nine(10, 18)];
+    rows.push({ label: 'Front nine', value: perRound(front), bar: { v: tenth(front), per: 'round' } }, { label: 'Back nine', value: perRound(back), bar: { v: tenth(back), per: 'round' } });
   }
   for (const par of [3, 4, 5]) {
     const hs = input.parHoles.flatMap((h) => h.filter((x) => x.par === par && x.score != null));
-    if (hs.length >= 6) rows.push({ label: `Par ${par}s`, value: perHole(mean(hs.map((x) => (x.score as number) - par))) });
+    if (hs.length < 6) continue;
+    const avg = mean(hs.map((x) => (x.score as number) - par));
+    rows.push({ label: `Par ${par}s`, value: perHole(avg), bar: { v: tenth(avg), per: 'hole' } });
   }
   const usual = `${yours} usual`;
   if (input.stretch.worst) rows.push({ label: 'Most to gain', value: `${stretchWords(input.stretch.worst.from)} · ${againstUsual(input.stretch.worst.avg, usual)}`, hole: input.stretch.worst.from });
@@ -204,6 +237,9 @@ export function toCourseHistory(input: {
   seasonStart: string;
   /** The coach's player's first name; null for the player's own page. */
   who: string | null;
+  next?: ChCourseNext | null;
+  /** The rounds whose strokes gained were measured from tracked shots; none, or a read that failed, leaves the card out. */
+  measured?: ReadonlySet<string>;
 }): ChCourseShapeResult {
   const key = parseCourseKey(input.rawKey);
   if (!key) return { kind: 'notFound' };
@@ -324,11 +360,16 @@ export function toCourseHistory(input: {
       })
     : [];
   const fullCards = withHoles.filter((r) => (r.holes_played ?? 18) === 18).map((r) => holesById!.get(r.id)!);
+  // The app's one rule for strokes gained (stats-sg-mix.ts): a round estimated from its scorecard gives none.
+  const legsOf = (r: ChCourseListRow): ChLegValues => !input.measured?.has(r.id) ? { tee: null, approach: null, around: null, putting: null } : ({ tee: r.strokes_gained_tee ?? null, approach: r.strokes_gained_approach ?? null, around: r.strokes_gained_around_green ?? null, putting: r.strokes_gained_putting ?? null });
+  // The rating of the round the yards came from, so a card never pairs one tee's length with another's rating.
+  const measuredFrom = withHoles.find((r) => holesById!.get(r.id)!.some((h) => h.yards != null)) ?? null;
+  const rated = measuredFrom?.course_rating != null && measuredFrom.course_slope != null ? measuredFrom : null;
   const here = eighteens.map((r) => r.score_to_par).filter((v): v is number => v != null);
-  const elsewhere = input.list
-    .filter((r) => !group.rounds.includes(r) && countable(r) && (r.holes_played ?? 18) === 18 && r.score_to_par != null)
-    .filter((r) => input.window === 'all' || r.round_date.slice(0, 10) >= input.seasonStart)
-    .map((r) => r.score_to_par as number);
+  const away = input.list
+    .filter((r) => !group.rounds.includes(r) && countable(r) && (r.holes_played ?? 18) === 18)
+    .filter((r) => input.window === 'all' || r.round_date.slice(0, 10) >= input.seasonStart);
+  const elsewhere = away.map((r) => r.score_to_par).filter((v): v is number => v != null);
 
   return {
     kind: 'ok',
@@ -384,6 +425,22 @@ export function toCourseHistory(input: {
         const seasonN = group.rounds.filter((r) => r.round_date.slice(0, 10) >= input.seasonStart && has(r)).length;
         return seasonN >= 2 && seasonN !== allN ? { all: allN, season: seasonN } : null;
       })(),
+      costs: courseCosts(holes),
+      scores: courseScores(
+        eighteens.map((r) => ({
+          id: r.id,
+          date: r.round_date.slice(0, 10),
+          score: r.total_score as number,
+          toPar: r.score_to_par,
+          practice: !countsInAverages(r),
+          fairways: r.total_fairways_hit != null && r.total_fairways ? [r.total_fairways_hit, r.total_fairways] : null,
+          greens: r.total_gir != null && r.total_gir_possible ? [r.total_gir, r.total_gir_possible] : null,
+          putts: recordedPutts(r.total_putts),
+        })),
+      ),
+      parts: courseParts(eighteens.map(legsOf), away.map(legsOf)),
+      bestCard: bestCard({ holes, rounds: withHoles.length, rating: rated?.course_rating ?? null, slope: rated?.course_slope ?? null, bestRound: eighteens.length ? Math.min(...eighteens.map((r) => r.total_score as number)) : null }),
+      next: input.next ?? null,
     },
   };
 }

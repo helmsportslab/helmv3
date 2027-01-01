@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, NotebookPen, Plus } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveRoundCoachNote } from '@/app/golf/actions/round-coach-note';
@@ -77,6 +77,7 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
   return (
     <div className="ch-rv-cn" ref={card}>
       <PieceCard
+        icon={NotebookPen}
         code="CH-11523"
         title={<span id="ch-rv-cn-h">{canWrite ? 'Coach note' : 'From your coach'}</span>}
         sub={error && !shown && !editing ? undefined : canWrite ? (playerFirst ? `${playerFirst} reads this on the round` : 'The player reads this on the round') : 'Left on this round'}

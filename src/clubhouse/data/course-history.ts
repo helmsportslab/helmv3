@@ -4,10 +4,14 @@ import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
-import { toCourseHistory, type ChCourseHistory, type ChCourseListRow, type ChCourseWindow } from './course-page-shape';
+import { calendarEntryOf } from '../screens/tournaments/setup-groups';
+import { daysUntil } from '../screens/tournaments/format';
+import { isoDay } from '../lib/dates';
+import { toCourseHistory, type ChCourseHistory, type ChCourseListRow, type ChCourseNext, type ChCourseWindow } from './course-page-shape';
 import { courseKeyString, groupCourseRounds, parseCourseKey, resolveCourseKey, roundCourseKey } from './course-key';
 import { loadCourseNames } from '@/lib/golf/course-same-names';
 import { sameCourseKey, sameCourseOffer, underSameCourse, type ChCourseNameLine, type ChCoursePageNames } from './same-course';
+import { loadMeasuredRounds } from './stats-common';
 import { loadTeamZone, SEASON_DEFAULT_TZ, seasonStartDate } from './season';
 import type { ChCardHole } from './course-history-shape';
 import type { ChPlayHole } from './stats-extra';
@@ -32,7 +36,7 @@ export type ChCourseHistoryResult =
   | { kind: 'error'; playerName?: string | null; courseName?: string | null };
 
 const LIST_COLUMNS =
-  'id, course_id, course_name, course_city, course_state, tee_id, tees_played, round_date, round_type, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, notes';
+  'id, course_id, course_name, course_city, course_state, tee_id, tees_played, round_date, round_type, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, notes, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, course_rating, course_slope';
 const HOLE_COLUMNS = 'round_id, hole_number, par, score, putts, gir, fairway_hit, yardage';
 type HoleRow = { round_id: string; hole_number: number; par: number | null; score: number | null; putts: number | null; gir: boolean | null; fairway_hit: boolean | null; yardage: number | null };
 
@@ -54,6 +58,32 @@ function pageNames(teamId: string, group: Group, groups: ReadonlyMap<string, Gro
     .filter((j) => j.rounds > 0);
   const offer = sameCourseOffer(group, groups.values(), lines);
   return { teamId, here: { key, name: group.name }, joined, offer: offer && { key: courseKeyString(offer.key), name: offer.name, rounds: offer.rounds.length } };
+}
+
+/** Far enough back that an event that began days ago and is still on is read. */
+const NEXT_BACK_DAYS = 7;
+
+/** The team's next event on a library course, today's included. A failed read is logged, and the page goes without it. */
+async function loadNextHere(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, courseId: string, zone: string): Promise<ChCourseNext | null> {
+  const now = new Date();
+  const res = await supabase
+    .from('golf_events')
+    .select('id, title, start_time, end_time, all_day')
+    .eq('team_id', teamId)
+    .eq('course_id', courseId)
+    .neq('event_type', 'class')
+    .is('cancelled_at', null)
+    .gte('start_time', new Date(now.getTime() - NEXT_BACK_DAYS * 86_400_000).toISOString())
+    .order('start_time', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(20);
+  if (res.error) {
+    log('next-event', res.error);
+    return null;
+  }
+  const today = isoDay(now, zone);
+  const next = (res.data ?? []).map((e) => calendarEntryOf(e, zone)).find((e) => e.end >= today);
+  return next ? { ...next, days: daysUntil(today, next.date) } : null;
 }
 
 const log = (what: string, err: unknown) => chLogServer('rounds.course', what, err);
@@ -152,7 +182,13 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     }
     return cards;
   })();
-  const [holes, noteRes, teeCards] = await Promise.all([holesRead, supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', ids[0]!).maybeSingle(), cardsRead]);
+  const [holes, noteRes, teeCards, next, measured] = await Promise.all([
+    holesRead,
+    supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', ids[0]!).maybeSingle(),
+    cardsRead,
+    zoneTeam && group.key.kind === 'id' ? loadNextHere(supabase, zoneTeam, group.key.id, zone) : Promise.resolve(null),
+    loadMeasuredRounds(supabase, list, 'rounds.course'),
+  ]);
   if (noteRes.error) log('coach-note', noteRes.error);
 
   const shaped = toCourseHistory({
@@ -166,6 +202,9 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     seasonStart: seasonStartDate(new Date(), zone),
     // A coach's page names the player; a name that didn't load reads as "This player", never an invented name.
     who: coach ? (first ?? playerName ?? 'This player') : null,
+    next,
+    // A failed read is logged there; no round counts as measured then, and the card is left out.
+    measured: measured.ids,
   });
   if (shaped.kind === 'redirect') return { kind: 'redirect', to: shaped.key };
   if (shaped.kind === 'notFound') return { kind: 'notFound' };

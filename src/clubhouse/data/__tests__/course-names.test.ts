@@ -17,7 +17,7 @@ function client() {
       return { data: one ? (rows[0] ?? null) : rows, error: null };
     };
     const q: Row = {};
-    for (const m of ['select', 'order', 'limit', 'range', 'in', 'is', 'not', 'gte', 'lte', 'or']) q[m] = () => q;
+    for (const m of ['select', 'order', 'limit', 'range', 'in', 'is', 'neq', 'not', 'gte', 'lte', 'or']) q[m] = () => q;
     q.eq = (c: string, v: unknown) => (eq.push([c, v]), q);
     q.maybeSingle = () => ((one = true), q);
     q.then = (ok: (r: Fake) => unknown, no?: (e: unknown) => unknown) => Promise.resolve(answer()).then(ok, no);
