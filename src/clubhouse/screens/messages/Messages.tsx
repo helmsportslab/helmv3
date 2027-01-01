@@ -66,6 +66,8 @@ const isGroup = isGroupRow;
 // A poll's plain-text copy shows as its question; a typed message that merely starts "Poll: " keeps all its lines (D23).
 const railText = (text: string) => (isPollFallbackText(text) ? text.split('\n')[0]! : text);
 
+const MESSAGES_PATH = '/golf/dashboard/messages';
+
 export function Messages({ data }: { data: ChMessagesData }) {
   const hours = useChClock();
   const router = useRouter();
@@ -227,6 +229,15 @@ export function Messages({ data }: { data: ChMessagesData }) {
     }
   }, [loading, selectedId, convs, paramsDone]);
 
+  /**
+   * The link's address becomes plain Messages in the entry it arrived on, so one Back leaves. The browser's entry changes first:
+   * a server action answering in the same beat (marking the thread read) replaces the router's pending `replace` with a push
+   * of whatever address isn't in the bar yet, and Back then took two presses.
+   */
+  const dropLink = () => {
+    window.history.replaceState(window.history.state, '', MESSAGES_PATH);
+    router.replace(MESSAGES_PATH, { scroll: false });
+  };
   // Deep links: ?conversation=<id> (or the short ?c=<id>), or ?player=<golf_players.id> or ?user=<auth user id> (a player's
   // "Message coach" on Home) to open (or start) a direct thread.
   // `?compose=1` (the command palette's New message, A16) opens New message with no one chosen.
@@ -243,7 +254,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     const compose = params.get('compose') === '1';
     // New message opens over the inbox as it is (the newest thread beside the rail on desktop), so it waits for nothing.
     if (first) setParamsDone(!conv && !player && !user && !pre);
-    if (params.get('prefill')) router.replace('/golf/dashboard/messages', { scroll: false });
+    if (params.get('prefill')) dropLink();
     if (pre) {
       // Only people on this team, with an account, are written to; anyone else is left out and the coach is told.
       const userOf = (id: string) => data.directory.find((p) => p.playerId === id)?.userId;
@@ -289,7 +300,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
       pendingDraft.current = words || null;
       setPrefill({ to, draft: words, title: pre.title ?? '' });
     } else if (conv) {
-      router.replace('/golf/dashboard/messages', { scroll: false });
+      dropLink();
       // A thread the list doesn't hold yet (one just started with the viewer) is looked for once more before it is
       // opened; one that still isn't there says so (CH-7015, MessagesScreen) rather than opening nothing.
       if (convs.length && !convs.some((c) => c.id === conv)) {
@@ -298,11 +309,11 @@ export function Messages({ data }: { data: ChMessagesData }) {
           .then(() => select(conv));
       } else select(conv);
     } else if (compose) {
-      router.replace('/golf/dashboard/messages', { scroll: false });
+      dropLink();
       setPrefill({ to: [], draft: '', title: '' });
     } else if (player || user) {
       const person = data.directory.find((p) => (player ? p.playerId === player : p.userId === user));
-      router.replace('/golf/dashboard/messages', { scroll: false });
+      dropLink();
       if (!person) {
         toast({
           tone: 'error',
@@ -395,6 +406,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
     async (userId: string): Promise<boolean> => {
       const existing = directWith(convs, userId);
       if (existing) {
+        // From an announcement's board: the conversation takes its place.
+        setSelectedAnnId(null);
         setSelectedId(existing.id);
         return true;
       }
@@ -413,6 +426,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
         // F-0045: the thread opens now, from what is known of it; the list reads again behind it.
         const dir = people.get(userId);
         setStarted({ id: res.conversationId, group: false, channel: false, title: dir?.name ?? 'Conversation', subtitle: dir?.subtitle ?? '', memberIds: [userId], memberCount: 2, unread: 0, lastAt: new Date().toISOString(), lastSenderId: null, lastText: '', creatorId: data.viewerUserId });
+        setSelectedAnnId(null);
         setSelectedId(res.conversationId);
         void refetch().catch((err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'refetchAfterStart', severity: 'low' }));
       });

@@ -15,7 +15,7 @@ const conv = (over: Partial<ChConv>): ChConv => ({
   id: 'c1', group: true, title: 'Demo University Golf — Varsity', subtitle: '', memberIds: [], memberCount: 9,
   unread: 0, lastAt: null, lastSenderId: null, lastText: '', creatorId: 'me', ...over,
 });
-const api = { convs: [], now: '2026-10-24T15:00:00.000Z', timeZone: 'America/New_York', clock: '12', people: {} } as unknown as ChMessagesApi;
+const api = { convs: [], now: '2026-10-24T15:00:00.000Z', timeZone: 'America/New_York', clock: '12', people: {}, directory: [], members: [], viewer: { userId: 'me', role: 'coach', name: 'Coach' } } as unknown as ChMessagesApi;
 const rowOf = (c: ChConv) => {
   const { container } = render(<ConvRowButton api={api} c={c} onOpen={() => {}} bind={{} as never} />);
   return container.querySelector('.ch-ms-row')!;

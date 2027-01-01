@@ -2,9 +2,8 @@
 
 import type { ChMessagesApi } from '../api/types';
 import type { ChConv } from '../model';
-import { Flag, Users } from 'lucide-react';
 import { Avatar } from '../../../ui/Avatar';
-import { Icon } from '../../../ui/Icon';
+import { GroupFace } from '../shared/GroupFace';
 import { PresenceRow } from '../../../ui/ListPresence';
 import { convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
 import { TypingMini, typingLabel } from './TypingMini';
@@ -42,9 +41,7 @@ export function PinTile({ api, c, place }: { api: ChMessagesApi; c: ChConv; plac
           ) : null}
           <span className="ch-msv-pin__face">
             {c.group ? (
-              <span className="ch-ms-grp ch-msv-pin__grp">
-                <Icon icon={c.channel ? Flag : Users} size={31} />
-              </span>
+              <GroupFace api={api} c={c} size="xl" />
             ) : (
               <Avatar name={convAvatarName(c)} id={convAvatarId(api, c)} size="xl" year={convYear(api, c)} />
             )}

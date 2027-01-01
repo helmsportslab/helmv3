@@ -40,15 +40,15 @@ describe('Messages rail · "Recent" is a label only beside "Pinned"', () => {
     expect(screen.getByRole('region', { name: 'Recent' }).querySelectorAll('.ch-ms-row')).toHaveLength(2);
   });
 
-  it('the rail skeleton draws the label’s placeholder only when something is pinned, so rows wait where they land', () => {
-    const bare = render(<InboxSkeleton layout="rail" />).container;
-    expect(bare.querySelector('.ch-ms-sec__l')).toBeNull();
-    expect(bare.querySelector('.ch-inb-skel.is-rail')!.firstElementChild!.classList.contains('ch-inb-skrow')).toBe(true);
+  it('the skeletons draw both lists, as every team with a channel has them: one pinned row, then the rest', () => {
+    const shape = (c: Element, list: string) => [...c.querySelectorAll(list)].map((l) => l.querySelectorAll('.ch-inb-skrow').length);
+    const inRail = render(<InboxSkeleton layout="rail" />).container;
+    expect(inRail.querySelectorAll('.ch-ms-sec__l .ch-inb-sk.is-label')).toHaveLength(2);
+    expect(shape(inRail, '.ch-ms-sec')).toEqual([1, 4]);
     cleanup();
-    const labelled = render(<InboxSkeleton layout="rail" labelled />).container;
-    expect(labelled.querySelectorAll('.ch-ms-sec__l .ch-inb-sk.is-label')).toHaveLength(1);
+    expect(shape(render(<InboxSkeleton layout="card" />).container, '.ch-msv-card')).toEqual([1, 4]);
     cleanup();
-    // The route skeleton cannot know the pins: it waits as the rail with nothing pinned does.
-    expect(render(<MessagesSkeleton />).container.querySelector('.ch-ms-rail .ch-ms-sec__l')).toBeNull();
+    const route = render(<MessagesSkeleton />).container;
+    expect(shape(route.querySelector('.ch-ms-rail')!, '.ch-ms-sec')).toEqual([1, 4]);
   });
 });

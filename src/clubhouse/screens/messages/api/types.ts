@@ -5,6 +5,7 @@ import type { ChClock } from '../../../lib/clock-cookie';
 import type { ChThreadClassDay } from '../class-thread';
 import type { ChPollsApi } from '../polls';
 import type { ChReportReason, ChVisibility } from '../safety';
+import type { ChNextEvent, ChNextFor, ChPlayerForm } from '../../../data/thread-context';
 
 export interface ChPendingAttachmentSend {
   id: string;
@@ -125,6 +126,12 @@ export interface ChMessagesApi {
   departed?: (conversationId: string) => Promise<string[]>;
   /** The open conversation's shared files, newest first (D-48). */
   files: (conversationId: string) => Promise<ChFile[] | null>;
+  /** The viewer's own golf_players.id, for a player's next events. */
+  viewerPlayerId?: string | null;
+  /** A player's finished rounds for a coach's Details (data/thread-context.ts); null when they didn't load. */
+  playerForm?: (playerId: string) => Promise<ChPlayerForm | null>;
+  /** What is next on a player's or the team's calendar; null when it didn't load. */
+  nextEvents?: (who: ChNextFor) => Promise<ChNextEvent[] | null>;
 
   /**
    * P-10 class awareness, a coach only: the team's class day for the thread's class line. Absent (or null) when the

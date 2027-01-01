@@ -4,20 +4,23 @@ import type { ChMessagesApi } from '../api/types';
 import { type ChConv, isUnread, railTime, firstName } from '../model';
 import type { ContextMenuBind } from '../../../ui/ContextMenu';
 import { Icon } from '../../../ui/Icon';
-import { Flag, Users, BellOff, ListChecks } from 'lucide-react';
+import { BellOff, ListChecks, MessageCircleQuestion } from 'lucide-react';
 import { Avatar } from '../../../ui/Avatar';
 import { convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
 import { TypingMini, typingLabel } from './TypingMini';
-import { convRowLabel, newCountLabel, titleHints } from './model';
+import { GroupFace } from '../shared/GroupFace';
+import { askedLabel, awaitsReply, convRowLabel, newCountLabel, titleHints } from './model';
 import { personOf } from '../person-of';
 import { PresenceRow } from '../../../ui/ListPresence';
 import { FORMER_MEMBER } from '../../../lib/person-fallback';
 
 export function ConvRowButton({ api, c, onOpen, bind, plain = false, 'data-ctl': ctl }: { api: ChMessagesApi; c: ChConv; onOpen: () => void; bind: ContextMenuBind; plain?: boolean; 'data-ctl'?: string }) {
+  // An open announcement covers the conversation still chosen behind it, so the row isn't where the reader is.
+  const open = api.selectedId === c.id && !api.selectedAnnId;
   const row = {
     type: "button" as const,
-    className: "ch-ms-row" + (c.channel ? " is-channel" : "") + (isUnread(c) ? " is-unread" : "") + (api.selectedId === c.id ? " is-sel" : ""),
-    "aria-current": api.selectedId === c.id ? ("true" as const) : undefined,
+    className: "ch-ms-row" + (c.channel ? " is-channel" : "") + (isUnread(c) ? " is-unread" : "") + (open ? " is-sel" : ""),
+    "aria-current": open ? ("true" as const) : undefined,
     onClick: onOpen,
     ...bind,
   };
@@ -35,19 +38,19 @@ export function ConvRowButton({ api, c, onOpen, bind, plain = false, 'data-ctl':
       : c.lastFailed ? "Last message didn’t load" : "No messages yet";
   // MSG-9, messages-34: the row says how many messages are new.
   const fresh = newCountLabel(c);
+  // A question nobody has answered yet: theirs, in a one-to-one conversation (inbox/model.ts).
+  const asked = !typers?.length && awaitsReply(c, api.viewer.userId) ? askedLabel(c.lastAt, api.now, api.timeZone) : null;
   // MSG-7: one composed name, so VoiceOver reads who, how many unread, what was said last and by whom, when, and muted.
   // "N unread" already says what the drawn "N new" does, so the label says it once.
   // The name is this hidden sentence, not an aria-label: with an aria-label, axe's label-in-name rule (WCAG 2.5.3) wants
   // every drawn word inside it in drawn order, and the drawn row runs "title, time, N new, sender: text" with no spaces
   // between its blocks. The drawn parts are hidden from assistive tech, so VoiceOver reads the sentence once, as before.
-  const label = convRowLabel(c, { hint, sender, preview, time });
+  const label = convRowLabel(c, { hint, sender, preview, time, asked });
   const body = (
     <>
       <span className="ch-sr-only">{label}</span>
       {c.group ? (
-        <span className="ch-ms-grp" aria-hidden="true">
-          <Icon icon={c.channel ? Flag : Users} size={15} />
-        </span>
+        <GroupFace api={api} c={c} />
       ) : (
         <Avatar name={convAvatarName(c)} id={convAvatarId(api, c)} size="lg" year={convYear(api, c)} />
       )}
@@ -101,6 +104,12 @@ export function ConvRowButton({ api, c, onOpen, bind, plain = false, 'data-ctl':
             </span>
           </span>
         </span>
+        {asked && (
+          <span className="ch-msw-ask ch-num">
+            <Icon icon={MessageCircleQuestion} size={14} />
+            {asked}
+          </span>
+        )}
       </span>
     </>
   );

@@ -196,7 +196,8 @@ describe('useThreadAnchor · layout changes', () => {
       render(<Thread convId="a" count={10} />);
       act(() => void vi.advanceTimersByTime(300));
       expect(raf.mock.calls.length).toBeLessThanOrEqual(1);
-      act(() => void vi.advanceTimersByTime(500));
+      // The hold outlasts the push (1.6 s): WebKit can move the scroll as the slide ends.
+      act(() => void vi.advanceTimersByTime(1400));
       geometry(2000, 300);
       act(() => void el.dispatchEvent(new Event('scroll')));
       act(() => void vi.advanceTimersByTime(50));

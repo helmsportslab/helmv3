@@ -6,7 +6,7 @@ import { InboxSkeleton } from './inbox/InboxSkeleton';
 
 /**
  * Route loading for Messages: the rail's head and rows, and an empty thread column, in place. On the phone it is the
- * inbox's own shape instead (the search well and New key, the filter well, the Recent card of five rows), switched in CSS
+ * inbox's own shape instead (the search well and New key, the filter well, the Pinned and Recent cards), switched in CSS
  * since this renders on the server, so the loaded inbox lands without a jump (MSG-112, MSG-126). No large title: the
  * phone inbox has none. It carries the screen's own attribute (MessagesScreen sets it on the loaded one) so the same
  * rules draw the same boxes.

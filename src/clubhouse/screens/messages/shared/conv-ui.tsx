@@ -6,8 +6,6 @@ import { personOf } from '../person-of';
 import type { ReactNode } from 'react';
 import { PlayerPeek } from '../../../ui/PlayerPeek';
 import { classYearKey } from '../../../lib/class-year';
-import { Icon } from '../../../ui/Icon';
-import { Flag, Users } from 'lucide-react';
 
 /** B19: a direct conversation's coin takes the other person's tone, from the id their coin has everywhere (a player's
  *  player id, else a coach's user id); a group has none. */
@@ -37,11 +35,3 @@ export function convYear(api: ChMessagesApi, c: ChConv) {
   const person = personOf(api, c.memberIds[0] ?? "");
   return person?.gradYear ? classYearKey(person.gradYear, new Date(api.now), api.timeZone) : null;
 }
-
-/* Thread */
-
-export const GroupMark = ({ size, flag = false }: { size: "sm" | "md" | "lg"; flag?: boolean }) => (
-  <span className={`ch-msp-mark is-${size}`} aria-hidden="true">
-    <Icon icon={flag ? Flag : Users} size={size === "lg" ? 28 : size === "md" ? 17 : 15} />
-  </span>
-);

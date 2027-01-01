@@ -64,7 +64,7 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
         label="Your conversations"
         code="CH-7210"
       >
-        <Rail api={api} onNew={() => setCompose(true)} />
+        <Rail api={newPane ? { ...api, selectedId: null, selectedAnnId: null } : api} onNew={() => setCompose(true)} />
       </SectionBoundary>
       {/* New message settles in where the thread was and back out again (Cancel, or the chat it started), as one thread
           does over another. */}
@@ -102,7 +102,7 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
             />
           </SectionBoundary>
         ) : isMessagesFirstRun(api) ? (
-          <section className="ch-ms-thread is-empty">
+          <section className="ch-ms-thread is-empty ch-br-empty">
             <MessagesFirstRun
               teamName={api.teamName ?? undefined}
               coach={api.viewer.role === "coach"}
@@ -111,7 +111,7 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
             />
           </section>
         ) : (
-          <section className="ch-ms-thread is-empty">
+          <section className="ch-ms-thread is-empty ch-br-empty">
             <EmptyState
               code="CH-7305"
               icon={MessageSquare}

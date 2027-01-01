@@ -37,7 +37,6 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/messages/thread/Bubble.tsx': 1,
   'screens/messages/thread/Thread.tsx': 1,
   'screens/messages/thread/TypingRows.tsx': 1,
-  'screens/messages/announcements.tsx': 2,
   'screens/onboard/CoachSteps.tsx': 1,
   'screens/onboard/MemberCard.tsx': 1,
   'screens/onboard/Steps.tsx': 1,

@@ -17,7 +17,7 @@ import { haptic } from '../../../lib/haptics';
 import { chReport } from '../../../lib/track';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneIconAction } from '../../../ui/PhoneBar';
-import { GroupMark, convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
+import { convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
 import { Avatar } from '../../../ui/Avatar';
 import { ThreadClassSub } from '../ThreadClassSub';
 import { personOf } from '../person-of';
@@ -28,6 +28,8 @@ import { useUnreadLine } from './use-unread-line';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
 import { Composer } from './Composer';
+import { PollBar } from './PollBar';
+import { GroupFace } from '../shared/GroupFace';
 import { TypingRows } from './TypingRows';
 import { useThreadLayers } from './use-thread-layers';
 import { HoldLift, useLiftPick } from '../hold-lift';
@@ -174,7 +176,7 @@ function PhoneThreadContent({
           // the key inside it: a key focused by script on a fresh load (a notification, a link) draws its keyboard ring.
           <span className="ch-msp-whobox" id={titleId} tabIndex={-1}>
           <button data-ctl="CTL-P007-132" type="button" className="ch-msp-who" onClick={onDetails} aria-label={`Details for ${conv.group ? conv.title : firstName(conv.title)}`}>
-            {conv.group ? <GroupMark size="md" flag={!!conv.channel} /> : <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size="md" year={convYear(api, conv)} />}
+            {conv.group ? <GroupFace api={api} c={conv} size="md" /> : <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size="md" year={convYear(api, conv)} />}
             <span>
               <b>{!conv.group ? firstName(conv.title) : conv.title}</b>
               <em>
@@ -215,6 +217,7 @@ function PhoneThreadContent({
         />
       </SectionBoundary>
       <>
+          <PollBar api={api} conv={conv} scroller={scroller} />
           <ThreadDatePill scroller={scroller} />
           <ThreadJumpKey scroller={scroller} unseen={anchor.unseen} onJump={jumpToEnd} />
         </>
