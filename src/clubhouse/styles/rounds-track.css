@@ -1478,7 +1478,7 @@ path.ch-rt-map__shot {
 .ch-rt-opts {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--ch-space-3);
 }
 .ch-rt-opts + .ch-rt-opts {
   margin-top: 16px;
@@ -1686,10 +1686,14 @@ path.ch-rt-map__shot {
 }
 
 /* Scorecard */
+/* The scroll box clips at its edge, so it stands a little out and keeps room under the last card: the cards' line and soft shadow
+   are drawn whole. */
 .ch-rt-mcw {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ch-space-4);
+  margin: calc(-1 * var(--ch-space-1));
+  padding: var(--ch-space-1) var(--ch-space-1) var(--ch-space-3);
   overflow-x: auto;
 }
 /* Even hole columns between a fixed label column and a fixed Tot. When the card is wider than its sheet (a phone),
