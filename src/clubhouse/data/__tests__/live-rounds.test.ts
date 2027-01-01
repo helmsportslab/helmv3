@@ -5,7 +5,7 @@ const tables = vi.hoisted(() => ({ current: {} as import('../../__tests__/supaba
 vi.mock('@/lib/supabase/server', async () => (await import('../../__tests__/supabase-fake')).fakeServer(tables));
 
 import { chLogServer } from '../../lib/track-server';
-import { loadEventScope, loadLiveRounds, loadScopeName, loadOwnLegs, loadOwnLiveRound, loadPlayerLive } from '../live-rounds';
+import { loadEventScope, loadLiveRounds, loadQualifierNames, loadQuietDay, loadScopeName, loadOwnLegs, loadOwnLiveRound, loadPlayerLive } from '../live-rounds';
 
 const absent = { error: { code: '42P01', message: 'relation does not exist' } };
 const NOW = new Date('2026-10-14T18:40:00Z');
@@ -158,5 +158,36 @@ describe('loadPlayerLive', () => {
     const live = await loadPlayerLive({ teamId: 't1', playerId: 'p-own', now: NOW });
     expect(live.snapshot.lanes).toEqual([]);
     expect(live.legs).toBeNull();
+  });
+});
+
+describe('what stands in for live rounds', () => {
+  const round = (id: string, over: Record<string, unknown> = {}) => ({ id, player_id: 'p-a', course_name: 'Pine', round_date: '2026-10-11', total_score: 74, score_to_par: 2, holes_played: 18, ...over });
+  const event = (id: string, over: Record<string, unknown> = {}) => ({ id, title: id, event_type: 'tournament', start_time: '2026-10-17T12:30:00Z', end_time: null, all_day: false, location: 'Pine', status: null, cancelled_at: null, ...over });
+  const quiet = (rounds: unknown, events: unknown) => ({ golf_team_settings: { data: { timezone: 'America/New_York' } }, golf_team_members: { data: [{ player_id: 'p-a' }, { player_id: 'p-b' }] }, golf_rounds: rounds, golf_events: events, ...profiles }) as typeof tables.current;
+
+  it('lists the last day’s rounds, best first, and the next event still to start', async () => {
+    tables.current = quiet(
+      { data: [round('r1'), round('r2', { player_id: 'p-b', total_score: 70, score_to_par: -2 }), round('r3', { total_score: null }), round('old', { round_date: '2026-10-09' })] },
+      { data: [event('begun', { start_time: '2026-10-14T12:00:00Z' }), event('off', { status: 'cancelled' }), event('Fall Invitational')] },
+    );
+    const q = await loadQuietDay({ teamId: 't1', now: NOW });
+    expect(q.last).toMatchObject({ day: 'Sun, Oct 11', count: 2 });
+    expect(q.last!.rounds.map((r) => [r.name, r.toPar])).toEqual([['Ben Fox', -2], ['Ada Lin', 2]]);
+    expect(q.next).toMatchObject({ title: 'Fall Invitational', day: 'Sat, Oct 17', time: '8:30 AM', href: '/golf/dashboard/calendar?event=Fall Invitational' });
+  });
+
+  it('leaves out a half that can’t be read, and logs it', async () => {
+    const down = { error: { code: '57014', message: 'timeout' } };
+    tables.current = quiet(down, down);
+    expect(await loadQuietDay({ teamId: 't1', now: NOW })).toEqual({ last: null, next: null });
+    expect(chLogServer).toHaveBeenCalledTimes(2);
+  });
+
+  it('names the qualifiers being played, and goes without when it can’t', async () => {
+    tables.current = { golf_qualifiers: { data: [{ id: 'q1', name: ' Fall qualifier ' }, { id: 'q2', name: null }] } };
+    expect(await loadQualifierNames({ teamId: 't1', ids: ['q1', 'q2'] })).toEqual({ q1: 'Fall qualifier' });
+    tables.current = { golf_qualifiers: { error: { code: '57014', message: 'timeout' } } };
+    expect(await loadQualifierNames({ teamId: 't1', ids: ['q1'] })).toEqual({});
   });
 });

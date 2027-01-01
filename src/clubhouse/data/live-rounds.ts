@@ -5,6 +5,8 @@ import { dayInZone, fetchLiveSnapshot, readRoster } from '../live/live-queries';
 import { laneMatchesScope, type LiveScope } from '../live/scope';
 import { EMPTY_SNAPSHOT, type LiveLane, type LiveSnapshot } from '../live/model';
 import { loadTeamZone } from './season';
+import { formatClock, weekdayMonthDay } from '../lib/dates';
+import type { QuietDay } from '../live/quiet-day';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { calculateStatsFromShots, type HoleInfo, type RawShot, type RoundInfo } from '@/lib/utils/golf-stats-calculator-shots';
 
@@ -86,6 +88,62 @@ export async function loadScopeName(input: { teamId: string; scope: LiveScope })
     chLogServer('live', 'scopeName', error);
     return null;
   }
+}
+
+/** The names of the qualifiers being played, for the page's qualifier card. A read that fails leaves the round and course to name it. */
+export async function loadQualifierNames(input: { teamId: string; ids: readonly string[] }): Promise<Record<string, string>> {
+  if (!input.ids.length) return {};
+  const supabase = await createClient();
+  const q = await supabase.from('golf_qualifiers').select('id, name').eq('team_id', input.teamId).in('id', [...input.ids]);
+  if (q.error) chLogServer('live', 'qualifierNames', q.error);
+  return Object.fromEntries(((q.data ?? []) as Array<{ id: string; name: string | null }>).flatMap((r) => (r.name?.trim() ? [[r.id, r.name.trim()]] : [])));
+}
+
+/** How many of the last day's rounds the quiet page lists. */
+const QUIET_ROUNDS = 6;
+
+/**
+ * What the page shows while nobody is out: the last day the team's players posted rounds, best first, and the next tournament or
+ * qualifier on the calendar. Each half is null when it can't be read or there is none, and the page then leaves it out.
+ */
+export async function loadQuietDay(input: { teamId: string; now?: Date }): Promise<QuietDay> {
+  const supabase = await createClient();
+  const now = input.now ?? new Date();
+  const [zone, members] = await Promise.all([
+    loadTeamZone(supabase, input.teamId, 'live'),
+    supabase.from('golf_team_members').select('player_id').eq('team_id', input.teamId).eq('status', 'active'),
+  ]);
+  if (members.error) chLogServer('live', 'quietMembers', members.error);
+  const ids = ((members.data ?? []) as Array<{ player_id: string }>).map((m) => m.player_id);
+  const today = dayInZone(now, zone);
+  // An all-day event is kept at its day's own midnight, so one that is on today still starts "before" now: read from yesterday and sort it out below.
+  const since = new Date(now.getTime() - 48 * 3_600_000).toISOString();
+  const [rounds, events] = await Promise.all([
+    ids.length
+      ? supabase.from('golf_rounds').select('id, player_id, course_name, round_date, total_score, score_to_par, holes_played').in('player_id', ids).eq('is_test', false).eq('status', 'completed').order('round_date', { ascending: false }).order('id', { ascending: false }).limit(60)
+      : null,
+    supabase.from('golf_events').select('id, title, event_type, start_time, end_time, all_day, location, status, cancelled_at').eq('team_id', input.teamId).in('event_type', ['tournament', 'qualifier']).gte('start_time', since).order('start_time', { ascending: true }).limit(12),
+  ]);
+  if (rounds?.error) chLogServer('live', 'quietRounds', rounds.error);
+  if (events.error) chLogServer('live', 'quietEvents', events.error);
+
+  type Round = { id: string; player_id: string; course_name: string | null; round_date: string; total_score: number | null; score_to_par: number | null; holes_played: number | null };
+  const rows = ((rounds?.data ?? []) as Round[]).filter((r) => r.total_score != null);
+  const day = rows[0]?.round_date ?? null;
+  const last = rows.filter((r) => r.round_date === day);
+  const { roster } = last.length ? await readRoster(supabase, last.map((r) => r.player_id)) : { roster: {} as Record<string, string> };
+  const listed = last
+    .map((r) => ({ id: r.id, name: roster[r.player_id] || 'Player', course: r.course_name, total: r.total_score!, toPar: r.score_to_par, holes: r.holes_played ?? 18 }))
+    .sort((a, b) => (a.toPar ?? Infinity) - (b.toPar ?? Infinity) || a.name.localeCompare(b.name));
+
+  type Event = { id: string; title: string | null; event_type: string; start_time: string; end_time: string | null; all_day: boolean | null; location: string | null; status: string | null; cancelled_at: string | null };
+  const next = ((events.data ?? []) as Event[]).flatMap((e) => {
+    if (e.cancelled_at || e.status === 'cancelled') return [];
+    const span = eventDaySpan(e, zone);
+    if (!span || isoDate(span.first) < today || (!e.all_day && Date.parse(e.start_time) < now.getTime())) return [];
+    return [{ id: e.id, title: e.title?.trim() || (e.event_type === 'qualifier' ? 'Qualifier' : 'Tournament'), kind: e.event_type as 'tournament' | 'qualifier', day: isoDate(span.first) === today ? 'Today' : weekdayMonthDay(isoDate(span.first)), time: e.all_day ? null : formatClock(e.start_time, zone), place: e.location?.trim() || null, href: `/golf/dashboard/calendar?event=${e.id}` }];
+  })[0];
+  return { last: day && listed.length ? { day: day === today ? 'Today' : weekdayMonthDay(day), count: listed.length, rounds: listed.slice(0, QUIET_ROUNDS) } : null, next: next ?? null };
 }
 
 /** The viewer's own lane (any round type), for the own card and the Dock. Null when they have no round in progress. */

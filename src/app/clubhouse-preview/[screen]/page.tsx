@@ -9,7 +9,7 @@ import { heroToneFrom } from '@/clubhouse/ui/hero-tone';
 import { previewLightTime } from '@/clubhouse/lib/light';
 import { CoachHome, CoachHomeNoTeam } from '@/clubhouse/screens/home/CoachHome';
 import { LiveView } from '@/clubhouse/screens/live/LiveView';
-import { PREVIEW_LIVE_NOW, previewLive, previewOwn } from '@/clubhouse/preview/fixtures-live';
+import { PREVIEW_LIVE_NOW, PREVIEW_LIVE_QUALIFIERS, PREVIEW_LIVE_QUIET, previewLive, previewOwn } from '@/clubhouse/preview/fixtures-live';
 import { PlayerHome, PlayerHomeNoTeam } from '@/clubhouse/screens/home/PlayerHome';
 import { HOME_PLAN_NOW, previewHomePractice, previewPlayerHomePractice } from '@/clubhouse/preview/fixtures-home-practice';
 import { PreviewHomeParts } from '@/clubhouse/preview/PreviewHomeParts';
@@ -457,7 +457,7 @@ export default async function ClubhousePreview({
     },
     live: {
       path: '/golf/dashboard/live',
-      node: <LiveView initial={previewLive(state)} denied={state === 'denied'} frozen now={PREVIEW_LIVE_NOW} />,
+      node: <LiveView initial={previewLive(state)} denied={state === 'denied'} frozen now={PREVIEW_LIVE_NOW} qualifierNames={PREVIEW_LIVE_QUALIFIERS} quiet={PREVIEW_LIVE_QUIET} />,
     },
     'whats-new': {
       path: '/golf/dashboard/whats-new',

@@ -348,6 +348,17 @@ lanes whose Counting chip flipped and the team line's "n of m counting in", and 
 | 161608 | CH-16689 | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
 | 161609 | CH-16607 | `A_LINK_NARROWED_THE_LIVE_VIEW` | A link narrowed the live view (`?player=`, `?qualifier=`, `?event=`, `?type=`) |
 | 161610 | CH-16608 | `A_NARROWED_LIVE_VIEW_WITH_NOBODY_ON` | A narrowed live view with nobody on it |
+| 161611 | CH-16623 | `LIVE_TWO_OR_MORE_PLAYERS_ON_THE` | Live, two or more players on the board |
+| 161612 | CH-16624 | `LIVE_A_PLAYER_HAS_DROPPED_THREE_SHOTS` | Live, a player has dropped three shots in three holes, stalled 35 minutes, gone quiet, has every hole in and not posted, or is on a run |
+| 161613 | CH-16625 | `LIVE_PLAYERS_ARE_OUT_AND_NONE_OF` | Live, players are out and none of that is true |
+| 161614 | CH-16626 | `LIVE_THE_NEWEST_HOLES_POSTED` | Live, the newest holes posted |
+| 161615 | CH-16627 | `LIVE_THE_COURSE_MOST_PLAYERS_ARE_ON` | Live, the course most players are on |
+| 161616 | CH-16628 | `LIVE_A_HOLE_IS_OPENED` | Live, a hole is opened |
+| 161617 | CH-16629 | `LIVE_A_QUALIFIER_ROUND_IS_BEING_PLAYED` | Live, a qualifier round is being played |
+| 161618 | CH-16632 | `A_PLAYERS_ROUND_THREE_HOLES_OR_MORE` | A player’s round, three holes or more |
+| 161619 | CH-16633 | `A_PLAYERS_ROUND_SCORED_AS_IT_WAS` | A player’s round scored as it was played, 6 to 25 minutes a hole |
+| 161620 | CH-16634 | `LIVE_WITH_NOBODY_OUT` | Live with nobody out |
+| 161621 | CH-16635 | `LIVE_WITH_NOBODY_OUT_AND_A_TOURNAMENT` | Live with nobody out and a tournament or qualifier ahead |
 
 From the shell (P001): 11601 CH-1601, 11602 CH-1602, 11603 CH-1603,
 11604 CH-1604, 11605 CH-1605, 11606 CH-1606, 11607 CH-1607, 11608 CH-1608,

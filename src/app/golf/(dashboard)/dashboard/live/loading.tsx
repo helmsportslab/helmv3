@@ -1,13 +1,16 @@
+import { Clock, Eye } from 'lucide-react';
 import { LIVE_COPY } from '@/clubhouse/live/copy';
+import { BoardHead } from '@/clubhouse/live/HoleFigures';
+import { StatFigure } from '@/clubhouse/ui/Brass';
 import { PageHeader } from '@/clubhouse/ui/Header';
 import { PageLoading } from '@/clubhouse/ui/PageLoading';
 import { SkelLine, Skeleton } from '@/clubhouse/ui/States';
-import { Tile } from '@/clubhouse/ui/Tile';
+import { Tile, TileLoading } from '@/clubhouse/ui/Tile';
 import '@/clubhouse/styles/live.css';
 
 /**
  * The Live page on its way (GAP-S-32), in the loaded page's own boxes on a desk and on a phone: the head with its freshness
- * chip, the sort, one group of lanes and, where the desk has the room, where everyone is. What nobody knows yet (how many are
+ * chip, the sort, the green board and, where the desk has the room, the cards beside it. What nobody knows yet (how many are
  * out, which round types, who has finished) is not drawn. A phone's title sits in its bar, so the head here is the desk's.
  */
 export default function Loading() {
@@ -31,8 +34,15 @@ export default function Loading() {
       </div>
       <div className="ch-lv-split" inert aria-hidden="true">
         <div className="ch-lv-groups">
-          <Tile title={<SkelLine line={26} bar={16} width={168} />} flush list className="ch-lv-group">
-            <ul className="ch-lv-list">
+          <Tile title={<SkelLine line={26} bar={16} width={168} />} rank="lead" flush list className="ch-lv-group ch-lv-board ch-br-green ch-scoreboard">
+            <div className="ch-lv-bline">
+              {[72, 108, 84].map((w) => (
+                <StatFigure key={w} label={<SkelLine line={19} bar={11} width={w} />} value={'\u00a0'} />
+              ))}
+            </div>
+            <div className="ch-lv-list">
+            <BoardHead holes={[]} pars={new Map()} />
+            <ul className="ch-lv-rows">
               {[104, 88, 120, 96].map((name, i) => (
                 <li key={i} className="ch-lv-lane" data-density="full">
                   <div className="ch-lv-hit is-static">
@@ -62,22 +72,14 @@ export default function Loading() {
                 </li>
               ))}
             </ul>
+            </div>
           </Tile>
         </div>
         <div className="ch-lv-panel">
-          <Tile title={LIVE_COPY.everyone}>
-            <div className="ch-lv-ribbon">
-              {[0, 9].map((from) => (
-                <div key={from} className="ch-lv-ribbon__row">
-                  {Array.from({ length: 9 }, (_, i) => (
-                    <span key={i} className="ch-lv-ribbon__hole ch-num">
-                      {from + i + 1}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </Tile>
+          <div className="ch-tiles ch-lv-side">
+            <TileLoading title={LIVE_COPY.lookTitle} icon={Eye} rank="rim" flush list className="ch-lv-w" rows={3} lead trail />
+            <TileLoading title={LIVE_COPY.lastTitle} icon={Clock} flush list className="ch-lv-w" rows={5} lead trail />
+          </div>
         </div>
       </div>
     </PageLoading>

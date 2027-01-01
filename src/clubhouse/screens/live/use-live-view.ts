@@ -86,11 +86,19 @@ export interface LiveViewState {
   /** What the link narrowed the page to, and its name when it has one; null on the whole page. */
   narrowed: { to: LiveNarrowing; name: string | null } | null;
   everyone: LiveLane[];
+  /** Every lane the groups draw, whichever group it is in: what the widgets beside the board read. */
+  listed: LiveLane[];
+  /** The names of the qualifiers being played, by id, as the page read them. */
+  qualifierNames: Record<string, string>;
   selectedId: string | null;
   selected: LiveLane | null;
   /** The news the open round shows: what is on screen, and what a held update brings to it. */
   moments: readonly LiveMoment[];
   select: (id: string | null) => void;
+  /** Opens a round from a card that gives up its place to it: the pointer that held the list is over nothing now. */
+  openFromCard: (id: string) => void;
+  /** A pop-up over the list (a hole's scores) holds updates while it is open, as the round's sheet does. */
+  setPopup: (open: boolean) => void;
   /** Whether the desk draws the panel as a sheet: one value for the layout and the hold, so they never disagree. */
   narrow: boolean;
   /** The desk reports its own content width here (null when it is not laid out); the phone never does. */
@@ -110,13 +118,16 @@ function linkedRound(lanes: readonly LiveLane[], playerId: string | undefined, n
   return (out.find((l) => l.phase === 'on_course') ?? out[0] ?? ended[0])?.roundId ?? null;
 }
 
-export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = false, frozenNow?: number): LiveViewState {
+const NO_NAMES: Record<string, string> = {};
+
+export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = false, frozenNow?: number, qualifierNames: Record<string, string> = NO_NAMES): LiveViewState {
   const [filter, setFilter] = useState<'all' | LiveRoundType>('all');
   const [sort, setSortState] = useState<LiveSort>('to_par');
   const [announce, setAnnounceState] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(() => linkedRound(initial.lanes, scope?.playerId, frozenNow ?? Date.now()));
   const [pointer, setPointer] = useState(false);
   const [scrolling, setScrolling] = useState(false);
+  const [popup, setPopup] = useState(false);
   const scrollTimer = useRef<number | undefined>(undefined);
   // A sheet over the list holds updates back; the desktop panel beside it does not. The desk sets its width here, so a
   // wide window with the sidebar open, where the desk draws the sheet, holds updates too.
@@ -124,7 +135,7 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   const phoneSheet = useChPhone();
   const narrow = useNarrow(deskWidth);
   const sheet = phoneSheet || narrow;
-  const live = useLiveRounds({ initial, role: 'coach', scope, hold: pointer || scrolling || (sheet && selectedId != null), frozen });
+  const live = useLiveRounds({ initial, role: 'coach', scope, hold: pointer || scrolling || popup || (sheet && selectedId != null), frozen });
   const ticking = useNow();
   const now = frozenNow ?? ticking?.getTime() ?? null;
   const hours = useChClock();
@@ -206,10 +217,17 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
     narrowed,
     // Everyone the list draws who still has a hole to play: a lane the list has dropped (four hours without a word) isn't out.
     everyone: sortLanes([...groups.onCourse, ...groups.quiet], 'to_par'),
+    qualifierNames,
+    listed: [...groups.onCourse, ...groups.quiet, ...groups.finished],
     selectedId,
     selected,
     moments,
     select: setSelectedId,
+    openFromCard: (id) => {
+      setPointer(false);
+      setSelectedId(id);
+    },
+    setPopup,
     narrow,
     setDeskWidth,
     listRef,

@@ -1,4 +1,5 @@
 import { EMPTY_SNAPSHOT, beadOrder, thruOf, toParOf, type LiveHole, type LiveLane, type LivePhase, type LiveRoundType, type LiveSnapshot } from '../live/model';
+import type { QuietDay } from '../live/quiet-day';
 import { initials } from '../lib/names';
 
 /**
@@ -73,7 +74,8 @@ function lane(s: Spec): LiveLane {
     holes: hs,
     lastHoleAt: last,
     heardAt: ago(s.heard ?? 2),
-    startedAt: ago(200),
+    // Off the first tee one hole's time before the first score.
+    startedAt: ago((s.heard ?? 2) + 1 + thru * 14),
     endedAt: phase === 'posted' || phase === 'stopped' ? ago(s.endedAgo ?? 5) : null,
     seq: 1,
     source: 'live',
@@ -129,6 +131,22 @@ export const PREVIEW_LIVE_STATES: Record<string, LiveSnapshot> = {
   event: PREVIEW_LIVE_EVENT,
   longnames: PREVIEW_LIVE_LONG_NAMES,
   many: PREVIEW_LIVE_MANY,
+};
+
+export const PREVIEW_LIVE_QUALIFIERS: Record<string, string> = { [uid('qlive')]: 'Fall qualifier' };
+/** What the quiet page shows: the last day out and the next event. */
+export const PREVIEW_LIVE_QUIET: QuietDay = {
+  last: {
+    day: 'Sun, Oct 11',
+    count: 4,
+    rounds: [
+      { id: uid('rq1'), name: 'Priya Shah', course: 'Pine Hollow GC', total: 70, toPar: -2, holes: 18 },
+      { id: uid('rq2'), name: 'Sofia Reyes', course: 'Pine Hollow GC', total: 72, toPar: 0, holes: 18 },
+      { id: uid('rq3'), name: 'Mateo Lind', course: 'Pine Hollow GC', total: 76, toPar: 4, holes: 18 },
+      { id: uid('rq4'), name: 'Jonah Okafor', course: 'Oak Ridge', total: 39, toPar: 3, holes: 9 },
+    ],
+  },
+  next: { id: uid('ev1'), title: 'Fall Invitational', kind: 'tournament', day: 'Sat, Oct 17', time: '8:30 AM', place: 'Pine Hollow GC', href: `/golf/dashboard/calendar?event=${uid('ev1')}` },
 };
 
 export function previewLive(state: string | undefined): LiveSnapshot {
