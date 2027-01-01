@@ -1,19 +1,26 @@
 'use client';
 
-import { ArrowDownUp, ChevronRight, Flag, Radio } from 'lucide-react';
+import { ArrowDownUp, ChevronRight, Flag } from 'lucide-react';
 import Link from 'next/link';
+import { Fragment, type ReactNode } from 'react';
 import { LIVE_COPY, LIVE_ROUTE } from '../../live/copy';
 import { plural } from '../../lib/plural';
+import { BoardHead, boardHoles, sharedPars } from '../../live/HoleFigures';
+import type { QuietDay } from '../../live/quiet-day';
 import { PlayerLane } from '../../live/PlayerLane';
 import type { LiveGroups, LiveLane, LiveSort } from '../../live/model';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu, type MenuItem } from '../../ui/Menu';
 import { FAILURE_COPY } from '../../ui/Notices';
+import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { Tile } from '../../ui/Tile';
+import { QuietDayCards } from './QuietDayCards';
+import { BoardLine } from './live-widgets';
 import type { LiveViewState } from './use-live-view';
+import '../../styles/live-board.css';
 
 /** Pieces the phone and desktop live views share. */
 
@@ -23,31 +30,54 @@ const GROUPS: ReadonlyArray<{ key: keyof LiveGroups; title: (n: number) => strin
   { key: 'quiet', title: LIVE_COPY.notHeard, code: 'CH-16614' },
 ];
 
-export function LiveGroupsList({ v, onOpen, density }: { v: LiveViewState; onOpen: (l: LiveLane) => void; density: 'full' | 'compact' }) {
+/** One card of the page in its own section: a card that throws is named in place, and the rest keep working (GAP-S-10). */
+export function LiveWidget({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <SectionBoundary surface="live.widget" label={name} code="CH-16294">
+      {children}
+    </SectionBoundary>
+  );
+}
+
+/**
+ * The groups of players. The first one is the page's scoreboard: green, every hole a column where there is room, with the line that
+ * sums it up. `after` stands between it and the other groups.
+ */
+export function LiveGroupsList({ v, onOpen, density, after }: { v: LiveViewState; onOpen: (l: LiveLane) => void; density: 'full' | 'compact'; after?: ReactNode }) {
+  const shown = GROUPS.filter((g) => v.groups[g.key].length);
   return (
     <div ref={v.listRef} className="ch-lv-groups" data-ch-lv-list="" {...v.holdProps}>
-      {GROUPS.map((g) => {
+      {shown.map((g, i) => {
         const lanes = v.groups[g.key];
-        if (!lanes.length) return null;
+        const board = i === 0;
+        const holes = boardHoles(lanes);
         return (
-          <Tile key={g.key} title={g.title(lanes.length)} flush list code={g.code} className="ch-lv-group">
-            <ul className="ch-lv-list" aria-label={g.title(lanes.length)}>
-              {lanes.map((l) => (
-                <PlayerLane
-                  key={l.roundId}
-                  lane={l}
-                  density={density}
-                  now={v.now}
-                  hours={v.hours}
-                  change={v.live.changes.get(l.roundId)}
-                  reduced={v.reduced}
-                  selected={v.selectedId === l.roundId}
-                  onOpen={onOpen}
-                  actions
-                />
-              ))}
-            </ul>
-          </Tile>
+          <Fragment key={g.key}>
+            <Tile title={g.title(lanes.length)} flush list code={g.code} className={'ch-lv-group' + (board ? ' ch-lv-board ch-scoreboard' : '')}>
+              {board && <BoardLine lanes={lanes} now={v.now} />}
+              <div className="ch-lv-list">
+                <BoardHead holes={holes} pars={sharedPars(lanes)} />
+                <ul className="ch-lv-rows" aria-label={g.title(lanes.length)}>
+                  {lanes.map((l) => (
+                    <PlayerLane
+                      key={l.roundId}
+                      lane={l}
+                      holes={holes}
+                      density={density}
+                      now={v.now}
+                      hours={v.hours}
+                      change={v.live.changes.get(l.roundId)}
+                      reduced={v.reduced}
+                      selected={v.selectedId === l.roundId}
+                      onOpen={onOpen}
+                      actions
+                    />
+                  ))}
+                </ul>
+              </div>
+            </Tile>
+            {board && after}
+          </Fragment>
         );
       })}
     </div>
@@ -146,7 +176,7 @@ export function LiveFailed() {
 }
 
 /** Nobody on the course (CH-16619), or nobody from what a link narrowed the page to (CH-16608): the shared page empty state. */
-export function LiveEmpty({ v }: { v: LiveViewState }) {
+export function LiveEmpty({ v, quiet = null }: { v: LiveViewState; quiet?: QuietDay | null }) {
   if (v.narrowed)
     return (
       <EmptyState
@@ -163,17 +193,23 @@ export function LiveEmpty({ v }: { v: LiveViewState }) {
       />
     );
   return (
-    <EmptyState
-      size="page"
-      icon={Radio}
-      code="CH-16619"
-      title={LIVE_COPY.emptyTitle}
-      body={LIVE_COPY.emptyBody}
-      action={
+    <>
+      <Tile title={LIVE_COPY.emptyTitle.replace(/\.$/, '')} code="CH-16619" className="ch-lv-board ch-lv-rest ch-scoreboard">
+        <p className="ch-lv-rest__body">{LIVE_COPY.emptyBody}</p>
+        {/* The board with no scores on it: eighteen holes, and the first tee ringed where the next round starts. */}
+        <div className="ch-lv-rest__holes" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, i) => (
+            <span key={i} className="ch-lv-rest__hole ch-num" data-first={i === 0 ? '' : undefined}>
+              <span>{i + 1}</span>
+              <i />
+            </span>
+          ))}
+        </div>
         <Button data-ctl="CTL-P011-230" variant="secondary" leftIcon={Flag} href="/golf/dashboard/rounds">
           {LIVE_COPY.emptyAction}
         </Button>
-      }
-    />
+      </Tile>
+      {quiet && <QuietDayCards quiet={quiet} />}
+    </>
   );
 }

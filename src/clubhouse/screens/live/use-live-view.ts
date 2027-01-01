@@ -86,6 +86,10 @@ export interface LiveViewState {
   /** What the link narrowed the page to, and its name when it has one; null on the whole page. */
   narrowed: { to: LiveNarrowing; name: string | null } | null;
   everyone: LiveLane[];
+  /** Every lane the groups draw, whichever group it is in: what the widgets beside the board read. */
+  listed: LiveLane[];
+  /** The names of the qualifiers being played, by id, as the page read them. */
+  qualifierNames: Record<string, string>;
   selectedId: string | null;
   selected: LiveLane | null;
   /** The news the open round shows: what is on screen, and what a held update brings to it. */
@@ -110,7 +114,9 @@ function linkedRound(lanes: readonly LiveLane[], playerId: string | undefined, n
   return (out.find((l) => l.phase === 'on_course') ?? out[0] ?? ended[0])?.roundId ?? null;
 }
 
-export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = false, frozenNow?: number): LiveViewState {
+const NO_NAMES: Record<string, string> = {};
+
+export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = false, frozenNow?: number, qualifierNames: Record<string, string> = NO_NAMES): LiveViewState {
   const [filter, setFilter] = useState<'all' | LiveRoundType>('all');
   const [sort, setSortState] = useState<LiveSort>('to_par');
   const [announce, setAnnounceState] = useState(true);
@@ -206,6 +212,8 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
     narrowed,
     // Everyone the list draws who still has a hole to play: a lane the list has dropped (four hours without a word) isn't out.
     everyone: sortLanes([...groups.onCourse, ...groups.quiet], 'to_par'),
+    qualifierNames,
+    listed: [...groups.onCourse, ...groups.quiet, ...groups.finished],
     selectedId,
     selected,
     moments,

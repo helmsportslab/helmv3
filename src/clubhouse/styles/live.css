@@ -183,26 +183,26 @@ section.ch-lv-card {
    Sizes the reading roles drew a row's line at twice its own name, ran holes 10 to 18 into each other and cut the Out
    column off, so here they are declared again on the capped scale, as tokens.css does for the bars. The words around them
    (what a round is, its notes, Moments, how to read the card) keep growing. */
-:is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+:is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl) {
   --ch-type-footnote: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-caption: var(--ch-fw-500) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-headline: var(--ch-fw-600) calc(16 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl) {
     --ch-type-headline: var(--ch-fw-600) calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   }
 }
 
 /* On a 1x screen the caption is 13, as tokens.css draws it there. */
 @media (max-resolution: 1.5dppx) {
-  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl) {
     --ch-type-caption: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(17 * var(--ch-type-k)) var(--ch-font-sans);
   }
 }
 
 /* On a page small lines are 14 at least (ui.css, "Small lines are 14px at least"); a sheet outside it keeps the steps above. */
-main :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head) {
+main :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl) {
   --ch-type-footnote: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-caption: 500 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
 }

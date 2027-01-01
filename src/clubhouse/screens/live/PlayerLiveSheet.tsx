@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, Flag, MessageSquare } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { LIVE_COPY, MOMENTS_TITLE } from '../../live/copy';
 import { beadOrder, laneFreshness, laneSubline, nextHole, orderedHoles, thruText, toParText, toParWords, type LiveHole, type LiveLane, type LiveMoment } from '../../live/model';
 import { formatClock } from '../../lib/dates';
@@ -16,7 +16,9 @@ import { ScrollRegion } from '../../ui/ScrollRegion';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { useChClockText } from '../../lib/use-clock';
 import { messagesPrefillHref } from '../messages/prefill';
+import { PaceLine, RoundLine } from './RoundLine';
 import '../../styles/live.css';
+import '../../styles/live-board.css';
 
 /**
  * One player's round, in a sheet on the phone and a panel on a wide screen (4.3). Where they are is a hole, never a
@@ -205,7 +207,9 @@ export function PlayerLiveBody({
         </p>
       )}
       {/* A round that is over is on no hole: its card says the rest. */}
+      <PaceLine lane={lane} now={now} />
       {next && <CourseRibbon lanes={[lane]} label={`${lane.name}, where they are`} />}
+      <RoundLine lane={lane} />
       <LiveScorecard lane={lane} />
       {list.length > 0 && (
         <section className="ch-lv-moments" aria-label={MOMENTS_TITLE} data-ch-code="CH-16617">
@@ -268,8 +272,14 @@ export function PlayerLiveSheet({
   onClose: () => void;
 }) {
   const sub = lane ? roundLine(lane) : '';
+  // Opened from a hole's pop-up, the row that opened it is gone by the time this closes: focus goes to the player's own row.
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (lane) last.current = lane.roundId;
+  }, [lane]);
+  const ownRow = () => (last.current ? document.querySelector<HTMLElement>(`[data-round="${CSS.escape(last.current)}"] .ch-lv-hit`) : null);
   return (
-    <Modal open={!!lane} onClose={onClose} title={lane?.name ?? 'Live round'} description={sub} width={520} head="large">
+    <Modal open={!!lane} onClose={onClose} title={lane?.name ?? 'Live round'} description={sub} width={520} head="large" fallbackFocus={ownRow}>
       {lane && <PlayerLiveBody lane={lane} moments={moments} now={now} coach={coach} hours={hours} />}
     </Modal>
   );

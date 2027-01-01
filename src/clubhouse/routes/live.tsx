@@ -1,7 +1,7 @@
 import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
-import { loadEventScope, loadLiveRounds, loadScopeName } from '../data/live-rounds';
-import { scopeFromParams, type LiveScope } from '../live/scope';
+import { loadEventScope, loadLiveRounds, loadQualifierNames, loadQuietDay, loadScopeName } from '../data/live-rounds';
+import { narrowingOf, scopeFromParams, type LiveScope } from '../live/scope';
 import { LiveDenied, LiveNoTeam, LiveView } from '../screens/live/LiveView';
 import { resolveClubhouseTeam } from './team';
 import '../styles/live.css';
@@ -31,5 +31,9 @@ export async function ClubhouseLiveRoute({ params }: { params: Record<string, st
     loadScopeName({ teamId: team.teamId, scope }),
   ]);
   if (scope.playerId || scope.qualifierId) scope = { ...scope, label: name };
-  return <LiveView initial={snapshot} scope={scope} />;
+  // The qualifiers' names, or, with nobody out on the whole page, what the quiet page shows instead.
+  const qualifierIds = [...new Set(snapshot.lanes.flatMap((l) => (l.qualifierId ? [l.qualifierId] : [])))];
+  const quietPage = !snapshot.lanes.length && !snapshot.events.length && !snapshot.error && !narrowingOf(scope);
+  const [qualifierNames, quiet] = await Promise.all([loadQualifierNames({ teamId: team.teamId, ids: qualifierIds }), quietPage ? loadQuietDay({ teamId: team.teamId }) : null]);
+  return <LiveView initial={snapshot} scope={scope} qualifierNames={qualifierNames} quiet={quiet} />;
 }

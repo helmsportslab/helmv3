@@ -123,8 +123,8 @@ LIVE (routed, coach; P-6, 2026-10-25)
 Route:                   /golf/dashboard/live (scope from the address, live/scope.ts)
 Page:                    src/app/golf/(dashboard)/dashboard/live/page.tsx (no coach profile -> NotRebuilt, coach only)
 Clubhouse route adapter: src/clubhouse/routes/live.tsx ClubhouseLiveRoute (LiveNoTeam, LiveDenied)
-Server loader:           src/clubhouse/data/live-rounds.ts loadLiveRounds, loadEventScope
-Screen:                  src/clubhouse/screens/live/LiveView.tsx, LiveViewPhone.tsx, PlayerLiveSheet.tsx, use-live-view.ts
+Server loader:           src/clubhouse/data/live-rounds.ts loadLiveRounds, loadEventScope, loadQualifierNames, loadQuietDay (reads only)
+Screen:                  src/clubhouse/screens/live/LiveView.tsx, LiveViewPhone.tsx, PlayerLiveSheet.tsx, use-live-view.ts, live-widgets.tsx, QuietDayCards.tsx, RoundLine.tsx (figures: live/insights.ts)
 
 RECOVER (routed, player)
 Route:                   /golf/dashboard/rounds/recover (?from=submit)

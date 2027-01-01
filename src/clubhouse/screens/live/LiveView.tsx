@@ -9,6 +9,7 @@ import { EmptyState } from '../../ui/States';
 import { FreshnessChip } from '../../live/FreshnessChip';
 import { LiveAnnouncer } from '../../live/LiveAnnouncer';
 import type { LiveSnapshot } from '../../live/model';
+import type { QuietDay } from '../../live/quiet-day';
 import type { LiveScope } from '../../live/scope';
 import { RovingRows } from '../../ui/RovingRows';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -16,9 +17,10 @@ import { useChPhone } from '../../lib/use-phone';
 import { PageHeader } from '../../ui/Header';
 import { Tile } from '../../ui/Tile';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
-import { CourseRibbon, PlayerLiveBody, PlayerLiveSheet, PlayerPanelHead } from './PlayerLiveSheet';
+import { PlayerLiveBody, PlayerLiveSheet, PlayerPanelHead } from './PlayerLiveSheet';
 import { LiveViewPhone } from './LiveViewPhone';
-import { LiveEmpty, LiveEvents, LiveFailed, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
+import { LiveEmpty, LiveEvents, LiveFailed, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, LiveWidget, UpdatedPill } from './live-parts';
+import { CourseNowTile, LastScores, QualifierNowTile, WorthALook } from './live-widgets';
 import { useLiveView, type LiveViewState } from './use-live-view';
 import '../../styles/live.css';
 
@@ -31,12 +33,12 @@ const LIVE_KEYS: readonly ChPageKey[] = [{ label: 'Refresh now', keys: ['R'] }];
  * right (a sheet below 1080 px, or whenever the desk itself is narrower than the split needs). Server data first; the
  * polls change only what changed.
  */
-export function LiveView({ initial, scope, denied = false, frozen = false, now }: { initial: LiveSnapshot; scope?: LiveScope; denied?: boolean; frozen?: boolean; now?: number }) {
-  const v = useLiveView(initial, scope, frozen, now);
+export function LiveView({ initial, scope, denied = false, frozen = false, now, qualifierNames, quiet = null }: { initial: LiveSnapshot; scope?: LiveScope; denied?: boolean; frozen?: boolean; now?: number; qualifierNames?: Record<string, string>; quiet?: QuietDay | null }) {
+  const v = useLiveView(initial, scope, frozen, now, qualifierNames);
   const phone = useChPhone();
   if (denied) return <LiveDenied />;
-  if (phone) return <LiveViewPhone v={v} />;
-  return <LiveViewDesk v={v} />;
+  if (phone) return <LiveViewPhone v={v} quiet={quiet} />;
+  return <LiveViewDesk v={v} quiet={quiet} />;
 }
 
 /**
@@ -71,7 +73,7 @@ export function LiveNoTeam() {
   );
 }
 
-function LiveViewDesk({ v }: { v: LiveViewState }) {
+function LiveViewDesk({ v, quiet }: { v: LiveViewState; quiet: QuietDay | null }) {
   // The desk's own content width goes to the shared state from a layout effect: a state update there re-renders before
   // the browser paints, so a desk too narrow for the split never draws the panel and then folds it, and the live hold
   // reads the same value.
@@ -101,6 +103,14 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
   const { selectedId, select } = v;
   // The first paint draws the panel at rest; coming back to it from a round is a change of view, and fades in.
   const [returned, setReturned] = useState(false);
+  // A card beside the board gives its place to the round it opens, so focus goes to that player's row, where Escape also leaves it.
+  const beside = {
+    ...v,
+    select: (id: string | null) => {
+      select(id);
+      if (id) window.requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-round="${CSS.escape(id)}"] .ch-lv-hit`)?.focus({ preventScroll: true }));
+    },
+  };
   const close = useCallback(() => {
     if (!selectedId) return;
     select(null);
@@ -145,7 +155,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
       {failed ? (
         <LiveFailed />
       ) : total === 0 ? (
-        v.events.length ? <LiveEvents v={v} /> : <LiveEmpty v={v} />
+        v.events.length ? <LiveEvents v={v} /> : <LiveEmpty v={v} quiet={quiet} />
       ) : (
         <div className="ch-lv-split" data-panel={narrow ? 'sheet' : 'side'}>
           {/* The lanes and the panel are sections (GAP-S-10): one that throws is named in place, and the other keeps working. */}
@@ -153,13 +163,19 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
             {/* One column of the split, whatever it holds. */}
             <div className="ch-lv-main">
               <LiveEvents v={v} />
-              <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} />
+              <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} after={<LiveWidget name={LIVE_COPY.courseTitle}><CourseNowTile v={v} /></LiveWidget>} />
+              {/* With no room for a second column the widgets follow the board. */}
+              {narrow && (
+                <div className="ch-tiles ch-lv-side" data-row="" {...v.holdProps}>
+                  <SideWidgets v={v} />
+                </div>
+              )}
             </div>
             {/* Inside the boundary, so the rows it walks are the ones drawn; the loaded desk, never its skeleton (live/loading.tsx). */}
             <RovingRows selector=".ch-lv-hit" within=".ch-lv--desk[aria-labelledby]" />
           </SectionBoundary>
           {!narrow && (
-            <aside className="ch-lv-panel" data-lenis-prevent="" aria-label={v.selected ? `${v.selected.name}, round` : LIVE_COPY.everyone}>
+            <aside className="ch-lv-panel" data-lenis-prevent="" aria-label={v.selected ? `${v.selected.name}, round` : LIVE_COPY.lookTitle}>
               {v.selected ? (
                 <Tile
                   key={v.selected.roundId}
@@ -173,11 +189,9 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
                   </SectionBoundary>
                 </Tile>
               ) : (
-                <Tile title={LIVE_COPY.everyone} code="CH-16618" className={returned ? 'ch-lv-panel__round' : undefined}>
-                  <SectionBoundary surface="live.ribbon" label={LIVE_COPY.everyone} code="CH-16294">
-                    <CourseRibbon lanes={v.everyone} label={LIVE_COPY.everyone} />
-                  </SectionBoundary>
-                </Tile>
+                <div className={'ch-tiles ch-lv-side' + (returned ? ' ch-lv-panel__round' : '')} {...v.holdProps}>
+                  <SideWidgets v={beside} />
+                </div>
               )}
             </aside>
           )}
@@ -186,6 +200,23 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
       <LiveAnnouncer moments={v.live.moments} enabled={v.announce} />
       {narrow && <PlayerLiveSheet lane={v.selected} moments={v.moments} now={v.now} coach hours={v.hours} onClose={() => v.select(null)} />}
     </main>
+  );
+}
+
+/** The cards beside the board: each is its own section, so one that throws is named in place. */
+function SideWidgets({ v }: { v: LiveViewState }) {
+  return (
+    <>
+      <LiveWidget name={LIVE_COPY.lookTitle}>
+        <WorthALook v={v} />
+      </LiveWidget>
+      <LiveWidget name={LIVE_COPY.lastTitle}>
+        <LastScores v={v} rows={6} />
+      </LiveWidget>
+      <LiveWidget name={LIVE_COPY.qualifierTitle(1)}>
+        <QualifierNowTile v={v} />
+      </LiveWidget>
+    </>
   );
 }
 
