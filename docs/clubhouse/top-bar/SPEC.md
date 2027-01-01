@@ -114,7 +114,7 @@ meta lines.
 
 Where this section and section 3 differ, this section wins.
 
-- **Jump to**: each tile says the phone menu's figure for its section (`11 players`, `78.7 average`), from the same read,
+- **Jump to**: each tile says the phone menu's figure for its section (`11 players`, `30-day avg 78.7`), from the same read,
   asked for as the search opens.
 - **Start**: the role's own actions, before anything is typed.
 - **Next event**: on every screen, with the week and how many are going. On a desktop it stands below
@@ -123,4 +123,4 @@ Where this section and section 3 differ, this section wins.
   are, and it says how many), the line behind it and the last round, read for that one player once they have
   been the match for 180 ms (`data/palette-figures.ts`). The list itself stays names and ids (decision 16). The server takes
   the team from the session and answers only for an active player on it.
-- **Switch team**: the current team says its size and average.
+- **Switch team**: the current team says its size and its 30-day average, named so because Home's own is the last ten rounds.

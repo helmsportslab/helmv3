@@ -422,7 +422,8 @@ export function menuTiles(
         if (role === 'player' && id === 'stats' && !a) return { figure: '—', line: 'Your trends', hot: false };
         if (role === 'player' && id === 'stats' && !last && a?.toPar != null) return { figure: fmtToPar(a.toPar), line: 'To par on average', hot: false };
         if (!a) return { figure: '—', line: last ? 'No counted rounds yet' : 'No rounds yet', hot: false };
-        const line = { says: role === 'coach' ? 'team average' : 'average', brief: `${fmtAvg(a.value)} average`, ...(extra.scores && extra.scores.length > 1 ? { scores: extra.scores } : {}) };
+        // The card and the team list stand over Home, whose own average is the last ten rounds: theirs says it is thirty days.
+        const line = { says: !a.lastOn ? '30-day average' : role === 'coach' ? 'team average' : 'average', brief: a.lastOn ? `${fmtAvg(a.value)} average` : `30-day avg ${fmtAvg(a.value)}`, ...(extra.scores && extra.scores.length > 1 ? { scores: extra.scores } : {}) };
         const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
         // Rounds older than the 30-day window: say which rounds and up to when, so the average never reads as the last round's score.
         if (a.lastOn) return { figure: fmtAvg(a.value), line: `${a.rounds && a.rounds > 1 ? `Last ${a.rounds} rounds, to` : 'Last round'} ${dayMonth(a.lastOn)}`, hot: false, ...line };

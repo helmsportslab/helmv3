@@ -899,10 +899,9 @@
 /* The sidebar's team list and identity: the team you are on and who you are carry the brass. */
 .ch-tsw .ch-tsw__name small {
   display: block;
-  overflow: hidden;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .ch-sidebar .ch-identity .ch-avatar {
   outline: 1.5px solid var(--ch-brass);
