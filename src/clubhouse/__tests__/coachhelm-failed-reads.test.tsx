@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import './dialog-polyfill';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -256,12 +256,11 @@ describe('Ask, with a read failed', () => {
     expect(d.pulse?.missing).toEqual(['rounds']);
     expect(d.suggestions.map((s) => s.id)).toContain('brief');
     expect(d.suggestions.map((s) => s.id)).not.toContain('strokes');
-    render(wrap(<AskHomeA data={d} heroComposer={null} onAsk={vi.fn()} />));
+    // The cards land once the team's rounds are read.
+    await act(async () => void render(wrap(<AskHomeA data={d} heroComposer={null} onAsk={vi.fn()} />)));
     expect(code('CH-13322')).toBeNull();
     expect(code('CH-13325')).toBeNull();
     expect(code('CH-13226')).toBeNull();
-    // The findings and what did not load are in the sheet the home’s one line opens (RD-010).
-    fireEvent.click(document.querySelector('button.ch-aka-line')!);
     expect(document.querySelector('.ch-aka-home__cover')).toBeNull();
     // The live home never says a team has nothing recorded when the read failed, and says what did not load.
     expect(document.querySelector('.ch-aka-setup')).toBeNull();
@@ -281,7 +280,8 @@ describe('Ask, with a read failed', () => {
     const res = await loadAskCoachHelm();
     if (res.status !== 'ready') throw new Error('not ready');
     expect(res.data.pulse).toBeNull();
-    render(wrap(<AskHomeA data={res.data} onAsk={vi.fn()} />));
+    // The cards land once the team's rounds are read.
+    await act(async () => void render(wrap(<AskHomeA data={res.data} onAsk={vi.fn()} />)));
     expect(document.querySelector('.ch-aka-home')?.textContent).toContain('I couldn’t check what’s new just now');
     expect(document.querySelector('.ch-aka-home')?.textContent).not.toContain('Nothing stands out');
   });
@@ -289,7 +289,8 @@ describe('Ask, with a read failed', () => {
   it('the phone with a pulse that loaded draws no notice', async () => {
     const res = await loadAskCoachHelm();
     if (res.status !== 'ready') throw new Error('not ready');
-    render(wrap(<AskHomeA data={res.data} onAsk={vi.fn()} />));
+    // The cards land once the team's rounds are read.
+    await act(async () => void render(wrap(<AskHomeA data={res.data} onAsk={vi.fn()} />)));
     expect(code('CH-13223')).toBeNull();
   });
 });

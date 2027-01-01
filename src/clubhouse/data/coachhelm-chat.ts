@@ -17,6 +17,7 @@ import { isCountableRound } from '@/lib/golf/round-countable';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
 import { loadAskDigestCard } from './ask-digest';
+import { loadPlayerAskBoard, loadTeamAskRounds, pulseBoard } from './coachhelm-chat-board';
 import { askLinkHref } from './coachhelm-chat-links';
 import { countsForScoring, lastTenFloor } from './season';
 import { pulseItemsThatStand, pulseMissing } from './coachhelm-shape';
@@ -189,12 +190,16 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
   const asked = conversationId?.trim() || null;
   const wanted = asked && UUID.test(asked) ? asked : null;
   const sb = await createClient();
-  const [pulse, conversations, thread, digest] = await Promise.all([
+  // Not waited for: a year of a full team's rounds would hold the whole page back, the box and the chats with it.
+  const rounds = loadTeamAskRounds(sb, ctx.roster, ctx.timezone);
+  const [pulse, conversations, thread, digest, knows, firstName] = await Promise.all([
     getCoachProgramPulse(),
     readConversations(sb),
     wanted ? readThread(sb, wanted) : Promise.resolve(null),
     // The newest post-event digest (held table: null until it is applied, and null on a failed read).
     loadAskDigestCard(sb, ctx.coach_id, ctx.team_id, ctx.timezone),
+    askKnows(sb, ctx, wanted),
+    coachFirstName(sb, ctx.coach_id),
   ]);
 
   // A pulse some of whose reads failed: an item made from a failed read is not drawn (no rounds read is "no player has a round"), the
@@ -213,6 +218,8 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
   // The openers read the rounds counts; with the rounds unread they are the ones that assert nothing ("Brief me"), not "no rounds yet".
   const counted = pulse && roundsFailed ? { ...pulse, players_without_rounds: 0, players_with_recent_rounds: 0 } : pulse;
 
+  const next = pulseBoard(pulse, ctx.timezone, new Date());
+
   const data: ChAskData = {
     coachId: ctx.coach_id,
     teamName: ctx.team_name,
@@ -229,9 +236,10 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
     thread: thread?.kind === 'found' ? thread.thread : null,
     notFound: (!!asked && !wanted) || thread?.kind === 'missing',
     threadFailed: thread?.kind === 'failed',
-    knows: await askKnows(sb, ctx, wanted),
-    firstName: await coachFirstName(sb, ctx.coach_id),
+    knows,
+    firstName,
     digest,
+    boardSoon: rounds.then((r) => ({ ...r, ...next })),
   };
   return { status: 'ready', data };
 }
@@ -311,7 +319,11 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
     log('player bucket', new Error('the weekly Ask allowance did not read'));
     return { status: 'failed', player: true };
   }
-  const [rounds, focus] = await Promise.all([playerRounds(sb, ctx.player_id, ctx.timezone), playerFocus(sb, ctx.player_id)]);
+  const [rounds, focus, board] = await Promise.all([
+    playerRounds(sb, ctx.player_id, ctx.timezone),
+    playerFocus(sb, ctx.player_id),
+    loadPlayerAskBoard(sb, ctx.player_id, ctx.timezone),
+  ]);
   return {
     status: 'ready',
     data: {
@@ -331,6 +343,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
       // The player's context carries the display name only; 'You' is its stand-in for a profile with no name.
       firstName: ctx.roster[0]?.name && ctx.roster[0].name !== 'You' ? ctx.roster[0].name.split(' ')[0] : undefined,
       focus,
+      board,
     },
   };
 }

@@ -32,7 +32,7 @@ afterEach(cleanup);
 describe('the task card in option A (BUILD step 5)', () => {
   it('heads the card with its own tile and one quiet line for who it reaches', () => {
     show();
-    expect(card().querySelector('.hd .ch-akt-tile svg')).not.toBeNull();
+    expect(card().querySelector('.hd > .ch-br-seat svg')).not.toBeNull();
     expect(card().querySelector('.hd .tt b')?.textContent).toBe('New focus');
     expect(card().querySelector('.hd .ch-akt-sub')?.textContent).toBeTruthy();
   });

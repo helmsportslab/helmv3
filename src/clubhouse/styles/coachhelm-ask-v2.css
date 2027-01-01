@@ -167,7 +167,7 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-out .ask.is-off { opacity: 0.5; }
 
 /* AK8: tone and CoachHelm knows, under the chats. */
-.ch-ak-settings .ch-ak-knows { border-top: 0; padding: 0; gap: 16px; }
+.ch-ak-settings .ch-ak-knows { border-top: 0; padding: var(--ch-space-1) 0; gap: 16px; }
 .ch-ak-knows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 12px; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
 /* Three tones in a narrow rail: each label stays whole. */
 .ch-ak-knows .ch-seg__b { min-width: 0; padding-inline: 4px; white-space: nowrap; }
@@ -509,11 +509,26 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-knows form .acts button[type='button'] { color: var(--ch-text-secondary); }
 
 /* What CoachHelm can see. */
-.ch-ak-see { display: grid; margin: 0; }
-.ch-ak-see > div { display: grid; gap: 2px; padding: 12px 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
-.ch-ak-see > div:first-child { border-top: 0; padding-top: 0; }
+/* What CoachHelm can see, grouped by what it does there; each area on the brass seat Ask's rows use. */
+.ch-ak-see { display: grid; gap: var(--ch-space-3); padding-block: var(--ch-space-1); }
+.ch-ak-see section,
+.ch-ak-knows__card { min-width: 0; padding: var(--ch-space-4); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+.ch-ak-see h3,
+.ch-ak-knows .ch-ak-knows__card h3 { margin: 0; font: var(--ch-type-headline); color: var(--ch-text-primary); letter-spacing: var(--ch-track-16); }
+.ch-ak-see dl { margin: 0; }
+.ch-ak-see dl > div { position: relative; padding: var(--ch-space-3) 0 var(--ch-space-3) calc(var(--ch-space-10) + var(--ch-space-1)); border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-ak-see dl > div:first-child { border-top: 0; }
+.ch-ak-see dl > div:last-child { padding-bottom: 0; }
+.ch-ak-see dt .ch-br-seat { position: absolute; inset: var(--ch-space-3) auto auto 0; }
 .ch-ak-see dt { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); color: var(--ch-text-primary); letter-spacing: var(--ch-track-15); }
 .ch-ak-see dd { margin: 0; font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
+/* The settings: one card for each thing a coach can set. */
+.ch-ak-settings .ch-ak-knows { gap: var(--ch-space-3); }
+.ch-ak-knows__card { display: grid; gap: var(--ch-space-2); }
+.ch-ak-knows__d { margin: 0; font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
+.ch-ak-knows__row { display: flex; align-items: center; gap: var(--ch-space-3); width: 100%; min-height: var(--ch-target-min); padding: 0; border: 0; border-radius: var(--ch-radius-md); background: none; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); text-align: left; cursor: pointer; }
+.ch-ak-knows__row[data-ch-pressed] { background: var(--ch-accent-tint); }
+.ch-ak-knows__go { margin-inline-start: auto; color: var(--ch-text-tertiary); }
 
 /* In the one-row box the chips take their own row above it. */
 .ch-ak-root .ch-ask-cmp.is-dock .ch-ask-cmp__box:has(.ch-ak-cscope) { flex-wrap: wrap; }

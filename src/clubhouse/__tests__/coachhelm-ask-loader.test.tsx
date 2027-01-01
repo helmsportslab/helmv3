@@ -8,7 +8,7 @@ import type { ReactElement } from 'react';
 
 const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
-const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
+const tables = vi.hoisted((): import('./supabase-fake').ChFakeHandle => ({ current: {} }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
 const ctxState = vi.hoisted(() => ({ ctx: null as unknown, error: null as unknown, pulse: null as unknown }));
 vi.mock('@/lib/coachhelm/v3/chat/request-cache', () => ({
@@ -88,6 +88,19 @@ beforeEach(() => {
 });
 
 describe('loadAskCoachHelm', () => {
+  it('does not wait for the team’s rounds: the page is ready while they are still being read, and a failed read says so', async () => {
+    let answer!: () => void;
+    const held = new Promise<void>((done) => (answer = done));
+    tables.current.golf_rounds = { data: null, error: { message: 'dropped' } };
+    tables.gate = (table) => (table === 'golf_rounds' ? held : undefined);
+    const res = await load().finally(() => (tables.gate = undefined));
+    if (res.status !== 'ready') throw new Error(res.status);
+    expect(res.data.board).toBeUndefined();
+    expect(res.data.conversations.list).toHaveLength(2);
+    answer();
+    await expect(res.data.boardSoon).resolves.toMatchObject({ failed: true, strokes: null, scoring: null });
+  });
+
   it('a deleted (archived) chat is neither listed nor opened, History is bounded, and a thread reads its newest page', async () => {
     const seen: Record<string, Array<[string, unknown[]]>> = {};
     const conv = tables.current.golf_coachhelm_chat_conversations as (f: Array<[string, unknown[]]>) => unknown;

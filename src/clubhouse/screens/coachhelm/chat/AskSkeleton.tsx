@@ -2,7 +2,13 @@
 import "../../../styles/coachhelm-ask.css";
 import "../../../styles/coachhelm-ask-v2.css";
 import "../../../styles/coachhelm-ask-a.css";
+import "../../../styles/coachhelm-ask-board.css";
+import { CalendarDays, ChartNoAxesColumn, Flag, MessageCircleQuestion, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { SkelLine, Skeleton } from "../../../ui/States";
+import { BrassSeat } from "../../../ui/Brass";
+import { HelmGlyph } from "../../../ui/HelmGlyph";
+import { TileLoading } from "../../../ui/Tile";
 import { AskLoadingTop } from "./AskBack";
 
 /**
@@ -14,8 +20,8 @@ import { AskLoadingTop } from "./AskBack";
  * The switch is not drawn here: it is the route's, above the view (SwitchFrame, N13C-67), and loading.tsx holds it in that place.
  * Desktop is drawn in the loaded page's own classes (WebKit 1280 and 1440, 2026-10-29), so the existing layout places it: the
  * chats panel's head, New chat, search and two groups of rows (a coach's; a player has no chats column,
- * `is-solo`); the chat's "New chat" head, then the new chat's home (HomeA.tsx) in its own classes: the mark, the greeting, the
- * box and the one line. A phone draws the same three over the box's capsule.
+ * `is-solo`); the chat's "New chat" head, then the new chat's home (HomeA.tsx) in its own classes: the seat, the greeting, the
+ * box and the cards. A phone draws the same three over the box's capsule.
  *
  * It wears the look the page will have (`ch-ask-a`), so the phone's top bar is paper from the first frame: without it the shell's
  * forest bar stood over the skeleton and turned to paper as the page landed (review, 21 Dec 2026).
@@ -50,23 +56,84 @@ function ThreadShape() {
   );
 }
 
-/** The home on its way (RD-010): the helm, the greeting, the box on a desk, and the one line, where HomeA puts them. */
-function HomeShape({ desk }: { desk?: boolean }) {
-  const mark = desk ? 52 : 44;
+const SCORING = { title: 'Scoring', icon: ChartNoAxesColumn };
+
+/**
+ * The cards on their way. Also the open page's own, while a team's rounds are still being read (AskHomeBoard): `between` is what the page
+ * already has for the place between the two rows.
+ */
+export function AskCardsLoading({ desk = false, player = false, inPage = false, between }: { desk?: boolean; player?: boolean; /** In the open page it says it is loading. In the skeleton the whole page does. */ inPage?: boolean; between?: ReactNode }) {
+  return (
+    <div className="ch-akb is-arriving" {...(inPage ? { role: 'status', 'aria-busy': true, 'aria-label': 'Loading your team’s figures' } : {})}>
+      <div className="ch-akb__row is-lead">
+        <div className="ch-akb-sg ch-br-green ch-br-frame is-loading">
+          <header>
+            <h3>Where the strokes go</h3>
+            {/* A phone puts the coach's longer window on a line of its own. */}
+            <SkelLine line={18} bar={10} width={desk || player ? 120 : 220} />
+          </header>
+          <div className="ch-akb-sg__total">
+            <SkelLine line={18} bar={10} width={76} />
+            <SkelLine line={48} bar={32} width={104} />
+          </div>
+          <ul>
+            {(['tee', 'target', 'chip', 'putt'] as const).map((g) => (
+              <li key={g}>
+                <BrassSeat icon={g} size={36} tone="quiet" />
+                <SkelLine line={40} bar={12} width={140} />
+              </li>
+            ))}
+          </ul>
+          <footer>
+            <SkelLine line={18} bar={10} width={130} />
+          </footer>
+        </div>
+        <div className="ch-akb__side">
+          {player ? (
+            <>
+              <TileLoading title="Last round" icon={Flag} rank="rim" level={3} rows={2} />
+              <TileLoading title="Your focus" level={3} rows={2} />
+            </>
+          ) : (
+            <TileLoading title="Worth a look" rank="rim" level={3} rows={3} lead />
+          )}
+        </div>
+      </div>
+      {between}
+      {desk && (
+        <div className="ch-akb__row">
+          {(player ? [SCORING, { title: 'Good questions', icon: MessageCircleQuestion }] : [{ title: 'Next up', icon: CalendarDays }, { title: 'On the move', icon: TrendingUp }, SCORING]).map((t) => (
+            <TileLoading key={t.title} {...t} level={3} rows={3} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The home on its way: the helm and the cards are already themselves, with bars only where the words and figures land (HomeA, HomeBoard). */
+function HomeShape({ desk = false, player = false }: { desk?: boolean; player?: boolean }) {
   return (
     <div className={'ch-aka-home' + (desk ? ' is-desk' : '')}>
       <div className="ch-aka-home__hi">
-        <Skeleton width={mark} height={mark} radius={mark / 2} />
-        <SkelLine line={41} bar={28} width={desk ? 348 : 300} />
+        <span className="ch-aka-home__mark">
+          <HelmGlyph size={desk ? 36 : 30} />
+        </span>
+        <div>
+          <SkelLine line={desk ? 41 : 34} bar={desk ? 26 : 22} width={desk ? 320 : 220} />
+          <SkelLine line={20} bar={12} width={desk ? 420 : 260} />
+          {!desk && <SkelLine line={20} bar={12} width={150} />}
+        </div>
       </div>
       {desk && (
         <div className="ch-aka-home__box">
-          <Skeleton width="100%" height={162} radius={26} shape="solid" />
+          <div className="ch-akb-skbox">
+            <Skeleton width={180} height={26} radius={13} />
+            <SkelLine line={44} bar={14} width={150} />
+          </div>
         </div>
       )}
-      <div className="ch-ask-sk__line">
-        <SkelLine line={44} bar={14} width={176} />
-      </div>
+      <AskCardsLoading desk={desk} player={player} />
     </div>
   );
 }
@@ -121,11 +188,11 @@ export function AskSkeleton({
                 className="ch-ask-scroll is-home ch-ask-sk__desk"
                 aria-hidden="true"
               >
-                <HomeShape desk />
+                <HomeShape desk player={player} />
               </div>
               {/* The phone's shape (CSS shows one or the other), over the capsule of the box. */}
               <div className="ch-ask-sk__ph" aria-hidden="true">
-                <HomeShape />
+                <HomeShape player={player} />
                 <Skeleton width="100%" height={56} radius={28} />
               </div>
             </>

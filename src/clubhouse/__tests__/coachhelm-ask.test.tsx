@@ -79,6 +79,7 @@ import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome'
 import { ClubhouseMarker } from '../shell/context';
 import { ToastProvider } from '../ui/Toast';
 import { ASK_NOW, PREVIEW_ASK_DATA, PREVIEW_ASK_NOROUNDS } from '../preview/fixtures-ask';
+import { homeStarters } from '../screens/coachhelm/chat/home-a';
 import { ASK_MSGS_ACTION, ASK_MSGS_ANSWER } from '../preview/fixtures-ask-thread';
 
 /** A chat's link by its title: the row also says when the chat was last used. */
@@ -615,11 +616,11 @@ describe('the new chat page (phone)', () => {
     phoneState.on = true;
   });
 
-  it('with no recorded round the line says what is left and opens the steps, and nothing claims what stands out', async () => {
+  it('with no recorded round the home says what is left, and nothing claims what stands out', () => {
     show(ready(PREVIEW_ASK_NOROUNDS));
-    await userEvent.click(screen.getByRole('button', { name: /steps? and I can start/ }));
+    expect(screen.getByRole('heading', { name: /steps? and I can start/ })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Setup' })).toBeInTheDocument();
-    expect(document.querySelector('.ch-aka-cards')).toBeNull();
+    expect(document.querySelector('.ch-akb-look')).toBeNull();
     expect(document.querySelector('.ch-aka-home')!.textContent).not.toContain('Nothing stands out');
   });
 
@@ -1197,45 +1198,40 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     </LazyMotion>
   );
 
-  /** The sheet the home’s one line opens (RD-010). */
-  const openSheet = async () => {
-    await userEvent.click(document.querySelector<HTMLButtonElement>('button.ch-aka-line')!);
-    return within(document.querySelector<HTMLElement>('dialog.ch-ak-line')!);
-  };
   /** The questions that rise when the box is tapped with nothing in it. */
   const tapBox = async () => {
     await userEvent.click(box());
     return within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
   };
 
-  it('on the desk (step 10): the page is option A’s, the composer in it, and one line under it', () => {
+  it('on the desk (step 10): the page is option A’s, the composer in it, and the cards under it', () => {
     render(homeTree(ready(), fakeChat()));
     expect(document.querySelector('.ch-ak-home')).toBeNull();
     expect(document.querySelector('.ch-aka-home.is-desk .ch-aka-home__box .ch-ask-cmp')).not.toBeNull();
-    expect(document.querySelector('.ch-aka-line')!.textContent).toBe('3 things worth a look');
-    expect(document.querySelector('.ch-aka-cards, .ch-aka-qs')).toBeNull();
+    expect(document.querySelector('.ch-aka-home__box')!.nextElementSibling).toHaveClass('ch-akb');
+    expect(document.querySelector('.ch-aka-qs')).toBeNull();
   });
 
-  it('on the phone: the greeting and one line; a tap on the box brings the questions, and typing takes them away', async () => {
+  it('on the phone: the greeting and the cards; a tap on the box brings the questions, and typing takes them away', async () => {
     phoneState.on = true;
     render(homeTree(ready({ firstName: 'Maya' }), fakeChat()));
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\.$/);
     expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
     const starters = (await tapBox()).filter((b) => !b.classList.contains('is-resume'));
-    expect(starters.length).toBe(PREVIEW_ASK_DATA.suggestions.slice(0, 4).length);
-    expect(starters[0]!.textContent).toBe(PREVIEW_ASK_DATA.suggestions[0]!.text);
+    // The cards' own next steps lead (Nick, 1 Jan 2027: "more detail and intentionality"), then the openers no card answers.
+    expect(starters.length).toBe(4);
+    expect(starters[0]!.textContent).toBe(homeStarters(PREVIEW_ASK_DATA)[0]!.text);
     await userEvent.type(box(), 'B');
     expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
   });
 
-  it('a line of what changed leads with its figure in its tone and asks its own question', async () => {
+  it('what stands out is on the page, and a line sends its own question', async () => {
     phoneState.on = true;
     const fake = fakeChat();
     render(homeTree(ready(), fake));
-    const sheet = await openSheet();
-    const lines = within(sheet.getByRole('list', { name: '3 things worth a look' })).getAllByRole('button');
-    expect(lines.map((b) => (b.querySelector('.ch-aka-cards__fig b .ch-sr-only') ?? b.querySelector('.ch-aka-cards__fig b'))?.textContent ?? null)).toEqual(['58%', '3', '2']);
-    expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
+    const lines = within(screen.getByRole('list', { name: 'Worth a look' })).getAllByRole('button');
+    // The third finding, the replies, is counted on Next up.
+    expect(lines).toHaveLength(2);
     await userEvent.click(lines[1]!);
     expect(fake.calls.send).toHaveBeenCalledWith('What is behind Theo Marchetti’s last three rounds?');
   });
@@ -1245,7 +1241,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     const fake = fakeChat();
     render(homeTree(ready(), fake));
     await userEvent.click((await tapBox())[0]!);
-    expect(fake.calls.send).toHaveBeenCalledWith(PREVIEW_ASK_DATA.suggestions[0]!.text);
+    expect(fake.calls.send).toHaveBeenCalledWith(homeStarters(PREVIEW_ASK_DATA)[0]!.text);
   });
 
   it('no first name: the greeting says Coach', () => {
@@ -1254,20 +1250,19 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Coach\.$/);
   });
 
-  it('a pulse that did not load: nothing opens, and the line says why', () => {
+  it('a pulse that did not load: the home says why', () => {
     phoneState.on = true;
     render(homeTree(ready({ pulse: null, firstName: 'Maya' }), fakeChat()));
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\.$/);
-    expect(document.querySelector('p.ch-aka-line')!.textContent).toBe('I couldn’t check what’s new just now.');
+    expect(document.querySelector('.ch-akb-look')!.textContent).toContain('I couldn’t check what’s new just now.');
   });
 
-  it('first time: the sheet says what is done and what is left, with links that go somewhere, and the starters need no stats', async () => {
+  it('first time: the home says what is done and what is left, with links that go somewhere, and the starters need no stats', async () => {
     phoneState.on = true;
     render(homeTree(ready({ ...PREVIEW_ASK_NOROUNDS, firstName: 'Maya' }), fakeChat()));
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\.$/);
     expect((await tapBox()).map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
-    const sheet = await openSheet();
-    // RD-010: the sheet is headed by what is left, not by a greeting.
+    const sheet = within(document.querySelector<HTMLElement>('.ch-akb-setup')!);
     expect(sheet.getByRole('heading', { name: 'Two steps and I can start' })).toBeInTheDocument();
     const meter = sheet.getByRole('progressbar', { name: 'Setup' });
     expect(meter).toHaveAttribute('aria-valuenow', '1');
@@ -1275,7 +1270,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(sheet.getByRole('link', { name: 'Log: Log the first round' })).toHaveAttribute('href', '/golf/dashboard/rounds/new');
     expect(sheet.getByRole('link', { name: 'Add: Add this week’s schedule' })).toHaveAttribute('href', '/golf/dashboard/calendar?new=1');
     expect(sheet.queryByRole('link', { name: /Add your roster/ })).toBeNull();
-    expect(sheet.queryByRole('list', { name: /worth a look/ })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Worth a look' })).toBeNull();
   });
 
   // 21 Dec 2026: this pinned "a player never gets option A's home", from when the design was the coach's alone. The player's page wears
@@ -1289,9 +1284,8 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
-    const sheet = await openSheet();
-    expect(sheet.getByText(/This chat isn’t saved: once you leave the page, it’s gone\./)).toBeInTheDocument();
-    expect(sheet.queryByRole('list', { name: /worth a look/ })).toBeNull();
+    expect(screen.getByText(/This chat isn’t saved: once you leave the page, it’s gone\./)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Worth a look' })).toBeNull();
     for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
   });
 

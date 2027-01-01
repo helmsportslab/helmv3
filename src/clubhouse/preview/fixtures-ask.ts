@@ -1,4 +1,4 @@
-import type { ChAskConversation, ChAskData, ChAskFinding } from '../data/coachhelm-chat-shape';
+import type { ChAskBoard, ChAskConversation, ChAskData, ChAskFinding } from '../data/coachhelm-chat-shape';
 import { buildAskSuggestions, buildPlayerSuggestions } from '../data/coachhelm-chat-shape';
 import { ASK_PLAYERS } from './fixtures-ask-thread';
 
@@ -43,7 +43,7 @@ export const ASK_FINDINGS: ChAskFinding[] = [
     link: null,
   },
   {
-    id: 'rsvp-q',
+    id: 'rsvp-ev-q2',
     category: 'Schedule',
     headline: 'Qualifier on Oct 6, 2 players haven’t replied',
     evidence: 'Priya Natarajan and Ava Lindqvist.',
@@ -52,6 +52,94 @@ export const ASK_FINDINGS: ChAskFinding[] = [
     link: { label: 'Open calendar', href: '/golf/dashboard/calendar' },
   },
 ];
+
+/** The home's figures (`data/coachhelm-chat-board.ts`), for the same six players. The four parts do not add up to the total on purpose: the real ones need not. */
+export const ASK_BOARD: ChAskBoard = {
+  failed: false,
+  strokes: {
+    total: -3.4,
+    rounds: 54,
+    players: 6,
+    legs: [
+      { key: 'tee', label: 'Off the tee', value: 0.3, worst: { name: 'Priya Natarajan', value: -0.4 } },
+      { key: 'approach', label: 'Approach', value: -2.1, worst: { name: 'Jonah Okafor', value: -3.2 } },
+      { key: 'around', label: 'Around the green', value: -0.5, worst: { name: 'Eli Brandt', value: -1.1 } },
+      { key: 'putting', label: 'Putting', value: -1.2, worst: { name: 'Ava Lindqvist', value: -2.3 } },
+    ],
+  },
+  scoring: {
+    avg: 74.6,
+    rounds: 57,
+    points: [
+      ['Sep 4', 4.1, 6],
+      ['Sep 6', 3.4, 6],
+      ['Sep 11', 3.8, 6],
+      ['Sep 14', 2.2, 6],
+      ['Sep 18', 2.9, 6],
+      ['Sep 21', 1.6, 5],
+      ['Sep 25', 2.4, 6],
+      ['Sep 28', 1.4, 6],
+    ].map(([label, toPar, rounds]) => ({ id: String(label), label: String(label), toPar: Number(toPar), rounds: Number(rounds) })),
+  },
+  movers: [
+    { id: 'p-theo', name: 'Theo Marchetti', delta: -3.3, since: 'Sep 21', rounds: [3, 2, 4, 0, -1, 0] },
+    { id: 'p-priya', name: 'Priya Natarajan', delta: 2.7, since: 'Sep 18', rounds: [1, 2, 1, 3, 5, 4] },
+    { id: 'p-ava', name: 'Ava Lindqvist', delta: 1.7, since: 'Sep 18', rounds: [2, 3, 1, 4, 3, 4] },
+  ],
+  next: {
+    id: 'ev-q2',
+    title: 'Fall Qualifier 2',
+    place: 'Finley Golf Club',
+    month: 'Oct',
+    day: '6',
+    when: 'Tue, 1:00 PM',
+    away: 'In 6 days',
+    href: '/golf/dashboard/calendar?event=ev-q2',
+    replies: { asked: 6, going: 3, maybe: 1, out: 0 },
+  },
+};
+
+/** A player's figures: their own rounds and nobody else's. */
+export const ASK_PLAYER_BOARD: ChAskBoard = {
+  failed: false,
+  strokes: {
+    total: -1.9,
+    rounds: 9,
+    players: null,
+    legs: [
+      { key: 'tee', label: 'Off the tee', value: 0.6, worst: null },
+      { key: 'approach', label: 'Approach', value: -0.7, worst: null },
+      { key: 'around', label: 'Around the green', value: -0.2, worst: null },
+      { key: 'putting', label: 'Putting', value: -1.6, worst: null },
+    ],
+  },
+  scoring: {
+    avg: 73.8,
+    rounds: 10,
+    points: [
+      ['Aug 29', 4],
+      ['Sep 4', 2],
+      ['Sep 6', 5],
+      ['Sep 11', 1],
+      ['Sep 14', 3],
+      ['Sep 18', 2],
+      ['Sep 20', 1],
+      ['Sep 21', -1],
+      ['Sep 25', 2],
+      ['Sep 28', 0],
+    ].map(([label, toPar]) => ({ id: String(label), label: String(label), toPar: Number(toPar), rounds: 1 })),
+  },
+  last: {
+    id: 'rd-28',
+    course: 'Hilltop Country Club',
+    date: 'Sep 28',
+    kind: null,
+    score: 72,
+    toPar: 0,
+    best: { label: 'Off the tee', value: 1.4 },
+    worst: { label: 'Putting', value: -1.1 },
+  },
+};
 
 export const PREVIEW_ASK_DATA: ChAskData = {
   teamName: 'Finley University',
@@ -70,6 +158,7 @@ export const PREVIEW_ASK_DATA: ChAskData = {
   thread: null,
   notFound: false,
   threadFailed: false,
+  board: ASK_BOARD,
 };
 
 /**
@@ -107,7 +196,7 @@ export const PREVIEW_ASK_DIGEST_QUALIFIER: NonNullable<ChAskData['digest']> = {
  */
 export const ASK_PULSE_FINDINGS: ChAskFinding[] = [
   {
-    id: 'rsvp-ev1',
+    id: 'rsvp-ev-q2',
     category: 'Schedule',
     headline: '2 players haven’t replied to Fall Qualifier 2',
     evidence: 'Tue, Oct 6 at 1:00 PM · 6 of 8 replied',
@@ -146,6 +235,7 @@ export const PREVIEW_ASK_NOROUNDS: ChAskData = {
   noRounds: true,
   setup: { rosterCount: ASK_PLAYERS.length, scheduledThisWeek: false },
   conversations: { list: [], error: false },
+  board: { failed: false, strokes: null, scoring: null, movers: [], next: null },
 };
 
 /** The raw errors the stream route's failures reach the hook as (the hook's `error`), for `?state=error&q=`. */

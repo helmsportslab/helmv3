@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import '../../../../__tests__/dialog-polyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,43 +13,29 @@ afterEach(cleanup);
 const PLAYER: ChAskData = { ...PREVIEW_ASK_DATA, role: 'player', firstName: 'Jonah', suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS, allowance: 'plenty' };
 const rows = (focus: NonNullable<ChAskData['focus']>, phone = false) => {
   const { container } = render(<AskHomeA data={{ ...PLAYER, focus }} heroComposer={phone ? undefined : <div />} onAsk={() => undefined} />);
-  // The focus rows are in the sheet the home's line opens (RD-010).
-  fireEvent.click(container.querySelector('.ch-aka-line')!);
-  return [...container.querySelectorAll('.ch-aka-cards.is-focus li button')];
+  return [...container.querySelectorAll('.ch-akb-focus li button')];
 };
 
 /**
- * A player's "Your focus" (Ask home A): a line whose area has no outcome yet drew an empty `<i>`, an 8px slot and its
- * gap with nothing in it, so its words started further in than a line with a dot. The dot is drawn only when it says
- * something.
+ * A player's "Your focus" says which way an area is going only when it knows. The direction was a dot until 1 Jan 2027 (Nick's request for
+ * more detail); it is now a word under the line, so colour never has to say it.
  */
-describe('Your focus: a dot only where there is a trend', () => {
-  it('a line with no trend draws no dot slot; its words are the row’s first child', () => {
+describe('Your focus: a direction only where there is a trend', () => {
+  it('a line with no trend claims no direction, and leaves no empty slot', () => {
     for (const phone of [false, true]) {
       const [row] = rows([{ text: 'Approach from 125 to 150', ask: 'How is my approach doing?' }], phone);
-      expect(row!.querySelector('i')).toBeNull();
-      expect(row!.firstElementChild!.tagName).toBe('SPAN');
+      expect(row!.textContent).toBe('Approach from 125 to 150');
+      expect(row!.querySelector('small')).toBeNull();
       cleanup();
     }
   });
 
-  it('a line with a trend keeps its dot, in its tone; the first line leads without one (RD-010)', () => {
-    const [first, up, warn] = rows([
-      { text: 'Irons', ask: 'How are my irons?', trend: 'up' },
-      { text: 'Putting', ask: 'How is my putting?', trend: 'up' },
-      { text: 'Driving', ask: 'How is my driving?', trend: 'warn' },
-    ]);
-    expect(first!.querySelector('i')).toBeNull();
-    expect(up!.querySelector('i')!.dataset.tone).toBe('gain');
-    expect(warn!.querySelector('i')!.dataset.tone).toBe('loss');
-  });
-
-  it('mixed lines: only the ones with a trend have a dot', () => {
+  it('mixed lines: each says its own', () => {
     const r = rows([
       { text: 'Irons', ask: 'How are my irons?', trend: 'up' },
-      { text: 'Putting', ask: 'How is my putting?', trend: 'up' },
+      { text: 'Driving', ask: 'How is my driving?', trend: 'warn' },
       { text: 'Wedges', ask: null },
     ]);
-    expect(r.map((x) => !!x.querySelector('i'))).toEqual([false, true, false]);
+    expect(r.map((x) => x.querySelector('small')?.textContent ?? null)).toEqual(['Getting better', 'Slipping', null]);
   });
 });
