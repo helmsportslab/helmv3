@@ -25,13 +25,13 @@ export const SECTIONS: Record<'coach' | 'player', ReadonlyArray<{ id: ChSettings
     { id: 'notifications', label: 'Notifications', hint: 'Email, push' },
     { id: 'team', label: 'Team', hint: 'Default tees, reminders, invites' },
     { id: 'coachhelm', label: 'CoachHelm', hint: 'On or off, confidence' },
-    { id: 'preferences', label: 'Preferences', hint: 'Motion, haptics, units' },
+    { id: 'preferences', label: 'Preferences', hint: 'Look, units, time' },
   ],
   player: [
     { id: 'account', label: 'Account', hint: 'Profile, email, password' },
     { id: 'golf', label: 'Golf profile', hint: 'Handicap, team' },
     { id: 'notifications', label: 'Notifications', hint: 'Email, push, CoachHelm' },
-    { id: 'preferences', label: 'Preferences', hint: 'Motion, haptics, units' },
+    { id: 'preferences', label: 'Preferences', hint: 'Look, units, time' },
   ],
 };
 

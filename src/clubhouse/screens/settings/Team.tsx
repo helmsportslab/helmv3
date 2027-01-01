@@ -128,7 +128,7 @@ function TeamCard({ team, writes, season, readOnly, scoring }: { team: ChTeamInf
             <Field id="set-org-name" kind="text" readOnly={readOnly} label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
             <Field id="set-org-city" kind="text" readOnly={readOnly} label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
             <Field id="set-org-state" kind="text" readOnly={readOnly} label="State" onBlur={wrong.onBlur} placeholder={readOnly ? undefined : 'e.g. NC'} error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
-            <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" list={readOnly ? undefined : 'set-org-divs'} placeholder={readOnly ? undefined : 'e.g. D1'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
+            <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" list={readOnly ? undefined : 'set-org-divs'} placeholder={readOnly ? undefined : 'e.g. Division II'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
             <Field id="set-org-conf" kind="text" readOnly={readOnly} label="Conference" placeholder={readOnly ? undefined : 'e.g. ACC'} value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
             <datalist id="set-org-divs">
               {DIVISIONS.map((d) => (

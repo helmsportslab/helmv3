@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
 import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
-import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
+import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from '../model';
 import { continueRoundHref, SAVE_COPY, useMembership } from '../hooks';
 import { ReadFailed, ReadsFailed, useSaveAction, useWrongField } from '../parts';
 import { golfReadsFailed } from '../Golf';
@@ -15,19 +15,20 @@ import { FieldRow, Group, NavRow } from './ui';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 
 /** Golf profile on the phone (player): golf details in an edit sheet, and the team: leave it, or ask to join one. */
-export function GolfPhone({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+export function GolfPhone({ data, writes, onSection }: { data: ChSettingsData; writes: ChSettingsWrites; onSection: (s: ChSettingsSection) => void }) {
   const failed = golfReadsFailed(data);
   const covered = failed.length > 1;
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
-      {data.golf && !data.golf.error && <PlayerLead data={data} details={data.golf.value} />}
+      {data.golf && !data.golf.error && <PlayerLead data={data} details={data.golf.value} onAdd={(what) => (what === 'photo' ? onSection('account') : setEditing(true))} />}
       {data.golf?.error ? (
         <Group title="Golf details">
           <ReadFailed bare what="Your golf details" code="CH-8209" onRetry={writes.refresh} covered={covered} />
         </Group>
       ) : (
-        data.golf && <DetailsPhone details={data.golf.value} writes={writes} />
+        data.golf && <DetailsPhone details={data.golf.value} writes={writes} editing={editing} setEditing={setEditing} />
       )}
       <LiveRoundsGroup />
       {data.membership?.error ? (
@@ -50,8 +51,7 @@ const FIELDS: Array<{ key: keyof ChGolfDetails; label: string }> = [
   { key: 'state', label: 'State' },
 ];
 
-function DetailsPhone({ details, writes }: { details: ChGolfDetails; writes: ChSettingsWrites }) {
-  const [editing, setEditing] = useState(false);
+function DetailsPhone({ details, writes, editing, setEditing }: { details: ChGolfDetails; writes: ChSettingsWrites; editing: boolean; setEditing: (on: boolean) => void }) {
   const shown = golfDetailsShown(details);
   return (
     <>

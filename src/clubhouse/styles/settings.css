@@ -294,6 +294,18 @@
   font: var(--ch-type-14-medium);
   color: var(--ch-text-primary);
 }
+/* A setting with a mark of its own: the brass seat holds both lines. */
+.ch-set-row__txt:has(.ch-set-seat) {
+  position: relative;
+  align-content: center;
+  min-height: 32px;
+  padding-left: 44px;
+}
+.ch-set-row__txt .ch-set-seat {
+  position: absolute;
+  top: 2px;
+  left: 0;
+}
 .ch-set-row__l > svg {
   color: var(--ch-green-600);
 }

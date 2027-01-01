@@ -270,7 +270,7 @@ function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: ()
           <FieldRow id="set-org-name" kind="text" label="Name" inline error={wrong.errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
           <FieldRow id="set-org-city" kind="text" label="City" inline value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
           <FieldRow id="set-org-state" kind="text" label="State" inline error={wrong.errorAt('set-org-state')} onBlur={wrong.onBlur} placeholder="e.g. NC" value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
-          <FieldRow id="set-org-div" kind="text" label="Division" inline list="set-org-divs" placeholder="e.g. D1" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
+          <FieldRow id="set-org-div" kind="text" label="Division" inline list="set-org-divs" placeholder="e.g. Division II" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
           <FieldRow id="set-org-conf" kind="text" label="Conference" inline placeholder="e.g. ACC" value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
           <datalist id="set-org-divs">
             {DIVISIONS.map((d) => (

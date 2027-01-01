@@ -45,14 +45,19 @@ const signIn: readonly SkelCard[] = [
   { title: 'Email', sub: 'Where GolfHelm sends sign-in links and email notifications.', body: [{ as: 'row', h: 44, help: true, plain: true }, { as: 'fields', rows: [1], wide: true }] },
   { title: 'Password', sub: 'You’ll confirm your current password first.', body: [{ as: 'fields', rows: [1, 2], help: 46 }] },
 ];
-const help: SkelCard = { title: 'Help and legal', body: [{ as: 'table', h: 114, n: 3 }, row(44, false)] };
+const help: SkelCard = { title: 'Help and legal', body: [{ as: 'table', h: 140, n: 3 }, row(44, false)] };
 const phones: SkelCard = { title: 'Your phones', body: [{ as: 'table', h: 38, n: 1 }] };
 const accountFoot: readonly SkelCard[] = [
   { title: 'Blocked people', sub: 'You don’t see their messages, and they can’t start a new conversation with you. They aren’t told.', body: [{ as: 'row', h: 44, help: false }] },
   { title: 'Session', body: [first] },
+  help,
   { title: 'Danger zone', sub: DANGER, body: [row(61)] },
 ];
-const device: readonly SkelCard[] = [...side([lead('How it reads on this device', 246)]), { title: 'This device', sub: 'Saved on this device only. Changes apply right away.', body: [first, row(), row(78), row(78), row(), row(), row()] }];
+const device: readonly SkelCard[] = [
+  lead('How it reads on this device', 227),
+  { title: 'This device', sub: 'Saved on this device only. Changes apply right away.', body: [first, row(), row()] },
+  ...side([{ title: 'Units and time', sub: 'The card beside this reads them back.', body: [row(112), row(131)] }]),
+];
 
 export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSection, readonly SkelCard[]>>> = {
   coach: {
@@ -60,16 +65,16 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       lead('Your account', 235),
       { title: 'Profile', sub: 'How players and staff see you across GolfHelm.', body: [{ as: 'photo' }, { as: 'fields', rows: [2], help: 46 }] },
       ...signIn,
-      ...side([help, { title: 'Privacy', body: [row(62), row(96)] }, ...accountFoot]),
+      ...side([{ title: 'Privacy', body: [row(62), row(96)] }, ...accountFoot]),
     ],
     notifications: [
-      lead('What reached you', 440),
-      ...side([phones]),
-      {
+      lead('What reached you', 410),
+      phones,
+      ...side([{
         title: 'Email and push',
         sub: 'Which updates reach you, and how. Changes save as you make them. Requests to join your team show in the bell.',
         body: [first, row(), { as: 'table', h: 212, n: 4 }, first],
-      },
+      }]),
     ],
     team: [
       lead('Invite players', 349),
@@ -84,8 +89,8 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       ]),
     ],
     coachhelm: [
-      lead('Ready for patterns', 435),
-      { title: 'How sure CoachHelm must be', sub: 'Below this, or before a player has enough rounds, CoachHelm says nothing.', body: [first, { as: 'sliders', h: 241, n: 2 }] },
+      lead('Ready for patterns', 423),
+      { title: 'How sure CoachHelm must be', sub: 'Below this, or before a player has enough rounds, CoachHelm says nothing.', body: [{ as: 'sliders', h: 112, n: 1 }, row(), { as: 'sliders', h: 112, n: 1 }] },
       ...side([
         { title: 'CoachHelm', sub: 'The AI coaching assistant on your dashboards.', body: [first, row()] },
         { title: 'Analysis windows', sub: 'How far back CoachHelm and Stats look.', body: [{ as: 'sliders', h: 224, n: 2 }, row(131)] },
@@ -99,7 +104,7 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       lead('Your account', 235),
       { title: 'Profile', sub: 'How your coaches and teammates see you.', body: [{ as: 'photo' }, { as: 'fields', rows: [2] }] },
       ...signIn,
-      ...side([help, { title: 'Privacy', body: [row(118), row(97)] }, ...accountFoot]),
+      ...side([{ title: 'Privacy', body: [row(118), row(97)] }, ...accountFoot]),
     ],
     golf: [
       lead('How your team sees you', 270),
@@ -111,7 +116,7 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       ]),
     ],
     notifications: [
-      lead('What reached you', 440),
+      lead('What reached you', 410),
       { title: 'CoachHelm updates', sub: 'Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you.', body: [first, { as: 'table', h: 703, n: 11 }] },
       ...side([
         phones,
@@ -146,7 +151,7 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
     account: { green: 287, groups: phoneAccount(2) },
     notifications: {
       lead: 3,
-      green: 420,
+      green: 390,
       groups: [
         { rows: [R], note: 1 },
         { title: 'This device', rows: [R, R] },
@@ -169,20 +174,20 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
     },
     coachhelm: {
       lead: 1,
-      green: 418,
+      green: 399,
       groups: [
+        { title: 'How sure CoachHelm must be', rows: [152, R, 152], note: 3 },
         { title: 'On and off', rows: [85, 85], note: 1 },
-        { title: 'How sure CoachHelm must be', rows: [R, 152, 152], note: 3 },
         { title: 'Analysis windows', rows: [152, 133, R], note: 2 },
         { title: 'Display', rows: [R], note: 3 },
       ],
     },
-    preferences: { green: 218, groups: phoneDevice },
+    preferences: { green: 238, groups: phoneDevice },
   },
   player: {
     account: { green: 287, groups: phoneAccount(4) },
     golf: {
-      green: 280,
+      green: 290,
       groups: [
         { title: 'Golf details', rows: [R, R, R, R, R], note: 2 },
         { title: 'Live rounds', rows: [R, R], note: 3 },
@@ -192,7 +197,7 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
     },
     notifications: {
       lead: 2,
-      green: 420,
+      green: 390,
       groups: [
         { rows: [R], note: 1 },
         { title: 'During class', rows: [R], note: 2 },
@@ -203,6 +208,6 @@ export const PHONE_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSe
         { title: 'Your phones', rows: [R] },
       ],
     },
-    preferences: { green: 218, groups: phoneDevice },
+    preferences: { green: 238, groups: phoneDevice },
   },
 };

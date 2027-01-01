@@ -7,11 +7,12 @@ import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words'
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
-import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
+import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from './model';
 import { continueRoundHref, SAVE_COPY, useMembership } from './hooks';
 import { LiveRoundsCard } from './LiveRounds';
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
+import { revealCard } from './reveal';
 import { Columns, PlayerLead } from './widgets';
 
 /** Golf profile's reads that failed, for its one section notice (shared with GolfPhone). */
@@ -21,7 +22,7 @@ export const golfReadsFailed = (data: ChSettingsData) =>
     [data.membership?.error, 'your team membership'],
   ]);
 
-export function GolfSection({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+export function GolfSection({ data, writes, onSection }: { data: ChSettingsData; writes: ChSettingsWrites; onSection: (s: ChSettingsSection) => void }) {
   const failed = golfReadsFailed(data);
   const covered = failed.length > 1;
   // The card above the form reads as it is typed.
@@ -32,7 +33,7 @@ export function GolfSection({ data, writes }: { data: ChSettingsData; writes: Ch
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
       <Columns
         main={<>
-      {details && <PlayerLead data={data} details={details} />}
+      {details && <PlayerLead data={data} details={details} onAdd={(what) => (what === 'photo' ? onSection('account') : revealCard('set-golf'))} />}
       {data.golf?.error ? <ReadFailed what="Your golf details" code="CH-8209" onRetry={writes.refresh} title="Golf details" description="Your coaches and teammates see your handicap and class on the roster." covered={covered} /> : data.golf && <DetailsCard details={data.golf.value} writes={writes} onTyped={setTyped} />}
         </>}
         side={<>

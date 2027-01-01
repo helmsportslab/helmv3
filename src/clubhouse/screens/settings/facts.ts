@@ -137,7 +137,7 @@ export function setUpItems(data: ChSettingsData): ChSetUpItem[] | null {
     { id: 'school', label: 'School details', done: missing.length === 0, state: missing.length === 0 ? 'Complete' : `Add ${missing.length > 2 ? `${missing.length} details` : missing.join(' and ')}`, to: { card: 'set-team' } },
     { id: 'reminders', label: 'Event reminders', done: data.reminders.value.enabled, state: data.reminders.value.enabled ? 'On' : 'Off', to: { card: 'set-reminders' } },
     { id: 'term', label: 'Term dates', done: f.setUp.value.term, state: f.setUp.value.term ? 'Set' : 'Add a term', to: { card: 'set-school' } },
-    { id: 'course', label: 'Home course', done: f.setUp.value.course, state: f.setUp.value.course ? 'Set' : 'Set at the course', to: { card: 'set-course' } },
+    { id: 'course', label: 'Home course', done: f.setUp.value.course, state: f.setUp.value.course ? 'Set' : 'Not set', to: { card: 'set-course' } },
     { id: 'coachhelm', label: 'CoachHelm', done: !!ch?.enabled, state: ch?.enabled ? 'On' : 'Paused', to: { section: 'coachhelm' } },
   ];
   // Only what this person can settle is left for them: a team with no school on record has no school to fill in, and an

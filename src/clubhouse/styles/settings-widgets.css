@@ -39,6 +39,7 @@
   gap: var(--ch-space-4);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
+  border: 1px solid color-mix(in srgb, var(--ch-band-accent) 45%, transparent);
   box-shadow: var(--ch-elevation-card-feature);
   container-type: inline-size;
 }
@@ -130,10 +131,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ch-space-3);
+  width: 100%;
+  box-sizing: border-box;
   min-height: 44px;
-  padding: 0 var(--ch-space-3);
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border: 0;
   border-radius: var(--ch-radius-md);
   background: var(--ch-on-green-wash-8);
+  text-align: left;
+  cursor: pointer;
   font: var(--ch-type-detail);
   color: var(--ch-on-green-ink);
   text-decoration: none;
@@ -197,6 +203,9 @@
   font: var(--ch-type-title);
   color: var(--ch-band-accent);
   overflow-wrap: anywhere;
+}
+.ch-set-figs dd .ch-nodata {
+  color: var(--ch-on-green-ink-muted);
 }
 .ch-set-figs dd.is-words {
   font: var(--ch-type-subhead);
@@ -262,7 +271,7 @@
   stroke-width: 5;
 }
 .ch-set-ring circle.is-done {
-  stroke: var(--ch-brass-glyph);
+  stroke: var(--ch-chart-gilt);
   stroke-linecap: round;
   transition: stroke-dashoffset var(--ch-dur-reveal) var(--ch-ease-out);
 }
@@ -338,11 +347,11 @@
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 1.5px solid var(--ch-brass-glyph);
+  border: 1.5px solid var(--ch-chart-gilt);
   border-radius: 50%;
 }
 .ch-set-tick.is-done {
-  border: 0;
+  border: 1px solid var(--ch-band-accent);
   background: var(--ch-feature-solid);
 }
 .ch-set-tick svg {
@@ -390,6 +399,17 @@
   gap: var(--ch-space-3);
   color: var(--ch-text-primary);
   text-decoration: none;
+  min-height: 44px;
+}
+.ch-set-line__e[data-ch-pressed],
+.ch-set-hint a[data-ch-pressed] {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .ch-set-line__e:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .ch-set-line__e > span {
   display: grid;
@@ -430,7 +450,7 @@
   left: 50%;
   width: 100%;
   height: 2px;
-  background: var(--ch-brass-glyph);
+  background: var(--ch-chart-gilt);
   content: '';
 }
 .ch-set-line__t em {
@@ -473,8 +493,16 @@
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
-.ch-set-line.is-off .ch-set-line__t {
-  opacity: 0.45;
+/* Reminders off: the stops lose their brass and the line breaks; the words stay readable. */
+.ch-set-line.is-off .ch-set-line__t li::before {
+  background: repeating-linear-gradient(90deg, var(--ch-text-tertiary) 0 4px, transparent 4px 9px);
+}
+.ch-set-line.is-off .ch-set-line__t :not(.is-starts) > i {
+  background: var(--ch-bg-subtle);
+  outline-color: var(--ch-text-tertiary);
+}
+.ch-set-line.is-off .ch-set-line__t em {
+  color: var(--ch-text-tertiary);
 }
 
 /* ── The school year ── */
@@ -557,6 +585,12 @@
   color: var(--ch-text-tertiary);
 }
 
+.ch-set-year > p {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
 /* ── Today's light ── */
 .ch-set-sun {
   width: 100%;
@@ -579,10 +613,10 @@
   stroke-width: 1;
 }
 .ch-set-sun path.is-gone {
-  stroke: var(--ch-brass-glyph);
+  stroke: var(--ch-chart-gilt);
 }
 .ch-set-sun circle {
-  fill: var(--ch-brass-glyph);
+  fill: var(--ch-chart-gilt);
   stroke: var(--ch-bg-surface);
   stroke-width: 2.5;
 }
@@ -652,7 +686,7 @@
   position: absolute;
   inset: 0;
   border-radius: var(--ch-radius-sample) var(--ch-radius-sample) 0 0;
-  background: var(--ch-on-green-wash-16);
+  background: color-mix(in srgb, var(--ch-on-green-ink) 45%, transparent);
   transform-origin: bottom;
   transition: transform var(--ch-dur-base) var(--ch-ease-out), background-color var(--ch-dur-base) var(--ch-ease-out);
 }
@@ -662,15 +696,24 @@
 .ch-set-cover em {
   position: absolute;
   inset: 0;
-  border-bottom: 2px solid var(--ch-band-accent);
   pointer-events: none;
   transform: translateY(calc(-1 * var(--ch-set-need)));
   transition: transform var(--ch-dur-base) var(--ch-ease-out);
 }
+/* Brass, edged in the card's green so it reads across a light bar too. */
+.ch-set-cover em::after {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  height: 6px;
+  border-block: 2px solid var(--ch-feature-solid);
+  background: var(--ch-band-accent);
+  content: '';
+}
 .ch-set-cover em > span {
   position: absolute;
   right: 0;
-  bottom: 4px;
+  bottom: 7px;
   font: var(--ch-type-footnote);
   font-style: normal;
   font-weight: var(--ch-fw-600);
@@ -692,6 +735,8 @@
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 60px;
+  padding-block: var(--ch-space-2);
+  box-sizing: border-box;
   color: inherit;
   text-decoration: none;
 }
@@ -724,7 +769,7 @@
 .ch-set-kinds__w i {
   width: 9px;
   border-radius: var(--ch-radius-sample) var(--ch-radius-sample) 0 0;
-  background: var(--ch-on-green-wash-16);
+  background: color-mix(in srgb, var(--ch-on-green-ink) 45%, transparent);
   transform-origin: bottom;
 }
 .ch-set-kinds__w i.is-now {
@@ -792,6 +837,9 @@
   border-radius: 50%;
   outline: 1.5px solid var(--ch-band-accent);
   outline-offset: 2px;
+}
+.ch-set-face.is-busy > * {
+  opacity: 0.45;
 }
 .ch-set-face img {
   width: 100%;

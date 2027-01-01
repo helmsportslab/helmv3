@@ -4,8 +4,8 @@ import { DeleteWords } from './DeleteWords';
 import { SoleCoachQuestion } from './SoleCoachQuestion';
 import { BlockedPeopleCard } from './BlockedPeople';
 import { UsageShareRow } from './UsageShare';
-import { Camera, ArrowUpRight, LifeBuoy, LogOut, Trash2, UserRound } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Camera, FileText, ShieldCheck, LifeBuoy, LogOut, Trash2, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 import { privacyWords } from './privacy-words';
 import { Avatar } from '../../ui/Avatar';
@@ -20,7 +20,7 @@ import { openInAppBrowser } from '../../lib/in-app-browser';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
 import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
-import { AccountLead, Columns } from './widgets';
+import { AccountLead, Columns, type ChLiveFace } from './widgets';
 import { Card, Field, focusProblemField, ReadFailed, Row, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 
 export function AccountSection({
@@ -35,26 +35,28 @@ export function AccountSection({
   /** Opens the Team section, where a coach invites another coach. */
   onInvite: () => void;
 }) {
+  // The green card shows the name and photo as they are typed, so the Profile card draws no second photo.
+  const [live, setLive] = useState<ChLiveFace | null>(null);
   return (
     <Columns
       main={<>
-      <AccountLead data={data} icon={UserRound} />
-      {data.profile.error ? <ReadFailed what="Your profile" code="CH-8201" onRetry={writes.refresh} title="Profile" description={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'} /> : <ProfileCard data={data} profile={data.profile.value} writes={writes} />}
+      <AccountLead data={data} icon={UserRound} live={live} />
+      {data.profile.error ? <ReadFailed what="Your profile" code="CH-8201" onRetry={writes.refresh} title="Profile" description={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'} /> : <ProfileCard data={data} profile={data.profile.value} writes={writes} onFace={data.facts ? setLive : undefined} />}
       <EmailCard email={data.email} writes={writes} />
       <PasswordCard writes={writes} hasEmail={!!data.email} />
       </>}
       side={<>
-      <HelpCard />
       <PrivacyCard />
       <BlockedPeopleCard />
       <SessionCard writes={writes} />
+      <HelpCard />
       <DangerCard role={data.role} writes={writes} onDeleted={onDeleted} onInvite={onInvite} />
       </>}
     />
   );
 }
 
-function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile: ChProfileInput; writes: ChSettingsWrites }) {
+function ProfileCard({ data, profile, writes, onFace }: { data: ChSettingsData; profile: ChProfileInput; writes: ChSettingsWrites; /** Where the name and photo are drawn instead of here. */ onFace?: (f: ChLiveFace) => void }) {
   const coach = data.role === 'coach';
   const f = useDraft<ChProfileInput>(profile);
   useReportDirty('profile', f.dirty);
@@ -66,6 +68,8 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
   });
   // The coin keeps the saved initials while the name field is being edited or is empty.
   const name = (coach ? f.draft.fullName : `${f.draft.firstName} ${f.draft.lastName}`).trim() || profile.fullName;
+  const url = f.draft.avatarUrl;
+  useEffect(() => onFace?.({ name, url, busy: uploading }), [onFace, name, url, uploading]);
   const wrong = useWrongField(profileProblem(data.role, f.draft), f.dirty);
   // A photo that doesn't load falls back to the initials (the URL stays, so Replace and Remove still apply).
   const [broken, setBroken] = useState<string | null>(null);
@@ -79,14 +83,14 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
       save={{ dirty: f.dirty, pending: save.pending, invalid: wrong.shown, savedAt: f.savedAt, onReset: f.reset, onSave: () => wrong.refuse() || void save.run(f.draft) }}
     >
       <div className="ch-set-photo">
-        <span className={'ch-set-photo__img' + (uploading ? ' is-busy' : '')} data-ch-code={f.draft.avatarUrl ? undefined : 'CH-8304'}>
+        {!onFace && <span className={'ch-set-photo__img' + (uploading ? ' is-busy' : '')} data-ch-code={f.draft.avatarUrl ? undefined : 'CH-8304'}>
           {photo ? (
             // A user-uploaded storage URL, shown as a plain image.
             <img src={photo} alt="" width={64} height={64} onError={() => setBroken(photo)} />
           ) : (
             <Avatar name={name || 'You'} size="xl" />
           )}
-        </span>
+        </span>}
         <div className="ch-set-photo__txt">
           <b>Photo</b>
           <span>A square photo works best. A large one is made smaller here first.</span>
@@ -273,20 +277,20 @@ function HelpCard() {
     <Card id="set-help" title="Help and legal">
       <div className="ch-set-links">
         <button data-ctl="CTL-P008-003" type="button" className="ch-set-link" onClick={report} disabled={opening}>
-          <Icon icon={LifeBuoy} size={16} />
+          <span className="ch-set-seat is-light"><Icon icon={LifeBuoy} size={16} /></span>
           <span>
             <b>Report a problem</b>
             <span>Tell us what went wrong. Screenshots help.</span>
           </span>
         </button>
         <a data-ctl="CTL-P008-004" className="ch-set-link" href="/privacy" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
-          <Icon icon={ArrowUpRight} size={16} />
+          <span className="ch-set-seat is-light"><Icon icon={ShieldCheck} size={16} /></span>
           <span>
             <b>Privacy policy</b>
           </span>
         </a>
         <a data-ctl="CTL-P008-005" className="ch-set-link" href="/terms" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
-          <Icon icon={ArrowUpRight} size={16} />
+          <span className="ch-set-seat is-light"><Icon icon={FileText} size={16} /></span>
           <span>
             <b>Terms of service</b>
           </span>

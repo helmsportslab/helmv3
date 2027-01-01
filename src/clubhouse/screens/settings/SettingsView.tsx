@@ -212,7 +212,7 @@ export function SettingsView({
                   {section === 'account' && <AccountSection data={data} writes={writes} onDeleted={onDeleted} onInvite={() => go('team')} />}
                   {section === 'notifications' && <NotificationsSection data={data} writes={writes} device={device} />}
                   {section === 'team' && <TeamSection data={data} writes={writes} onSection={go} />}
-                  {section === 'golf' && <GolfSection data={data} writes={writes} />}
+                  {section === 'golf' && <GolfSection data={data} writes={writes} onSection={go} />}
                   {section === 'coachhelm' && <CoachHelmSection data={data} writes={writes} />}
                   {section === 'preferences' && <PreferencesSection data={data} device={device} />}
                 </SectionBoundary>

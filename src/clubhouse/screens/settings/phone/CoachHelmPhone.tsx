@@ -34,9 +34,15 @@ function CoachHelmBody({ data, initial, writes }: { data: ChSettingsData; initia
         {statusText}
       </p>
       <CoverageLead fact={data.facts?.rounds} minRounds={p.minRoundsForSignal} lookbackDays={p.patternLookbackDays} sure={Math.max(floor, p.minInsightConfidence)} paused={pausedWords(initial)} onRetry={writes.refresh} />
-      <PowerGroup initial={initial} writes={writes} />
-
       <Group title="How sure CoachHelm must be" saved={any('minInsightConfidence', 'minRoundsForSignal')} note={`This sensitivity needs at least ${Math.round(floor * 100)}% confidence. Below that, or before a player has enough rounds, CoachHelm says nothing.`}>
+        <SliderRow
+          label="Minimum rounds"
+          description="Rounds a player needs before CoachHelm says anything about them."
+          value={p.minRoundsForSignal}
+          {...SIGNAL_CONTROL_RANGES.minRoundsForSignal}
+          format={(v) => `${plural(v, 'round')}`}
+          onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
+        />
         <PickerRow
           label="Alert sensitivity"
           value={p.alertSensitivity}
@@ -60,15 +66,9 @@ function CoachHelmBody({ data, initial, writes }: { data: ChSettingsData; initia
           format={(v) => `${Math.round(v * 100)}%`}
           onChange={(v) => change({ minInsightConfidence: v }, { debounce: 'minInsightConfidence' })}
         />
-        <SliderRow
-          label="Minimum rounds"
-          description="Rounds a player needs before CoachHelm says anything about them."
-          value={p.minRoundsForSignal}
-          {...SIGNAL_CONTROL_RANGES.minRoundsForSignal}
-          format={(v) => `${plural(v, 'round')}`}
-          onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
-        />
       </Group>
+
+      <PowerGroup initial={initial} writes={writes} />
 
       <Group title="Analysis windows" saved={any('minHolePlaysForRanking', 'patternLookbackDays')} note={`How far back CoachHelm and Stats look. Stats compares the last ${days} days with the ${days} before them.`}>
         <SliderRow

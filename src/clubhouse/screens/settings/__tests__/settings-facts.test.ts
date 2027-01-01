@@ -73,7 +73,7 @@ describe('the team set-up list', () => {
     expect(items.filter((i) => !i.done).map((i) => [i.id, i.state, i.to])).toEqual([
       ['players', 'Share the code', { card: 'set-invite' }],
       ['reminders', 'Off', { card: 'set-reminders' }],
-      ['course', 'Set at the course', { card: 'set-course' }],
+      ['course', 'Not set', { card: 'set-course' }],
     ]);
   });
 
@@ -119,6 +119,12 @@ describe('what reached you', () => {
     expect(reachWords('messages', set({ email_messages: true, push_messages: true, quiet_mode: false }))).toBe('Email and push, and the bell');
     expect(reachWords('messages', { ...set({ email_messages: true, push_messages: true, quiet_mode: false }), emailPaused: true })).toBe('Push, and the bell');
     expect(reachWords('events', d)).toBe('The bell only');
+  });
+
+  it('push is not promised while no phone is set up', () => {
+    const d = playerData(true);
+    const facts = { ...d.facts!, phones: { value: [], error: false as const } };
+    expect(reachWords('coachhelm', { ...d, facts })).toBe('Email, and the bell');
   });
 
   it('a player’s CoachHelm updates follow both quiet modes as the sender does', () => {

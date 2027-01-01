@@ -145,6 +145,17 @@ function CoachHelmBody({ data, initial, writes }: { data: ChSettingsData; initia
           alert kinds, their thresholds, the delivery choice and the insight, prediction and pattern switches were saved and read
           by nothing, so they are gone; their saved columns stay. */}
       <Card id="set-sensitivity" title="How sure CoachHelm must be" description="Below this, or before a player has enough rounds, CoachHelm says nothing." aside={<SavedMark show={any('minInsightConfidence', 'minRoundsForSignal')} />}>
+        {/* First, right under the card whose line it moves. */}
+        <div className="ch-set-sliders">
+          <Slider
+            label="Minimum rounds"
+            description="Rounds a player needs before CoachHelm says anything about them."
+            value={p.minRoundsForSignal}
+            {...SIGNAL_CONTROL_RANGES.minRoundsForSignal}
+            format={(v) => `${plural(v, 'round')}`}
+            onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
+          />
+        </div>
         <Row label="Alert sensitivity" saved={saved.has('alertSensitivity')} help={`Needs at least ${Math.round(floor * 100)}% confidence.`}>
           <Segmented
             label="Alert sensitivity"
@@ -170,14 +181,6 @@ function CoachHelmBody({ data, initial, writes }: { data: ChSettingsData; initia
             {...SIGNAL_CONTROL_RANGES.minInsightConfidence}
             format={(v) => `${Math.round(v * 100)}%`}
             onChange={(v) => change({ minInsightConfidence: v }, { debounce: 'minInsightConfidence' })}
-          />
-          <Slider
-            label="Minimum rounds"
-            description="Rounds a player needs before CoachHelm says anything about them."
-            value={p.minRoundsForSignal}
-            {...SIGNAL_CONTROL_RANGES.minRoundsForSignal}
-            format={(v) => `${plural(v, 'round')}`}
-            onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
           />
         </div>
       </Card>

@@ -144,7 +144,9 @@ function nowOf(id: ChSettingsSection, d: ChSettingsData): string | null {
       if (p.quiet_mode) return 'Quiet mode on';
       const rows = noticeRowsFor(d.role);
       const on = rows.filter((g) => (g.emailKey && !d.emailPaused && p[g.emailKey]) || (g.pushKey && p[g.pushKey])).length;
-      return on === rows.length ? 'Everything on' : on === 0 ? 'All off' : `${on} of ${rows.length} on`;
+      // A player has CoachHelm's own table as well, so this line names the ones it counts.
+      const what = d.role === 'player' ? 'team updates' : 'updates';
+      return on === rows.length ? `All ${what} on` : on === 0 ? `All ${what} off` : `${on} of ${rows.length} ${what} on`;
     }
     case 'team': {
       const r = d.facts?.roster;
@@ -239,7 +241,7 @@ export function SetUpCard({ data, onSection, onRetry }: { data: ChSettingsData; 
     <Tile title="Team set-up" className="ch-set-card ch-set-setup">
       <div className="ch-set-setup__p">
         <Ring done={done} of={items.length} />
-        <p>{done === items.length ? 'Everything GolfHelm needs is in place.' : `${plural(items.length - done, 'thing')} left before everything works for your team.`}</p>
+        <p>{done === items.length ? 'Everything GolfHelm needs is in place.' : `${plural(items.length - done, 'thing')} left to set up.`}</p>
       </div>
       <ul className="ch-set-todo">
         {ordered.map((i) => (
@@ -362,9 +364,12 @@ export function SchoolYearBar({ terms, breaks, today, waiting = false }: { terms
           </span>
         ))}
       </div>
+      {off.length > 0 && <p>Brass marks the days with no classes.</p>}
     </figure>
   );
 }
+
+const ARC = 'M16 58 A84 48 0 0 1 184 58';
 
 /** Today's light where the app thinks the team is: what setting a course location changes. Drawn in the browser, where "now" is. */
 export function SunArc() {
@@ -374,6 +379,23 @@ export function SunArc() {
   const now = live ? Date.now() : 0;
   const day = live ? isoDay(now, timeZone) : null;
   const t = useMemo(() => (day ? sunTimes(day, place, timeZone) : null), [day, place, timeZone]);
+  // Until the browser says what time it is, the drawing holds its place.
+  if (!live)
+    return (
+      <figure className="ch-set-sun">
+        <svg viewBox="0 0 200 68" aria-hidden="true">
+          <path d={ARC} />
+          <line x1="6" x2="194" y1="58" y2="58" />
+        </svg>
+        <figcaption>
+          <SkelLine line={18} bar={11} width={92} />
+          <SkelLine line={18} bar={11} width={92} />
+        </figcaption>
+        <p>
+          <SkelLine line={18} bar={11} width={180} />
+        </p>
+      </figure>
+    );
   if (!t?.sunrise || !t.sunset) return null;
   const length = t.sunset - t.sunrise;
   const along = Math.min(1, Math.max(0, (now - t.sunrise) / length));
@@ -382,14 +404,15 @@ export function SunArc() {
   const x = 100 + 84 * Math.cos(angle);
   const yy = 58 - 48 * Math.sin(angle);
   const left = Math.round((t.sunset - now) / 60_000);
-  const words = up ? `${Math.floor(left / 60)} h ${left % 60} min of light left` : now <= t.sunrise ? 'Before sunrise' : 'After sunset';
+  const span = (mins: number) => `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  const words = up ? `${span(left)} of light left` : `${span(Math.round(length / 60_000))} of daylight today`;
   return (
     <figure className="ch-set-sun">
       <svg viewBox="0 0 200 68" aria-hidden="true">
-        <path d="M16 58 A84 48 0 0 1 184 58" />
-        {up && <path className="is-gone" d="M16 58 A84 48 0 0 1 184 58" pathLength={1} strokeDasharray={`${along} 1`} />}
+        <path d={ARC} />
+        {along > 0 && <path className="is-gone" d={ARC} pathLength={1} strokeDasharray={`${along} 1`} />}
         <line x1="6" x2="194" y1="58" y2="58" />
-        {up && <circle cx={x} cy={yy} r="6" />}
+        <circle cx={x} cy={yy} r="6" />
       </svg>
       <figcaption>
         <span>
@@ -420,7 +443,9 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
   const { runsOn } = fact.value;
   // The line sits at half height at the least; one player with a hundred rounds never flattens everyone else.
   const top = Math.max(c.need * 2, ...c.players.map((p) => Math.min(p.rounds, c.need * 4)));
-  const bars = c.players.slice(0, MAX_BARS);
+  // In the order of a whole year's rounds, so nobody changes places while Pattern lookback is being moved.
+  const year = coverage({ ...fact.value, runsOn: null }, 1, 365).players.map((p) => p.id);
+  const bars = [...c.players].sort((a, b) => year.indexOf(a.id) - year.indexOf(b.id)).slice(0, MAX_BARS);
   return (
     <Lead icon={Sparkle} title={COVER_TITLE} go={<LeadLink href="/golf/dashboard/coachhelm" data-ctl="CTL-P008-155">Open CoachHelm</LeadLink>} className="is-cover">
       {c.players.length === 0 ? (
@@ -436,7 +461,7 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
           <div className={`ch-set-cover${bars.length <= NAMED_BARS ? ` is-named${bars.length > NAMED_BARS_PHONE ? ' is-many' : ''}` : ''}`} aria-hidden="true" style={{ '--ch-set-need': `${(c.need / top) * 100}%` } as CSSProperties}>
             {bars.map((p) => (
               <span key={p.id} title={`${p.name}: ${plural(p.rounds, 'round')}`} className={p.rounds >= c.need ? 'is-ready' : undefined}>
-                <i style={{ transform: `scaleY(${Math.min(1, p.rounds / top)})` }} />
+                <i style={{ transform: `scaleY(${Math.max(0.025, Math.min(1, p.rounds / top))})` }} />
                 <small>
                   <b className="ch-num">{p.rounds}</b>
                   {initials(p.name)}
@@ -460,14 +485,10 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
           )}
         </>
       )}
-      <Figures
-        items={[
-          !runsOn && { k: 'Sure enough at', v: `${Math.round(sure * 100)}%` },
-          { k: 'Looks back', v: `${c.lookbackDays} days` },
-          { k: 'Rounds to a first note', v: c.minRounds },
-          paused ? { k: 'Right now', v: paused, words: true, wide: true } : null,
-        ]}
-      />
+      {paused && <p className="ch-set-lead__p">{paused} right now. This is what it would have to go on.</p>}
+      {!runsOn && <p className="ch-set-lead__f">It speaks only when it is at least {Math.round(sure * 100)}% sure.</p>}
+      {/* The miner has a floor of its own; a first note only needs Minimum rounds, whenever they were played. */}
+      {c.minRounds < c.need && <p className="ch-set-lead__f">A first note needs {plural(c.minRounds, 'round')} of any age. Patterns need {c.need}.</p>}
       {runsOn && <p className="ch-set-lead__f">CoachHelm runs on {runsOn.name ? `${runsOn.name}’s` : 'another coach’s'} settings for this team, so yours don’t change these numbers.</p>}
     </Lead>
   );
@@ -489,9 +510,11 @@ const KIND: Record<Kind, { label: string; icon: LucideIcon; href: Record<'coach'
 /** How a kind reaches this person now, by the switches on this page. The bell always has it. */
 export function reachWords(id: Kind, d: ChSettingsData): string {
   const on: string[] = [];
+  const noPhone = !!d.facts && !d.facts.phones.error && d.facts.phones.value.length === 0;
   const add = (email: boolean, push: boolean) => {
     if (email && !d.emailPaused) on.push('Email');
-    if (push) on.push(on.length ? 'push' : 'Push');
+    // Push has nowhere to go until a phone is set up.
+    if (push && !noPhone) on.push(on.length ? 'push' : 'Push');
   };
   if (id === 'coachhelm' && d.playerRouting && !d.playerRouting.error) {
     const { prefs, quiet } = d.playerRouting.value;
@@ -561,7 +584,7 @@ export function InboxLead({ data, onRetry }: { data: ChSettingsData; onRetry: ()
               );
             })}
           </ul>
-          <p className="ch-set-lead__f">Bars are weeks, oldest first. This week is the last one.</p>
+          <p className="ch-set-lead__f">Each bar is 7 days. The brass one is the last 7.</p>
         </>
       )}
     </Lead>
@@ -600,17 +623,17 @@ export function PhonesCard({ fact, at, onRetry }: { fact: ChFact<ChPhoneFact[]> 
 // ── Golf profile, Account ──
 
 /** A photo that doesn't load falls back to the initials. */
-function Face({ name, url }: { name: string; url: string | null }) {
+function Face({ name, url, busy, code }: { name: string; url: string | null; busy?: boolean; code?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   return (
-    <span className="ch-set-face" aria-hidden="true">
+    <span className={`ch-set-face${busy ? ' is-busy' : ''}`} data-ch-code={url ? undefined : code} aria-hidden="true">
       {url && url !== broken ? <img src={url} alt="" width={64} height={64} onError={() => setBroken(url)} /> : <Avatar name={name || 'You'} size="xl" />}
     </span>
   );
 }
 
 /** The player as the roster shows them, changing as the form below is typed. */
-export function PlayerLead({ data, details }: { data: ChSettingsData; details: ChGolfDetails }) {
+export function PlayerLead({ data, details, onAdd }: { data: ChSettingsData; details: ChGolfDetails; /** Opens where the first missing thing is filled in. */ onAdd: (what: 'details' | 'photo') => void }) {
   const p = data.profile.error ? null : data.profile.value;
   const team = data.membership && !data.membership.error ? data.membership.value.team : null;
   const hcp = shownHandicapIndex(details);
@@ -633,13 +656,25 @@ export function PlayerLead({ data, details }: { data: ChSettingsData; details: C
           { k: 'Team', v: team?.name ?? 'None yet', words: true, wide: true },
         ]}
       />
-      {missing.length > 0 && <p className="ch-set-lead__f">Still to add: {missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}.</p>}
+      {missing.length > 0 && (
+        <button data-ctl="CTL-P008-160" type="button" className="ch-set-lead__row" onClick={() => onAdd(missing[0] === 'a photo' ? 'photo' : 'details')}>
+          <span>
+            Still to add: <b>{missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}</b>
+          </span>
+          <Icon icon={ChevronRight} size={16} />
+        </button>
+      )}
     </Lead>
   );
 }
 
 /** Whose account this is, and the sign-in record behind it. */
-export function AccountLead({ data, icon }: { data: ChSettingsData; icon: LucideIcon }) {
+export interface ChLiveFace {
+  name: string;
+  url: string | null;
+  busy: boolean;
+}
+export function AccountLead({ data, icon, live }: { data: ChSettingsData; icon: LucideIcon; /** The name and photo as they are typed in the Profile card, where it has no photo of its own. */ live?: ChLiveFace | null }) {
   const { timeZone } = useLightPlace();
   const p = data.profile.error ? null : data.profile.value;
   const f = data.facts;
@@ -650,16 +685,16 @@ export function AccountLead({ data, icon }: { data: ChSettingsData; icon: Lucide
   return (
     <Lead icon={icon} title="Your account">
       <div className="ch-set-who">
-        <Face name={p?.fullName || data.email || ''} url={p?.avatarUrl ?? null} />
+        <Face name={live?.name || p?.fullName || data.email || ''} url={live ? live.url : (p?.avatarUrl ?? null)} busy={live?.busy} code={live ? 'CH-8304' : undefined} />
         <span>
-          <b>{p?.fullName || data.email || 'Your profile'}</b>
+          <b>{live?.name || p?.fullName || data.email || 'Your profile'}</b>
           <span>{[role, data.teamName].filter(Boolean).join(' · ')}</span>
         </span>
       </div>
       <Figures
         items={[
-          !!a?.since && { k: 'Member since', v: formatWith(new Date(a.since), { month: 'short', year: 'numeric', timeZone }) },
           !!a?.lastSignIn && { k: 'Last sign in', v: sinceWords(a.lastSignIn, f.at, timeZone) },
+          !!a?.since && { k: 'Member since', v: formatWith(new Date(a.since), { month: 'short', year: 'numeric', timeZone }) },
           phones != null && { k: phones === 1 ? 'Phone set up' : 'Phones set up', v: phones },
           !!a && { k: 'Email', v: a.confirmed ? 'Confirmed' : 'Not confirmed', words: true },
         ]}
@@ -683,7 +718,7 @@ export function ReadsLead({ next, clock, distance, icon }: { next: ChFact<ChEven
       </p>
       <Figures
         items={[
-          { k: 'A 150 yard shot', v: distance === 'meters' ? `${Math.round(yardsToDisplay(150, 'meters') ?? 0)} m` : '150 yd' },
+          { k: '150 yards, in shot entry', v: distance === 'meters' ? `${Math.round(yardsToDisplay(150, 'meters') ?? 0)} m` : '150 yd' },
           { k: 'Times shown in', v: zoneLabel(timeZone), words: true },
         ]}
       />

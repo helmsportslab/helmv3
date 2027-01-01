@@ -286,7 +286,7 @@ export function SettingsPhone({
                   )}
                   {section === 'notifications' && <NotificationsPhone data={data} writes={writes} device={device} />}
                   {section === 'team' && <TeamPhone data={data} writes={writes} onSection={cross} />}
-                  {section === 'golf' && <GolfPhone data={data} writes={writes} />}
+                  {section === 'golf' && <GolfPhone data={data} writes={writes} onSection={cross} />}
                   {section === 'coachhelm' && <CoachHelmPhone data={data} writes={writes} />}
                   {section === 'preferences' && <PreferencesPhone data={data} device={device} />}
                 </SectionBoundary>

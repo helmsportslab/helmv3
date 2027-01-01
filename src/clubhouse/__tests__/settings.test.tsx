@@ -625,17 +625,26 @@ describe('Settings · 83xx empty', () => {
   it('CH-8304 no photo shows the monogram', () => {
     setup();
     expect(screen.getByRole('button', { name: 'Add photo' })).toBeTruthy();
-    expect(document.querySelector('.ch-set-photo .ch-avatar')?.getAttribute('data-mark')).toBe('MR');
+    // The green card at the top draws it, and the Profile card draws no second one.
+    expect(code('CH-8304')).toBeTruthy();
+    expect(document.querySelectorAll('.ch-set-photo__img')).toHaveLength(0);
+    expect(document.querySelector('.ch-set-face .ch-avatar')?.getAttribute('data-mark')).toBe('MR');
   });
   it('a photo that does not load falls back to the monogram, and Replace still applies (wave 7 premium #12)', () => {
     const data = coachData();
     setup({ data: { ...data, profile: { value: { ...(data.profile.value as object), avatarUrl: 'https://x.test/gone.png' }, error: false } } as ChSettingsData });
-    const img = document.querySelector('.ch-set-photo img')!;
+    const img = document.querySelector('.ch-set-face img')!;
     expect(img).toBeTruthy();
     fireEvent.error(img);
-    expect(document.querySelector('.ch-set-photo img')).toBeNull();
-    expect(document.querySelector('.ch-set-photo .ch-avatar')?.getAttribute('data-mark')).toBe('MR');
+    expect(document.querySelector('.ch-set-face img')).toBeNull();
+    expect(document.querySelector('.ch-set-face .ch-avatar')?.getAttribute('data-mark')).toBe('MR');
     expect(screen.getByRole('button', { name: 'Replace photo' })).toBeTruthy();
+  });
+  it('the card at the top shows the name as it is typed', () => {
+    setup();
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Pat Lane' } });
+    expect(document.querySelector('.ch-set-who b')?.textContent).toBe('Pat Lane');
+    expect(document.querySelector('.ch-set-face .ch-avatar')?.getAttribute('data-mark')).toBe('PL');
   });
 });
 
@@ -1972,7 +1981,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(screen.getByRole('button', { name: 'Maya Reyes Head coach · Varsity' })).toBeTruthy();
     const rows = within(list()).getAllByRole('button');
     expect(rows.map((b) => b.querySelector('.ch-setm-row__l')?.textContent)).toEqual(['Account', 'Notifications', 'Team', 'CoachHelm', 'Preferences']);
-    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Head coach', '1 of 3 on', '9 players', 'On', 'Motion, units']);
+    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Head coach', '1 of 3 updates on', '9 players', 'On', 'Motion, units']);
     expect(screen.getByRole('button', { name: 'Report a problem' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy');
     expect(screen.getByRole('link', { name: 'Terms of service' }).getAttribute('href')).toBe('/terms');
@@ -1991,7 +2000,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(within(screen.getByRole('region', { name: 'You' })).getByText('Handicap').nextElementSibling!.textContent).toBe('2.1');
     const rows = within(list()).getAllByRole('button');
     expect(rows.map((b) => b.querySelector('.ch-setm-row__l')?.textContent)).toEqual(['Account', 'Golf profile', 'Notifications', 'Preferences']);
-    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['jonah.okafor@unc.edu', 'Handicap 2.1', 'Everything on', 'Motion, units']);
+    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['jonah.okafor@unc.edu', 'Handicap 2.1', 'All team updates on', 'Motion, units']);
   });
 
   it('81901 CH-8801 a row pushes its section, the bar reads "Settings", and Back and the edge swipe pop it (CH-1906)', async () => {

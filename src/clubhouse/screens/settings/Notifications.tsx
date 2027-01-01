@@ -34,6 +34,7 @@ export function NotificationsSection({ data, writes, device }: { data: ChSetting
       ) : (
         <DeliveryCard role={data.role} noPhone={data.phoneSetUp === false} prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
       );
+  const phones = data.facts && <PhonesCard fact={data.facts.phones} at={data.facts.at} onRetry={writes.refresh} />;
   const routing = data.playerRouting &&
         (data.playerRouting.error ? (
           <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you." covered={covered} />
@@ -46,11 +47,11 @@ export function NotificationsSection({ data, writes, device }: { data: ChSetting
       <Columns
         main={<>
           <InboxLead data={data} onRetry={writes.refresh} />
-          {player ? routing : delivery}
+          {player ? routing : phones}
         </>}
         side={<>
-          {data.facts && <PhonesCard fact={data.facts.phones} at={data.facts.at} onRetry={writes.refresh} />}
-          {player && delivery}
+          {player && phones}
+          {delivery}
           <HoldCard data={data} />
         </>}
       />
@@ -69,7 +70,7 @@ function HoldCard({ data }: { data: ChSettingsData }) {
   if (!hold) return null;
   return (
     <Card id="set-class-hold" title="During class" description="Pushes can wait until class ends.">
-      <Row label={<><Icon icon={BookOpen} size={15} /> Hold during class</>} help={hold.help} saved={hold.saved} code="CH-8216">
+      <Row label={<><span className="ch-set-seat is-light"><Icon icon={BookOpen} size={16} /></span> Hold during class</>} help={hold.help} saved={hold.saved} code="CH-8216">
         <SettingSwitch label="Hold during class" hideLabel checked={hold.checked} disabled={hold.disabled} busy={hold.busy} onChange={hold.onChange} />
       </Row>
     </Card>
@@ -117,13 +118,13 @@ function DeliveryCard({
         )
       }
     >
-      <Row label={<><Icon icon={Moon} size={15} /> Quiet mode</>} help="Pauses everything except messages from your team." saved={saved.has('quiet_mode')}>
+      <Row label={<><span className="ch-set-seat is-light"><Icon icon={Moon} size={16} /></span> Quiet mode</>} help="Pauses everything except messages from your team." saved={saved.has('quiet_mode')}>
         <SettingSwitch label="Quiet mode" hideLabel checked={quiet} busy={pending.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
       </Row>
       {/* The iOS app's own push (CH-8902, CH-8903), on the wide layout too: the app in landscape on a large iPhone. */}
       {native ? (
         <Row
-          label={<><Icon icon={Smartphone} size={15} /> Push on this device</>}
+          label={<><span className="ch-set-seat is-light"><Icon icon={Smartphone} size={16} /></span> Push on this device</>}
           help={
             native.status === 'granted' ? `${nativePushWords(native).value}. ${nativePushWords(native).help}` : nativePushWords(native).help
           }
@@ -154,7 +155,7 @@ function DeliveryCard({
         </Row>
       ) : push.status !== 'unsupported' && (
         <Row
-          label={<><Icon icon={Smartphone} size={15} /> Push on this device</>}
+          label={<><span className="ch-set-seat is-light"><Icon icon={Smartphone} size={16} /></span> Push on this device</>}
           help={push.status === 'denied' ? 'Notifications are blocked for GolfHelm in this browser. Allow them in its site settings, then come back.' : 'Lets this browser show push notifications.'}
         >
           <span className="ch-set-pair">
@@ -270,7 +271,7 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         </div>
       }
     >
-      <Row label={<><Icon icon={Moon} size={15} /> Quiet mode for CoachHelm</>} help="Pauses these except round reviews and goals from your coach." saved={saved.has('quiet')}>
+      <Row label={<><span className="ch-set-seat is-light"><Icon icon={Moon} size={16} /></span> Quiet mode for CoachHelm</>} help="Pauses these except round reviews and goals from your coach." saved={saved.has('quiet')}>
         <SettingSwitch
           label="Quiet mode for CoachHelm"
           hideLabel
