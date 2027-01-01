@@ -23,12 +23,12 @@
 }
 /* Text links only: a Button drawn as a link (Enter a team code, Go to sign in) keeps its own ink. The :where keeps
    the old weight, as auth.css does. */
-.ch-ox a:where(:not(.ch-btn, .ch-au-wg)) {
+.ch-ox a:where(:not(.ch-btn):not(.ch-au-wg)) {
   color: var(--ch-green-700);
   text-decoration: none;
 }
 @media (hover: hover) {
-  .ch-ox a:where(:not(.ch-btn, .ch-au-wg)):hover {
+  .ch-ox a:where(:not(.ch-btn):not(.ch-au-wg)):hover {
     text-decoration: underline;
   }
 }
@@ -1538,10 +1538,10 @@
   box-shadow: var(--ch-elevation-card-banded);
 }
 /* On a desk the member card beside this already holds the same four facts. */
-.ch-au-steps + .ch-ox-sum {
+.ch-ox .ch-ox-sum:where(.ch-au-steps + *) {
   display: none;
 }
-.ch-ox .ch-au-steps {
+.ch-ox .ch-ox-steps {
   max-width: 440px;
 }
 .ch-ox-sum > div {
@@ -2566,7 +2566,7 @@ html[data-fw-theme='dark'] .ch-ox[data-phase='fold'] {
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-au-steps + .ch-ox-sum {
+  .ch-ox .ch-ox-sum:where(.ch-au-steps + *) {
     display: block;
     margin-top: var(--ch-space-3);
   }

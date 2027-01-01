@@ -1958,7 +1958,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   background: var(--ch-brass);
   transform: scaleX(0);
   transform-origin: left center;
-  animation: chAuAuto var(--ch-au-auto) linear var(--ch-au-auto-wait, 0ms) forwards;
+  animation: chAuAuto var(--ch-au-auto) linear var(--ch-au-auto-wait, 0s) forwards;
   pointer-events: none;
 }
 .ch-au-wl-auto[data-reduced] {
