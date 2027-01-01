@@ -27,7 +27,7 @@ describe('the highlights, for a coach', () => {
     render(<QualifierStrip item={item} brief={brief(true)} coach from="list" />);
     expect(within(card('The last spot')).getByRole('link', { name: 'Manage selections' }).getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1/selection');
     expect(card('Still to come').textContent).toContain('6 roundsSam 3, Theo 1, Eli 1 and 1 more');
-    expect(within(card('Still to come')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1#ch-qf-rbr');
+    expect(within(card('Still to come')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1');
     expect(card('Low round').textContent).toContain('Theo Marchetti · Round 2');
     expect(within(card('Low round')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/rounds/theo-2');
   });

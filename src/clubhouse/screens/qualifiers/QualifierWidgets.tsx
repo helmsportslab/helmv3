@@ -227,8 +227,8 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
           )}
           <p className="ch-qf-w__sub ch-num">{owed === 0 ? 'Every round is in' : brief.owing.length ? owingText(brief.owing) : `${item.submitted} of ${due} in`}</p>
           {list && coach && (
-            <Go href={`${page}#ch-qf-rbr`} data-ctl="CTL-P009-091" note={note}>
-              Round by round
+            <Go href={page} data-ctl="CTL-P009-091" note={note}>
+              Open the leaderboard
             </Go>
           )}
         </Tile>,
