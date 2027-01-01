@@ -905,8 +905,12 @@
   display: block;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
-  text-wrap: balance;
   white-space: normal;
+}
+/* A row that wraps breaks between the figures, never inside one. */
+.ch-tsw .ch-tsw__name small span {
+  display: inline-block;
+  white-space: pre;
 }
 .ch-sidebar .ch-identity .ch-avatar {
   outline: 1.5px solid var(--ch-brass);

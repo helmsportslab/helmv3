@@ -46,7 +46,7 @@ export function TeamSwitch({
   const about = ['roster', 'stats'].flatMap((t) => {
     const tile = menu.model?.tiles.find((x) => x.id === t);
     return !tile || tile.figure === '—' ? [] : [tile.brief ?? `${tile.figure} ${tile.unit ?? ''}`.trim()];
-  }).join(' · ');
+  });
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const current = model.choices.find((c) => c.id === sw.shownId)?.label ?? teamName;
@@ -181,7 +181,13 @@ export function TeamSwitch({
                         )}
                         <span className="ch-tsw__name">
                           {c.label}
-                          {on && about && !sw.pending && <small>{about}</small>}
+                          {on && about.length > 0 && !sw.pending && (
+                            <small>
+                              {about.map((words, i) => (
+                                <span key={words}>{i < about.length - 1 ? `${words} · ` : words}</span>
+                              ))}
+                            </small>
+                          )}
                         </span>
                         {waiting && <CountPill {...unreadCount(waiting)} />}
                         {on && <Icon icon={Check} size={16} className="ch-tsw__tick" />}
