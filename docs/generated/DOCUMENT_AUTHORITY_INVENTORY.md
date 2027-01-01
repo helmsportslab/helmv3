@@ -130,7 +130,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 
 | Path | Lifecycle | Routed | AUTOGEN | Authority? | Dead |
 | --- | --- | --- | --- | --- | --- |
-| `design/refresh/DESIGN_LANGUAGE.md` | generated | - | yes | - | - |
+| `design/refresh/DESIGN_LANGUAGE.md` | current | - | yes | - | - |
 | `docs/CONTROL_PLANE_ENFORCEMENT.md` | generated | - | yes | yes | - |
 | `docs/TOOL_AUTHORITY_MATRIX.md` | generated | - | yes | - | - |
 | `docs/bridge/generated/BRIDGE_UI_MAP.md` | generated | - | - | - | - |

@@ -168,12 +168,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P008 | 2 | 1 | 3 | 8 | 15 | 51 | 3 | 10 | 3 | 3 | 12 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 154 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 45 | 12 | 12 | 6 | 1 | 6 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 169 |
 | P010 | 3 | 11 | — | 18 | 13 | 28 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
-| P011 | 16 | 18 | — | 32 | 12 | 55 | 48 | 5 | 3 | — | 27 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 265 |
-| P012 | 3 | 3 | — | 9 | 22 | 28 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 8 | 1 | 1 | 1 | — | 1 | 1 | 3 | 110 |
+| P011 | 16 | 17 | — | 32 | 12 | 51 | 40 | 5 | 3 | — | 25 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 250 |
+| P012 | 3 | 3 | — | 9 | 21 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 8 | 1 | 1 | 1 | — | 1 | 1 | 3 | 104 |
 | P013 | 6 | 13 | — | 34 | 3 | 50 | 72 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 239 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
-| P015 | — | 8 | 2 | 3 | 14 | 25 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 131 |
-| P016 | 33 | 2 | 1 | 32 | 4 | 50 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 10 | — | 4 | — | — | — | — | — | — | 3 | 159 |
+| P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
+| P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 8 | — | 4 | — | — | — | — | — | — | 3 | 151 |
 | P017 | — | — | — | — | 18 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 40 |
 
 ## P001 Shell
@@ -779,7 +779,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60613 | CH-6201 | 06 Server / system error | `TEAM_EVENTS_DONT_LOAD` | implemented | Team events don't load |
 | 60614 | CH-6202 | 06 Server / system error | `THE_COACHS_BUSY_TIME_DOESNT_LOAD` | implemented | The coach's busy time doesn't load |
 | 60615 | CH-6203 | 06 Server / system error | `CLASS_SCHEDULES_DONT_LOAD` | implemented | Class schedules don't load |
-| 60616 | CH-6204 | 06 Server / system error | `REPLIES_DONT_LOAD` | implemented | Replies don't load (above the desktop page, and in the summary) |
+| 60616 | CH-6204 | 06 Server / system error | `REPLIES_DONT_LOAD` | implemented | Replies don't load (summary) |
 | 60617 | CH-6205 | 06 Server / system error | `REPLIES_DONT_LOAD_2` | implemented | Replies don't load (an event) |
 | 60618 | CH-6206 | 06 Server / system error | `CALENDAR_APP_LINKS_DONT_LOAD` | implemented | Calendar-app links don't load |
 | 60619 | CH-6207 | 06 Server / system error | `AN_EVENTS_FILES_DONT_LOAD` | implemented | An event's files don't load |
@@ -1083,14 +1083,14 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80507 | CH-8107 | 05 Validation | `NEW_PASSWORDS_DIFFER` | implemented | New passwords differ |
 | 80508 | CH-8108 | 05 Validation | `TEAM_NAME_CLEARED` | implemented | Team name cleared |
 | 80509 | CH-8109 | 05 Validation | `SCHOOL_NAME_CLEARED` | implemented | School name cleared |
-| 80510 | CH-8110 | 05 Validation | `SCHOOL_STATE_ISNT_TWO_LETTERS` | implemented | School state is neither a state's name nor its two-letter code. A name typed in full saves as its code (Nevada, NV) |
+| 80510 | CH-8110 | 05 Validation | `SCHOOL_STATE_ISNT_TWO_LETTERS` | implemented | School state isn't two letters |
 | 80511 | CH-8111 | 05 Validation | `FIRST_REMINDER_ISNT_EARLIER_THAN_THE_FINAL` | implemented | First reminder isn't earlier than the final one |
-| 80512 | CH-8112 | 05 Validation | `HANDICAP_OUTSIDE_10_TO_54` | implemented | Handicap outside −10 to 54, when it is not the one already saved |
+| 80512 | CH-8112 | 05 Validation | `HANDICAP_OUTSIDE_10_TO_54` | implemented | Handicap outside −10 to 54 |
 | 80513 | CH-8113 | 05 Validation | `HANDICAP_INDEX_OUTSIDE_10_TO_54` | implemented | Handicap index outside −10 to 54 |
 | 80514 | CH-8114 | 05 Validation | `GRADUATION_YEAR_NOT_2000_2100` | implemented | Graduation year not 2000–2100 |
-| 80515 | CH-8115 | 05 Validation | `PLAYER_STATE_ISNT_TWO_LETTERS` | implemented | Player state is neither a state's name nor its two-letter code. A name typed in full saves as its code |
+| 80515 | CH-8115 | 05 Validation | `PLAYER_STATE_ISNT_TWO_LETTERS` | implemented | Player state isn't two letters |
 | 80601 | CH-8001 | 06 Server / system error | `SAVING_THE_PROFILE_FAILS` | implemented | Saving the profile (name, a coach's title, or photo) fails |
-| 80602 | CH-8002 | 06 Server / system error | `A_PHOTO_CANT_BE_UPLOADED_WRONG_TYPE` | implemented | A photo can't be uploaded: wrong type, over 2 MB after it was made smaller on the device, or the upload fails |
+| 80602 | CH-8002 | 06 Server / system error | `A_PHOTO_CANT_BE_UPLOADED_WRONG_TYPE` | implemented | A photo can't be uploaded: wrong type, over 2 MB, or the upload fails |
 | 80603 | CH-8003 | 06 Server / system error | `SENDING_THE_EMAIL_CHANGE_CONFIRMATION_FAILS` | implemented | Sending the email-change confirmation fails |
 | 80604 | CH-8004 | 06 Server / system error | `CHANGING_THE_PASSWORD_FAILS_INCLUDING_A_WRONG` | implemented | Changing the password fails, including a wrong current password |
 | 80605 | CH-8005 | 06 Server / system error | `AN_EMAIL_OR_PUSH_SWITCH_DOESNT_SAVE` | implemented | An email or push switch (or quiet mode) doesn't save |
@@ -1171,7 +1171,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81110 | CH-8513 | 11 Destructive | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | implemented | Save a new team timezone while events are coming (Team, head coach) |
 | 81111 | CH-8514 | 11 Destructive | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | implemented | Leave team while a round is still open (player) |
 | 81112 | CH-8515 | 11 Destructive | `WITHDRAW_PERMISSION_FOR_COACHHELM` | implemented | Withdraw permission for CoachHelm (Account) |
-| 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes (a course location not saved yet counts, on both sizes) |
+| 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes |
 | 81202 | CH-8507 | 12 State preservation | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | implemented | Switching section with unsaved changes |
 | 81203 | CH-8508 | 12 State preservation | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | implemented | Closing or reloading the tab with unsaved changes |
 | 81204 | — | 12 State preservation | `SAVED_VALUES_KEPT_ACROSS_SECTIONS` | implemented | A value saved in a section is still there when the person leaves the section and comes back: the page keeps a copy of its data with each landed write applied, a fresh server read replaces that copy, and an unsaved draft is never kept. |
@@ -1219,7 +1219,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 
 | Bridge ID | Code | Category | Name | Status | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| 90101 | — | 01 Default / core UI | `LIST_READY` | implemented | The list opens with the count of active and concluded qualifiers, the All, Active and Finished pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the finished ones under Finished (Past for a player); a coach also gets New qualifier. |
+| 90101 | — | 01 Default / core UI | `LIST_READY` | implemented | The list opens with the count of active and concluded qualifiers, the All, Active and Concluded pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the concluded ones under Concluded; a coach also gets New qualifier. |
 | 90102 | — | 01 Default / core UI | `DETAIL_READY` | implemented | A qualifier opens with its status pill and name, five facts (dates, entrants, rounds submitted, course, spots), the leaderboard, and beside it the selections, the course per round and the scoring rules; a coach also gets round-by-round scores, Manage selections, Edit qualifier and Close or Reopen. |
 | 90103 | — | 01 Default / core UI | `FORM_READY` | implemented | Create opens with the whole active roster ticked, three rounds, a five-player squad and one coach's pick; Edit opens with the qualifier's own values, round courses and entrants. |
 | 90104 | — | 01 Default / core UI | `SELECTION_READY` | implemented | Manage selections opens with the qualifier's name and squad line, the three steps (Standings, Coach's picks, Squad confirmed) with the current one marked, the places on score now, the rest of the field, the coach's picks with their open slots, and the one primary action for the next step. |
@@ -1426,7 +1426,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100490 | CH-10390 | 04 Empty | `A_LINK_TO_A_TASK_THAT_ISNT` | implemented | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
 | 100491 | CH-10391 | 04 Empty | `A_LINK_TO_A_TRIP_THAT_ISNT` | implemented | A link to a trip (`?trip=`) that isn't loaded (GAP-S-26) |
 | 100501 | CH-10101 | 05 Validation | `POSTING_WITH_A_HEADLINE_UNDER_THREE_CHARACTERS` | implemented | Posting or saving an edit with a headline under three characters |
-| 100502 | CH-10102 | 05 Validation | `POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN` | implemented | Posting to chosen players with none chosen, or with nobody chosen because the trip whose travelers were picked is gone |
+| 100502 | CH-10102 | 05 Validation | `POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN` | implemented | Posting to chosen players with none chosen |
 | 100503 | CH-10103 | 05 Validation | `A_TRIP_WITH_A_NAME_UNDER_THREE` | implemented | A trip with a name under three characters |
 | 100504 | CH-10104 | 05 Validation | `A_TRIP_WITH_NO_DESTINATION` | implemented | A trip with no destination |
 | 100505 | CH-10105 | 05 Validation | `A_TRIP_WITH_NO_DEPARTURE_DAY` | implemented | A trip with no departure day |
@@ -1532,8 +1532,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110214 | CH-11413 | 02 Initial loading / skeleton | `TEAM_ROUNDS_IS_LOADING` | implemented | Team rounds is loading |
 | 110215 | CH-11421 | 02 Initial loading / skeleton | `THE_COURSE_PAGE_DIDNT_LOAD` | implemented | The course page didn't load (P-7) |
 | 110216 | CH-11414 | 02 Initial loading / skeleton | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | implemented | Team rounds: a player is picked or cleared |
-| 110217 | CH-11415 | 02 Initial loading / skeleton | `CORRECT_THIS_HOLE_IS_LOADING_THE_HOLES` | implemented | Correct this hole is loading the hole's shots (RND-C18) |
-| 110280 | CH-11480 | 02 Initial loading / skeleton | `EXPORT_IS_READING_THE_HOLES_OF_THE` | implemented | Export is reading the holes, event and strokes gained of the rounds it holds (F-02) |
+| 110280 | CH-11480 | 02 Initial loading / skeleton | `EXPORT_IS_READING_THE_HOLES_OF_THE` | implemented | Export is reading the holes of the rounds it holds (F-02) |
 | 110401 | CH-11301 | 04 Empty | `NO_ROUND_POSTED_AND_NONE_IN_PROGRESS` | implemented | No round posted and none in progress |
 | 110402 | CH-11302 | 04 Empty | `ROUNDS_POSTED_BUT_NO_COUNTABLE_18_HOLE` | implemented | Rounds posted, but no countable 18-hole round since August 1 |
 | 110403 | CH-11303 | 04 Empty | `A_COURSE_SEARCH_MATCHES_NOTHING` | implemented | A course search matches nothing |
@@ -1599,7 +1598,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110619 | — | 06 Server / system error | `A_PARTIAL_READ_STILL_RENDERS_THE_REST` | implemented | A read that fails is logged, flagged on its own part and never thrown, so the rest of the page renders. In the library the posted rounds (CH-11201) and the in-progress check (CH-11202) fail apart, and a failed hole read leaves the in-progress card without its strip and never says it is ready to submit. In the review the holes and the shots fail apart (CH-11204, CH-11205) with the hero and the figures still drawn. The round itself failing is CH-11206. |
 | 110620 | CH-11008 | 06 Server / system error | `RESTORING_THE_ROUND_SAVED_ON_THIS_DEVICE` | implemented | Restoring the round saved on this device fails |
 | 110621 | CH-11009 | 06 Server / system error | `DISCARDING_THE_ROUND_ALREADY_IN_PROGRESS_FAILS` | implemented | Discarding the round already in progress fails |
-| 110622 | CH-11010 | 06 Server / system error | `SAVE_FOR_LATER_FAILS` | implemented | Save for later fails (the server answered, or the phone has no room for its own copy; with no signal see CH-11948) |
+| 110622 | CH-11010 | 06 Server / system error | `SAVE_FOR_LATER_FAILS` | implemented | Save for later fails |
 | 110623 | CH-11011 | 06 Server / system error | `DISCARDING_FAILS_WHERE_NO_DISCARD_QUESTION_HOLDS` | implemented | Discarding fails where no discard question holds the message |
 | 110624 | CH-11012 | 06 Server / system error | `CHANGING_A_ROUND_TO_PRACTICE_FAILS` | implemented | Changing a round to practice fails (qualifier closed) |
 | 110625 | CH-11013 | 06 Server / system error | `THE_ROUND_REPORTS_AN_ERROR_WHILE_TRACKING` | implemented | The round reports an error while tracking (a failed checkpoint or auto-save, a restore or discard that didn't work) |
@@ -1626,11 +1625,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110646 | CH-11224 | 06 Server / system error | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | implemented | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
 | 110647 | CH-11021 | 06 Server / system error | `A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE` | implemented | A coach's Same course or Different course didn't save (RND-C23) |
 | 110648 | CH-11022 | 06 Server / system error | `A_COACHS_SEPARATE_OR_THE_UNDO_OF` | implemented | A coach's Separate, or the Undo of a join, didn't save (RND-C23) |
-| 110649 | CH-11024 | 06 Server / system error | `SAVING_A_CORRECTION_TO_A_POSTED_HOLE` | implemented | Saving a correction to a posted hole fails (RND-C18) |
-| 110650 | CH-11025 | 06 Server / system error | `A_COACHS_ANSWER_TO_A_CORRECTION_OR` | implemented | A coach's answer to a correction, or the player's Take back, doesn't save (RND-C18) |
-| 110651 | CH-11225 | 06 Server / system error | `CORRECT_THIS_HOLE_THE_HOLES_SHOTS_DONT` | implemented | Correct this hole: the hole's shots don't load (RND-C18) |
-| 110652 | CH-11226 | 06 Server / system error | `TEAM_ROUNDS_THE_CORRECTIONS_WAITING_FOR_THE` | implemented | Team rounds: the corrections waiting for the coach don't load (RND-C18) |
-| 110680 | CH-11080 | 06 Server / system error | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | implemented | Export on Rounds or Team rounds fails: the holes or the rounds’ event and strokes gained didn’t load, or the browser refused the file (launch readiness F-02) |
+| 110680 | CH-11080 | 06 Server / system error | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | implemented | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | 06 Server / system error | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | implemented | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | 06 Server / system error | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | implemented | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
 | 110701 | CH-11901 | 07 Network / offline | `THE_ROUND_SAVES_IN_THE_BACKGROUND` | implemented | The round saves in the background |
@@ -1670,14 +1665,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110735 | CH-11940 | 07 Network / offline | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | implemented | A save is refused because the player is signed out mid-round |
 | 110736 | CH-11941 | 07 Network / offline | `A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER` | implemented | A coach answered about a course's other name, or took a joined one apart (RND-C23) |
 | 110737 | CH-11942 | 07 Network / offline | `A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER` | implemented | A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23) |
-| 110738 | CH-11943 | 07 Network / offline | `CORRECT_THIS_HOLE_THE_LAST_SHOT_IS` | implemented | Correct this hole: the last shot is not in the hole (RND-C18) |
-| 110739 | CH-11944 | 07 Network / offline | `ADD_A_MISSED_PENALTY_NO_SHOT_ON` | implemented | Add a missed penalty: no shot on the hole can have the kind picked (RND-C18) |
-| 110740 | CH-11945 | 07 Network / offline | `A_POSTED_ROUND_WITH_A_CORRECTED_HOLE` | implemented | A posted round with a corrected hole (RND-C18) |
-| 110741 | CH-11946 | 07 Network / offline | `TEAM_ROUNDS_A_PLAYER_ASKED_TO_CORRECT` | implemented | Team rounds: a player asked to correct a hole of a posted qualifier or tournament round (RND-C18) |
-| 110742 | CH-11947 | 07 Network / offline | `CORRECT_THIS_HOLE_THE_HOLE_WAS_POSTED` | implemented | Correct this hole: the hole was posted with more strokes than the shots on the list (RND-C18) |
-| 110743 | CH-11949 | 07 Network / offline | `CORRECT_THIS_HOLE_THE_HOLE_WAS_CHANGED` | implemented | Correct this hole: the hole was changed on another device after this sheet opened (RND-C18) |
-| 110744 | CH-11948 | 07 Network / offline | `SAVE_FOR_LATER_WITH_NO_SIGNAL` | implemented | Save for later with no signal |
-| 110745 | CH-11950 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_ROUND_ON` | implemented | Team rounds, Events tab: a round on an event board was nine holes |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
@@ -1714,8 +1701,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111123 | CH-11523 | 11 Destructive | `THE_COACH_NOTE_CARD_ON_A_ROUNDS` | implemented | The Coach note card on a round's review |
 | 111124 | CH-11530 | 11 Destructive | `COMPARE_TWO_ROUNDS_AT_A_COURSE` | implemented | Compare two rounds at a course (P-7) |
 | 111125 | CH-11524 | 11 Destructive | `FINISH_AS_NINE_HOLES_FROM_EXIT` | implemented | Finish as nine holes, from Exit |
-| 111126 | CH-11525 | 11 Destructive | `CORRECT_THIS_HOLE_ON_THE_PLAYERS_OWN` | implemented | Correct this hole, on the player's own posted round (RND-C18) |
-| 111127 | CH-11526 | 11 Destructive | `ADD_A_MISSED_PENALTY_FROM_CORRECT_THIS` | implemented | Add a missed penalty, from Correct this hole (RND-C18) |
 | 111201 | — | 12 State preservation | `SETUP_KEPT_WHEN_START_FAILS` | implemented | A Start that fails leaves the setup as it was: the course and tees, the type, the date, the holes as edited and the qualifier all stay, and Start can be pressed again or retried from the toast (CH-11007); nothing is cleared until the round opens. Tested in rounds-contracts.test.tsx: after a failed Start the course and tees, the nine, the date, the edited holes and a qualifier all stay, and pressing Start again or Retry sends the same setup. use-new-round-session.preservation.test makes the engine's create throw and checks nothing is adopted and the next start goes ahead with the same payload. |
 | 111202 | — | 12 State preservation | `SHOTS_STAY_WHEN_A_HOLE_DOESNT_SAVE` | implemented | When a holed-out hole does not save, the shot review stays with every shot listed and Try again (CH-11003); the round does not move on until the save lands, and the card says the shots are kept on this device (the engine's own copy). Tested in rounds-contracts.test.tsx: after a failed save every shot is still listed, the card says they are kept on this device, the round stays on the hole, and Try again sends the same hole. use-new-round-session.preservation.test drops the connection on the hole's checkpoint and checks the device copy holds the hole's score and shots, that Try again sends that hole, and that the copy is cleared only once the save lands. |
 | 111301 | — | 13 Optimistic UI | `DISCARD_WAITS_FOR_THE_SERVER` | implemented | Nothing on the library is optimistic: Discard keeps the card until the server has deleted the round, and the card leaves only on success, from the question or from Retry. The device's emergency copy is cleared only when the delete worked. |
@@ -1806,7 +1791,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120519 | CH-12172 | 05 Validation | `AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED` | implemented | An exam's date is outside the confirmed term (classes start to exams end) |
 | 120520 | CH-12115 | 05 Validation | `A_CLASS_IN_THE_IMPORT_REVIEW_CANT` | implemented | A class in the import review can't be saved as it is: no days, no time, or an end before its start |
 | 120521 | CH-12116 | 05 Validation | `THE_IMPORTS_TERM_HAS_ALREADY_ENDED` | implemented | The import's term has already ended |
-| 120522 | CH-12173 | 05 Validation | `AN_EXAMS_DATE_IS_IN_THE_PAST` | implemented | An exam's date is in the past |
 | 120601 | CH-12001 | 06 Server / system error | `ADDING_OR_UPDATING_A_CLASS_FAILS` | implemented | Adding or updating a class fails |
 | 120602 | CH-12002 | 06 Server / system error | `A_CLASS_SAVED_BUT_DID_NOT_REACH` | implemented | A class saved but did not reach the calendar (the sync failed, threw, wrote no meetings for a class that has them, was refused offline, or was skipped because another sync was still running, as when a class is saved while an import is being put on the calendar) |
 | 120603 | CH-12003 | 06 Server / system error | `REMOVING_A_CLASS_FAILS` | implemented | Removing a class fails (the calendar removal or the delete) |
@@ -1830,11 +1814,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120621 | CH-12270 | 06 Server / system error | `THE_PLAYERS_CLASS_DAY_DIDNT_LOAD` | implemented | The player's class day didn't load |
 | 120622 | CH-12271 | 06 Server / system error | `THE_PLAYERS_PUSHES_DURING_CLASS_ROW` | implemented | The player's Pushes during class row |
 | 120623 | CH-12205 | 06 Server / system error | `A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO` | implemented | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) |
-| 120624 | CH-12207 | 06 Server / system error | `THE_TEAMS_EVENTS_DONT_LOAD_AND_THE` | implemented | The team's events don't load and the day card is on the page |
-| 120625 | CH-12208 | 06 Server / system error | `THE_TEAMS_SAVED_TERM_DATES_AND_BREAKS` | implemented | The team's saved term dates and breaks don't load |
-| 120626 | CH-12209 | 06 Server / system error | `THE_TEAMS_EVENTS_AND_THE_TERM_DATES` | implemented | The team's events and the term dates both fail |
-| 120627 | CH-12210 | 06 Server / system error | `A_CLASSS_EXAMS_DONT_LOAD` | implemented | A class's exams don't load |
-| 120628 | CH-12211 | 06 Server / system error | `THE_DAYS_ALREADY_MARKED_DONT_LOAD_IN` | implemented | The days already marked don't load in the coach's No classes sheet |
 | 120701 | CH-12901 | 07 Network / offline | `A_SCREENSHOT_IS_CHOSEN_WHILE_OFFLINE` | implemented | A screenshot is chosen while offline |
 | 120702 | CH-12902 | 07 Network / offline | `A_READ_IS_SLOW` | implemented | A read is slow |
 | 120703 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Every write on the page (saving a class, removing one, importing a schedule and putting classes on the calendar) is refused while the browser is offline, before anything is sent, with the shell's toast naming what did not happen (CH-1903) and the error haptic; an edit keeps the form as typed, and the toast's Retry sends it once back online. A class saved just as the connection went stays in the list, flagged as not on the calendar (CH-12002). Reading a screenshot offline is CH-12901; pasted text and a TXT file are read on the device. |
@@ -2148,12 +2127,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 140502 | CH-14102 | 05 Validation | `A_CLASS_YEAR_THAT_IS_NOT_A` | implemented | A class year that is not a four-digit year from 2020 to 2040 |
 | 140503 | CH-14103 | 05 Validation | `A_STATE_THAT_IS_NOT_TWO_LETTERS` | implemented | A state that is not two letters |
 | 140504 | CH-14104 | 05 Validation | `A_VALUE_PAST_THE_SERVERS_LIMIT_NAMES` | implemented | A value past the server's limit: names and hometown 120 characters, email 254, phone 40, notes 5,000 |
-| 140505 | CH-14105 | 05 Validation | `A_FILE_OVER_25_MB` | implemented | A file over its limit: 25 MB for a document or an image, 50 MB for film (MP4, MOV, M4V) |
+| 140505 | CH-14105 | 05 Validation | `A_FILE_OVER_25_MB` | implemented | A file over its limit: 25 MB for a document or an image, 100 MB for film (MP4, MOV, M4V) |
 | 140506 | CH-14106 | 05 Validation | `A_FILE_WHOSE_TYPE_THE_BUCKET_DOES` | implemented | A file whose type the bucket does not take |
 | 140507 | CH-14107 | 05 Validation | `STORAGE_TURNS_DOWN_A_FILES_TYPE_AFTER` | implemented | Storage turns down a file's type after the page let it through (the bucket not yet updated to take film, or a type it stopped taking) |
 | 140508 | CH-14108 | 05 Validation | `STORAGE_TURNS_DOWN_A_FILES_SIZE_AFTER` | implemented | Storage turns down a file's size after the page let it through (the bucket's cap not yet raised, or a project-wide upload limit below it) |
 | 140509 | CH-14109 | 05 Validation | `SEVERAL_FILES_ARE_DROPPED_AT_ONCE` | implemented | Several files are dropped at once |
-| 140510 | CH-14110 | 05 Validation | `A_FOLDER_OR_A_FILE_WITH_NOTHING` | implemented | A folder, or a file with nothing in it, is dropped or chosen |
+| 140510 | CH-14110 | 05 Validation | `A_FOLDER_OR_A_FILE_WITH_NOTHING` | implemented | A folder, or a file with nothing in it, is dropped |
 | 140511 | CH-14111 | 05 Validation | `THE_NEXT_STEPS_DAY_IS_NOT_A` | implemented | The next step's day is not a real date |
 | 140601 | CH-14001 | 06 Server / system error | `ADDING_A_PROSPECT_FAILS` | implemented | Adding a prospect fails |
 | 140602 | CH-14002 | 06 Server / system error | `SAVING_CHANGES_TO_A_PROSPECT_FAILS` | implemented | Saving changes to a prospect fails |
@@ -2240,7 +2219,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150604 | CH-15005 | 06 Server / system error | `THE_APP_UPDATED_IN_THE_BACKGROUND_AND` | implemented | The app updated in the background and the tab held an old bundle, after the one reload (CH-15906) |
 | 150605 | CH-15006 | 06 Server / system error | `ANYTHING_ELSE_THROWS` | implemented | Anything else throws |
 | 150606 | CH-15007 | 06 Server / system error | `THE_SERVER_ANSWERS_WITH_ANY_OTHER_SENTENCE` | implemented | The server answers with any other sentence of its own, such as a lockout ("Too many login attempts. Please try again in 14 minutes.") |
-| 150607 | CH-15010 | 06 Server / system error | `SIGN_UP_THE_TEAM_CODE_CANNOT_BE` | implemented | Sign up: the team code cannot be checked (the request never reached the server, the lookup failed, or no answer came in time) |
+| 150607 | CH-15010 | 06 Server / system error | `SIGN_UP_THE_TEAM_CODE_CANNOT_BE` | implemented | Sign up: the team code cannot be checked (the request never reached the server) |
 | 150608 | CH-15011 | 06 Server / system error | `SIGN_UP_THE_EMAIL_ALREADY_HAS_AN` | implemented | Sign up: the email already has an account |
 | 150609 | CH-15012 | 06 Server / system error | `SIGN_UP_THE_ACCOUNT_COULD_NOT_BE` | implemented | Sign up: the account could not be made for any other reason (the server's rate limit, a breached password, the gate expired) |
 | 150610 | CH-15013 | 06 Server / system error | `ONBOARDING_THE_PHOTO_DID_NOT_UPLOAD_OR` | implemented | Onboarding: the photo did not upload, or the profile did not save |
@@ -2257,10 +2236,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150621 | CH-15036 | 06 Server / system error | `DEMO_ENTRY_THE_SERVER_REFUSES_OR_THE` | implemented | Demo entry: the server refuses (a rate limit, anything `enterDemo` words) or the request fails |
 | 150622 | CH-15291 | 06 Server / system error | `GOLF_JOIN_CODE_THE_TEAM_CODE_LOOKUP` | implemented | `/golf/join/[code]`: the team code lookup fails, or the auth server could not be reached to check the session |
 | 150623 | CH-15292 | 06 Server / system error | `GOLF_COACH_PENDING_THE_READ_OF_THE` | implemented | `/golf/coach/pending`: the read of the coach or of their approval (the staff row) fails |
-| 150624 | CH-15293 | 06 Server / system error | `THE_RESET_LINK_COULD_NOT_BE_CHECKED` | implemented | The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload |
-| 150690 | CH-15290 | 06 Server / system error | `A_NEW_PLAYERS_QUESTIONS_THE_READ_OF` | implemented | A new coach's questions (/golf/coach): the check of who is here got no answer (slow, offline, a server fault), and a new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04) |
+| 150690 | CH-15290 | 06 Server / system error | `A_NEW_PLAYERS_QUESTIONS_THE_READ_OF` | implemented | A new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04) |
 | 150701 | CH-15004 | 07 Network / offline | `THE_SERVER_CANNOT_BE_REACHED` | implemented | The server cannot be reached |
-| 150705 | CH-15930 | 07 Network / offline | `THE_RESET_LINK_IS_SPENT_EXPIRED_OR` | implemented | The reset link is one the server refused (spent, expired, tampered with), or there is no token and no live session from an accepted link in this tab (or the session ran out, or this device signed in again, between the check and Save) |
+| 150705 | CH-15930 | 07 Network / offline | `THE_RESET_LINK_IS_SPENT_EXPIRED_OR` | implemented | The reset link is spent, expired or has no token (or the session ran out between the check and Save) |
 | 150706 | CH-15931 | 07 Network / offline | `THE_RESET_LINK_WAS_OPENED_ON_A` | implemented | The reset link was opened on a device signed in as someone else |
 | 150707 | CH-15932 | 07 Network / offline | `THE_PASSWORD_IS_SAVED` | implemented | The password is saved |
 | 150708 | CH-15933 | 07 Network / offline | `GOLF_JOIN` | implemented | `/golf/join` |
@@ -2403,7 +2381,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160422 | CH-16370 | 04 Empty | `LIVE_ROUND_NOBODY_IS_IN_THE_ROUND` | implemented | Live round: nobody is in the round (no lineup, no individuals) |
 | 160423 | CH-16390 | 04 Empty | `PLAYER_NO_TOURNAMENTS_IN_THE_SEASON` | implemented | Player: no tournaments in the season (the read worked) |
 | 160424 | CH-16391 | 04 Empty | `PLAYER_EVENT_THE_EVENT_HAS_NO_ROUNDS` | implemented | Player event: the event has no rounds yet |
-| 160425 | CH-16392 | 04 Empty | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | deprecated | Retired 2026-12-30: nothing in the app writes a shared note yet, so the empty section promised something that can’t arrive. Player event: the coach has shared nothing |
+| 160425 | CH-16392 | 04 Empty | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | implemented | Player event: the coach has shared nothing |
 | 160426 | CH-16393 | 04 Empty | `PLAYER_EVENT_THE_TEAMS_RESULT_IS_NOT` | deprecated | Retired 2026-12-03: the team’s result is the coach’s (D-85). Player event: a "Team results" section that only ever said the result was elsewhere, even with every round final |
 | 160427 | CH-16383 | 04 Empty | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | implemented | Lineup builder: a save was refused because the event changed since the page was read |
 | 160428 | CH-16384 | 04 Empty | `LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR` | implemented | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet |
@@ -2454,12 +2432,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160637 | CH-16073 | 06 Server / system error | `LIVE_ROUND_SWAPPING_A_PLAYER_AFTER_THE` | implemented | Live round: swapping a player after the lineup locked fails or is refused (the round has started, the player isn’t in its lineup or already is, substitutions off) |
 | 160638 | CH-16074 | 06 Server / system error | `EVENT_DESK_MARKING_THE_RESULTS_OFFICIAL_OR` | implemented | Event desk: marking the results official, or reopening them, fails or is refused (a round that counts isn’t final, no reason given) |
 | 160639 | CH-16040 | 06 Server / system error | `LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS` | implemented | Link rounds: "Link 8 sure matches" links none of them, or its Undo leaves some linked |
-| 160640 | CH-16041 | 06 Server / system error | `LINK_ROUNDS_PUTTING_BACK_A_ROUND_SET` | implemented | Link rounds: putting back a round set aside as not a tournament round fails |
-| 160641 | CH-16223 | 06 Server / system error | `EVENT_DESK_OVERVIEW_THE_TRIP_READ_FAILS` | implemented | Event desk, Overview: the trip read fails (`errors.travel`) |
-| 160642 | CH-16239 | 06 Server / system error | `LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL` | implemented | Link rounds: the rounds set aside fail to load (`errors.aside`) |
-| 160643 | CH-16296 | 06 Server / system error | `PLAYER_EVENT_THE_TRIP_READ_FAILS` | implemented | Player event: the trip read fails (`errors.trip`) |
-| 160644 | CH-16297 | 06 Server / system error | `PLAYER_EVENT_THE_PLAYERS_OWN_CARD_FAILS` | implemented | Player event: the player’s own card fails to load (`errors.card`) |
-| 160645 | CH-16298 | 06 Server / system error | `ANY_TOURNAMENTS_PAGE_A_RE_READ_OF` | implemented | Any Tournaments page: a re-read of a page already on screen fails |
 | 160680 | CH-16080 | 06 Server / system error | `IMPORT_RESULTS_SAVING_FAILS_OR_IS_REFUSED` | implemented | Import results: saving fails or is refused (the results are official, not a coach, a round that isn’t the event’s, a field row that isn’t) |
 | 160681 | CH-16081 | 06 Server / system error | `ENTER_HOLES_SAVING_THE_GRID_FAILS_OR` | implemented | Enter holes: saving the grid fails or is refused |
 | 160682 | CH-16082 | 06 Server / system error | `EXPORT_RESULTS_FAILS_THE_BROWSER_REFUSED_THE` | implemented | Export results fails: the browser refused the file (launch readiness F-02) |
@@ -2493,8 +2465,6 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
 | 161608 | CH-16689 | 16 Micro animation | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | implemented | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
-| 161609 | CH-16607 | 16 Micro animation | `A_LINK_NARROWED_THE_LIVE_VIEW` | implemented | A link narrowed the live view (`?player=`, `?qualifier=`, `?event=`, `?type=`) |
-| 161610 | CH-16608 | 16 Micro animation | `A_NARROWED_LIVE_VIEW_WITH_NOBODY_ON` | implemented | A narrowed live view with nobody on it |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |
