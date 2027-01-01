@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, Flag, Ticket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -184,13 +184,15 @@ export function SignIn({
                 <BrassSeat icon={Ticket} />
                 <b id="ch-au-way-code">Have a team code?</b>
                 <em id="ch-au-way-code-s">Join the team your coach set up</em>
+                <Icon icon={ChevronRight} size={16} />
               </Link>
             )}
             {!native && (
               <Link data-ctl="CTL-P015-028" data-ch-web-only="" href={signupHref} className="ch-au-way ch-br-rim ch-br-press" data-ch-press-scale=".98" aria-labelledby="ch-au-way-new" aria-describedby="ch-au-way-new-s">
                 <BrassSeat icon={Flag} />
                 <b id="ch-au-way-new">Create an account</b>
-                <em id="ch-au-way-new-s">New here? Players and coaches start here</em>
+                <em id="ch-au-way-new-s">For new players and coaches</em>
+                <Icon icon={ChevronRight} size={16} />
               </Link>
             )}
           </div>

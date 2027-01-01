@@ -84,9 +84,18 @@
   /* Sign in's glass (owner 2026-12-23, "Can you make that Liquid Glass?"): the Liquid Glass material (--ch-lg-*) with a
      body under it, since a whole form is read through this pane. It holds more ivory over the night course, where clear
      light glass went a flat grey. */
-  --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 52%, transparent);
+  --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 70%, transparent);
   --ch-au-pane-night: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 80%, transparent);
-  --ch-au-pane-lift: 0 0 0 0.5px rgb(16 36 24 / 0.3), 0 24px 60px -20px rgb(0 0 0 / 0.5);
+  --ch-au-pane-lift: 0 0 0 1px var(--ch-brass-mark), 0 24px 60px -20px rgb(0 0 0 / 0.5);
+  /* Sign in's brass (owner, 2027-01-01: "Give the panel, fields and Sign in button the same care"): the line ruled
+     inside the pane, a field's edge, and the line engraved in the key. The edge reads 3:1 on the field it bounds. */
+  --ch-au-pane-rule: rgb(156 122 46 / 0.5);
+  --ch-au-field-edge: var(--ch-brass-mark);
+  --ch-au-field-ring: inset 0 0 0 1px var(--ch-au-field-edge);
+  --ch-au-field-ring-hover: inset 0 0 0 1.5px var(--ch-au-field-edge);
+  --ch-au-key-rule: rgb(235 207 143 / 0.62);
+  --ch-au-key-lift: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(11 38 22 / 0.3), 0 10px 20px -12px rgb(11 38 22 / 0.55);
+  --ch-au-key-sunk: inset 0 2px 5px rgb(4 24 14 / 0.45);
   --ch-au-fields-ring: 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule);
   --ch-au-input-focus: inset 0 0 0 2px var(--ch-border-focus);
   /* The camera: a slow push to the pin, and the pine and bough moving out of frame. */
@@ -198,7 +207,11 @@
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-au-pane: var(--ch-lg-fill), color-mix(in oklab, var(--ch-workspace) 76%, transparent);
   --ch-au-pane-night: var(--ch-au-pane);
-  --ch-au-pane-lift: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -20px rgb(0 0 0 / 0.6);
+  --ch-au-pane-lift: 0 0 0 1px var(--ch-brass-rim), 0 24px 60px -20px rgb(0 0 0 / 0.6);
+  --ch-au-pane-rule: rgb(227 194 124 / 0.3);
+  --ch-au-field-edge: rgb(217 182 110 / 0.66);
+  --ch-au-key-rule: rgb(8 43 28 / 0.34);
+  --ch-au-key-lift: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 20px -12px rgb(0 0 0 / 0.7);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :is(html, html[data-fw-theme='dark']) [data-ui='clubhouse'] {
