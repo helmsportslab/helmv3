@@ -80,9 +80,26 @@ describe('the List’s weeks and days (1 Jan 2027)', () => {
   });
 
   it('a day says its count and its first start to last finish', () => {
-    const c = list({ events, flagged: new Set(), people });
-    expect(c.querySelector('.ch-ag__day.is-today .ch-ag__sum')!.textContent).toBe('1 event3:30 PM to 5:00 PM');
+    const c = list({ events: [...events, ev({ id: 'eve', start: 18, end: 19.5 })], flagged: new Set(), people });
+    expect(c.querySelector('.ch-ag__day.is-today .ch-ag__sum')!.textContent).toBe('2 events3:30 PM to 7:30 PM');
+    // One event says its own times.
+    expect([...c.querySelectorAll('.ch-ag__sum')]).toHaveLength(1);
     expect(c.querySelector('.ch-ag__day.is-today .ch-ag__leaf')!.textContent).toBe('Oct14');
+  });
+
+  it('an event over several days is one event with one set of replies, and only its first day is what comes next', () => {
+    const span = { from: '2026-10-14', to: '2026-10-16', start: 15, end: 16 };
+    const run = ['2026-10-14', '2026-10-15', '2026-10-16'].map((date, i) => ev({ id: 'cup', type: 'tournament', date, span, start: i ? 0 : 15, end: i === 2 ? 16 : 24, startIso: '2026-10-14T19:00:00Z', ...asked, rsvp: { a: 'accepted' } }));
+    const c = list({ events: run, flagged: new Set(), people, countReplies: true });
+    expect(heads(c)).toEqual([['This week', '1 event', '2 not accepted']]);
+    expect(c.querySelectorAll('.ch-ag__dot.is-next')).toHaveLength(1);
+    expect([...c.querySelectorAll('.ch-ag__next')].map((n) => n.textContent)).toEqual(['In 3 hr']);
+  });
+
+  it('with nothing more today, what comes next is the next day’s first event', () => {
+    const c = list({ events: [ev({ id: 'done', start: 9, end: 10 }), ev({ id: 'am', date: '2026-10-15', start: 8, end: 9 })], flagged: new Set(), people });
+    expect([...c.querySelectorAll('.ch-ag__next')].map((n) => n.textContent)).toEqual(['In 20 hr']);
+    expect(c.querySelector('.ch-ag__row.is-over .ch-ag__a')).toBeTruthy();
   });
 
   it('a coach sees the faces of who hasn’t accepted, and that everyone has; a failed replies read says neither', () => {

@@ -2,6 +2,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { addDays } from '../screens/calendar/model';
 import type { ChCsvFile } from '../lib/csv';
 import './dialog-polyfill';
 
@@ -337,7 +338,7 @@ describe('Practice hours · a player’s own week', () => {
     const days = within(week).getByRole('list', { name: 'Hours each day, against a limit of 4' });
     expect(within(days).getAllByRole('listitem').map((d) => d.querySelector('.ch-hrs-day__v')!.textContent)).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off']);
     expect(week.textContent).toContain('11.5+ of 20 7.5 done, 4 planned');
-    expect(screen.getByRole('region', { name: 'Your day off' }).textContent).toContain('3 days off this week, 1 needed');
+    expect(screen.getByRole('region', { name: 'Your day off' }).textContent).toContain('3 days off this week');
     expect(document.querySelectorAll('[data-hrs-who]')).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/Ava|Theo|Mila|Nora/);
     expect(screen.queryByRole('button', { name: 'Limits' })).toBeNull();
@@ -372,7 +373,7 @@ describe('Practice hours · at a glance (1 Jan 2027)', () => {
   });
 
   it('a week turns the page to it, and the week on the page goes nowhere', () => {
-    page();
+    page({ ...PREVIEW_HOURS, settings: IN_SEASON });
     const weeks = within(tile('Week by week'));
     fireEvent.click(weeks.getByRole('button', { name: /^This week/ }));
     expect(replace).not.toHaveBeenCalled();
@@ -415,6 +416,46 @@ describe('Practice hours · at a glance (1 Jan 2027)', () => {
     cleanup();
     page({ ...PREVIEW_HOURS_PLAYER, settings: IN_SEASON, today: '2026-11-04' });
     expect(screen.getByRole('group', { name: 'Hours left that week' }).textContent).toContain('8.5of 20');
+  });
+
+  const turned = (data: Data) => (
+    <LazyMotion features={domAnimation}>
+      <CrumbProvider>
+        <PhoneChromeProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <PracticeHours data={data} />
+          </div>
+        </PhoneChromeProvider>
+      </CrumbProvider>
+    </LazyMotion>
+  );
+  it('after the page turns to another week, a day still goes to its events', async () => {
+    const next = PREVIEW_HOURS.days.map((d) => addDays(d, 7));
+    const { rerender, container } = render(turned(PREVIEW_HOURS));
+    rerender(turned({ ...PREVIEW_HOURS, days: next, events: PREVIEW_HOURS.events.map((e) => ({ ...e, date: addDays(e.date, 7) })) }));
+    await waitFor(() => expect(container.querySelectorAll('[data-hrs-body]')).toHaveLength(1));
+    const day = within(tile('Day by day')).getAllByRole('button')[0]!;
+    fireEvent.click(day);
+    expect((document.activeElement as HTMLElement).dataset.hrsDay).toMatch(/^2026-11-(1[6-9]|2[0-2])$/);
+  });
+
+  it('a Division III team with no day off together is not told that everyone has theirs', () => {
+    const one = PREVIEW_HOURS.people[0]!.id;
+    const two = PREVIEW_HOURS.people[1]!.id;
+    const base = PREVIEW_HOURS.events.find((e) => e.type === 'practice' && e.start != null)!;
+    const events = PREVIEW_HOURS.days.map((date, i) => ({ ...base, id: `d${i}`, date, people: i === 0 ? [one] : i === 1 ? [two] : [one, two], invitedList: true }));
+    page({ ...PREVIEW_HOURS, people: PREVIEW_HOURS.people.slice(0, 2), marks: {}, adjustments: {}, settings: { ...PREVIEW_HOURS.settings, division: 'd3' }, events });
+    const off = tile('Days off').textContent;
+    expect(off).toMatch(/0\s*days with the whole team off/);
+    expect(off).toContain('One is needed');
+    expect(off).not.toContain('have their');
+  });
+
+  it('with no season dates nothing says how much is left or that the days off are enough', () => {
+    page();
+    expect(tile('Week by week').textContent).toContain('Next week has 14 planned');
+    expect(tile('Week by week').textContent).not.toContain('left');
+    expect(tile('Days off').textContent).toContain('players have a day off');
   });
 
   it('with no season dates a player is not told hours left: the limit may be the lower one', () => {

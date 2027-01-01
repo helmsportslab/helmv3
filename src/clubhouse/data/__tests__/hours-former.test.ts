@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** CAL-C22: a past week keeps the people who were at it, though they have left the team or been marked inactive since. */
 vi.mock('server-only', () => ({}));
+const asked: string[] = [];
 const tables: Record<string, { data: unknown[] | null; error: { message: string } | null }> = {};
 const query = (table: string) => {
   const q: Record<string, unknown> = {};
-  for (const k of ['select', 'eq', 'in', 'order', 'range', 'neq', 'gte', 'lt']) q[k] = () => q;
+  for (const k of ['select', 'eq', 'order', 'range', 'neq', 'gte', 'lt']) q[k] = () => q;
+  q.in = (_: string, ids: string[]) => (asked.push(...ids), q);
   q.then = (ok: (v: unknown) => unknown) => Promise.resolve(tables[table] ?? { data: [], error: null }).then(ok);
   return q;
 };
@@ -15,7 +17,8 @@ vi.mock('@/lib/golf/practice-hours', async (orig) => ({ ...(await orig<object>()
 vi.mock('../../lib/track-server', () => ({ chLogServer: vi.fn() }));
 const cal = vi.fn();
 vi.mock('../calendar', () => ({ loadCalendar: () => cal(), zoned: (iso: string, tz: string) => ({ date: new Date(iso).toLocaleDateString('en-CA', { timeZone: tz }), hour: 0 }) }));
-vi.mock('../attendance-counts', () => ({ loadAttendanceCounts: async () => null }));
+const replies = vi.fn();
+vi.mock('../attendance-counts', () => ({ loadAttendanceCounts: async (_: unknown, ids: string[]) => replies(ids) }));
 vi.mock('../hours-settings', () => ({
   loadHoursSettings: async () => ({
     settings: { division: 'd1', autonomy: false, weekStartsOn: 1, fall: null, spring: null, custom: { day: null, week: null, daysOff: 1 } },
@@ -34,6 +37,8 @@ const mark = (event_id: string, player_id: string, attendance_status: string) =>
 const load = (role: 'coach' | 'player' = 'coach') => loadHours({ role, teamId: 't1', viewerPlayerId: role === 'player' ? 'ann' : null, date: '2026-09-15' });
 
 beforeEach(() => {
+  asked.length = 0;
+  replies.mockReset().mockReturnValue(null);
   cal.mockResolvedValue({
     anchor: '2026-09-15', timezone: 'America/New_York', today: '2026-12-01', nowHour: 9, teamName: 'Demo', eventsError: false, membersError: false,
     people: [{ id: 'ann', name: 'Ann Active', year: 'Jr' }],
@@ -75,6 +80,23 @@ describe('the weeks either side', () => {
     const data = await load();
     expect(data.weeks!.map((w) => [w.from, w.hours])).toEqual([['2026-08-17', 0], ['2026-08-24', 0], ['2026-08-31', 0], ['2026-09-07', 2], ['2026-09-14', 4], ['2026-09-21', 0], ['2026-09-28', 0]]);
     expect(data.people.map((p) => p.id)).toEqual(['ann']);
+  });
+
+  it('with a Team Hub trip among them, never ask the event tables for the trip’s own id', async () => {
+    const trip = (date: string) => ({ ...practice(`trip-5f0c-${date}`, date), type: 'travel', allDay: true, start: null, end: null, trip: { id: '5f0c', leaves: null, returns: null } });
+    cal.mockResolvedValue({ ...(await cal()), events: [trip('2026-09-08'), trip('2026-09-16'), practice('before', '2026-09-09'), practice('mon', '2026-09-14')] });
+    const data = await load();
+    expect(data.weeks).toHaveLength(7);
+    expect([...asked, ...replies.mock.calls.flatMap((c) => c[0] as string[])].filter((id) => id.startsWith('trip-'))).toEqual([]);
+    expect(data.events.some((e) => e.id === 'trip-5f0c-2026-09-16')).toBe(true);
+  });
+
+  it('are left out when who was invited to them didn’t load', async () => {
+    cal.mockResolvedValue({ ...(await cal()), events: [practice('before', '2026-09-08'), practice('mon', '2026-09-14')] });
+    replies.mockImplementation((ids: string[]) => (ids.includes('before') ? { kind: 'error', error: { message: 'down' } } : null));
+    const data = await load();
+    expect(data.weeks).toBeNull();
+    expect(data.events).toHaveLength(1);
   });
 
   it('are left out, not guessed, when the attendance read fails', async () => {

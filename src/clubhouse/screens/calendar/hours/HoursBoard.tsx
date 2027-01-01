@@ -64,12 +64,16 @@ export function LeadFigure({ week, coach, today, limitKnown, onOpen }: { week: C
     ? limit == null ? `Most hours ${wk}` : over ? 'Over the limit' : 'Closest to the limit'
     : over ? 'Over the limit' : total ? `Your hours ${wk}` : `Hours left ${wk}`;
   const figure = total ? hoursCell(row.total, unknown) : fmtHours(Math.abs(left!));
-  const unit = total ? (limit == null ? pluralWord(row.total, 'hour') : `of ${fmtHours(limit)} hours`) : over ? `over ${fmtHours(limit!)}` : `of ${fmtHours(limit!)}`;
+  const unit = total ? (limit == null ? pluralWord(row.total, 'hour') : `of ${fmtHours(limit)} hours`) : over ? `hours over ${fmtHours(limit!)}` : `of ${fmtHours(limit!)}`;
   const split = splitWords(row);
+  const off = daysOffOf(week);
+  // The coach's other question, answered beside the first. Unknown season, unknown need: said by neither.
+  const rest = !coach || !limitKnown || !off.needed ? null : off.team ? (off.teamDays.length >= off.needed ? 'the team has its day off' : 'no day off for the whole team') : off.short.length ? `${plural(off.short.length, 'player')} short of a day off` : 'everyone has a day off';
   const foot = [
     coach && left != null && (over ? `${fmtHours(-left)} over` : `${fmtHours(left)} left`),
     split === 'Planned' ? 'All still planned' : split,
     unknown && 'leaves out an event with no times',
+    rest,
   ].filter(Boolean);
   const body = (
     <>
@@ -178,11 +182,7 @@ export function DayByDay({ week, coach, today, head, onDay, children }: { week: 
   return (
     <Tile className="ch-hrs-w ch-hrs-w--days" title={coach ? 'Day by day' : 'Your week'} meta={coach ? 'The most any player has' : head} code="CH-6880">
       <div className="ch-hrs-plot">
-        {cap != null && (
-          <span className="ch-hrs-cap ch-num" style={vars({ v: cap / scale })} aria-hidden="true">
-            <span>{fmtHours(cap)} a day</span>
-          </span>
-        )}
+        {cap != null && <span className="ch-hrs-cap" style={vars({ v: cap / scale })} aria-hidden="true" />}
         <ol className="ch-hrs-days" aria-label={cap != null ? `Hours each day, against a limit of ${fmtHours(cap)}` : 'Hours each day'}>
           {bars.map((b) => (
             <DayCol key={b.date} bar={b} scale={scale} today={b.date === today} coach={coach} people={week.rows.length} onOpen={has.has(b.date) ? onDay : null} />
@@ -190,6 +190,7 @@ export function DayByDay({ week, coach, today, head, onDay, children }: { week: 
         </ol>
       </div>
       <p className="ch-hrs-key">
+        {cap != null && <span className="ch-hrs-w__lim is-day ch-num">{`Limit ${fmtHours(cap)} a day`}</span>}
         {anyDone && <span className="is-done">Done</span>}
         {anyPlan && <span className="is-plan">Planned</span>}
         {bars.some((b) => b.competition) && (
@@ -207,28 +208,32 @@ export function DayByDay({ week, coach, today, head, onDay, children }: { week: 
 const list = (words: string[]) => (words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 
 /** Whether everyone has the day off the rules ask for, and which days they are. */
-export function DaysOff({ week, coach, today, onOpen }: { week: ChHoursWeek; coach: boolean; today: string; onOpen: (id: string) => void }) {
+export function DaysOff({ week, coach, today, limitKnown, onOpen }: { week: ChHoursWeek; coach: boolean; today: string; limitKnown: boolean; onOpen: (id: string) => void }) {
   const off = daysOffOf(week);
   const bars = dayBars(week);
   const need = off.needed;
   const what = need > 1 ? `${need} days off` : 'day off';
-  const first = off.short[0];
+  // Division III asks for a day with nobody on, so the players' own days off are not the answer.
+  const first = off.team ? undefined : off.short[0];
+  const short = off.team ? off.teamDays.length < need : off.short.length > 0;
   const wk = inWeek(week, today);
   let figure: ReactNode;
   let line: string;
   let foot: string;
   if (coach) {
-    figure = need > 0 ? <><b>{off.have}</b> of {week.rows.length}</> : <b>{off.teamDays.length}</b>;
-    line = need > 0 ? `${pluralWord(week.rows.length, 'player has', 'players have')} their ${what}` : `${pluralWord(off.teamDays.length, 'day')} with the whole team off`;
-    foot = off.teamDays.length > 3 ? `Whole team off ${plural(off.teamDays.length, 'day')}` : off.teamDays.length ? `Whole team off ${list(off.teamDays.map((d) => dowOf(d)))}` : 'No day with the whole team off';
+    const each = need > 0 && !off.team;
+    figure = each ? <><b>{off.have}</b> of {week.rows.length}</> : <b>{off.teamDays.length}</b>;
+    // With no season dates the number needed isn't known: what they have is said, never that it is enough.
+    line = each ? `${pluralWord(week.rows.length, 'player has', 'players have')} ${limitKnown ? `their ${what}` : 'a day off'}` : `${pluralWord(off.teamDays.length, 'day')} with the whole team off`;
+    foot = off.team && short ? `${need === 1 ? 'One is' : `${need} are`} needed` : off.teamDays.length > 3 ? `Whole team off ${plural(off.teamDays.length, 'day')}` : off.teamDays.length ? `Whole team off ${list(off.teamDays.map((d) => dowOf(d)))}` : 'No day with the whole team off';
   } else {
-    const next = off.teamDays.find((d) => d >= today) ?? null;
+    const next = wk === 'this week' ? (off.teamDays.find((d) => d >= today) ?? null) : null;
     figure = <b>{next ? (next === today ? 'Today' : shortDay(next)) : off.teamDays.length || 'None'}</b>;
     line = next ? 'is your next day off' : off.teamDays.length ? `${pluralWord(off.teamDays.length, 'day')} off ${wk}` : `No day off ${wk}`;
-    foot = need > 0 ? `${plural(off.teamDays.length, 'day')} off ${wk}, ${need} needed` : plural(off.teamDays.length, 'day') + ` off ${wk}`;
+    foot = need > 0 && limitKnown ? `${plural(off.teamDays.length, 'day')} off ${wk}, ${need} needed` : plural(off.teamDays.length, 'day') + ` off ${wk}`;
   }
   return (
-    <Tile className={'ch-hrs-w ch-hrs-w--off' + (off.short.length ? ' is-short' : '')} title={coach ? 'Days off' : 'Your day off'}>
+    <Tile className={'ch-hrs-w ch-hrs-w--off' + (short ? ' is-short' : '')} title={coach ? 'Days off' : 'Your day off'} meta={coach ? 'Players off each day' : undefined}>
       <p className="ch-hrs-fig ch-num">
         <span>{figure}</span>
         <span className="ch-hrs-fig__l">{line}</span>
@@ -237,7 +242,7 @@ export function DaysOff({ week, coach, today, onOpen }: { week: ChHoursWeek; coa
         {bars.map((b) => (
           <li key={b.date} className={(b.allOff ? 'is-all' : b.off ? 'is-some' : '') + (b.date === today ? ' is-today' : '')}>
             <span className="ch-sr-only">{`${shortDay(b.date)}: ${b.allOff ? (coach ? 'everyone off' : 'off') : coach ? `${b.off} off` : 'not off'}`}</span>
-            <i aria-hidden="true" className="ch-num">{coach ? b.off : b.allOff ? 'Off' : ''}</i>
+            <i aria-hidden="true" className="ch-num">{b.allOff ? 'Off' : coach && b.off ? b.off : ''}</i>
             <span aria-hidden="true">{dowOf(b.date).slice(0, 1)}</span>
           </li>
         ))}
@@ -259,7 +264,7 @@ const weekWord = (from: string, now: string) => {
 };
 
 /** The weeks either side, each against its own limit; pressing one turns the page to it. */
-export function WeekByWeek({ weeks, shown, today, coach, onWeek, onRetry, retrying }: { weeks: ChHoursWeekSum[] | null; shown: string; today: string; coach: boolean; onWeek: (date: string) => void; onRetry: () => void; retrying: boolean }) {
+export function WeekByWeek({ weeks, shown, today, coach, limitKnown, onWeek, onRetry, retrying }: { weeks: ChHoursWeekSum[] | null; shown: string; today: string; coach: boolean; limitKnown: boolean; onWeek: (date: string) => void; onRetry: () => void; retrying: boolean }) {
   const title = 'Week by week';
   if (!weeks)
     return (
@@ -271,10 +276,12 @@ export function WeekByWeek({ weeks, shown, today, coach, onWeek, onRetry, retryi
   const scale = Math.max(...weeks.map((w) => Math.max(w.hours, w.limit ?? 0)), 1);
   // What to plan for: the week after this one, and the room it has.
   const next = current ? weeks[weeks.findIndex((w) => w.from === current) + 1] : undefined;
-  const room = next?.limit != null ? next.limit - next.hours : null;
+  const room = limitKnown && next?.limit != null ? next.limit - next.hours : null;
+  // Two limits in view is a season's edge: both are named, so a shorter line has its reason.
+  const caps = [...new Set(weeks.flatMap((w) => (w.limit == null ? [] : [w.limit])))].sort((a, b) => b - a);
   const ahead = !next || next.from === shown
     ? null
-    : !next.events
+    : !next.events || (next.hours === 0 && !next.unknown)
       ? 'Next week has nothing planned'
       : `Next week has ${hoursCell(next.hours, next.unknown)} planned${room == null ? '' : room < 0 ? `, ${fmtHours(-room)} over` : `, ${fmtHours(room)} left`}`;
   return (
@@ -282,31 +289,34 @@ export function WeekByWeek({ weeks, shown, today, coach, onWeek, onRetry, retryi
       <ol className="ch-hrs-weeks">
         {weeks.map((w) => {
           const over = w.limit != null && w.hours > w.limit;
+          const warn = over || w.flagged > 0;
           const value = w.events ? hoursCell(w.hours, w.unknown) : '—';
           const when = current ? weekWord(w.from, current) : null;
-          const words = `${when ? `${when}, ` : ''}${monthDay(w.from)} to ${monthDay(w.to)}: ${w.events ? `${hoursCell(w.hours, w.unknown)} ${pluralWord(w.hours, 'hour')}${w.limit != null ? ` of ${fmtHours(w.limit)}` : ''}${over ? ', over the limit' : ''}` : 'nothing countable'}`;
+          const words = `${when ? `${when}, ` : ''}${monthDay(w.from)} to ${monthDay(w.to)}: ${w.events ? `${hoursCell(w.hours, w.unknown)} ${pluralWord(w.hours, 'hour')}${limitKnown && w.limit != null ? ` of ${fmtHours(w.limit)}` : ''}${over ? ', over the limit' : warn ? ', with a warning' : ''}` : 'nothing countable'}`;
           return (
             <li key={w.from}>
               <button
                 type="button"
                 data-ctl="CTL-P006-233"
                 data-hrs-week={w.from}
-                className={'ch-hrs-wk' + (over ? ' is-warn' : '') + (w.from === current ? ' is-now' : '') + (w.from === shown ? ' is-shown' : '')}
+                className={'ch-hrs-wk' + (w.events ? '' : ' is-none') + (warn ? ' is-warn' : '') + (w.from === current ? ' is-now' : '') + (w.from === shown ? ' is-shown' : '')}
                 aria-current={w.from === shown ? 'true' : undefined}
                 data-ch-press-scale=".97"
                 onClick={() => w.from !== shown && (haptic('select'), onWeek(w.from))}
               >
                 <span className="ch-hrs-wk__v ch-num" aria-hidden="true">
-                  {over && <Icon icon={TriangleAlert} size={12} />}
+                  {warn && <Icon icon={TriangleAlert} size={12} />}
                   {value}
                 </span>
                 <span className="ch-hrs-wk__plot" aria-hidden="true" style={vars({ v: w.hours / scale, d: w.hours ? w.done / w.hours : 0, cap: (w.limit ?? 0) / scale })}>
-                  {w.limit != null && <i className="ch-hrs-wk__cap" />}
+                  <i className="ch-hrs-wk__track" />
                   {w.hours > 0 && (
                     <i className="ch-hrs-day__bar">
                       <i />
                     </i>
                   )}
+                  {/* Over the bar, so a week past its limit still shows where the limit was. */}
+                  {w.limit != null && <i className="ch-hrs-wk__cap" />}
                 </span>
                 <span className="ch-hrs-wk__d ch-num" aria-hidden="true">
                   <span>{monthName(w.from).slice(0, 3)}</span>
@@ -319,7 +329,7 @@ export function WeekByWeek({ weeks, shown, today, coach, onWeek, onRetry, retryi
         })}
       </ol>
       <p className="ch-hrs-w__foot is-weeks ch-num">
-        {weeks.some((w) => w.limit != null) && <span className="ch-hrs-w__lim">The week’s limit</span>}
+        {caps.length > 0 && <span className="ch-hrs-w__lim">{`Limit ${fmtHours(caps[0]!)} a week${caps.length > 1 ? `, ${fmtHours(caps.at(-1)!)} out of season` : limitKnown ? '' : ' in season'}`}</span>}
         {ahead && <span>{ahead}</span>}
       </p>
     </Tile>
@@ -358,7 +368,7 @@ export function SeasonLine({ settings, week }: { settings: ChHoursSettings; week
   const line = seasonLine(settings, week.days[0]!);
   if (!line) return null;
   return (
-    <div className="ch-hrs-season" role="img" aria-label={`${line.spans.map((s) => `${s.name} season ${monthDay(s.from)} to ${monthDay(s.to)}`).join(', ')}. This week starts ${monthDay(week.days[0]!)}.`}>
+    <div className="ch-hrs-season" role="img" aria-label={`${line.spans.map((s) => `${s.name} season ${monthDay(s.from)} to ${monthDay(s.to)}`).join(', ')}. The week on this page starts ${monthDay(week.days[0]!)}.`}>
       <span className="ch-hrs-season__bar">
         {line.spans.map((s) => (
           <i key={s.name} style={vars({ x: s.x, w: s.w })} />
@@ -386,9 +396,9 @@ export function SeasonLine({ settings, week }: { settings: ChHoursSettings; week
 const itemHours = (i: ChHoursItem) => (i.rule === 'absorbed' ? 'In the day' : i.hours == null ? 'No times' : fmtHours(i.hours));
 
 /** What one player's week is made of, day by day; each event opens on the Calendar. */
-export function PlayerWeek({ row }: { row: ChHoursRow }) {
+export function PlayerWeek({ row, when }: { row: ChHoursRow; when: string }) {
   const days = row.days.filter((d) => d.items.length);
-  if (!days.length) return <p className="ch-hrs-pw__none">Nothing counted for {row.name} this week.</p>;
+  if (!days.length) return <p className="ch-hrs-pw__none">Nothing counted for {row.name} {when}.</p>;
   return (
     <ul className="ch-hrs-pw">
       {days.map((d) => (

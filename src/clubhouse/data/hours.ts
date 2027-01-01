@@ -9,7 +9,7 @@ import { addDays } from '../screens/calendar/model';
 import { classYearLabel, fullName } from './season';
 import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark, type ChHoursPerson } from '../screens/calendar/hours/model';
 import { seasonDecides, suggestSeasons, type ChHoursSettings } from '../screens/calendar/hours/rules';
-import { sumWeek, weekStarts, WEEKS_AHEAD, type ChHoursWeekSum } from '../screens/calendar/hours/insights';
+import { sumWeek, weekStarts, type ChHoursWeekSum } from '../screens/calendar/hours/insights';
 import { loadHoursSettings, type ChHoursSettingsFrom } from './hours-settings';
 import { adjustmentFromRow, hoursTables, isHoursStoreMissing, type HoursAdjustmentRow } from '@/lib/golf/practice-hours';
 
@@ -209,13 +209,14 @@ export async function loadHours(input: {
   // The day after the week too: a practice round there the day before a tournament that starts on it counts its figure.
   const window = new Set([...days, addDays(days[6]!, 1)]);
   const shown = cal.events.filter((e) => window.has(e.date) && e.type !== 'class' && e.type !== 'busy');
-  const ids = [...new Set(shown.map((e) => e.id))];
+  // A Team Hub trip with no event of its own has no marks, replies or changes to read, and its id is not an event's.
+  const ids = [...new Set(shown.filter((e) => !e.trip).map((e) => e.id))];
 
   // The weeks either side, for Week by week: the calendar has read their events already, so only marks and changes are new.
-  const starts = weekStarts(days[0]!);
-  const nearby = cal.events.filter((e) => e.date >= starts[0]! && e.date <= addDays(days[6]!, WEEKS_AHEAD * 7 + 1) && e.type !== 'class' && e.type !== 'busy');
+  const starts = weekStarts(days[0]!, hoursWeek(cal.today, settings.weekStartsOn)[0]!);
+  const nearby = cal.events.filter((e) => e.date >= starts[0]! && e.date <= addDays(starts.at(-1)!, 7) && e.type !== 'class' && e.type !== 'busy');
   const own = new Set(ids);
-  const nearIds = cal.eventsError || cal.membersError ? [] : [...new Set(nearby.map((e) => e.id))].filter((id) => !own.has(id));
+  const nearIds = cal.eventsError || cal.membersError ? [] : [...new Set(nearby.filter((e) => !e.trip).map((e) => e.id))].filter((id) => !own.has(id));
 
   const readMarks = (list: string[]) =>
     list.length
@@ -280,8 +281,9 @@ export async function loadHours(input: {
   const unread = (error: { code?: string | null } | null) => !!error && !isHoursStoreMissing(error.code);
   if (nearMarks.error) chLogServer('hours', 'weeks', nearMarks.error, 'calendar');
   else if (nearAdj.error && unread(nearAdj.error)) chLogServer('hours', 'weeks', nearAdj.error, 'calendar');
+  else if (nearCounts?.kind === 'error') chLogServer('hours', 'weeks', nearCounts.error, 'calendar');
   let weeks: ChHoursWeekSum[] | null = null;
-  if (!cal.eventsError && !cal.membersError && !partial && !former.error && !nearMarks.error && !unread(nearAdj.error)) {
+  if (!cal.eventsError && !cal.membersError && !partial && !former.error && !nearMarks.error && !unread(nearAdj.error) && counts?.kind !== 'error' && nearCounts?.kind !== 'error') {
     const draft = {
       events: nearby.map((e) => eventIn(e, own.has(e.id) ? counts : nearCounts)),
       people: [...cal.people, ...former.people],

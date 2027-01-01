@@ -28,9 +28,11 @@ export interface ChHoursLead {
 /** The player with the most hours, which is the one closest to the week's limit. Null when nobody has any. */
 export function leadOf(week: ChHoursWeek): ChHoursLead | null {
   let row: ChHoursRow | null = null;
-  for (const r of week.rows) if (!row || r.total > row.total + EPS) row = r;
+  const gap = (r: ChHoursRow) => r.days.some((d) => d.unknown);
+  // At the same hours, the one with an event that has no times may have more: they lead.
+  for (const r of week.rows) if (!row || r.total > row.total + EPS || (near(r.total, row.total) && gap(r) && !gap(row))) row = r;
   if (!row) return null;
-  const unknown = row.days.some((d) => d.unknown);
+  const unknown = gap(row);
   if (row.total < EPS && !unknown) return null;
   const top = row;
   return {
@@ -78,6 +80,8 @@ export function dayBars(week: ChHoursWeek): ChHoursDayBar[] {
 export interface ChHoursDaysOff {
   /** Days off each player needs this week; 0 when the rules ask for none. */
   needed: number;
+  /** The rule is a day off for the whole team at once (Division III): the players' own days don't meet it. */
+  team: boolean;
   /** Players who have that many. */
   have: number;
   short: ChHoursRow[];
@@ -90,6 +94,7 @@ export function daysOffOf(week: ChHoursWeek): ChHoursDaysOff {
   const short = week.rows.filter((r) => r.off < needed);
   return {
     needed,
+    team: !!week.limits.teamDayOff,
     have: week.rows.length - short.length,
     short,
     teamDays: week.rows.length ? week.days.filter((_, i) => week.rows.every((r) => r.days[i]!.off)) : [],
@@ -126,7 +131,7 @@ export interface ChHoursWeekSum {
   unknown: boolean;
   /** Countable events in it; none is a week off, not a gap in the data. */
   events: number;
-  /** Players with a warning that week. */
+  /** Warnings that week: players with one, and the team's own. */
   flagged: number;
   limit: number | null;
 }
@@ -135,8 +140,15 @@ export interface ChHoursWeekSum {
 export const WEEKS_BACK = 4;
 export const WEEKS_AHEAD = 2;
 
-export function weekStarts(first: string): string[] {
-  return Array.from({ length: WEEKS_BACK + 1 + WEEKS_AHEAD }, (_, i) => addDays(first, (i - WEEKS_BACK) * 7));
+/**
+ * The weeks to draw for the one on the page. They stay put around the week today is in (`current`) while the page is near
+ * it, so a picked column doesn't move from under the finger; further off they go around the page's own week. Near is what
+ * the calendar's loaded window (data/calendar.ts windowFor, 42 days either side) is sure to hold.
+ */
+export function weekStarts(first: string, current: string = first): string[] {
+  const off = Math.round((Date.parse(`${first}T12:00:00Z`) - Date.parse(`${current}T12:00:00Z`)) / 604800000);
+  const at = off >= -3 && off <= 1 ? current : first;
+  return Array.from({ length: WEEKS_BACK + 1 + WEEKS_AHEAD }, (_, i) => addDays(at, (i - WEEKS_BACK) * 7));
 }
 
 export function sumWeek(from: string, input: Omit<Parameters<typeof draftHours>[0], 'days' | 'limits'> & { settings: ChHoursSettings }): ChHoursWeekSum {
@@ -152,7 +164,7 @@ export function sumWeek(from: string, input: Omit<Parameters<typeof draftHours>[
     done: top?.row.done ?? 0,
     unknown: week.rows.some((r) => r.days.some((d) => d.unknown)),
     events: week.lines.filter((l) => l.counted).length,
-    flagged: week.flagged,
+    flagged: week.flagged + week.teamFlags.length,
     limit: limits.week,
   };
 }

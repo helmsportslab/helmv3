@@ -26,6 +26,12 @@ describe('the lead figure', () => {
   });
 });
 
+it('at the same hours, the one with an event that has no times leads, and is never read as an empty week', () => {
+  const bare = { ...week, rows: week.rows.slice(0, 2).map((r, i) => ({ ...r, total: 0, days: r.days.map((d, j) => ({ ...d, unknown: i === 1 && j === 0 })) })) };
+  expect(leadOf(bare)).toMatchObject({ unknown: true, same: 1 });
+  expect(leadOf(bare)!.row.id).toBe(week.rows[1]!.id);
+});
+
 describe('the days', () => {
   it('each show the most any one player has, its warning and who is off, as the table has them', () => {
     const bars = dayBars(week);
@@ -54,6 +60,11 @@ it('what the hours are made of adds up to the average player’s week', () => {
 describe('the weeks either side', () => {
   it('run four back to two ahead, by whole weeks', () => {
     expect(weekStarts('2026-11-09')).toEqual(['2026-10-12', '2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23']);
+  });
+  it('stay put around today’s week while the page is near it, and go around the page’s own further off', () => {
+    const now = weekStarts('2026-11-09');
+    for (const near of ['2026-10-19', '2026-11-02', '2026-11-16']) expect(weekStarts(near, '2026-11-09')).toEqual(now);
+    for (const far of ['2026-10-12', '2026-11-23']) expect(weekStarts(far, '2026-11-09')).toEqual(weekStarts(far));
   });
   it('this one reads exactly as the page drafts it, and an empty one is no hours of its own limit', () => {
     const d = PREVIEW_HOURS;

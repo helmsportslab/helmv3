@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, SlidersHorizontal, Trophy, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from 'react';
@@ -33,6 +33,7 @@ import { SeasonAsk } from './SeasonAsk';
 import { AdjustSheet, LimitsSheet } from './sheets';
 import { UntimedAsk } from './UntimedAsk';
 import { useHoursSettings } from './use-hours-settings';
+import { useOpenGlide } from './use-open-glide';
 import { WeekFigure } from './WeekFigure';
 
 /**
@@ -69,7 +70,7 @@ function DayCell({ day, flags, none, scale, today }: { day: ChHoursRow['days'][n
   // MO-17 (motion 3 Dec 2026, CH-6607): a change that moves the day's figure or clears its warning lands on the cell with the wash.
   const washed = useChangedWash(`${text}:${warn}`);
   return (
-    <span role="cell" className={'r ch-num ch-hrs-td ch-hrs-wash' + (warn ? ' is-warn' : '') + (day.off ? ' is-off' : '') + (day.competition ? ' is-comp' : '') + (today ? ' is-today' : '')} data-changed={washed ? '' : undefined}>
+    <span role="cell" className={'r ch-num ch-hrs-td ch-hrs-wash' + (warn ? ' is-warn' : '') + (day.off ? ' is-off' : '') + (today ? ' is-today' : '')} data-changed={washed ? '' : undefined}>
       {text}
       <i className="ch-hrs-td__bar" aria-hidden="true" style={{ '--ch-hrs-v': Math.min(1, day.hours / scale) } as CSSProperties} />
     </span>
@@ -105,7 +106,8 @@ function Flags({ flags }: { flags: ChHoursFlag[] }) {
         {flags.map((f, i) => (
           <PresenceRow as="li" key={keys[i]} className={f.check ? 'is-check' : undefined}>
             <span>{f.text}</span>
-            {f.bylaw && <span className="ch-hrs-flags__by ch-num">Bylaw {f.bylaw}</span>}
+            {/* The same bylaw again under it is read out, not drawn twice. */}
+            {f.bylaw && <span className={flags[i + 1]?.bylaw === f.bylaw ? 'ch-sr-only' : 'ch-hrs-flags__by ch-num'}>Bylaw {f.bylaw}</span>}
           </PresenceRow>
         ))}
       </ListPresence>
@@ -113,7 +115,7 @@ function Flags({ flags }: { flags: ChHoursFlag[] }) {
   );
 }
 
-type OpenRow = { openId: string | null; onToggle: (id: string) => void };
+type OpenRow = { openId: string | null; onToggle: (id: string) => void; when: string };
 
 /** What a full bar in a day's cell stands for: the day's limit, or the week's longest day where that is more. */
 const dayScale = (week: ChHoursWeek) => Math.max(week.limits.day ?? 0, ...week.rows.flatMap((r) => r.days.map((d) => d.hours)), 1);
@@ -144,7 +146,7 @@ function PlayerToggle({ r, open, onToggle }: { r: ChHoursRow; open: boolean; onT
 }
 
 /** The desktop week: a row a player, a column a day, the week and the days off; a flagged player's warnings under the row. */
-function HoursTable({ week, title, today, openId, onToggle }: { week: ChHoursWeek; title: string; today: string } & OpenRow) {
+function HoursTable({ week, title, today, openId, onToggle, when }: { week: ChHoursWeek; title: string; today: string } & OpenRow) {
   const scale = dayScale(week);
   const cols = week.days.length + 3;
   return (
@@ -155,6 +157,12 @@ function HoursTable({ week, title, today, openId, onToggle }: { week: ChHoursWee
           {week.days.map((d) => (
             <span key={d} role="columnheader" className={'r' + (d === today ? ' is-today' : '')} aria-current={d === today ? 'date' : undefined}>
               <span className="ch-hrs-dow">{dowOf(d)}</span> <span className="ch-num">{dayNum(d)}</span>
+              {week.rows.some((r) => r.days.some((c) => c.date === d && c.competition)) && (
+                <>
+                  <Icon icon={Trophy} size={12} className="ch-hrs-comp" />
+                  <span className="ch-sr-only">, competition</span>
+                </>
+              )}
             </span>
           ))}
           <span role="columnheader" className="r">
@@ -169,7 +177,7 @@ function HoursTable({ week, title, today, openId, onToggle }: { week: ChHoursWee
         const weekWarn = r.flags.some((f) => f.kind === 'week');
         const offWarn = r.flags.some((f) => f.kind === 'dayOff');
         return (
-          <div key={r.id} role="rowgroup" className={r.flags.length ? 'is-flagged' : undefined}>
+          <div key={r.id} role="rowgroup" data-hrs-row="" className={r.flags.length ? 'is-flagged' : undefined}>
             <div className="ch-hrs-tr" role="row">
               <span role="rowheader" className="ch-hrs-whoc">
                 <PlayerToggle r={r} open={openId === r.id} onToggle={onToggle} />
@@ -191,15 +199,13 @@ function HoursTable({ week, title, today, openId, onToggle }: { week: ChHoursWee
                 <Flags key={week.days[0]} flags={r.flags} />
               </span>
             </div>
-            <ListPresence>
-              {openId === r.id && (
-                <PresenceRow as="div" key="made" className="ch-hrs-tr ch-hrs-open" role="row">
-                  <span role="cell" aria-colspan={cols}>
-                    <PlayerWeek row={r} />
-                  </span>
-                </PresenceRow>
-              )}
-            </ListPresence>
+            {openId === r.id && (
+              <div className="ch-hrs-tr ch-hrs-open" role="row">
+                <span role="cell" aria-colspan={cols}>
+                  <PlayerWeek row={r} when={when} />
+                </span>
+              </div>
+            )}
           </div>
         );
       })}
@@ -208,12 +214,12 @@ function HoursTable({ week, title, today, openId, onToggle }: { week: ChHoursWee
 }
 
 /** The phone week: a player a block, the week's figure beside the name, the seven days under it, then any warnings. */
-function HoursList({ week, openId, onToggle }: { week: ChHoursWeek } & OpenRow) {
+function HoursList({ week, openId, onToggle, when }: { week: ChHoursWeek } & OpenRow) {
   const scale = dayScale(week);
   return (
     <ul className="ch-hrs-pl" aria-label="Players">
       {week.rows.map((r) => (
-        <li key={r.id} className={'ch-hrs-pc' + (r.flags.length ? ' is-flagged' : '')}>
+        <li key={r.id} data-hrs-row="" className={'ch-hrs-pc' + (r.flags.length ? ' is-flagged' : '')}>
           <div className="ch-hrs-pc__h">
             <PlayerToggle r={r} open={openId === r.id} onToggle={onToggle} />
             <span className={'ch-hrs-pc__wk ch-num' + (r.flags.some((f) => f.kind === 'week') ? ' is-warn' : '')}>
@@ -226,13 +232,11 @@ function HoursList({ week, openId, onToggle }: { week: ChHoursWeek } & OpenRow) 
             ))}
           </ol>
           <Flags key={week.days[0]} flags={r.flags} />
-          <ListPresence>
-            {openId === r.id && (
-              <PresenceRow as="div" key="made">
-                <PlayerWeek row={r} />
-              </PresenceRow>
-            )}
-          </ListPresence>
+          {openId === r.id && (
+            <div className="ch-hrs-open">
+              <PlayerWeek row={r} when={when} />
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -339,18 +343,23 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   const coach = data.role === 'coach';
   const reduced = useChReducedMotion();
   const [openId, setOpenId] = useState<string | null>(null);
-  const body = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLElement>(null);
+  // The week on the page. While the page turns there are two copies, and the one leaving is inert.
+  const inPage = (q: string) => [...(page.current?.querySelectorAll<HTMLElement>(q) ?? [])].find((e) => !e.closest('[inert]'));
   // What a widget opens is further down the page: it is brought into view and takes the focus, so the keyboard follows.
-  const [aimAt, setAimAt] = useState<{ q: string } | null>(null);
+  const [aimAt, setAimAt] = useState<{ q: string; top?: boolean } | null>(null);
   useEffect(() => {
     if (!aimAt) return;
-    const el = body.current?.querySelector<HTMLElement>(aimAt.q);
-    el?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    const el = inPage(aimAt.q);
+    el?.scrollIntoView?.({ block: aimAt.top ? 'start' : 'center', behavior: reduced ? 'auto' : 'smooth' });
     el?.focus({ preventScroll: true });
   }, [aimAt, reduced]);
+  const note = useOpenGlide(() => inPage('[data-hrs-body]') ?? null, openId);
   const openPlayer = (id: string) => {
+    note();
     setOpenId(id);
-    setAimAt({ q: `[data-hrs-who="${CSS.escape(id)}"]` });
+    // On the iPhone what opens is taller than half the screen: the name goes to the top, so the week under it is seen.
+    setAimAt({ q: `[data-hrs-who="${CSS.escape(id)}"]`, top: phone });
   };
   const openDay = (date: string) => setAimAt({ q: `[data-hrs-day="${date}"]` });
   // A failed read of the saved limits must not offer a save of the defaults over them (CH-6285).
@@ -375,8 +384,12 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   const title = weekTitle(data.days, data.today);
   // A player's page is their own week.
   const me = coach ? undefined : week.rows[0];
-  const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
+  const toggle = (id: string) => {
+    note();
+    setOpenId((cur) => (cur === id ? null : id));
+  };
   const thisWeek = data.days.includes(data.today);
+  const wk = thisWeek ? 'this week' : 'that week';
   const go = (date: string | null) => {
     setAim(date ?? data.today);
     startMove(() => router.replace(date ? `${PATH}?date=${date}` : PATH, { scroll: false }));
@@ -391,9 +404,9 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   useEffect(() => {
     if (picked.current !== first) return;
     picked.current = null;
-    const el = [...(body.current?.querySelectorAll<HTMLElement>(`[data-hrs-week="${first}"]`) ?? [])].find((e) => !e.closest('[inert]'));
+    const el = inPage(`[data-hrs-week="${first}"]`);
     el?.focus({ preventScroll: true });
-    el?.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+    el?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
   }, [first]);
   const step = (days: number) => go(addDays(moving ? aim : data.days[0]!, days));
   const noRoster = coach && !data.membersError && data.people.length === 0;
@@ -411,12 +424,12 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       : week.flagged || week.teamFlags.length
         ? coach
           ? [week.teamFlags.length > 0 && 'A team warning', week.flagged > 0 && `${plural(week.flagged, 'player')} with a warning`].filter(Boolean).join(' · ')
-          : 'A warning this week'
+          : `A warning ${wk}`
         : unknownSeason // The limits may be the lower ones outside the season, so a pass isn't known (CAL-C53).
-          ? `Can’t check this week until ${coach ? 'your season dates are set' : 'your coach sets the season dates'}`
+          ? `Can’t check ${wk} until ${coach ? 'your season dates are set' : 'your coach sets the season dates'}`
           : week.noTimes.length // Never an all clear the page couldn't check (PRAC-C29).
-            ? 'Can’t check this week'
-            : 'No warnings this week';
+            ? `Can’t check ${wk}`
+            : `No warnings ${wk}`;
   const noneTimed = week.noTimes.every((l) => l.gap === 'none');
   const gapWords =
     week.noTimes.length === 1
@@ -452,7 +465,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
 
   // Under a week they turn and make room with it; with no week to show they stand alone.
   const rules = (
-    <Section id="ch-hrs-rules" title="The rules this week is read against" meta={limits.source}>
+    <Section id="ch-hrs-rules" title={`The rules ${wk} is read against`} meta={limits.source}>
       <div className="ch-hrs-counted">
         <SeasonLine settings={data.settings} week={week} />
         {limits.cites.length > 0 ? (
@@ -475,7 +488,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   );
 
   return (
-    <main className={'ch-hrs' + (phone ? ' is-phone' : '')} aria-labelledby="ch-hrs-title" aria-busy={busy || undefined} data-canopy={phone ? undefined : ''}>
+    <main ref={page} className={'ch-hrs' + (phone ? ' is-phone' : '')} aria-labelledby="ch-hrs-title" aria-busy={busy || undefined} data-canopy={phone ? undefined : ''}>
       {phone && (
         <PhoneTop
           title={coach ? 'Practice hours' : 'Your practice hours'}
@@ -593,7 +606,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
           {/* A step to another week turns the page the way it went. Within a week, an answered question or a cleared
               warning leaves in place and the week moves up into its room. */}
           <Swap swapKey={data.days[0]!} kind="slide" dir={turn.dir} className="ch-hrs-turn">
-            <div className="ch-hrs-body" ref={body}>
+            <div className="ch-hrs-body" data-hrs-body="">
               <ListPresence>
                 {canSave && unknownSeason && (
                   <PresenceRow as="div" key="season" className="ch-hrs-q">
@@ -631,9 +644,9 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                           {me && <Flags key={data.days[0]} flags={me.flags} />}
                         </DayByDay>
                       )}
-                      {week.lines.length > 0 && week.rows.length > 0 && <DaysOff week={week} coach={coach} today={data.today} onOpen={openPlayer} />}
+                      {week.lines.length > 0 && week.rows.length > 0 && <DaysOff week={week} coach={coach} today={data.today} limitKnown={!unknownSeason} onOpen={openPlayer} />}
                       {!data.partial && data.weeks !== undefined && (
-                        <WeekByWeek weeks={data.weeks} shown={data.days[0]!} today={data.today} coach={coach} onWeek={pickWeek} onRetry={refresh} retrying={refreshing} />
+                        <WeekByWeek weeks={data.weeks} shown={data.days[0]!} today={data.today} coach={coach} limitKnown={!seasonDecides(data.settings)} onWeek={pickWeek} onRetry={refresh} retrying={refreshing} />
                       )}
                     </div>
                   </SectionBoundary>
@@ -643,23 +656,23 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                   <PresenceRow as="div" key="week">
                     <SectionBoundary surface="calendar.hours.week" label="The week" code="CH-6284">
                       {phone ? (
-                        <HoursList week={week} openId={openId} onToggle={toggle} />
+                        <HoursList week={week} openId={openId} onToggle={toggle} when={wk} />
                       ) : (
-                        <HoursTable week={week} title={title} today={data.today} openId={openId} onToggle={toggle} />
+                        <HoursTable week={week} title={title} today={data.today} openId={openId} onToggle={toggle} when={wk} />
                       )}
                     </SectionBoundary>
                   </PresenceRow>
                 )}
 
                 <PresenceRow as="div" key="counted">
-                  <Section id="ch-hrs-ev" title="What counted" meta={week.lines.length ? 'Every event on the calendar this week' : undefined}>
+                  <Section id="ch-hrs-ev" title="What counted" meta={week.lines.length ? `Every event on the calendar ${wk}` : undefined}>
                     {week.lines.length === 0 ? (
                       <EmptyState
                         kind="first-run"
                         code="CH-6382"
                         compact
                         icon={Clock}
-                        title={EMPTY_COPY.noEvents('this week')}
+                        title={thisWeek ? EMPTY_COPY.noEvents('this week') : 'No events that week'}
                         body={
                           coach
                             ? 'Practices, qualifiers, tournaments and meetings you add show here with their hours.'
