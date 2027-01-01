@@ -1,8 +1,11 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ChStandGroup, ChStandRow, ChStandSense } from '../../../data/coachhelm-standing-shape';
 import { useChartWidth } from '../../../ui/charts/use-chart-width';
+
+/** A drawn coordinate, to a tenth of a pixel. */
+const px = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * Standing's two drawings (1 Jan 2027, "more widgets and detail"). Each draws the rows beside it and nothing else, so it is hidden
@@ -53,10 +56,17 @@ const PAD = { l: 38, r: 14, t: 14, b: 28 };
 function MakeCurve({ list, you, tour }: { list: Band[]; you: string; tour: string }) {
   const [ref, w] = useChartWidth(420, { min: 240, max: 720 });
   const fill = useId();
+  // The scale's own words set the plot's left edge, so "100%" is never cut off when the text is larger.
+  const top = useRef<SVGTextElement>(null);
+  const [left, setLeft] = useState(PAD.l);
+  useLayoutEffect(() => {
+    const wide = top.current?.getComputedTextLength?.() ?? 0;
+    setLeft(Math.max(PAD.l, Math.ceil(wide) + 10));
+  }, [w]);
   const H = w > 400 ? 296 : 232;
-  const iw = w - PAD.l - PAD.r;
+  const iw = w - left - PAD.r;
   const ih = H - PAD.t - PAD.b;
-  const x = (i: number) => PAD.l + (iw * (i + 0.5)) / list.length;
+  const x = (i: number) => left + (iw * (i + 0.5)) / list.length;
   const y = (v: number) => PAD.t + ih * (1 - Math.min(100, Math.max(0, v)) / 100);
   const path = (get: (r: ChStandRow) => number | null) => {
     let d = '';
@@ -67,14 +77,14 @@ function MakeCurve({ list, you, tour }: { list: Band[]; you: string; tour: strin
         open = false;
         return;
       }
-      d += `${open ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+      d += `${open ? 'L' : 'M'}${px(x(i))},${px(y(v))}`;
       open = true;
     });
     return d;
   };
   const toured = list.every(({ r }) => r.at.tour != null);
   const gap = toured
-    ? `M${list.map(({ r }, i) => `${x(i).toFixed(1)},${y(r.at.you).toFixed(1)}`).join('L')}L${[...list.entries()].reverse().map(([i, { r }]) => `${x(i).toFixed(1)},${y(r.at.tour!).toFixed(1)}`).join('L')}Z`
+    ? `M${list.map(({ r }, i) => `${px(x(i))},${px(y(r.at.you))}`).join('L')}L${[...list.entries()].reverse().map(([i, { r }]) => `${px(x(i))},${px(y(r.at.tour!))}`).join('L')}Z`
     : null;
   return (
     <figure className="ch-hs-viz" aria-hidden="true">
@@ -88,9 +98,9 @@ function MakeCurve({ list, you, tour }: { list: Band[]; you: string; tour: strin
           </defs>
           {[0, 25, 50, 75, 100].map((t) => (
             <g key={t}>
-              <line x1={PAD.l} x2={w - PAD.r} y1={y(t)} y2={y(t)} className={'ch-hs-viz__grid' + (t === 0 ? ' is-zero' : '')} />
+              <line x1={left} x2={w - PAD.r} y1={y(t)} y2={y(t)} className={'ch-hs-viz__grid' + (t === 0 ? ' is-zero' : '')} />
               {t % 50 === 0 && (
-                <text x={PAD.l - 8} y={y(t) + 4} textAnchor="end" className="ch-hs-viz__tick">
+                <text ref={t === 100 ? top : undefined} x={left - 8} y={y(t) + 4} textAnchor="end" className="ch-hs-viz__tick">
                   {t}%
                 </text>
               )}

@@ -134,8 +134,13 @@ button.ch-hd-game__p {
     background: var(--ch-stage-rule-soft);
   }
 }
-button.ch-hd-game__p:is([data-ch-pressed], :active) {
+button.ch-hd-game__p[data-ch-pressed] {
   background: var(--ch-stage-rule);
+}
+@media (hover: hover) {
+  button.ch-hd-game__p:active {
+    background: var(--ch-stage-rule);
+  }
 }
 button.ch-hd-game__p:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -157,7 +162,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-dos .ch-hd-worth {
   align-self: flex-start;
   margin: 0;
-  padding: var(--ch-space-1_5) var(--ch-space-3) var(--ch-space-1_5) 10px;
+  padding: var(--ch-space-1_5) var(--ch-space-3) var(--ch-space-1_5) var(--ch-space-3);
   border-radius: var(--ch-radius-sm);
   background: color-mix(in srgb, var(--ch-champagne-500) 20%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass-mark) 55%, transparent);
@@ -220,7 +225,7 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-vs .is-tour i {
   background: var(--ch-hv-brass-mark);
 }
-.ch-hd-vs.is-good .is-you i {
+.ch-hd-vs.is-gain .is-you i {
   background: var(--ch-chart-gain-fill);
 }
 .ch-hd-vs.is-warn .is-you i {
@@ -1586,5 +1591,5 @@ button.ch-hd-game__p:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: var(--ch-space-2);
 }

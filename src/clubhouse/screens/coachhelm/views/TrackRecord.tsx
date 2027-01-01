@@ -94,7 +94,7 @@ function RungRow({ r }: { r: ChTrackRung }) {
   return (
     <li className={'ch-htr-rung is-' + r.tone + (r.bar ? '' : ' is-none')} data-ch-code={r.bar ? 'CH-13961' : 'CH-13962'}>
       <span className="ch-htr-rung__w">{r.word}</span>
-      <b className="ch-htr-rung__l ch-num">{r.bar ? r.line : <NotEnough />}</b>
+      <b className={r.bar ? 'ch-htr-rung__l ch-num' : 'ch-sr-only'}>{r.bar ? r.line : <NotEnough />}</b>
       {r.bar && (
         <span className="ch-htr-bar" aria-hidden="true">
           <i className="ch-htr-bar__fill" style={{ width: `${(r.bar.judged / r.bar.of) * 100}%` }} />
@@ -112,7 +112,7 @@ function FamilyRow({ f }: { f: ChTrackFamily }) {
   return (
     <li className={'ch-htr-fam' + (none ? ' is-none' : '')}>
       <span className="ch-htr-fam__n">{f.label}</span>
-      <b className="ch-htr-fam__l ch-num">{none ? <NotEnough /> : f.line}</b>
+      <b className={none ? 'ch-sr-only' : 'ch-htr-fam__l ch-num'}>{none ? <NotEnough /> : f.line}</b>
       <span className="ch-htr-fam__bar" aria-hidden="true">
         <span style={{ width: `${f.pct}%` }}>
           <i style={{ width: `${f.marks.shown > 0 ? (f.marks.rechecked / f.marks.shown) * 100 : 0}%` }} />
@@ -192,7 +192,7 @@ function CheckRow({ c }: { c: ChTrackCheck }) {
             <Figures text={c.title} />
           </b>
         </span>
-        <span className={'ch-htr-check__w is-' + c.tone}>
+        <span className={'ch-htr-check__w is-' + (c.tone === 'good' ? 'gain' : c.tone)}>
           <b>{c.word}</b>
           <span className="ch-num">{c.when}</span>
         </span>
@@ -322,9 +322,11 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
               {TRACK_RECORD_RUNGS.map((r, i) => (
                 <li key={r} className={'ch-htr-rung' + (i < 3 ? '' : ' is-none')}>
                   <span className="ch-htr-rung__w">{RUNG_WORD[r]}</span>
-                  <span className="ch-htr-rung__l">
-                    <SkelLine line={21} bar={13} width={96} />
-                  </span>
+                  {i < 3 && (
+                    <span className="ch-htr-rung__l">
+                      <SkelLine line={21} bar={13} width={96} />
+                    </span>
+                  )}
                   {i < 3 && <span className="ch-htr-bar" />}
                   <span className="ch-htr-rung__s">
                     <SkelLine line={18} bar={11} width="70%" />

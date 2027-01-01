@@ -22,6 +22,7 @@ import type { CorrectionKind } from '@/lib/coachhelm/v3/corrections/types';
 import type { ReadLifecycleMeta } from '@/lib/coachhelm/v3/lifecycle/types';
 import { readOutcomeFromLifecycle } from '@/lib/coachhelm/v3/track-record/outcome';
 import { playerFileHref } from './coachhelm-views-shape';
+import { formatWith } from '../lib/dates';
 import { TERMS } from '../lib/glossary';
 import { plural, pluralWord } from '../lib/plural';
 
@@ -284,7 +285,7 @@ export function latestChecks(reads: readonly ShownReadName[], tz: string): ChTra
       const title = r.title?.trim();
       if (!o || Number.isNaN(t) || !title || !r.player_id || !r.player_name) return [];
       const [word, tone] = CHECK_WORD[o.outcome];
-      return [{ t, check: { id: r.insight_id, who: r.player_name, title, word, tone, when: new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz }), href: playerFileHref(r.player_id) } }];
+      return [{ t, check: { id: r.insight_id, who: r.player_name, title, word, tone, when: formatWith(t, { month: 'short', day: 'numeric', timeZone: tz }), href: playerFileHref(r.player_id) } }];
     })
     .sort((a, b) => b.t - a.t || a.check.id.localeCompare(b.check.id))
     .slice(0, TRACK_CHECKS_SHOWN)

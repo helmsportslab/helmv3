@@ -65,7 +65,7 @@
   color: var(--ch-ink-700);
 }
 .ch-hs-early b {
-  font-weight: 600;
+  font-weight: var(--ch-fw-600);
   color: var(--ch-chart-loss-on-tint);
 }
 
@@ -166,7 +166,7 @@
   top: -3px;
   bottom: -3px;
   width: 3px;
-  margin-left: -1.5px;
+  translate: -50% 0;
   background: var(--ch-ink-500);
 }
 .ch-hs-tr__you {
@@ -655,7 +655,7 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
   top: -7px;
   bottom: -7px;
   width: 3px;
-  margin-left: -1.5px;
+  translate: -50% 0;
 }
 [data-ui='clubhouse'] .ch-hs-tr__you {
   z-index: 2;
@@ -841,13 +841,17 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     background: var(--ch-stage-rule-soft);
   }
 }
-.ch-hs-parts__r[data-ch-pressed],
-.ch-hs-parts__r:active {
+.ch-hs-parts__r[data-ch-pressed] {
   background: var(--ch-stage-rule);
+}
+@media (hover: hover) {
+  .ch-hs-parts__r:active {
+    background: var(--ch-stage-rule);
+  }
 }
 .ch-hs-parts__r:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 0;
+  outline-offset: -2px;
   border-radius: var(--ch-radius-sm);
 }
 .ch-hs-marks {
@@ -901,7 +905,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     grid-column: 1 / -1;
   }
   .ch-hs-parts__r {
-    padding: 10px 0;
+    padding: var(--ch-space-2) 0;
   }
 }
 @container chhl (min-width: 901px) {
@@ -974,7 +978,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   top: -5px;
   bottom: -5px;
   width: 3px;
-  margin-left: -1.5px;
+  translate: -50% 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-hv-brass-mark);
 }
@@ -1004,7 +1008,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   align-items: center;
   width: 100%;
   min-height: 64px;
-  padding: var(--ch-space-3) var(--ch-tile-inset) 14px;
+  padding: var(--ch-space-3) var(--ch-tile-inset);
   border: 0;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   background: none;
@@ -1056,9 +1060,13 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     background: var(--ch-bg-hover);
   }
 }
-.ch-hs-worth__r[data-ch-pressed],
-.ch-hs-worth__r:active {
+.ch-hs-worth__r[data-ch-pressed] {
   background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-hs-worth__r:active {
+    background: var(--ch-sel);
+  }
 }
 .ch-hs-worth__r:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -1089,9 +1097,10 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 .ch-hs-viz__grid.is-zero {
   stroke: var(--ch-chart-zero);
 }
+/* A drawing's own scale stops growing at 14px, or the yardages run into each other: every figure is in the rows beside it, at full size. */
 .ch-hs-viz__tick {
   font: var(--ch-type-caption);
-  font-variant-numeric: tabular-nums;
+  font-size: min(calc(12px * var(--ch-type-scale-read, 1)), 14px);
   fill: var(--ch-text-tertiary);
 }
 .ch-hs-viz__hatch {
@@ -1299,8 +1308,13 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     background: color-mix(in srgb, var(--ch-hv-brass) 22%, transparent);
   }
 }
-.ch-hs-hero .ch-hs-hero__go:is([data-ch-pressed], :active) {
+.ch-hs-hero .ch-hs-hero__go[data-ch-pressed] {
   background: color-mix(in srgb, var(--ch-hv-brass) 30%, transparent);
+}
+@media (hover: hover) {
+  .ch-hs-hero .ch-hs-hero__go:active {
+    background: color-mix(in srgb, var(--ch-hv-brass) 30%, transparent);
+  }
 }
 .ch-hs-hero .ch-hs-hero__go:focus-visible {
   outline: 2px solid var(--ch-border-focus);

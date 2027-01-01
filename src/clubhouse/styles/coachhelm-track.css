@@ -62,7 +62,7 @@
 .ch-htr-marks {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: var(--ch-space-2);
 }
 .ch-htr-pegs i,
 .ch-htr-key i {
@@ -90,16 +90,6 @@
 .ch-htr-pegs {
   display: grid;
   grid-template-columns: repeat(10, max-content);
-}
-/* No score yet says itself in the marks and the words under them: the dash is for a reader that can't see them. */
-.ch-htr-rung.is-none .ch-htr-rung__l,
-.ch-htr-fam.is-none .ch-htr-fam__l {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .ch-htr-run {
   display: flex;
@@ -180,7 +170,7 @@
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
-.ch-htr-check__w.is-good b {
+.ch-htr-check__w.is-gain b {
   color: var(--ch-green-700);
 }
 .ch-htr-check__w.is-warn b {
@@ -212,8 +202,13 @@
     background: var(--ch-bg-hover);
   }
 }
-.ch-htr-check:is([data-ch-pressed], :active) {
+.ch-htr-check[data-ch-pressed] {
   background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-htr-check:active {
+    background: var(--ch-sel);
+  }
 }
 .ch-htr-check:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -387,13 +382,13 @@
   top: -5px;
   bottom: -5px;
   width: 3px;
-  margin-left: -1.5px;
+  translate: -50% 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-hv-brass-mark);
 }
 .ch-htr-marks {
   grid-area: bar;
-  gap: 5px;
+  gap: var(--ch-space-1);
 }
 .ch-htr-marks i {
   box-sizing: border-box;

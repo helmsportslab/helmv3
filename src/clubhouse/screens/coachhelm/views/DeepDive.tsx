@@ -471,7 +471,7 @@ interface ChAnswersHere {
 /** The read's comparison as bars from zero on one scale: the player's own in what it means, the Tour in brass, anyone else plain. */
 function Against({ a, tone, who, tour }: { a: ChDiveAgainst; tone: ChDiveTone; who: string; tour: string }) {
   return (
-    <div className={'ch-hd-vs ' + paint(tone)}>
+    <div className={'ch-hd-vs' + (tone === 'good' ? ' is-gain' : tone === 'warn' ? ' is-warn' : '')}>
       <ul>
         {a.marks.map((m) => (
           <li key={m.who} className={'is-' + m.who}>

@@ -1,5 +1,6 @@
 import { briefCountsLine, briefTeamLine, type MondayBrief } from '@/lib/coachhelm/v3/monday-brief/brief';
 import { LADDER_RUNG_WORD } from '@/lib/coachhelm/v3/monday-brief/words';
+import { formatFixed } from '../lib/format';
 import { pluralWord } from '../lib/plural';
 import { BRIEF_FROM, readHref } from './coachhelm-views-shape';
 
@@ -82,7 +83,7 @@ const BOARD = '/golf/dashboard/coachhelm';
 export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
   const most = Math.max(0, ...b.items.map((it) => (it.kind === 'read' ? it.strokes : 0)));
   // Players level on strokes have nothing to compare: the bars are drawn only where the figures differ.
-  const differ = new Set(b.items.flatMap((it) => (it.kind === 'read' ? [it.strokes.toFixed(1)] : []))).size > 1;
+  const differ = new Set(b.items.flatMap((it) => (it.kind === 'read' ? [formatFixed(it.strokes)] : []))).size > 1;
   const byDay = b.rounds_by_day ?? [];
   const busiest = Math.max(0, ...byDay);
   const rows: ChBriefRow[] = b.items.map((it) =>
@@ -111,7 +112,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
           title: it.title,
           tag: LADDER_RUNG_WORD[it.ladder],
           strokes: strokesWords(it.strokes),
-          amount: it.strokes.toFixed(1),
+          amount: formatFixed(it.strokes),
           pct: differ ? (it.strokes / most) * 100 : 0,
           level: LEVEL[it.ladder] ?? 1,
           members: [],

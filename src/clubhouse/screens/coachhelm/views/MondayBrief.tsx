@@ -12,7 +12,7 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { EmptyState, Skeleton, SkelLine } from '../../../ui/States';
-import { plural } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 import { Tile, TileLoading } from '../../../ui/Tile';
 import { BackLink } from '../../../ui/Section';
 import '../../../styles/coachhelm-views.css';
@@ -75,7 +75,7 @@ export function Row({ r }: { r: ChBriefRow }) {
             {r.level && (
               <span className="ch-hmb-sure" aria-hidden="true">
                 {[1, 2, 3].map((n) => (
-                  <i key={n} className={n <= (r.level ?? 0) ? 'is-on' : undefined} />
+                  <i key={n} className={n <= (r.level ?? 0) ? 'is-full' : undefined} />
                 ))}
               </span>
             )}
@@ -126,7 +126,7 @@ function Week({ d }: { d: ChMondayBrief }) {
   return (
     <div className="ch-hmb-wk">
       <p className="ch-hmb-wk__n">
-        <b className="ch-num">{d.rounds}</b> {d.rounds === 1 ? 'round' : 'rounds'} played last week
+        <b className="ch-num">{d.rounds}</b> {pluralWord(d.rounds, 'round')} played last week
       </p>
       <ol>
         {d.days.map((x) => (
