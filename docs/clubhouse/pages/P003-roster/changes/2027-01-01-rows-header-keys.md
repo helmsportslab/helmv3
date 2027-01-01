@@ -16,4 +16,5 @@
 - Export, Invite players, Sort and the roster limit are paper in a brass edge;
   Invite players leads in green.
 - Fixed: on a laptop-width desktop with someone out, the table cut off its last
-  columns. They close up to fit, and scroll sideways under 1263 px. Layout is otherwise unchanged.
+  columns. They close up to fit, and scroll sideways under 1263 px. Layout is
+  otherwise unchanged.

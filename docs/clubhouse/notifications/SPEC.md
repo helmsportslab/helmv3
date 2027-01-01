@@ -38,16 +38,19 @@ re-invented.
 
 ### Row (New and Earlier)
 
-Since 1 Jan 2027 (More detail, round 2) a row carries the top card's detail, drawn by
+Since 1 Jan 2027 (More detail, round 2) a row carries the top card's detail,
+drawn by
 `shell/BellRow.tsx` in Up next, New and Earlier:
 
-- **Seat.** A person's notice keeps their coin. A kind's notice leads with its one
-  figure on a green seat: the day (event, trip, tournament, qualifier, due task) or
-  the score (round). No figure: the kind's tile. Read or cancelled: the quiet seat.
-- **Facts** under the words: when and where; a bar with "6 of 11 going", "done" or
-  "acknowledged" for a coach; the player's own answer as a chip; class, handicap and
-  home for a joiner; the best and worst part of a round against the Tour; the chat
-  for a message. Nothing is drawn for a fact the read didn't return.
+- **Seat.** A person's notice keeps their coin. A kind's notice leads with its
+  one figure on a green seat: the day (event, trip, tournament, qualifier, due
+  task) or the score (round). No figure: the kind's tile. Read or cancelled: the
+  quiet seat.
+- **Facts** under the words: when and where; a bar with "6 of 11 going", "done"
+  or "acknowledged" for a coach; the player's own answer as a chip; class,
+  handicap and home for a joiner; the best and worst part of a round against the
+  Tour; the chat for a message. Nothing is drawn for a fact the read didn't
+  return.
 
 The older notes below still hold where they don't differ.
 
@@ -294,11 +297,12 @@ profile to coaches; nothing here adds data a recipient can't already open.
 ### Focus layout on tall phones (Dec 13)
 
 The card sits at the top under the progress segments, sized to its content. The
-room below it holds **Up next**: the rest of the queue as rows in one card
-with a brass hairline (see "Row"), with a 28px fade at the bottom edge. The keep row stays pinned at the
-bottom and now says "4 more after this". When the screen is shorter than 760pt,
-Up next is hidden and the card and keep row keep their room. Up next rows are a
-preview, not buttons; tapping through stays one card at a time.
+room below it holds **Up next**: the rest of the queue as rows in one card with
+a brass hairline (see "Row"), with a 28px fade at the bottom edge. The keep row
+stays pinned at the bottom and now says "4 more after this". When the screen is
+shorter than 760pt, Up next is hidden and the card and keep row keep their room.
+Up next rows are a preview, not buttons; tapping through stays one card at a
+time.
 
 ### Settings rename (coordinator call, Dec 13)
 
