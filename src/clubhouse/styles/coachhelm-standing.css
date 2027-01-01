@@ -353,31 +353,6 @@ span.ch-hs-g__p {
   }
 }
 
-/* Desktop: the board's label and window head it over the board's rule, and the headline sits beside the four parts of the
-   round. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  main[data-canopy] .ch-hs-hero__main {
-    display: contents;
-  }
-  main[data-canopy] .ch-hs-hero__k {
-    grid-column: 1 / -1;
-    padding-bottom: 12px;
-  }
-  main[data-canopy] .ch-hs-hero__sub {
-    margin-top: 0;
-  }
-  /* The headline's note reads straight under it; the room the taller column leaves falls below the note. */
-  @container chhl (min-width: 901px) {
-    main[data-canopy] .ch-hs-hero {
-      grid-template-rows: auto auto 1fr;
-    }
-    main[data-canopy] .ch-hs-hero__main > :is(h2, .ch-hs-hero__sub) {
-      grid-column: 1;
-      align-self: start;
-    }
-  }
-}
-
 /* The phone's board: the same green, one sentence and its note. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-hs-hero__main {
@@ -760,88 +735,6 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   white-space: nowrap;
 }
 
-/* Desktop (fix wave 2026-11-11): the page was the phone's column at 1110px. The four parts of the round sit as figures in
-   the half of the green board the sentence leaves empty, and Where strokes go keeps a reading width with the strokes
-   gained total, the figure its four rows add up to, beside it. The phone draws neither: its board is the sentence, and
-   the pair's wrapper draws nothing. */
-.ch-hs-hero__figs {
-  /* The figures sit on the green board, so the gain and loss pair is the on-green one here (CONS-20). */
-  --ch-chart-gain: var(--ch-feature-gain);
-  --ch-chart-loss: var(--ch-feature-loss);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.ch-hs-hero__figs > p {
-  font: var(--ch-type-caption);
-  color: var(--ch-text-tertiary);
-}
-.ch-hs-hero__figs dl {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px 24px;
-  margin: 0;
-}
-.ch-hs-hero__figs dl > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.ch-hs-hero__figs dt {
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-hs-hero__figs dd {
-  margin: 0;
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: var(--ch-track-22);
-  color: var(--ch-text-primary);
-}
-.ch-hs-hero__figs .is-loss dd {
-  color: var(--ch-chart-loss);
-}
-.ch-hs-hero__figs .is-gain dd {
-  color: var(--ch-chart-gain);
-}
-.ch-hs-hero__figs .is-none dd {
-  color: var(--ch-text-tertiary);
-}
-.ch-hs-pair {
-  display: contents;
-}
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  @container chhl (min-width: 901px) {
-    /* Beside the sentence, under the board's head line, split off by the board's own hairline. */
-    main[data-canopy] .ch-hs-hero__figs {
-      grid-column: 2;
-      grid-row: 2 / -1;
-      padding-left: var(--ch-space-8);
-      box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-board-rule);
-    }
-    main[data-canopy] .ch-hs-hero__figs dl {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    main[data-canopy] .ch-hs-pair {
-      display: grid;
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-      column-gap: var(--ch-space-4);
-      align-items: start;
-    }
-    /* In the narrower column a stat stacks its name, its track and its figures, as it does on a narrow canvas. */
-    main[data-canopy] .ch-hs-pair .ch-hs-r {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 12px;
-    }
-    main[data-canopy] .ch-hs-pair .ch-hs-r__f {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px 16px;
-    }
-  }
-}
-
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   .ch-hs-hero,
@@ -861,4 +754,507 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   border-radius: 0;
   background: var(--ch-bar-fill, var(--ch-chart-gain-fill));
   opacity: 1;
+}
+
+/* ── The board, 1 Jan 2027: what leads, its total, and every stat as a mark ─────────────────────────────────────────────── */
+.ch-hs-hero.ch-scoreboard {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-5);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass) 45%, transparent),
+    var(--ch-elevation-card-feature);
+}
+.ch-hs-hero__tot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--ch-space-4) var(--ch-space-5);
+  margin: 0;
+}
+.ch-hs-hero__tot > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+.ch-hs-hero__tot dt {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-hero__tot dd {
+  margin: 0;
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-22);
+  color: var(--ch-text-primary);
+}
+.ch-hs-hero__tot > div:first-child {
+  margin-right: var(--ch-space-4);
+}
+.ch-hs-hero__tot > div:first-child dd {
+  font: var(--ch-type-display-xl);
+  font-variation-settings: var(--ch-wdth-display);
+  letter-spacing: var(--ch-track-34);
+  color: var(--ch-hv-brass);
+}
+
+.ch-hs-parts {
+  min-width: 0;
+}
+.ch-hs-parts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hs-parts__h,
+.ch-hs-parts__r {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  column-gap: var(--ch-space-3);
+  align-items: center;
+}
+.ch-hs-parts__h {
+  padding-bottom: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-hv-brass);
+}
+.ch-hs-parts li {
+  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-board-rule);
+}
+.ch-hs-parts__r {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+@media (hover: hover) {
+  .ch-hs-parts__r:hover {
+    background: var(--ch-stage-rule-soft);
+  }
+}
+.ch-hs-parts__r[data-ch-pressed],
+.ch-hs-parts__r:active {
+  background: var(--ch-stage-rule);
+}
+.ch-hs-parts__r:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 0;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-hs-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ch-hs-marks i,
+.ch-hs-parts__k i {
+  box-sizing: border-box;
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.ch-hs-hero .is-ahead:is(i) {
+  background: var(--ch-hv-brass);
+}
+.ch-hs-hero .is-behind:is(i) {
+  border: 1.5px solid color-mix(in srgb, var(--ch-text-primary) 62%, transparent);
+}
+.ch-hs-hero :is(.is-level, .is-none):is(i) {
+  height: 2px;
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in srgb, var(--ch-text-primary) 62%, transparent);
+}
+.ch-hs-hero .ch-hs-parts__k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: var(--ch-space-3);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-parts__k i:not(:first-child) {
+  margin-left: var(--ch-space-3);
+}
+@container chhl (min-width: 901px) {
+  .ch-hs-hero.ch-scoreboard:not(.is-solo) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--ch-space-8);
+  }
+  .ch-hs-hero.ch-scoreboard .ch-hs-parts {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding-left: var(--ch-space-8);
+    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-board-rule);
+  }
+  .ch-hs-hero .ch-hs-parts__r {
+    min-height: 36px;
+  }
+  .ch-hs-hero .ch-hs-hero__tot {
+    align-self: end;
+  }
+  .ch-hs-hero.ch-scoreboard h2 {
+    max-width: 22ch;
+    font: var(--ch-type-display);
+    letter-spacing: var(--ch-track-28);
+  }
+}
+.ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
+  padding-bottom: var(--ch-space-3);
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-stage-rule);
+}
+.ch-hs-hero .ch-hs-hero__sub {
+  margin-top: 0;
+}
+
+/* A place the board goes to: clear of the top bar, and no box drawn round it for taking the focus. */
+.ch-hs-part,
+.ch-hs-r {
+  scroll-margin-top: var(--ch-space-4);
+}
+.ch-hs-part:focus,
+.ch-hs-r:focus {
+  outline: none;
+}
+.ch-hs-part {
+  min-width: 0;
+}
+
+/* Where strokes go: every bar from the Tour's brass line, named once over the first. */
+.ch-hs-ld .ch-hs-ld__axis {
+  position: relative;
+  height: 20px;
+  margin: 0 0 calc(-1 * var(--ch-space-2));
+  font: var(--ch-type-footnote);
+}
+.ch-hs-ld__axis b {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-ld__bar {
+  height: 14px;
+}
+.ch-hs-ld__bar::after {
+  content: none;
+}
+.ch-hs-ld__bar > b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-hv-brass-mark);
+}
+
+/* Worth the most: the average each stat would leave, with how much it takes off. */
+.ch-hs-worth .ch-hs-worth__p {
+  margin: 0;
+  padding: 0 var(--ch-tile-inset) var(--ch-space-3);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-hs-worth ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hs-worth__r {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 15px;
+  grid-template-areas:
+    'l v i'
+    'b b b';
+  gap: 8px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px var(--ch-tile-inset) 14px;
+  border: 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ch-text-primary);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-hs-worth__l {
+  grid-area: l;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-hs-worth__l b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hs-worth__l em {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-hs-worth__v {
+  grid-area: v;
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-22);
+}
+.ch-hs-worth__r > svg {
+  grid-area: i;
+  color: var(--ch-green-600);
+}
+.ch-hs-worth__b {
+  grid-area: b;
+  height: 6px;
+  background: var(--ch-chart-track);
+}
+.ch-hs-worth__b > i {
+  display: block;
+  height: 100%;
+  background: var(--ch-hv-brass-mark);
+}
+@media (hover: hover) {
+  .ch-hs-worth__r:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-hs-worth__r[data-ch-pressed],
+.ch-hs-worth__r:active {
+  background: var(--ch-sel);
+}
+.ch-hs-worth__r:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+
+/* ── The drawings a group opens with ───────────────────────────────────────────────────────────────────────────────────── */
+.ch-hs-viz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  margin: var(--ch-space-2) 0 var(--ch-space-4);
+}
+.ch-hs-viz figcaption {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-viz__plot svg {
+  display: block;
+  max-width: 100%;
+}
+.ch-hs-viz__grid {
+  stroke: var(--ch-border-hairline);
+  stroke-width: 1;
+}
+.ch-hs-viz__grid.is-zero {
+  stroke: var(--ch-chart-zero);
+}
+.ch-hs-viz__tick {
+  font: var(--ch-type-caption);
+  font-variant-numeric: tabular-nums;
+  fill: var(--ch-text-tertiary);
+}
+.ch-hs-viz__hatch {
+  stroke: color-mix(in srgb, var(--ch-hv-brass-mark) 45%, transparent);
+  stroke-width: 1.5;
+}
+.ch-hs-viz__line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ch-hs-viz__line.is-you {
+  stroke: var(--ch-chart-gain-fill);
+}
+.ch-hs-viz__line.is-tour {
+  stroke: var(--ch-hv-brass-mark);
+}
+.ch-hs-viz__line.is-team {
+  stroke: var(--ch-ink-400);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+}
+.ch-hs-viz__dot.is-you {
+  fill: var(--ch-chart-gain-fill);
+  stroke: var(--ch-chart-knockout);
+  stroke-width: 2;
+}
+.ch-hs-viz__dot.is-tour {
+  fill: var(--ch-hv-brass-mark);
+}
+.ch-hs-viz__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ch-space-5);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-viz__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-hs-viz__key span::before {
+  content: '';
+  width: 14px;
+  height: 0;
+  border-top: 3px solid var(--ch-chart-gain-fill);
+}
+.ch-hs-viz__key .is-tour::before {
+  border-top-color: var(--ch-hv-brass-mark);
+}
+.ch-hs-viz__key .is-team::before {
+  border-top: 2px dotted var(--ch-ink-400);
+}
+/* The greens' key: each mark as the ring it is, on its own bit of green. */
+.ch-hs-viz__key.is-rings span::before {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid var(--ch-on-fill-50);
+  border-radius: 50%;
+  outline: 3px solid var(--ch-green-900);
+  outline-offset: -1px;
+  background: var(--ch-green-900);
+  margin: 2px;
+}
+.ch-hs-viz__key.is-rings .is-tour::before {
+  border-color: var(--ch-hv-brass);
+}
+.ch-hs-viz__key.is-rings .is-team::before {
+  border: 2px dotted var(--ch-on-fill-50);
+}
+.ch-hs-greens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hs-greens li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-hs-greens svg {
+  width: 100%;
+  max-width: 160px;
+  height: auto;
+  margin-bottom: var(--ch-space-2);
+}
+.ch-hs-greens b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-hs-greens li > span {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-greens__turf {
+  fill: var(--ch-green-900);
+}
+.ch-hs-greens__you {
+  fill: color-mix(in srgb, var(--ch-on-fill-50) 16%, transparent);
+  stroke: var(--ch-on-fill-50);
+  stroke-width: 2.5;
+}
+.ch-hs-greens__tour {
+  fill: none;
+  stroke: var(--ch-hv-brass);
+  stroke-width: 2;
+}
+.ch-hs-greens__team {
+  fill: none;
+  stroke: var(--ch-on-fill-50);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 5;
+}
+.ch-hs-greens__pin {
+  stroke: var(--ch-on-fill-50);
+  stroke-width: 1.5;
+}
+.ch-hs-greens__flag {
+  fill: var(--ch-hv-brass);
+}
+.ch-hs-greens__cup {
+  fill: var(--ch-on-fill-50);
+}
+
+/* ── A desk: the ladder beside the total and what is worth the most; then the parts two across, a drawn part the whole width ── */
+@container chhl (min-width: 901px) {
+  .ch-hs-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: var(--ch-space-4);
+    align-items: start;
+  }
+  .ch-hs-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .ch-hs-groups > .has-viz {
+    grid-column: 1 / -1;
+  }
+  .ch-hs-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    column-gap: var(--ch-space-8);
+    align-items: start;
+  }
+  /* The drawing stays beside the rows it draws while they pass. */
+  .ch-hs-split > .ch-hs-viz {
+    position: sticky;
+    top: var(--ch-space-4);
+  }
+  /* In half a page a stat is two lines: its name beside its three figures, its track under both. */
+  .ch-hs-r {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--ch-space-5);
+    row-gap: 12px;
+  }
+  .ch-hs-r > .ch-hs-tr {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ch-hs-r > .ch-hs-r__f {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+.ch-hs-pair {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-hl.is-phone .ch-hs-pair {
+  gap: var(--ch-space-3);
 }

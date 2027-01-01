@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { ChevronRight, Compass, Flag, MessageSquare, Plus, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { clearedShown, DIVE_AREAS, type ChDeepDive, type ChDeepInsight, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
+import { clearedShown, DIVE_AREAS, diveParts, type ChDeepDive, type ChDeepInsight, type ChDiveAgainst, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
 import type { ChCorrectionAnswer } from '../../../data/coachhelm-engine-shape';
 import { SNOOZE_CHECKPOINTS } from '@/lib/coachhelm/v3/corrections/types';
 import { meaningfulReason, readLines, writeUpFor } from '../../../data/coachhelm-read-shape';
@@ -31,7 +31,6 @@ import { useKeptReads } from './dive-kept';
 import { Figures, minusesIn } from './Figures';
 import { HelmOff, PlayerHelmFrame } from './Frame';
 import { SerifText } from '../../../ui/SerifText';
-import { Line } from '../../../ui/charts/Line';
 import { EngineState, WhyAudit } from '../EngineState';
 import { CorrectionChips, ReadLater } from '../Corrections';
 import { plural } from '../../../lib/plural';
@@ -93,30 +92,41 @@ function wordsFor(voice: ChViewVoice) {
 }
 
 /**
- * To par per 18 holes, oldest to newest, on the one line chart (ui/charts/Line, B5): a line that rises as the scores come
- * down, par dashed when the line crosses it, the older rounds hollow and the last filled. Decoration; the caption and the
- * label say every number.
+ * The rounds' scores as columns from par, oldest to newest, each to par per 18 holes: par is the brass line, over it stands above and under
+ * hangs below, the newest is the solid one. Its figures are on the columns and its days under them, so nothing is carried by colour.
  */
-function Strip({ values }: { values: number[] }) {
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
+function Strip({ rounds }: { rounds: readonly ChDiveRound[] }) {
+  const list = rounds.filter((r) => r.toPar18 != null).reverse();
+  const v = list.map((r) => Math.round(r.toPar18 as number));
+  const up = Math.max(0, ...v);
+  const down = Math.max(0, ...v.map((n) => -n));
+  const all = up + down || 1;
   return (
-    <Line
-      className="ch-hd-strip__chart"
-      interactive={false}
-      label="To par per 18 holes, oldest to newest."
-      points={values.map((y, i) => ({ x: String(i + 1), y }))}
-      lowerIsBetter
-      domain={hi === lo ? [lo - 1, hi + 1] : [lo, hi]}
-      baseline={lo <= 0 && hi >= 0 && hi !== lo ? { value: 0, dashed: true } : undefined}
-      axis={false}
-      ends={false}
-      marks="trail"
-      width={240}
-      height={56}
-    />
+    <div className="ch-hd-strip__chart" role="img" aria-label={`To par per 18 holes, oldest to newest: ${list.map((r, i) => `${r.date} ${inWords(v[i]!)}`).join(', ')}.`}>
+      <ol aria-hidden="true" style={{ gridTemplateRows: `${Math.max(up, all * 0.02)}fr ${Math.max(down, all * 0.02)}fr` }}>
+        {list.map((r, i) => {
+          const n = v[i]!;
+          return (
+            <li key={r.id} className={(n < 0 ? 'is-under' : 'is-over') + (i === list.length - 1 ? ' is-last' : '')}>
+              <span className="ch-hd-strip__up">{n >= 0 && <i style={{ height: up ? `${(n / up) * 100}%` : 0 }}><b className="ch-num">{toPar(n)}</b></i>}</span>
+              <span className="ch-hd-strip__dn">{n < 0 && <i style={{ height: `${(-n / down) * 100}%` }}><b className="ch-num">{toPar(n)}</b></i>}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p aria-hidden="true" className="ch-num">
+        {list.map((r, i) => (
+          <span key={r.id} className={i === 0 || i === list.length - 1 ? 'is-end' : undefined}>
+            {r.date}
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }
+
+const toPar = (v: number) => (Math.round(v) === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v)));
+const inWords = (n: number) => (n === 0 ? 'even' : n > 0 ? `${n} over` : `${-n} under`);
 
 const paint = (t: ChDiveTone) => 'is-' + t;
 
@@ -138,7 +148,6 @@ function Trend({ i, theme, themesFailed, covered = false, voice = PLAYER_VOICE }
   const first = strip[0];
   const last = strip[strip.length - 1];
   const stripTone: ChDiveTone = first == null || last == null || Math.round(first) === Math.round(last) ? 'plain' : last < first ? 'good' : 'warn';
-  const toPar = (v: number) => (Math.round(v) === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v)));
   const trend = theme?.trend ?? null;
   const any = !!(i.movement || i.outcome || trend || strip.length > 0);
   return (
@@ -171,7 +180,7 @@ function Trend({ i, theme, themesFailed, covered = false, voice = PLAYER_VOICE }
           {strip.length > 0 && first != null && last != null && (
             <li className={'ch-hd-strip ' + paint(stripTone)}>
               <span className="ch-hd-tr__k">{w.scores}</span>
-              <Strip values={strip} />
+              <Strip rounds={i.rounds.list} />
               <span className="ch-hd-strip__c ch-num">
                 {toPar(first)} to {toPar(last)} <em>oldest to newest, to par per 18 holes</em>
               </span>
@@ -458,6 +467,26 @@ interface ChAnswersHere {
   keep: (id: string, a: ChCorrectionAnswer) => void;
 }
 
+/** The read's comparison as bars from zero on one scale: the player's own in what it means, the Tour in brass, anyone else plain. */
+function Against({ a, tone, who }: { a: ChDiveAgainst; tone: ChDiveTone; who: string }) {
+  return (
+    <div className={'ch-hd-vs ' + paint(tone)}>
+      <ul>
+        {a.marks.map((m) => (
+          <li key={m.who} className={'is-' + m.who}>
+            <span className="ch-hd-vs__k">{m.who === 'you' ? who : <Figures text={m.label} />}</span>
+            <b className="ch-num">{minusesIn(m.text)}</b>
+            <span className="ch-hd-vs__t" aria-hidden="true">
+              <i style={{ width: `${m.pct}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {a.better && <p>{a.better === 'higher' ? 'Higher is better.' : 'Lower is better.'}</p>}
+    </div>
+  );
+}
+
 /**
  * One read in full. Re-mounted per insight (key), so each opens at its top. `fa`: a coach's page (spec A) puts the coach's one action
  * row right after the read's head and its four lines (the board's own, `FocusActions`), with Message after Dismiss.
@@ -509,6 +538,11 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
         <h2 id={`${b.id}-t`} tabIndex={-1}>
           <SerifText text={minusesIn(b.title)} />
         </h2>
+        {i.closes && (
+          <p className="ch-hd-worth">
+            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap to {i.closes.anchor === 'team' ? 'the team’s average' : d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour'}
+          </p>
+        )}
         {/* The four lines are what is read first; the parts below are their evidence. */}
         <Read i={i} tour={d.tour} voice={voice} />
       </header>
@@ -548,7 +582,8 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
           </div>
           {i.measured.span && <p className="ch-hd-meas__s ch-num">{i.measured.span}</p>}
         </div>
-        <Evidence ev={{ ...b.evidence, label: '' }} who={coach?.first} />
+        {i.against && <Against a={i.against} tone={tone} who={coach?.first ?? 'You'} />}
+        <Evidence ev={{ ...b.evidence, label: '', ...(i.against ? { gauge: null } : {}) }} who={coach?.first} />
       </Section>
 
       <Trend i={i} theme={d.themes[i.cat]} themesFailed={d.themesFailed} covered={covered} voice={voice} />
@@ -668,13 +703,61 @@ export function heroLine(d: Pick<ChDeepDive, 'counts' | 'plansFailed'>, first: s
   return `${head}, ${inPlan === insights ? 'all' : inPlan} of them in ${whose} plan.`;
 }
 
-function Hero({ d, voice = PLAYER_VOICE }: { d: ChDeepDive; voice?: ChViewVoice }) {
+/**
+ * The board: what CoachHelm has found, and the game it found it in. Each part of the game is a column from the Tour's line, in brass:
+ * what it costs hangs below, what it gains stands above (Standing's own figures), with its reads under
+ * it. A column with reads opens the first of them; the one that costs the most has its figure in brass.
+ */
+function Hero({ d, list, voice = PLAYER_VOICE, onPick }: { d: ChDeepDive; list: readonly ChDeepInsight[]; voice?: ChViewVoice; onPick: (id: string) => void }) {
   const first = voice.role === 'coach' ? voice.first : null;
+  const game = d.game && d.game !== 'failed' ? d.game : null;
+  const parts = diveParts(list, game?.rows ?? []);
+  const drawn = parts.some((a) => a.sg != null);
+  const gains = parts.some((a) => a.gain);
+  const tourName = d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   return (
-    <section className="ch-hd-sum" aria-labelledby="ch-hd-hero-t">
-      <h2 id="ch-hd-hero-t" className="ch-num">
-        {heroLine(d, first)}
-      </h2>
+    <section className={'ch-hd-sum ch-scoreboard' + (drawn ? '' : ' is-plain')} aria-labelledby="ch-hd-hero-t">
+      <div className="ch-hd-sum__w">
+        <h2 id="ch-hd-hero-t" className="ch-num">
+          {heroLine(d, first)}
+        </h2>
+        {game && (
+          <p>
+            Strokes a round against {tourName}
+            {game.window === 'season' ? ' this season' : ''}, and the reads behind each part.
+          </p>
+        )}
+        {d.game === 'failed' && <p>The strokes behind each part didn’t load. The reads are all here.</p>}
+      </div>
+      <ul className={'ch-hd-game' + (gains ? ' has-gains' : '')} aria-label="Reads by part of the game">
+        {parts.map((a) => {
+          const body = (
+            <>
+              {drawn && (
+                <span className="ch-hd-game__c" aria-hidden="true">
+                  <span className="ch-hd-game__up">{a.gain && <i style={{ height: `${a.pct}%` }} />}</span>
+                  <span className="ch-hd-game__dn">{!a.gain && a.sg != null && <i style={{ height: `${a.pct}%` }} />}</span>
+                </span>
+              )}
+              {drawn && <b className="ch-num">{a.sg ?? <span className="ch-sr-only">No strokes gained of its own</span>}</b>}
+              <span className="ch-hd-game__l">{a.label}</span>
+              <span className="ch-hd-game__n ch-num">{a.reads > 0 ? plural(a.reads, 'read') : 'No reads'}</span>
+            </>
+          );
+          const cls = 'ch-hd-game__p' + (a.most ? ' is-most' : '');
+          return (
+            <li key={a.id}>
+              {a.first ? (
+                <button type="button" data-ctl="CTL-P013-383" className={cls} onClick={() => onPick(a.first as string)}>
+                  {body}
+                </button>
+              ) : (
+                <div className={cls}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -851,7 +934,7 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
         )}
         {/* CH-13208: a read beside the insights failed (the Tour's values, the drills, which are Assigned, how current each is). */}
         {d.missing && <BoardPartial missing={d.missing} what="page" />}
-        <Hero d={d} voice={voice} />
+        <Hero d={d} list={list} voice={voice} onPick={pick} />
         <div className="ch-hd">
           <nav className="ch-hd-list ch-tiles" aria-label={w.list} data-ch-code="CH-13890">
             <Ledger list={list} cleared={d.cleared} pickedId={phone ? null : shown?.base.id ?? null} onPick={pick} dismissed={coach ? fa.dismissed : undefined} />

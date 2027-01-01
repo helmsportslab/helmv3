@@ -67,6 +67,25 @@ export interface ChStandRow {
   projection: ChStandProjection | null;
   /** The rounds this row's value was built from ("12 rounds"); null on the lifetime table, which does not record it. */
   rounds: number | null;
+  /** The three values as numbers, for a card's own drawing (the make-rate curve, the greens): null where the row draws none. */
+  at: { you: number; tour: number | null; team: number | null };
+}
+
+/** One part of the board's "Part by part": a mark for every stat in it, against the Tour and against the team. */
+export interface ChStandPart {
+  id: ChStandGroupId;
+  label: string;
+  tour: ChStandSense[];
+  team: ChStandSense[];
+}
+
+/** One of the stats worth the most off the scoring average (`worthMost`). */
+export interface ChStandWorth {
+  id: string;
+  label: string;
+  projection: ChStandProjection;
+  /** Its bar, 0 to 100, against the largest of the list. */
+  pct: number;
 }
 
 export interface ChStandGroup {
@@ -128,6 +147,8 @@ export interface ChStanding {
    */
   cohortFailed?: true;
   groups: ChStandGroup[];
+  /** Every stat the board counts, as marks by part of the game: they add up to `counts`. Strokes gained holds its total and the four parts. */
+  parts: ChStandPart[];
   counts: { measures: number; tour: { of: number; ahead: number }; team: { of: number; ahead: number } };
   /**
    * Where strokes go (design call, Standing): the four parts of the round against the Tour, with the open reads behind each. It
@@ -348,7 +369,28 @@ function toRow(s: PlayerStanding, id: MetricId, baseline: number | null, attempt
         }
       : null,
     rounds: roundsOf(s),
+    at: { you: s.player_value, tour: tourShown ? s.pga_value : null, team: teamShown ? (s.team_avg as number) : null },
   };
+}
+
+/** How many stats "Worth the most" lists. */
+export const WORTH_SHOWN = 3;
+
+/**
+ * The single stats that would take the most off the scoring average if they matched the Tour, most first. Each is the row's own
+ * projection, one at a time: they overlap (a made putt is also a lower par 4), so they are never added up. Strokes gained and the par
+ * averages are left out: they are what the other stats add up to, not something to go and work on.
+ */
+export function worthMost(groups: readonly ChStandGroup[], n: number = WORTH_SHOWN): ChStandWorth[] {
+  const list = groups
+    .filter((g) => g.id !== 'sg' && g.id !== 'scoring')
+    .flatMap((g) => g.rows)
+    .flatMap((r) => (r.projection ? [{ id: r.id, label: r.label, projection: r.projection, worth: Number(r.projection.strokes) }] : []))
+    .filter((r) => r.worth > 0)
+    .sort((a, b) => b.worth - a.worth)
+    .slice(0, n);
+  const max = list[0]?.worth ?? 0;
+  return list.map(({ worth, ...r }) => ({ ...r, pct: Math.round((worth / max) * 100) }));
 }
 
 /**
@@ -388,6 +430,10 @@ export function toChStanding(
   };
   const groups: ChStandGroup[] = GROUPS.map((g) => ({ ...described(g), rows: grouped.filter((d) => groupOf(d.id) === g.id).map((d) => d.row) })).filter((g) => g.rows.length > 0);
   const all = drawn.map((d) => d.row);
+  const parts: ChStandPart[] = GROUPS.map((g) => {
+    const of = drawn.filter((d) => groupOf(d.id) === g.id).map((d) => d.row);
+    return { id: g.id, label: g.label, tour: of.flatMap((r) => r.vsTour?.sense ?? []), team: of.flatMap((r) => r.vsTeam?.sense ?? []) };
+  }).filter((p) => p.tour.length + p.team.length > 0);
   const newest = rows.map((r) => r.computed_at).filter((d): d is string => typeof d === 'string').sort().pop() ?? null;
   const ladder = toChLadder(
     rows.filter((r) => Number.isFinite(r.player_value)),
@@ -408,6 +454,7 @@ export function toChStanding(
     refreshed: refreshedOn(newest, timeZone),
     tour: rows.some((r) => r.is_womens === true) ? 'LPGA Tour' : 'Tour',
     groups,
+    parts,
     counts: {
       measures: all.length,
       tour: { of: withTour.length, ahead: withTour.filter((r) => r.vsTour?.sense === 'ahead').length },

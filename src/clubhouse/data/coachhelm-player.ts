@@ -8,14 +8,14 @@ import { isUuid } from '@/lib/utils/uuid';
 import { chLogServer } from '../lib/track-server';
 import { assignedByInsight, coachTour, countCountableRounds, declinedByInsight, drillTextByInsight, newestRoundSince, handled, loadCoachHelmGate, loadPlayerHelmGate, loadVisible, newestRounds, PLAYER_FEED_LIMIT, type CoachHelmGate } from './coachhelm';
 import { isOpenFinding, kindOf } from './coachhelm-classify';
-import { EMPTY_DIVE, readPlans, readRounds, readThemes, readWindowRounds } from './coachhelm-dive';
+import { EMPTY_DIVE, readPlans, readRounds, readThemes, readWindowRounds, withGame } from './coachhelm-dive';
 import { diveCounts, exampleRoundIds, orderDive, roundIdsToRead, themesByCategory, toChDeepInsight, toDiveCleared, type ChDeepInsight, type ChDeepDive } from './coachhelm-dive-shape';
 import { readFocusVerdicts } from './coachhelm-engine';
 import { shapeReadsLifecycle } from './coachhelm-engine-shape';
 import { toChInsight } from './coachhelm-map';
 import { toChGame, type ChGameLoad } from './coachhelm-profile-shape';
 import { boardMissing, firstName } from './coachhelm-shape';
-import { loadPlayerStanding } from './coachhelm-standing';
+import { loadPlayerStanding, readGame } from './coachhelm-standing';
 import type { ChStanding } from './coachhelm-standing-shape';
 import { coachHeadLine, type ChCoachPlayerHead, type ChViewLoad } from './coachhelm-views-shape';
 import { speak, type ChViewer } from './coachhelm-voice';
@@ -192,7 +192,8 @@ export async function loadCoachPlayerStanding(input: { scope: ChCoachPlayerScope
  * visible reads on file mean it failed.
  */
 export async function loadCoachPlayerDeepDive(input: { scope: ChCoachPlayerScope }): Promise<ChViewLoad<ChDeepDive>> {
-  const { load } = await coachDiveCore(input);
+  const [{ load: read }, game] = await Promise.all([coachDiveCore(input), readGame(input.scope.playerId)]);
+  const load = withGame(read, game);
   if (load.status !== 'ready' || load.data.list.length === 0) return load;
   // The coach's own answers, so "Is this read right?" is asked here as it is on the player's file and the read page.
   return { ...load, data: { ...load.data, list: await withCoachAnswers(await createClient(), load.data.list, input.scope.playerId) } };

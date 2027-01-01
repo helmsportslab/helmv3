@@ -1,11 +1,22 @@
 /* The player's Deep dive: every insight in full. Spec docs/clubhouse/pages/P013-coachhelm/DESIGN.md */
 
-/* What CoachHelm has found: one sentence on Home's card (design call, Player Deep dive: the count tiles are retired) */
-.ch-hd-sum {
-  padding: var(--ch-space-4) var(--ch-space-5);
+/* The phone's pushed read stands outside the page, so it takes the views' brass here. */
+.ch-hd-screen {
+  --ch-hv-brass: var(--ch-brass-glyph);
+  --ch-hv-brass-mark: var(--ch-chart-gilt);
+}
+
+/* The board: what CoachHelm has found, and the game it found it in, each part a column from the Tour's brass line. */
+.ch-hd-sum.ch-scoreboard {
+  display: grid;
+  gap: var(--ch-space-5);
+  padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
+  color: var(--ch-text-primary);
+  background: var(--ch-feature-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass) 45%, transparent),
+    var(--ch-elevation-card-feature);
 }
 .ch-hd-sum h2 {
   margin: 0;
@@ -13,6 +24,197 @@
   letter-spacing: var(--ch-track-20);
   color: var(--ch-text-primary);
   text-wrap: balance;
+}
+.ch-hd-sum .ch-hd-sum__w > p {
+  margin: var(--ch-space-2) 0 0;
+  max-width: 44ch;
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-hd-game {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hd-game > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-hd-game__p {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 0 2px var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  text-align: center;
+  color: var(--ch-text-primary);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+button.ch-hd-game__p {
+  cursor: pointer;
+}
+.ch-hd-game__c {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin: 0 -2px var(--ch-space-3);
+}
+.ch-hd-game__up,
+.ch-hd-game__dn {
+  display: flex;
+  justify-content: center;
+}
+.ch-hd-game__up {
+  align-items: flex-end;
+  height: 10px;
+  border-bottom: 2px solid var(--ch-hv-brass);
+}
+.ch-hd-game.has-gains .ch-hd-game__up {
+  height: 56px;
+}
+.ch-hd-game__dn {
+  height: 72px;
+}
+.ch-hd-game__c i {
+  width: min(44px, 56%);
+  background: color-mix(in srgb, var(--ch-on-fill-50) 34%, transparent);
+}
+.ch-hd-game__up i {
+  background: var(--ch-feature-gain);
+}
+.is-most .ch-hd-game__dn i {
+  background: var(--ch-feature-loss);
+}
+.ch-hd-game__p b {
+  min-height: 1lh;
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-22);
+}
+.ch-hd-game__p.is-most b {
+  color: var(--ch-hv-brass);
+}
+.ch-hd-game__l {
+  margin-top: 2px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  text-wrap: balance;
+}
+.ch-hd-game__n {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+@media (hover: hover) {
+  button.ch-hd-game__p:hover {
+    background: var(--ch-stage-rule-soft);
+  }
+}
+button.ch-hd-game__p:is([data-ch-pressed], :active) {
+  background: var(--ch-stage-rule);
+}
+button.ch-hd-game__p:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+@container chhl (min-width: 901px) {
+  .ch-hd-sum.ch-scoreboard {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: var(--ch-space-8);
+    align-items: center;
+  }
+  .ch-hd-sum h2 {
+    font: var(--ch-type-display);
+    letter-spacing: var(--ch-track-28);
+  }
+}
+
+/* What closing the gap is worth: the one brass plate on the read, under its claim. */
+.ch-hd-dos .ch-hd-worth {
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 12px 6px 10px;
+  border-radius: var(--ch-radius-sm);
+  background: color-mix(in srgb, var(--ch-champagne-500) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-hv-brass-mark) 55%, transparent);
+  font: var(--ch-type-detail);
+  color: var(--ch-text-primary);
+}
+.ch-hd-worth b {
+  font: var(--ch-type-headline);
+}
+
+/* On the phone's green head the plate is brass on green. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-hd-dos__h .ch-hd-worth {
+    background: color-mix(in srgb, var(--ch-brass-glyph) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-brass-glyph) 55%, transparent);
+    color: var(--ch-on-green-ink);
+  }
+  .ch-hd-dos__h .ch-hd-worth b {
+    color: var(--ch-brass-glyph);
+  }
+}
+
+/* The comparison, from zero on one scale */
+.ch-hd-vs ul {
+  display: grid;
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hd-vs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+.ch-hd-vs__k {
+  font: var(--ch-type-detail);
+  color: var(--ch-text-secondary);
+}
+.ch-hd-vs .is-you .ch-hd-vs__k {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-hd-vs b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hd-vs__t {
+  grid-column: 1 / -1;
+  height: 12px;
+  background: var(--ch-chart-track);
+}
+.ch-hd-vs__t i {
+  display: block;
+  height: 100%;
+  background: var(--ch-ink-400);
+}
+.ch-hd-vs .is-tour i {
+  background: var(--ch-hv-brass-mark);
+}
+.ch-hd-vs.is-good .is-you i {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-hd-vs.is-warn .is-you i {
+  background: var(--ch-chart-loss-fill);
+}
+.ch-hd-vs p {
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-tertiary);
 }
 
 /* The list and the read */
@@ -486,20 +688,77 @@
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
-.ch-hd-strip__chart {
-  --ch-line-ink: var(--ch-hd-fig);
-  width: 240px;
-  max-width: 100%;
+.ch-hd-strip__chart ol {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: 148px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
 }
-.ch-hd-strip__chart .ch-line__ref {
-  stroke: var(--ch-ink-300);
+.ch-hd-strip__chart li {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
 }
-.ch-hd-strip__chart .ch-line__dot {
-  stroke: var(--ch-hd-fig);
-  stroke-width: 1.6;
+.ch-hd-strip__up,
+.ch-hd-strip__dn {
+  display: flex;
+  justify-content: center;
 }
-.ch-hd-strip__chart .ch-line__dot.is-hollow {
-  fill: var(--ch-ivory-25);
+.ch-hd-strip__up {
+  align-items: flex-end;
+  border-bottom: 2px solid var(--ch-hv-brass-mark);
+}
+.ch-hd-strip__chart i {
+  position: relative;
+  width: min(36px, 62%);
+  background: var(--ch-ivory-400);
+}
+.ch-hd-strip__chart .is-last i {
+  background: var(--ch-ink-600);
+}
+.ch-hd-strip__chart .is-under i {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-hd-strip__chart i b {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-hd-strip__dn i b {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+.ch-hd-strip__chart p {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0 0 var(--ch-space-2);
+  text-align: center;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hd-tr > li.ch-hd-strip {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-hd-tr > li.ch-hd-strip > :not(.ch-hd-tr__k) {
+  grid-column: 1;
+}
+/* Eight days don't fit a phone: the first and the last are named. */
+@container chhl (max-width: 640px) {
+  .ch-hd-strip__chart p span:not(.is-end) {
+    visibility: hidden;
+  }
+  .ch-hd-strip__chart p span {
+    white-space: nowrap;
+  }
 }
 .ch-hd-strip__c {
   font: var(--ch-type-detail);
@@ -877,7 +1136,7 @@
 
 /* Phone */
 @container chhl (max-width: 640px) {
-  .ch-hd-sum {
+  .ch-hd-sum.ch-scoreboard {
     padding: var(--ch-space-4);
   }
   .ch-hd-dos {
@@ -1155,9 +1414,6 @@
   .ch-hd-tr > li {
     border-top-color: var(--ch-ledger-rule-soft);
   }
-  .ch-hd-strip__chart .ch-line__dot.is-hollow {
-    fill: var(--ch-chart-knockout);
-  }
   .ch-hd-r {
     padding-inline: 0;
     border-top-color: var(--ch-ledger-rule-soft);
@@ -1285,10 +1541,6 @@
 }
 .ch-hl:not(.ch-hr, .is-phone) :is(.ch-hd-r, .ch-hd-where__i) {
   margin-inline: calc(-1 * var(--ch-space-2));
-}
-/* The scores' name sits level with the top of its chart. */
-.ch-hl:not(.ch-hr) .ch-hd-strip {
-  align-items: start;
 }
 /* The dismissed notice has its own rule under it, so the engine's lines start without a second one. */
 :is(.ch-hl:not(.ch-hr), .ch-hd-screen) .ch-hd-dos > [data-ch-code='CH-13901'] + dl > div:first-child {

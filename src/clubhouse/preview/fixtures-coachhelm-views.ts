@@ -10,7 +10,7 @@ import { SLOPE_METRIC, toChInsight } from '../data/coachhelm-map';
 import { diveCounts, orderDive, themesByCategory, toChDeepInsight, type ChDeepDive, type ChDeepInsight, type ChDiveInputs, type DiveFocusRow, type DiveRoundRow } from '../data/coachhelm-dive-shape';
 import { speak } from '../data/coachhelm-voice';
 import { toChGame, toChProfile, type ChGame, type ChGameLoad, type ChProfile } from '../data/coachhelm-profile-shape';
-import type { ChLadderReads } from '../data/coachhelm-ladder-shape';
+import { toChLadder, type ChLadderReads } from '../data/coachhelm-ladder-shape';
 import { toChStanding, type ChStandBaselineRead, type ChStanding } from '../data/coachhelm-standing-shape';
 import type { ChViewLoad } from '../data/coachhelm-views-shape';
 import { bigNumber, breakBias, MANY_FINDINGS, MANY_NEWEST_ROUND, MANY_STALE, MANY_STRENGTHS, PREVIEW_TOUR, penalties, slope } from './fixtures-coachhelm';
@@ -306,9 +306,11 @@ export const BARE_INPUTS: Inputs = { rounds: FULL_INPUTS.rounds, focusAreas: [],
 const FAILED_INPUTS: Inputs = { rounds: new Map(), focusAreas: [], goals: [], themes: null };
 
 export const deep = (raw: EvidenceInsight, inputs: Inputs, drillText: string | null = null) => toChDeepInsight(raw, diveBase(raw, drillText), inputs, diveSay);
+/** The board's four parts: Standing's own rows, so the two previews state one figure. */
+const DIVE_GAME: ChDeepDive['game'] = { rows: toChLadder(SEASON_STANDING_ROWS).rows, window: 'season' };
 export const diveOf = (list: ChDeepInsight[], over: Partial<ChDeepDive> = {}): ChDeepDive => {
   const ordered = orderDive(list);
-  return { list: ordered, tour: 'Tour', rounds: null, themes: themesByCategory(DIVE_THEMES), roundsFailed: false, plansFailed: false, themesFailed: false, counts: diveCounts(ordered), ...over };
+  return { list: ordered, tour: 'Tour', rounds: null, themes: themesByCategory(DIVE_THEMES), roundsFailed: false, plansFailed: false, themesFailed: false, counts: diveCounts(ordered), game: DIVE_GAME, ...over };
 };
 
 export const PREVIEW_DIVE: ChDeepDive = diveOf([deep(DIVE_SLOPE, FULL_INPUTS, DRILL), deep(DIVE_PENALTIES, FULL_INPUTS), deep(DIVE_BREAK, FULL_INPUTS), deep(DIVE_BIG, FULL_INPUTS)]);

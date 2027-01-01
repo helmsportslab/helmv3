@@ -11,7 +11,8 @@ import { isOpenFinding } from './coachhelm-classify';
 import { seasonStartDate } from './season';
 import { loadPlayerSeasonFigures, loadPlayerTeamZone } from './season-figures';
 import { shapeReadsLifecycle } from './coachhelm-engine-shape';
-import type { ChLadderReads } from './coachhelm-ladder-shape';
+import { toChLadder, type ChLadderReads } from './coachhelm-ladder-shape';
+import type { ChDeepDive } from './coachhelm-dive-shape';
 import { toChInsight } from './coachhelm-map';
 import { toChStanding, type ChStandBaselineRead, type ChStandWindowKind, type ChStanding } from './coachhelm-standing-shape';
 import type { ChViewLoad } from './coachhelm-views-shape';
@@ -171,6 +172,34 @@ export async function readStandingRows(playerId: string): Promise<{ ok: true; ro
 }
 
 /**
+ * The rows that are this season's. A season row from before this season's 1 August (on the team's clock) is last season's: the nightly
+ * run at 02:20 UTC on 1 August is still 31 July in every US zone, and a team outside a chunk waits longer. It is dropped, never
+ * labelled "This season".
+ */
+function currentRows(map: { rows: PlayerStanding[]; window: ChStandWindowKind }, zone: string): PlayerStanding[] {
+  if (map.window !== 'season') return map.rows;
+  const since = seasonStartDate(new Date(), zone);
+  return map.rows.filter((r) => typeof r.season_start === 'string' && r.season_start.slice(0, 10) >= since);
+}
+
+/**
+ * The four parts of the game against the Tour for the Deep dive's board: the same rows Standing's "Where strokes go" draws, from the
+ * same read, so the two pages state one figure. `playerId` is scoped as `loadPlayerStanding`'s is: the session's own, or a coach's
+ * admitted scope, never an address's. Undefined with no figure to draw.
+ */
+export async function readGame(playerId: string): Promise<ChDeepDive['game']> {
+  try {
+    const [map, zone] = await Promise.all([readStandingRows(playerId), createClient().then((sb) => loadPlayerTeamZone(sb, playerId, 'coachhelm.standing'))]);
+    if (!map.ok) return 'failed';
+    const { rows } = toChLadder(currentRows(map, zone));
+    return rows.some((r) => r.strokes) ? { rows, window: map.window } : undefined;
+  } catch (err) {
+    log('dive.game', err);
+    return 'failed';
+  }
+}
+
+/**
  * The player's Standing (`?view=standing`), read after the route has checked CoachHelm is on for them. `playerId` is the session's,
  * or a coach's branded scope's (`data/coachhelm-player.ts`, the only other caller, with `viewer` the coach's), never an address's: the standing loaders read `golf_player_standing_season` (or `golf_player_standing`) through the service client (both are written
  * by the refresh, and the season table has no policy at all), so the id it is given is the only thing scoping it.
@@ -194,10 +223,7 @@ export async function loadPlayerStanding(input: { playerId: string; viewer?: ChV
       zoneRead,
     ]);
     if (!map.ok) return { status: 'failed' };
-    // A season row from before this season's 1 August (on the team's clock) is last season's: the nightly run at 02:20 UTC on
-    // 1 August is still 31 July in every US zone, and a team outside a chunk waits longer. It is dropped, never labelled "This season".
-    const since = seasonStartDate(new Date(), zone);
-    const rows = map.window === 'season' ? map.rows.filter((r) => typeof r.season_start === 'string' && r.season_start.slice(0, 10) >= since) : map.rows;
+    const rows = currentRows(map, zone);
     const shaped = toChStanding(rows, baseline, reads, input.viewer, zone, map.window);
     // DF-P-05: the lifetime table counts test rounds until the OD-01 chain is applied, so a player with one on file is told.
     const tests = map.window === 'all_time' && rows.length > 0 ? await hasTestRounds(supabase, input.playerId) : false;
