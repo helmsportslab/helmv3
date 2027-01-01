@@ -1,13 +1,15 @@
 'use client';
 
-import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, FileText, ListTodo, Megaphone, Paperclip, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, FileText, ListChecks, ListTodo, Megaphone, Paperclip, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Button, IconButton } from '../../ui/Button';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Skeleton, SkelRows } from '../../ui/States';
 import { Swap } from '../../ui/Swap';
+import { Tile } from '../../ui/Tile';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { zoneFormat } from '../../lib/zone-format';
@@ -340,10 +342,9 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
                 {coach && a.requiresAck ? (
                   <AckBoard api={api} a={a} detail={null} />
                 ) : (
-                  <div className="ch-msw-sheet">
-                    <Skeleton height={20} width={72} />
+                  <Tile title={a.taskCount > 0 ? 'Tasks' : 'Files'} icon={a.taskCount > 0 ? ListChecks : Paperclip} level={3} className="ch-msw-sheet" busy>
                     <Skeleton height={52} />
-                  </div>
+                  </Tile>
                 )}
               </div>
             )
@@ -351,8 +352,7 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
             <>
               {coach && a.requiresAck && <AckBoard api={api} a={a} detail={detail} />}
               {detail.tasks.length > 0 && (
-                <section className="ch-msw-sheet" aria-label="Tasks">
-                  <h3>Tasks</h3>
+                <Tile title="Tasks" icon={ListChecks} level={3} className="ch-msw-sheet">
                   {detail.tasks.map((t) => (
                     <div key={t.taskId} className="ch-ms-ann__task">
                       <span style={{ minWidth: 0 }}>
@@ -382,11 +382,10 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
                         ))}
                     </div>
                   ))}
-                </section>
+                </Tile>
               )}
               {detail.documents.length > 0 && (
-                <section className="ch-msw-sheet" aria-label="Files">
-                  <h3>Files</h3>
+                <Tile title="Files" icon={Paperclip} level={3} className="ch-msw-sheet">
                   {detail.documents.map((d) => (
                     <button data-ctl="CTL-P007-024"
                       key={d.id}
@@ -396,14 +395,12 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
                       aria-label={`Open ${d.title}`}
                       onClick={() => void openDoc(d)}
                     >
-                      <span className="ch-msw-seat is-sm" aria-hidden="true">
-                        <Icon icon={FileText} size={16} />
-                      </span>
+                      <BrassSeat icon={FileText} size="sm" />
                       <b>{d.title}</b>
                       <Icon icon={ChevronRight} size={16} className="ch-msw-go" />
                     </button>
                   ))}
-                </section>
+                </Tile>
               )}
             </>
           )}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { tokenBeat, usePopIn } from './details-v2';
@@ -76,19 +77,15 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
         </div>
         {coach && !term && !picked && (
           <div className="ch-msw-starts">
-            <button data-ctl="CTL-P007-013" type="button" className="ch-msw-start" aria-labelledby="ch-msw-group" aria-describedby="ch-msw-group-d" onClick={() => onDialog('group')}>
-              <span className="ch-msw-seat is-sm" aria-hidden="true">
-                <Icon icon={Users} size={16} />
-              </span>
+            <button data-ctl="CTL-P007-013" type="button" className="ch-msw-start ch-br-press" aria-labelledby="ch-msw-group" aria-describedby="ch-msw-group-d" onClick={() => onDialog('group')}>
+              <BrassSeat icon={Users} />
               <span className="ch-msw-row__b">
                 <b id="ch-msw-group">New group</b>
                 <span id="ch-msw-group-d">Players and coaches you choose</span>
               </span>
             </button>
-            <button data-ctl="CTL-P007-014" type="button" className="ch-msw-start" aria-labelledby="ch-msw-announce" aria-describedby="ch-msw-announce-d" onClick={() => onDialog('announce')}>
-              <span className="ch-msw-seat is-sm" aria-hidden="true">
-                <Icon icon={Megaphone} size={16} />
-              </span>
+            <button data-ctl="CTL-P007-014" type="button" className="ch-msw-start ch-br-press" aria-labelledby="ch-msw-announce" aria-describedby="ch-msw-announce-d" onClick={() => onDialog('announce')}>
+              <BrassSeat icon={Megaphone} />
               <span className="ch-msw-row__b">
                 <b id="ch-msw-announce">Announcement</b>
                 <span id="ch-msw-announce-d">One post to the whole team</span>

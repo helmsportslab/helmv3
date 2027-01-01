@@ -4,7 +4,7 @@ import '../../../styles/messages-widgets.css';
 import Link from 'next/link';
 import type { ChNextEvent, ChNextFor } from '../../../data/thread-context';
 import type { ChMessagesApi } from '../api/types';
-import { ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronRight } from 'lucide-react';
 import { clock, weekdayShort, parts, dayDiff } from '../model-time';
 import { zoneFormat } from '../../../lib/zone-format';
 import { Icon } from '../../../ui/Icon';
@@ -12,6 +12,7 @@ import { firstName } from '../../../lib/names';
 import { rebuiltHref } from '../../../shell/nav';
 import { InlineNotice } from '../../../ui/Notices';
 import { Skeleton } from '../../../ui/States';
+import { Tile } from '../../../ui/Tile';
 import { useRead } from './use-read';
 
 const REPLY: Record<NonNullable<ChNextEvent['reply']>, string> = { accepted: 'Going', maybe: 'Maybe', declined: 'Not going', pending: 'No reply yet' };
@@ -46,15 +47,21 @@ export function NextEvents({ api, who, name }: { api: ChMessagesApi; who: ChNext
   const day = zoneFormat('en-US', 'UTC', 'msw-day', { day: 'numeric' });
   const calendar = rebuiltHref('/golf/dashboard/calendar', api.viewer.role);
   return (
-    <section className="ch-msd-lcard ch-msw-card" aria-label={title}>
-      <header className="ch-msd-lcard__h">
-        <b>{title}</b>
-        {calendar && !!value?.length && (
+    <Tile
+      title={title}
+      icon={CalendarDays}
+      level={3}
+      flush
+      list
+      className="ch-msw-card"
+      action={
+        calendar && !!value?.length ? (
           <Link data-ctl="CTL-P007-184" className="ch-msd-link ch-msw-more" href={calendar}>
             Calendar
           </Link>
-        )}
-      </header>
+        ) : undefined
+      }
+    >
       {failed ? (
         <InlineNotice code="CH-7223" title="The calendar didn’t load" body="Try again." onRetry={retry} />
       ) : !value ? (
@@ -95,6 +102,6 @@ export function NextEvents({ api, who, name }: { api: ChMessagesApi; who: ChNext
           );
         })
       )}
-    </section>
+    </Tile>
   );
 }

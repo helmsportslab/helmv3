@@ -2,11 +2,13 @@
 
 import '../../styles/messages-widgets.css';
 import { useState } from 'react';
-import { MessageSquare } from 'lucide-react';
+import { CircleCheck, MessageSquare } from 'lucide-react';
 import { Avatar } from '../../ui/Avatar';
+import { StatFigure } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { chTrail } from '../../lib/track';
 import { Skeleton } from '../../ui/States';
+import { Tile } from '../../ui/Tile';
 import { plural } from '../../lib/plural';
 import { clock, dayLabel, type ChAnnouncement, type ChAnnouncementDetail } from './model';
 import type { ChMessagesApi } from './MessagesView';
@@ -47,17 +49,10 @@ export function AckBoard({ api, a, detail }: { api: ChMessagesApi; a: Pick<ChAnn
     }
   };
   return (
-    <section className="ch-msw-sheet ch-msw-board" aria-label="Acknowledgements">
-      <h3>Acknowledgements</h3>
-      <p className="ch-msw-fig">
-        <b className="ch-num">{done}</b>
-        <span>
-          <span className="ch-num">
-            of {total} players
-          </span>
-        </span>
-      </p>
-      <Pips done={done} total={total} />
+    <Tile title="Acknowledgements" icon={CircleCheck} level={3} rank="rim" className="ch-msw-sheet ch-msw-board">
+      <StatFigure label="Acknowledged so far" value={done} unit={`of ${plural(total, 'player')}`}>
+        <Pips done={done} total={total} />
+      </StatFigure>
       {!detail && Array.from({ length: Math.min(total, 8) }, (_, i) => <Skeleton key={i} height={48} />)}
       {detail && left > 0 && (
         <>
@@ -94,6 +89,6 @@ export function AckBoard({ api, a, detail }: { api: ChMessagesApi; a: Pick<ChAnn
           ))}
         </>
       )}
-    </section>
+    </Tile>
   );
 }

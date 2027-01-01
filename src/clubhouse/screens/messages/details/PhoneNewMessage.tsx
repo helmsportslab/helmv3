@@ -12,6 +12,7 @@ import { tokenBeat, usePopIn } from '../details-v2';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { useIsPresent } from 'motion/react';
 import { personOf } from '../person-of';
+import { BrassSeat } from "../../../ui/Brass";
 import { Icon } from '../../../ui/Icon';
 import { SEND_ARROW_STROKE } from '../NotifyAnyway';
 import { Megaphone, ChevronRight, Users, UserRound, X, Check, ArrowUp } from 'lucide-react';
@@ -162,9 +163,7 @@ export function PhoneNewMessage({
               </header>
               <div>
                 <button data-ctl="CTL-P007-049" type="button" className="ch-msp-row is-btn" onClick={onAnnounce}>
-                  <span className="ch-msw-seat is-sm">
-                    <Icon icon={Megaphone} size={16} />
-                  </span>
+                  <BrassSeat icon={Megaphone} />
                   <span className="ch-msp-row__b">
                     <b>Announcement</b>
                     <span>Everyone on {api.teamName ?? "the team"}, with acknowledgement</span>
@@ -182,9 +181,7 @@ export function PhoneNewMessage({
                       api.select(channel.id);
                     }}
                   >
-                    <span className="ch-msw-seat is-sm">
-                      <Icon icon={Users} size={16} />
-                    </span>
+                    <BrassSeat icon={Users} />
                     <span className="ch-msp-row__b">
                       <b>Whole team</b>
                       <span className="ch-num">
@@ -196,9 +193,7 @@ export function PhoneNewMessage({
                 )}
                 {seniors.length > 0 && (
                   <button data-ctl="CTL-P007-051" type="button" className="ch-msp-row is-btn" onClick={() => pick(seniors.map((p) => p.userId), "Seniors")}>
-                    <span className="ch-msw-seat is-sm">
-                      <Icon icon={UserRound} size={16} />
-                    </span>
+                    <BrassSeat icon={UserRound} />
                     <span className="ch-msp-row__b">
                       <b>Seniors</b>
                       <span>{seniors.map((p) => firstName(p.name)).join(", ")}</span>

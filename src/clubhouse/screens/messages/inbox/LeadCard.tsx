@@ -2,10 +2,11 @@
 
 import '../../../styles/messages-widgets.css';
 import { useEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Megaphone } from 'lucide-react';
 import type { ChMessagesApi } from '../api/types';
 import type { ChAnnouncement, ChAnnouncementDetail } from '../model';
 import { dayDiff, parts } from '../model-time';
+import { BrassSeat, StatFigure } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { Swap } from '../../../ui/Swap';
 import { chReport, chTrail } from '../../../lib/track';
@@ -69,20 +70,23 @@ export function LeadCard({ api, q = '' }: { api: ChMessagesApi; q?: string }) {
         <button
           data-ctl="CTL-P007-178"
           type="button"
-          className={'ch-msw-lead is-btn' + (open ? ' is-open' : '')}
+          className={'ch-msw-lead is-btn ch-br-green ch-br-frame ch-br-press' + (open ? ' is-open' : '')}
           aria-current={open ? 'true' : undefined}
           onClick={() => {
             chTrail('messages open waiting announcement');
             api.selectAnn(a.id);
           }}
         >
-          <span className="ch-msw-lead__k">{a.urgent ? 'Urgent announcement' : 'Announcement'}</span>
-          <span className="ch-msw-lead__t">{a.title}</span>
-          <span className="ch-msw-lead__fig">
-            <b className="ch-num">{a.ackCount}</b>
-            <span className="ch-num">of {a.total} acknowledged</span>
+          <span className="ch-msw-lead__head">
+            <BrassSeat icon={Megaphone} tone="foil" />
+            <span>
+              <span className="ch-msw-lead__k">{a.urgent ? 'Urgent announcement' : 'Announcement'}</span>
+              <span className="ch-msw-lead__t">{a.title}</span>
+            </span>
           </span>
-          <Pips done={a.ackCount} total={a.total} />
+          <StatFigure label="Acknowledged" value={a.ackCount} unit={`of ${a.total}`}>
+            <Pips done={a.ackCount} total={a.total} />
+          </StatFigure>
           <span className="ch-msw-lead__foot">
             <span>{waitingLine(names, a.total - a.ackCount)}</span>
             <Icon icon={ChevronRight} size={18} />

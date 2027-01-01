@@ -65,9 +65,9 @@ export function PhoneInboxV2({ api, onNew, onTeam }: { api: ChMessagesApi; onNew
   // A filter that lists nothing says so in the card's place (MSG-108); a search's empty is MessageHits' (it knows the message hits too).
   const nothing = !recent.length && !searching && filter !== "all";
   return (
-    <div className="ch-msp-page ch-msp-home ch-msv-inbox ch-inb ch-inb--phone" onClickCapture={(e) => noteTappedFace(e.target)}>
+    <div className="ch-msp-page ch-msp-home ch-msv-inbox ch-br-empty ch-inb ch-inb--phone" onClickCapture={(e) => noteTappedFace(e.target)}>
       {!firstRun && (
-        <div className="ch-msv-top">
+        <div className="ch-msv-top ch-br-seg">
           <div className="ch-msv-srow">
             <SearchField value={q} onChange={setQ} placeholder="Search" label="Search conversations and messages" className="ch-msv-search" />
             <button data-ctl="CTL-P007-072" type="button" className="ch-msv-new" aria-label="New message" onClick={onNew}>

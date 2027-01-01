@@ -141,7 +141,7 @@ export function NewMessage({
         </>
       }
     >
-      <div className="ch-ms-new">
+      <div className="ch-ms-new ch-br-seg">
         {api.viewer.role === "coach" && (
           <Segmented<"direct" | "group" | "announce">
             label="Message type"

@@ -2,16 +2,20 @@
 
 import '../../../styles/messages-widgets.css';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChartLine, ChevronRight } from 'lucide-react';
 import type { ChFormRound, ChPlayerForm } from '../../../data/thread-context';
 import type { ChMessagesApi } from '../api/types';
 import { firstName } from '../../../lib/names';
 import { formatFixed, formatToPar } from '../../../lib/format';
+import { diffSe, spreadFor, standardError } from '../../../lib/stats-signal';
 import { plural } from '../../../lib/plural';
 import { rebuiltHref } from '../../../shell/nav';
+import { Spark, StatFigure } from '../../../ui/Brass';
+import { DeltaChip } from '../../../ui/DeltaChip';
 import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
 import { Skeleton } from '../../../ui/States';
+import { Tile } from '../../../ui/Tile';
 import { useRead } from './use-read';
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -19,41 +23,29 @@ const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.lengt
 const HALF = 5;
 
 /**
- * "1.2 better than the 5 before": the newest five 18-hole rounds against the five before them. Null under ten rounds, and the
- * sentence says so itself when they are level, as printed to one decimal.
+ * The newest five 18-hole rounds against the five before them, with the error two fives of rounds carry, so the chip colors a
+ * change only when it is more than noise. Null under ten rounds.
  */
-export function formChange(rounds: readonly ChFormRound[]): { text: string; tone: 'is-gain' | 'is-loss' | '' } | null {
+export function formChange(rounds: readonly ChFormRound[]): { value: number; se: number | null } | null {
   if (rounds.length < HALF * 2) return null;
   const scores = rounds.map((r) => r.score);
-  const d = Math.round((mean(scores.slice(-HALF)) - mean(scores.slice(-HALF * 2, -HALF))) * 10) / 10;
-  if (d === 0) return { text: `Level with the ${HALF} before`, tone: '' };
-  return d < 0 ? { text: `${formatFixed(-d)} better than the ${HALF} before`, tone: 'is-gain' } : { text: `${formatFixed(d)} higher than the ${HALF} before`, tone: 'is-loss' };
+  const se = standardError(spreadFor(scores, 'score'), HALF);
+  return { value: mean(scores.slice(-HALF)) - mean(scores.slice(-HALF * 2, -HALF)), se: diffSe(se, se) };
 }
 
 /** A wall date with no zone: "Oct 14". */
 const wallDate = (d: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
 
-/** The scores as a line, a lower score drawn higher, the newest one a brass marker, with the first and last dates under it. Points sit by percent, so the line fills any width. */
+/** The shared trend, a lower score drawn higher, between its best and worst scores and over its first and last dates. */
 function FormLine({ rounds }: { rounds: readonly ChFormRound[] }) {
   const scores = rounds.map((r) => r.score);
-  const lo = Math.min(...scores);
-  const hi = Math.max(...scores);
-  const x = (i: number) => (i / (scores.length - 1)) * 100;
-  const y = (v: number) => (hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100);
   return (
-    <div className="ch-msw-line" role="img" aria-label={`Last ${scores.length} scores, oldest first: ${scores.join(', ')}`}>
+    <div className="ch-msw-line">
       <span className="ch-msw-line__k ch-num" aria-hidden="true">
-        <span>{lo}</span>
-        <span>{hi}</span>
+        <span>{Math.min(...scores)}</span>
+        <span>{Math.max(...scores)}</span>
       </span>
-      <span className="ch-msw-line__p" aria-hidden="true">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <polyline points={scores.map((v, i) => `${x(i)},${y(v)}`).join(' ')} vectorEffect="non-scaling-stroke" />
-        </svg>
-        {scores.map((v, i) => (
-          <i key={rounds[i]!.id} className={i === scores.length - 1 ? 'is-last' : undefined} style={{ insetInlineStart: `${x(i)}%`, insetBlockStart: `${y(v)}%` }} />
-        ))}
-      </span>
+      <Spark values={scores} lowerIsUp label={`Last ${scores.length} scores, oldest first: ${scores.join(', ')}`} />
       <span className="ch-msw-line__x ch-num" aria-hidden="true">
         <span>{wallDate(rounds[0]!.date)}</span>
         <span>Lower is better</span>
@@ -89,15 +81,22 @@ export function PlayerForm({ api, playerId, name }: { api: ChMessagesApi; player
     </>
   );
   return (
-    <section className="ch-msd-lcard ch-msw-card" aria-label={`${first}’s scoring`}>
-      <header className="ch-msd-lcard__h">
-        <b>{first}’s scoring</b>
-        {stats && !!last && (
+    <Tile
+      title={`${first}’s scoring`}
+      icon={ChartLine}
+      level={3}
+      rank="rim"
+      flush
+      list
+      className="ch-msw-card"
+      action={
+        stats && !!last ? (
           <Link data-ctl="CTL-P007-182" className="ch-msd-link ch-msw-more" href={stats}>
             Stats
           </Link>
-        )}
-      </header>
+        ) : undefined
+      }
+    >
       {failed ? (
         <InlineNotice code="CH-7222" title={`${first}’s rounds didn’t load`} body="Try again." onRetry={retry} />
       ) : !value ? (
@@ -114,13 +113,12 @@ export function PlayerForm({ api, playerId, name }: { api: ChMessagesApi; player
         <>
           {five.length > 0 && (
             <div className="ch-msw-pad">
-              <p className="ch-msw-fig">
-                <b className="ch-num">{formatFixed(mean(five.map((r) => r.score)))}</b>
-                <span>
-                  <span>{five.length === 1 ? 'Their one 18-hole round' : `Average, last ${plural(five.length, 'round')}`}</span>
-                  {change && <span className={'ch-num ' + change.tone}>{change.text}</span>}
-                </span>
-              </p>
+              <StatFigure
+                label={five.length === 1 ? 'Their one 18-hole round' : `Average, last ${plural(five.length, 'round')}`}
+                value={formatFixed(mean(five.map((r) => r.score)))}
+                delta={change && <DeltaChip {...change} better="lower" against={`against the ${HALF} before`} />}
+                context={change && `Against the ${HALF} before`}
+              />
               {value.rounds.length >= 3 && <FormLine rounds={value.rounds} />}
             </div>
           )}
@@ -134,6 +132,6 @@ export function PlayerForm({ api, playerId, name }: { api: ChMessagesApi; player
           )}
         </>
       )}
-    </section>
+    </Tile>
   );
 }

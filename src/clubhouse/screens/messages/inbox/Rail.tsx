@@ -75,7 +75,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
   );
   return (
     <aside className="ch-ms-rail ch-inb ch-inb--rail" aria-label="Conversations">
-      <div className="ch-ms-rail__head">
+      <div className="ch-ms-rail__head ch-br-seg">
         <div className="ch-ms-rail__title">
           <h1>Messages</h1>
           <Tooltip>
@@ -95,7 +95,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
         />
         {!firstRun && <Segmented<ChConvFilter> redraws block plate="thumb" size="sm" label="Filter conversations" value={filter} onChange={setFilter} options={INBOX_FILTERS} />}
       </div>
-      <div className="ch-ms-rail__body" ref={bodyRef}>
+      <div className="ch-ms-rail__body ch-br-empty" ref={bodyRef}>
         {api.convsError ? (
           // The rail's full width (states audit c9): at the body's inset its body wrapped to a narrow column.
           <div className="ch-ms-rail__notice">

@@ -85,7 +85,7 @@ describe('the acknowledgement board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Message Ava Cole' }));
     expect(a.startDirect).toHaveBeenCalledWith('u-ava');
     expect(screen.queryByRole('button', { name: 'Message No Login' })).toBeNull();
-    expect(screen.getByText('of 3 players')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Acknowledgements' })).toHaveTextContent('1of 3 players');
   });
   it('counts as the inbox does: players who left are not named, and one without a login is said', () => {
     const who = (playerId: string, name: string) => ({ playerId, name, at: '2027-01-09T13:00:00Z' });
@@ -102,10 +102,16 @@ describe('a player’s scoring beside a coach’s conversation', () => {
   it('reads the average of five and the change, and only says a change over ten rounds', async () => {
     render(<PlayerForm api={api({ playerForm: async () => form })} playerId="p-ava" name="Ava Cole" />);
     expect(await screen.findByText('73.0')).toBeInTheDocument();
-    expect(screen.getByText('2.0 better than the 5 before')).toBeInTheDocument();
+    expect(screen.getByText('Better by 2.0 strokes against the 5 before')).toBeInTheDocument();
+    expect(screen.getByText('Against the 5 before')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Last round/ })).toHaveAttribute('href', `/golf/dashboard/rounds/${uuid(9)}`);
     expect(formChange(form.rounds.slice(1))).toBeNull();
-    expect(formChange([...form.rounds.slice(5), ...form.rounds.slice(5)])?.text).toBe('Level with the 5 before');
+    expect(formChange([...form.rounds.slice(5), ...form.rounds.slice(5)])?.value).toBe(0);
+  });
+  it('shows a change inside the noise without calling it better', async () => {
+    const rounds = [70, 82, 71, 80, 74, 69, 81, 70, 79, 73].map((x, i) => round(i, x));
+    render(<PlayerForm api={api({ playerForm: async () => ({ last: round(9, 73), rounds }) })} playerId="p-ava" name="Ava Cole" />);
+    expect(await screen.findByText('Level: minus 1.0 stroke, no clear change against the 5 before')).toBeInTheDocument();
   });
   it('a player never gets the card, whoever the conversation is with', () => {
     const load = vi.fn(async () => form);

@@ -2,19 +2,9 @@
  * Messages: the lead card, the group faces, the row tags, the poll bar and the cards in Details (1 Jan 2027, "more brass,
  * more widgets and detail"). One family, `ch-msw-`, imported by the components that draw it.
  *
- * Brass has four jobs here and no others: the key figure on the green card, the marks for people who have answered, the newest
- * point on a line, and the rim of what is the team's own or chosen. Every value is a shared token, named once in the block
- * below, so the shared brass values can take their place in one edit.
+ * Brass, its seats, figures, trend, rank and press come from the shared parts (styles/brass.css, ui/Brass.tsx). What stays here
+ * is what those can't draw: one mark per person, a group's two faces, a date or a score in a seat, and the floating poll bar.
  */
-:is(.ch-msw-lead, .ch-msw-pips, .ch-msw-seat, .ch-msw-pair, .ch-msw-ask, .ch-msw-ctx, .ch-msw-facts, .ch-msw-intro, .ch-msw-pollbar, .ch-msw-card, .ch-msw-board, .ch-msw-channel, .ch-msw-start, .ch-msw-goes, .ch-msw-annpage),
-.ch-inb .ch-ms-row {
-  --msw-brass-on-green: var(--ch-hn-countdown);
-  --msw-brass-key: var(--ch-band-accent);
-  --msw-brass-key-ink: var(--ch-on-brass-ink);
-  --msw-brass-mark: var(--ch-chart-gilt);
-  --msw-brass-ink: var(--ch-hn-brass);
-  --msw-brass-wash: var(--ch-hn-brass-bg);
-}
 
 /* ── The lead card: what is waiting. The one green card on the page. ── */
 .ch-msw-lead {
@@ -26,22 +16,15 @@
   border: 0;
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-on-green-ink);
   text-align: start;
+  /* The shared keyline, in the brass made for green. */
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 }
 .ch-ms-rail .ch-msw-lead {
   margin: var(--ch-space-1) var(--ch-space-3) var(--ch-space-3);
 }
-/* It sinks under the finger, as Home's green card does. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='off']) .ch-msw-lead.is-btn {
-    transition: translate var(--ch-motion-press-out), box-shadow var(--ch-motion-press-out);
-  }
-  html:not([data-motion='off']) .ch-msw-lead.is-btn[data-ch-pressed] {
-    translate: 0 var(--ch-card-travel);
-    transition-duration: var(--ch-dur-press);
-  }
   html:not([data-motion='off']) .ch-msw-lead__foot > svg {
     transition: translate var(--ch-motion-press-out);
   }
@@ -51,9 +34,9 @@
     translate: 2px 0;
   }
 }
-/* Its announcement is the one open beside it. */
-.ch-msw-lead.is-open {
-  box-shadow: var(--ch-elevation-card-feature), inset 0 0 0 1.5px var(--msw-brass-on-green);
+/* Its announcement is the one open beside it: the keyline is drawn solid. */
+[data-ui='clubhouse'] .ch-msw-lead.is-open::before {
+  border: 1.5px solid var(--ch-brass-bright);
 }
 button.ch-msw-lead {
   width: calc(100% - 2 * var(--ch-page-x-phone));
@@ -62,19 +45,20 @@ button.ch-msw-lead {
 .ch-ms-rail button.ch-msw-lead {
   width: calc(100% - 2 * var(--ch-space-3));
 }
-.ch-msw-lead.is-btn[data-ch-pressed] {
-  box-shadow: var(--ch-elevation-card-feature-pressed);
+.ch-msw-lead__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
 }
-@media (hover: hover) {
-  .ch-msw-lead.is-btn:active {
-    box-shadow: var(--ch-elevation-card-feature-pressed);
-  }
+.ch-msw-lead__head > :last-child {
+  display: grid;
+  min-width: 0;
 }
 .ch-msw-lead__k {
   margin: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  color: var(--msw-brass-on-green);
+  color: var(--ch-brass-bright);
 }
 [data-ui='clubhouse'] main[data-canopy] .ch-msw-lead .ch-msw-lead__t,
 .ch-msw-lead .ch-msw-lead__t {
@@ -99,18 +83,6 @@ button.ch-msw-lead {
   font: var(--ch-type-footnote);
   color: var(--ch-on-green-2);
 }
-.ch-msw-lead__fig {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ch-space-2);
-  font: var(--ch-type-callout);
-  color: var(--ch-on-green-2);
-}
-.ch-msw-lead__fig b {
-  font: var(--ch-type-display);
-  color: var(--msw-brass-on-green);
-}
 .ch-msw-lead__foot {
   display: flex;
   align-items: center;
@@ -128,7 +100,7 @@ button.ch-msw-lead {
 }
 .ch-msw-lead__foot > svg {
   flex: none;
-  color: var(--msw-brass-on-green);
+  color: var(--ch-brass-bright);
 }
 .ch-msw-lead__acts {
   display: flex;
@@ -139,9 +111,9 @@ button.ch-msw-lead {
 .ch-msw-lead .ch-btn.ch-msw-onbrass {
   flex: 1 1 auto;
   min-height: 44px;
-  background: var(--msw-brass-key);
-  box-shadow: none;
-  color: var(--msw-brass-key-ink);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
 }
 .ch-msw-lead .ch-btn.ch-msw-ongreen {
   min-height: 44px;
@@ -165,7 +137,7 @@ button.ch-msw-lead {
   box-shadow: inset 0 0 0 1px var(--msw-pip-off, var(--ch-hn-track));
 }
 .ch-msw-pips > i.is-in {
-  background: var(--msw-pip-on, var(--msw-brass-mark));
+  background: var(--msw-pip-on, var(--ch-brass-mark));
   box-shadow: none;
 }
 .ch-msw-pips.is-bar {
@@ -185,7 +157,7 @@ button.ch-msw-lead {
   height: 5px;
 }
 .ch-msw-lead .ch-msw-pips {
-  --msw-pip-on: var(--msw-brass-on-green);
+  --msw-pip-on: var(--ch-brass-bright);
   --msw-pip-off: var(--ch-on-green-3);
 }
 
@@ -201,34 +173,24 @@ button.ch-msw-lead {
   color: var(--ch-on-green-ink);
 }
 .ch-msw-seat.is-channel {
-  box-shadow: 0 0 0 1.5px var(--ch-card-bg), 0 0 0 3px var(--msw-brass-mark);
-  color: var(--msw-brass-on-green);
+  box-shadow: 0 0 0 1.5px var(--ch-card-bg), 0 0 0 3px var(--ch-brass-mark);
+  color: var(--ch-brass-bright);
 }
 .ch-msw-seat.is-md { width: 36px; height: 36px; }
 .ch-msw-seat.is-xl { width: 64px; height: 64px; }
-.ch-msw-seat.is-sm {
-  width: 32px;
-  height: 32px;
-  background: var(--msw-brass-wash);
-  color: var(--msw-brass-ink);
-}
+/* A score or a date where a widget's icon would sit. */
 .ch-msw-seat:is(.is-fig, .is-day) {
+  align-content: center;
   width: auto;
   height: auto;
   min-width: 44px;
   min-height: 44px;
   padding: 2px var(--ch-space-1);
   border-radius: var(--ch-radius-md);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
   font: var(--ch-type-headline);
-}
-.ch-msw-seat.is-fig {
-  background: var(--msw-brass-wash);
-  color: var(--msw-brass-ink);
-}
-.ch-msw-seat.is-day {
-  align-content: center;
-  background: var(--ch-hn-well);
-  color: var(--ch-hn-well-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-msw-seat.is-day small {
   font: var(--ch-type-caption);
@@ -271,7 +233,7 @@ button.ch-msw-lead {
 [data-ch-ms-v2] .ch-inb.ch-inb--rail .ch-ms-row:not(.is-ann).is-sel,
 [data-ch-ms-v2] .ch-inb.ch-inb--rail .ch-ms-row.is-ann.is-sel {
   background: var(--ch-bg-selected);
-  box-shadow: inset 0 0 0 1.5px var(--msw-brass-mark);
+  box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark);
 }
 [data-ch-ms-v2] .ch-inb .ch-ms-row.is-sel {
   --msw-pair-ground: var(--ch-bg-selected);
@@ -286,16 +248,16 @@ button.ch-msw-lead {
   margin-block-start: var(--ch-space-1);
   padding: 2px var(--ch-space-2);
   border-radius: var(--ch-radius-full);
-  background: var(--msw-brass-wash);
+  background: var(--ch-brass-wash);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  color: var(--msw-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-msw-ctx {
   /* The card heads' shared color rule reads this name. */
-  --ch-panel-head-accent: var(--msw-brass-ink);
+  --ch-panel-head-accent: var(--ch-brass-ink);
   font-weight: var(--ch-fw-600);
-  color: var(--msw-brass-ink);
+  color: var(--ch-brass-ink);
 }
 /* What an announcement carries. */
 .ch-msw-facts {
@@ -380,7 +342,7 @@ button.ch-msw-lead {
   }
 }
 
-/* ── An open poll, kept in reach while the thread has moved past it. Glass, because it floats. ── */
+/* ── An open poll, kept in reach while the thread has moved past it. Solid: messages pass under its words. ── */
 .ch-msw-pollbar {
   position: absolute;
   z-index: var(--ch-z-raised);
@@ -394,9 +356,7 @@ button.ch-msw-lead {
   padding: var(--ch-space-2) var(--ch-space-4) var(--ch-space-2) var(--ch-space-3);
   border: 0;
   border-radius: var(--ch-radius-card);
-  background: var(--ch-glass-strong);
-  -webkit-backdrop-filter: var(--ch-glass-filter);
-  backdrop-filter: var(--ch-glass-filter);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-shadow-float);
   color: var(--ch-text-primary);
   text-align: start;
@@ -410,14 +370,14 @@ button.ch-msw-lead {
   transform: translate(-50%, -8px);
 }
 .ch-msw-pollbar[data-ch-pressed] {
-  background: var(--ch-card-bg);
+  background: var(--ch-sel);
 }
 @media (hover: hover) {
   .ch-msw-pollbar:active {
-    background: var(--ch-card-bg);
+    background: var(--ch-sel);
   }
   .ch-msw-pollbar:hover {
-    background: var(--ch-card-bg);
+    background: var(--ch-sel);
   }
 }
 .ch-msw-pollbar__b {
@@ -443,10 +403,11 @@ button.ch-msw-lead {
   flex: none;
   padding: var(--ch-space-1) var(--ch-space-3);
   border-radius: var(--ch-radius-full);
-  background: var(--msw-brass-key);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  color: var(--msw-brass-key-ink);
+  color: var(--ch-brass-on);
 }
 /* The day's name steps down under the bar. */
 [data-ch-ms-v2] .ch-msw-pollbar:not([data-off]) ~ .ch-msv-datepillspot,
@@ -461,6 +422,23 @@ button.ch-msw-lead {
 }
 
 /* ── The cards in Details, and the announcement's board ── */
+.ch-tile.ch-msw-card,
+.ch-tile.ch-msw-sheet { --ch-tile-inset: var(--ch-space-4); }
+/* Details' other cards open with the same head as the shared one: seat, title, then a count or a key. */
+[data-ch-ms-v2] .ch-msd-lcard .ch-msd-lcard__h:has(> .ch-br-seat) {
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 52px;
+  padding-block: var(--ch-space-2);
+}
+[data-ch-ms-v2] .ch-msd-lcard .ch-msd-lcard__h > .ch-br-seat + b {
+  flex: 1;
+  min-width: 0;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+}
+/* Details is a narrow column: the title gives up its nine ems before its link drops to a line of its own. */
+[data-ui='clubhouse'] main .ch-tile.ch-msw-card .ch-br-seat + .ch-tile__title.ch-tile__title { flex-basis: 5.5em; }
 .ch-msw-pad {
   display: grid;
   gap: var(--ch-space-3);
@@ -472,24 +450,6 @@ button.ch-msw-lead {
   align-items: center;
   text-decoration: none;
 }
-.ch-msw-fig {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  margin: 0;
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-msw-fig > b {
-  font: var(--ch-type-display);
-  color: var(--ch-text-primary);
-}
-.ch-msw-fig > span {
-  display: grid;
-  min-width: 0;
-}
-.ch-msw-fig .is-gain { color: var(--ch-accent-ink); font-weight: var(--ch-fw-600); }
-.ch-msw-fig .is-loss { color: var(--ch-loss); font-weight: var(--ch-fw-600); }
 .ch-msw-line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -512,36 +472,10 @@ button.ch-msw-lead {
   font: var(--ch-type-caption);
   color: var(--ch-text-tertiary);
 }
-.ch-msw-line__p {
-  position: relative;
-  margin: var(--ch-space-2);
-}
-.ch-msw-line__p svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.ch-msw-line__p polyline {
-  fill: none;
-  stroke: var(--ch-accent-ink);
-  stroke-width: 2px;
-  stroke-linejoin: round;
-}
-.ch-msw-line__p i {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ch-accent-ink);
-  transform: translate(-50%, -50%);
-}
-.ch-msw-line__p i.is-last {
-  width: 12px;
-  height: 12px;
-  background: var(--msw-brass-mark);
-  box-shadow: 0 0 0 2px var(--ch-card-bg);
+/* The shared trend, as tall as the two scores beside it. */
+[data-ui='clubhouse'] .ch-msw-line > .ch-br-spark {
+  height: auto;
+  margin-block: 0;
 }
 .ch-msw-row {
   position: relative;
@@ -559,6 +493,7 @@ button.ch-msw-lead {
 }
 :is(a, button).ch-msw-row { cursor: pointer; }
 .ch-msw-pad + .ch-msw-row::before,
+.ch-msw-card .ch-msw-row:first-child::before,
 .ch-msw-row + .ch-msw-row::before {
   content: '';
   position: absolute;
@@ -593,7 +528,7 @@ button.ch-msw-lead {
 }
 .ch-msw-row__b .ch-msw-pips { margin-block-start: var(--ch-space-1); }
 .ch-msw-reply.is-accepted { color: var(--ch-accent-ink); font-weight: var(--ch-fw-600); }
-.ch-msw-reply.is-pending { color: var(--msw-brass-ink); font-weight: var(--ch-fw-600); }
+.ch-msw-reply.is-pending { color: var(--ch-brass-ink); font-weight: var(--ch-fw-600); }
 .ch-msw-annpage {
   container: ann-page / inline-size;
 }
@@ -603,33 +538,18 @@ button.ch-msw-lead {
   align-content: start;
   gap: var(--ch-space-3);
 }
-.ch-msw-sheet {
+.ch-msw-sheet > .ch-tile__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-2);
-  padding: var(--ch-space-4);
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
 }
-.ch-msw-sheet h3 {
-  margin: 0;
-  font: var(--ch-type-headline);
-  color: var(--ch-text-primary);
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
+.ch-msw-sheet .ch-tile__title { hyphens: auto; }
+.ch-br-fig > .ch-msw-pips { margin-block-start: var(--ch-space-2); }
 .ch-msw-sheet h4 {
   margin: var(--ch-space-3) 0 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
-}
-/* The count, set as the green card sets it. */
-.ch-msw-board .ch-msw-fig {
-  align-items: baseline;
-  gap: var(--ch-space-2);
-  font: var(--ch-type-callout);
 }
 .ch-msw-nologin {
   margin: 0;
@@ -733,17 +653,6 @@ button.ch-msw-lead {
   text-align: start;
   cursor: pointer;
 }
-.ch-msw-start[data-ch-pressed] {
-  background: var(--ch-sel);
-}
-@media (hover: hover) {
-  .ch-msw-start:active {
-    background: var(--ch-sel);
-  }
-  .ch-msw-start:hover {
-    background: var(--ch-sel);
-  }
-}
 .ch-msw-people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -767,10 +676,10 @@ button.ch-msw-lead {
   min-width: 28px;
   min-height: 28px;
   padding-inline: var(--ch-space-1);
-  background: var(--msw-brass-wash);
+  background: var(--ch-brass-wash);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
-  color: var(--msw-brass-ink);
+  color: var(--ch-brass-ink);
 }
 /* On the phone's green bar the two coins are cut out of the bar. */
 .ch-msp-who .ch-msw-pair { --msw-pair-ground: var(--ch-phone-bar-bg, var(--ch-feature-solid)); }
@@ -803,7 +712,6 @@ button.ch-msw-lead {
   .ch-msw-lead,
   .ch-msw-chip,
   .ch-msw-pollbar,
-  .ch-msw-sheet,
   .ch-msp-ann .ch-msw-annpage__in > .ch-ms-ann.is-letter,
   .ch-msw-start {
     outline: 1px solid;

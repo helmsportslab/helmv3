@@ -2,13 +2,14 @@
 
 import '../../../styles/messages-widgets.css';
 import { useEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ListChecks } from 'lucide-react';
 import { isPollClosed, pollEligibleCount } from '@/lib/golf/message-polls';
 import type { ChMessagesApi } from '../api/types';
 import type { ChConv } from '../model';
 import { pollLine, pollNow, threadPolls } from '../thread/PollBar';
 import { chTrail } from '../../../lib/track';
 import { Icon } from '../../../ui/Icon';
+import { Tile } from '../../../ui/Tile';
 import { Pips } from '../shared/Pips';
 
 const SHOWN = 3;
@@ -24,10 +25,7 @@ export function PollsCard({ api, conv, onPicked }: { api: ChMessagesApi; conv: C
   if (!list.length) return null;
   const people = [...new Set([api.viewer.userId, ...conv.memberIds])];
   return (
-    <section className="ch-msd-lcard ch-msw-card" aria-label="Recent polls">
-      <header className="ch-msd-lcard__h">
-        <b>Recent polls</b>
-      </header>
+    <Tile title="Recent polls" icon={ListChecks} level={3} flush list className="ch-msw-card">
       {list.map((m) => {
         const tally = api.polls!.tally(m.id, m.poll);
         const open = isOpen(m);
@@ -52,6 +50,6 @@ export function PollsCard({ api, conv, onPicked }: { api: ChMessagesApi; conv: C
           </button>
         );
       })}
-    </section>
+    </Tile>
   );
 }

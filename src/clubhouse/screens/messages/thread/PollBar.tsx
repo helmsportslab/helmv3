@@ -10,6 +10,7 @@ import { closesLabel } from '../polls';
 import { dayDiff, parts } from '../model-time';
 import { LEAD_DAYS } from '../inbox/LeadCard';
 import { chTrail } from '../../../lib/track';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 
 export type PollMsg = ChMsg & { poll: Poll };
@@ -89,9 +90,7 @@ export function PollBar({ api, conv, scroller }: { api: ChMessagesApi; conv: ChC
         }
       }}
     >
-      <span className="ch-msw-seat is-sm" aria-hidden="true">
-        <Icon icon={ListChecks} size={16} />
-      </span>
+      <BrassSeat icon={ListChecks} />
       <span className="ch-msw-pollbar__b">
         <b>{open.poll.question}</b>
         {line && <span className="ch-num">{line}</span>}

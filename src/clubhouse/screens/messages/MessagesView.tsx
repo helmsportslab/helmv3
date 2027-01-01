@@ -102,7 +102,7 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
             />
           </SectionBoundary>
         ) : isMessagesFirstRun(api) ? (
-          <section className="ch-ms-thread is-empty">
+          <section className="ch-ms-thread is-empty ch-br-empty">
             <MessagesFirstRun
               teamName={api.teamName ?? undefined}
               coach={api.viewer.role === "coach"}
@@ -111,7 +111,7 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
             />
           </section>
         ) : (
-          <section className="ch-ms-thread is-empty">
+          <section className="ch-ms-thread is-empty ch-br-empty">
             <EmptyState
               code="CH-7305"
               icon={MessageSquare}
