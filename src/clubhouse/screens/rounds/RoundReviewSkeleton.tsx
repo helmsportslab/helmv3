@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronLeft, ChevronRight, Scale, type LucideIcon } from 'lucide-react';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
 import { TERMS } from '../../lib/glossary';
 import { useCarried } from '../../lib/carry';
@@ -73,8 +73,8 @@ function CardWaiting({ nines, wide }: { nines: Array<[string, number[]]>; wide: 
   );
 }
 
-const Card = ({ title, action, className, children }: { title: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) => (
-  <Tile title={title} action={action} className={'ch-rv-tile' + (className ? ` ${className}` : '')}>
+const Card = ({ title, action, className, icon, rank, children }: { title: ReactNode; action?: ReactNode; className?: string; icon?: LucideIcon; rank?: 'lead' | 'rim'; children: ReactNode }) => (
+  <Tile title={title} action={action} icon={icon} rank={rank} className={'ch-rv-tile' + (className ? ` ${className}` : '')}>
     <p className="ch-rv-sub">
       <W is="sub" />
     </p>
@@ -155,8 +155,41 @@ export function RoundReviewSkeleton() {
       </div>
     </Card>
   );
+  const decided = (
+    <Card title="What decided it" icon={Scale} rank="lead" className="ch-rv-decided">
+      <W is="scores" />
+      <div className="ch-rv-sides" aria-hidden="true">
+        {[3, 2].map((rows) => (
+          <section key={rows}>
+            <h3>
+              <W is="sub" />
+            </h3>
+            <ul className="ch-rv-why">
+              {FRONT.slice(0, rows).map((n) => (
+                <li key={n} className="ch-rv-why__row">
+                  <span className="ch-rv-plate is-waiting" />
+                  <span className="ch-rv-why__t">
+                    <W is="sub" />
+                  </span>
+                  <W is="mark" />
+                </li>
+              ))}
+            </ul>
+            {rows === 2 && (
+              <div className="ch-rv-dist">
+                <W is="scores" />
+                <p className="ch-rv-dist__k">
+                  <W is="sub" />
+                </p>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </Card>
+  );
   const strokes = (
-    <Card title={coach ? 'Where the strokes went' : 'Strokes gained'} className="ch-rv-sg" action={<W is="total" />}>
+    <Card title={coach ? 'Where the strokes went' : 'Strokes gained'} icon={ChartNoAxesColumn} rank="rim" className="ch-rv-sg" action={<W is="total" />}>
       <dl className="ch-rv-sg__legs">
         {['Off the tee', 'Approach', TERMS.sgArg.short, 'Putting'].map((label, i) => (
           <div key={label} className="ch-rv-sg__r">
@@ -173,16 +206,6 @@ export function RoundReviewSkeleton() {
           </div>
         ))}
       </dl>
-      <div className="ch-rv-dist" aria-hidden="true">
-        <W is="scores" />
-        <p className="ch-rv-dist__k">
-          <W is="sub" />
-        </p>
-      </div>
-      <div className="ch-rv-over" aria-hidden="true">
-        <h3>Holes over par</h3>
-        <W is="chips" />
-      </div>
     </Card>
   );
   return (
@@ -191,15 +214,19 @@ export function RoundReviewSkeleton() {
       {phone ? (
         <>
           {note}
+          {coach && decided}
           {coach && strokes}
           {scorecard}
+          {!coach && decided}
           {hole}
           {!coach && strokes}
         </>
       ) : (
         <>
           {note}
+          {coach && decided}
           {scorecard}
+          {!coach && decided}
           <div className="ch-rv-cols">
             <div>{coach ? strokes : hole}</div>
             <div>{coach ? hole : strokes}</div>

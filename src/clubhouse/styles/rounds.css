@@ -3304,6 +3304,13 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv.is-phone .ch-rv-tile > .ch-tile__head {
   padding-top: calc(var(--ch-space-3) + 1px);
 }
+/* A seat is taller than the title beside it: on a desk the title keeps the line of the card next to it. */
+.ch-rv:not(.is-phone) .ch-rv-tile.ch-rv-tile > .ch-tile__head:has(> .ch-br-seat) {
+  padding-block: calc(var(--ch-space-3) + 2px) var(--ch-space-1);
+}
+.ch-rv:not(.is-phone) .ch-rv-here > .ch-tile__head > .ch-tile__act {
+  top: var(--ch-space-3);
+}
 .ch-rv.is-phone .ch-rv-tile > .ch-tile__head > .ch-tile__act {
   inset: var(--ch-space-3) var(--ch-space-3) auto auto;
 }
@@ -3418,8 +3425,8 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   inset: 0 auto auto 0;
   z-index: -1;
   border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-band-accent) 30%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-band-accent) 60%, transparent);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
   transition: transform var(--ch-dur-base) var(--ch-ease-out);
 }
 .ch-rv-nines__at[hidden] {
@@ -3838,7 +3845,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   inset-inline-end: var(--ch-tile-inset);
 }
 .ch-rv:not(.is-phone) .ch-rv-sg > .ch-tile__head > .ch-tile__act {
-  inset: 20px var(--ch-tile-inset) auto auto;
+  inset: var(--ch-space-3) var(--ch-tile-inset) auto auto;
 }
 .ch-rv .ch-rv-sg__tot {
   margin: 0;
@@ -3959,61 +3966,519 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
-.ch-rv-over {
+/* The round's story (Nick, 1 Jan 2027: more brass, with a job). Brass is the shared one (brass.css): the player's own usual is its
+   tick on a bar, and a hole's number is the plate at its tee. On the green the score and the figures are brass, their words aren't. */
+.ch-rv :is(.ch-rf__n, .ch-rf__fv) {
+  color: var(--ch-brass-bright);
+}
+.ch-rv .ch-rv-vs {
+  display: block;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-brass-bright);
+}
+.ch-rv-usual {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 28px;
+  translate: -50% -50%;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-mark);
+  box-shadow: var(--ch-brass-halo);
+  animation: ch-in var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-rv .ch-rv-key {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ch-space-1) var(--ch-space-3);
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+  gap: var(--ch-space-2);
+  margin: var(--ch-space-2) 0 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
 }
-.ch-rv .ch-rv-over h3 {
+.ch-rv-key > i {
   flex: none;
-  margin: 0;
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-tertiary);
+  width: 3px;
+  height: 14px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-mark);
 }
-.ch-rv-over ul {
+.ch-rv-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  min-height: 36px;
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-accent-ink);
+  text-decoration: none;
+}
+.ch-rv.is-phone .ch-rv-go {
+  min-height: var(--ch-target-min);
+}
+.ch-rv .ch-rv-go.is-foot {
   display: flex;
   flex-wrap: wrap;
-  margin: -4px -4px -4px auto;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-3);
+  min-height: var(--ch-target-min);
+  margin: var(--ch-space-3) 0 calc(-1 * var(--ch-space-2));
+  padding-top: var(--ch-space-1);
+  align-content: center;
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+  border-radius: 0;
+}
+.ch-rv-go.is-foot > span {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-go.is-foot > b {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+}
+@media (hover: hover) {
+  .ch-rv-go:hover :is(b, svg),
+  .ch-rv-go:not(.is-foot):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* A row that opens its hole: the plate, what happened, and how it came out. */
+.ch-rv-why {
+  margin: var(--ch-space-1) calc(-1 * var(--ch-space-2)) 0;
   padding: 0;
   list-style: none;
 }
-/* 36 to the eye, 44 by 44 to a finger: the row keeps its height. */
-.ch-rv-over button {
-  display: grid;
-  place-items: center;
-  min-width: var(--ch-target-min);
-  height: var(--ch-target-min);
-  padding: 0 var(--ch-space-0_5);
+.ch-rv-why > li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv-why > li[style] {
+  animation: ch-in var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-rv-late) * var(--ch-dur-press) / 9) backwards;
+}
+.ch-rv-why__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--ch-space-2);
   border: 0;
+  border-radius: var(--ch-radius-sm);
   background: none;
+  color: var(--ch-text-primary);
+  text-align: start;
   cursor: pointer;
 }
-.ch-rv-over button > span {
+.ch-rv-why__row:is(:active, [data-ch-pressed]) {
+  background: var(--ch-press-wash);
+}
+@media (hover: hover) {
+  :is(.ch-rv-why__row, .ch-rv-morebtn, .ch-rv-plot li > a):hover:not(:active, [data-ch-pressed]) {
+    background: color-mix(in srgb, var(--ch-press-wash) 50%, transparent);
+  }
+}
+.ch-rv-morebtn:is(:active, [data-ch-pressed]) {
+  background: var(--ch-press-wash);
+}
+.ch-rv-plate {
+  flex: none;
   display: grid;
   place-items: center;
-  min-width: 36px;
-  height: 36px;
   box-sizing: border-box;
+  min-width: calc(32 * var(--ch-type-k));
+  height: calc(32 * var(--ch-type-k));
   padding-inline: var(--ch-space-1);
+  border: 1.5px solid var(--ch-brass-mark);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hm-over-1);
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
-@media (hover: hover) {
-  .ch-rv-over button:hover > span {
-    background: var(--ch-hm-over-2);
+.ch-rv-why__t {
+  flex: 1;
+  min-width: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-why__t > b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-rv-why__t > small {
+  margin-inline-start: var(--ch-space-1);
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+}
+.ch-rv-why__t > span {
+  display: block;
+  text-wrap: pretty;
+}
+/* How far a chip finished from the hole, on one scale for every row. */
+.ch-rv-left {
+  flex: none;
+  display: grid;
+  grid-template-columns: min(30cqi, 132px) calc(42 * var(--ch-type-k));
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-rv-left > b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  text-align: end;
+}
+.ch-rv-left__t {
+  position: relative;
+  height: 20px;
+  border-inline-start: 1.5px solid var(--ch-text-primary);
+}
+.ch-rv-left__t::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--ch-ledger-rule-strong);
+}
+.ch-rv-left__t > i {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  translate: -50% -50%;
+  border: 2px solid var(--ch-chart-loss);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-card-bg);
+}
+.ch-rv-left__t > .is-saved {
+  border-color: var(--ch-chart-gain);
+  background: var(--ch-chart-gain);
+}
+.ch-rv .ch-rv-left.is-axis {
+  justify-content: end;
+  margin: 0;
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.is-axis > .ch-rv-left__t {
+  display: flex;
+  justify-content: space-between;
+  height: auto;
+  border: 0;
+}
+.is-axis > .ch-rv-left__t::before {
+  content: none;
+}
+.ch-rv-why__t em {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-chart-gain);
+}
+.ch-rv .ch-rv-saves__avg {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-morebtn {
+  min-height: var(--ch-target-min);
+  margin-inline-start: calc(-1 * var(--ch-space-2));
+  padding: 0 var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-accent-ink);
+  cursor: pointer;
+}
+
+/* What decided it: strokes given away against strokes earned back. */
+.ch-rv .ch-rv-point {
+  margin: var(--ch-space-1) 0 0;
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  text-wrap: pretty;
+  color: var(--ch-text-primary);
+}
+.ch-rv-scale {
+  display: flex;
+  gap: var(--ch-space-0_5);
+  height: 10px;
+  margin-top: var(--ch-space-3);
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
+}
+.ch-rv-scale > i {
+  flex: 1 0 0;
+  background: var(--ch-chart-loss-fill);
+}
+.ch-rv-scale > .is-won {
+  background: var(--ch-action);
+}
+.ch-rv-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-4) var(--ch-space-10);
+  margin-top: var(--ch-space-3);
+}
+.ch-rv.is-phone .ch-rv-sides {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container chrv (max-width: 640px) {
+  .ch-rv .ch-rv-sides {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+.ch-rv .ch-rv-sides h3 {
+  margin: 0;
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-sides h3 > b {
+  margin-inline-end: var(--ch-space-0_5);
+  font: var(--ch-type-28-strong);
+  letter-spacing: var(--ch-track-28);
+}
+.ch-rv .ch-rv-sides h3 > small {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rv-side0 {
+  margin: var(--ch-space-2) 0 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+
+/* By par: each kind of hole against par, on one axis. */
+.ch-rv .ch-rv-pars {
+  margin: var(--ch-space-2) 0 0;
+}
+.ch-rv-pars > div,
+.ch-rv-pars__axis {
+  display: grid;
+  grid-template-columns: calc(92 * var(--ch-type-k)) minmax(0, 1fr);
+  align-items: center;
+}
+.ch-rv .ch-rv-pars dt {
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-pars dt > small {
+  display: block;
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rv-pars dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(60 * var(--ch-type-k));
+  align-items: center;
+  margin: 0;
+}
+.ch-rv-pars dd > b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  text-align: end;
+  color: var(--ch-text-primary);
+}
+.ch-rv-pars__track {
+  position: relative;
+  height: calc(52 * var(--ch-type-k));
+  margin-inline: var(--ch-space-3);
+}
+.ch-rv-grid {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--ch-ledger-rule);
+}
+.ch-rv-grid.is-zero {
+  width: 1.5px;
+  translate: -50% 0;
+  background: var(--ch-text-primary);
+}
+.ch-rv-pars__v {
+  position: absolute;
+  top: 50%;
+  height: 16px;
+  translate: 0 -50%;
+  background: var(--ch-action);
+  border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
+}
+.ch-rv-pars__v.is-loss {
+  background: var(--ch-chart-loss-fill);
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+}
+.ch-rv-pars__axis {
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-pars__axis > span {
+  grid-column: 2;
+  position: relative;
+  height: calc(20 * var(--ch-type-k));
+  margin-inline: var(--ch-space-3) calc(60 * var(--ch-type-k) + var(--ch-space-3));
+}
+.ch-rv-pars__axis i {
+  position: absolute;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+
+.ch-rv-tousual {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-rv .ch-rv-tousual.is-line {
+  display: flex;
+  margin: var(--ch-space-0_5) 0 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-tousual:not(.is-waiting)::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-mark);
+}
+
+/* Rounds here: every score by date, the lowest at the top, with the average across them. */
+.ch-rv-here__in {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ch-space-6);
+  margin-top: var(--ch-space-2);
+}
+.ch-rv.is-phone .ch-rv-here__in {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-3);
+}
+@container chrv (max-width: 640px) {
+  .ch-rv .ch-rv-here__in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ch-space-3);
+  }
+}
+.ch-rv .ch-rv-here__rank {
+  margin: var(--ch-space-1) 0 0;
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-plot {
+  --ch-rv-pt: calc(30 * var(--ch-type-k));
+  --ch-rv-pb: calc(50 * var(--ch-type-k));
+  display: grid;
+  grid-template-columns: calc(30 * var(--ch-type-k)) minmax(0, 1fr);
+  height: calc(210 * var(--ch-type-k));
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-plot__y,
+.ch-rv-plot__in {
+  position: relative;
+  margin-block: var(--ch-rv-pt) var(--ch-rv-pb);
+}
+.ch-rv-plot__y > i {
+  position: absolute;
+  font-style: normal;
+  transform: translateY(-50%);
+}
+.ch-rv-plot .ch-rv-plot__g {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--ch-ledger-rule);
+}
+.ch-rv-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ch-rv-plot polyline {
+  fill: none;
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.ch-rv-plot ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rv-plot li {
+  position: absolute;
+  inset-block: calc(-1 * var(--ch-rv-pt)) calc(-1 * var(--ch-rv-pb));
+  transform: translateX(-50%);
+}
+.ch-rv-plot li > :is(a, span) {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ch-radius-sm);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+.ch-rv-plot li > a:is(:active, [data-ch-pressed]) {
+  background: var(--ch-press-wash);
+}
+.ch-rv-plot li :is(b, i) {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--ch-rv-pt) + (100% - var(--ch-rv-pt) - var(--ch-rv-pb)) * var(--ch-rv-y));
+}
+.ch-rv-plot li b {
+  margin-top: calc(-28 * var(--ch-type-k));
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  paint-order: stroke;
+  -webkit-text-stroke: 4px var(--ch-card-bg);
+}
+.ch-rv-plot .is-under b {
+  margin-top: calc(8 * var(--ch-type-k));
+}
+.ch-rv-plot li i {
+  margin-inline: auto;
+  translate: 0 -50%;
+}
+.ch-rv-plot .is-here b {
+  font: var(--ch-type-17-strong);
+}
+.ch-rv-plot li small {
+  position: absolute;
+  inset: auto 0 0;
+  font: inherit;
+  white-space: nowrap;
+}
+.ch-rv.is-phone .ch-rv-plot li small {
+  font-size: min(calc(13 * var(--ch-type-k)), 3.9cqi);
+}
+.ch-rv-plot .is-here small {
+  font: var(--ch-type-13-strong);
+  color: var(--ch-text-primary);
 }
 
 /* Tee to green and Putting: Part 4's drawings under the card's line, and the two facts that go with the first. */
-.ch-rv .ch-rv-pic .ch-tile__body > .ch-rv-sub + * {
+.ch-rv .ch-rv-pic .ch-tile__body > :is(.ch-rv-sub, .is-line) + :not(.is-line) {
   margin-top: var(--ch-space-2);
 }
 .ch-rv-facts {
@@ -4263,11 +4728,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   width: 180px;
   height: 10px;
   margin-block: calc(6 * var(--ch-type-k));
-}
-.ch-rv-w.is-chips {
-  margin-inline-start: auto;
-  max-width: 116px;
-  height: 36px;
 }
 .ch-rv-w.is-dot {
   width: 10px;

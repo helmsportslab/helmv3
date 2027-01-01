@@ -17,10 +17,10 @@ describe('Rounds skeletons mirror the loaded pages (B9)', () => {
     expect(open.querySelector('.ch-rf__panel')).not.toBeNull();
   });
 
-  it('the review: the scorecard comes first, then the hole and the strokes, and all three are drawn once', () => {
+  it('the review: the scorecard comes first, then what decided it, the hole and the strokes, and each is drawn once', () => {
     const { container } = render(<RoundReviewSkeleton />);
     const titles = [...container.querySelectorAll('.ch-rv-tile h2')].map((h) => h.textContent!.trim());
-    expect(titles).toEqual(['Scorecard', 'Hole', 'Strokes gained']);
+    expect(titles).toEqual(['Scorecard', 'What decided it', 'Hole', 'Strokes gained']);
     expect(container.querySelector('main')!.firstElementChild!.classList.contains('ch-rf')).toBe(true);
   });
 });

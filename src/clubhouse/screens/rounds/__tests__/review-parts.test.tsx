@@ -131,7 +131,7 @@ describe('a back nine reads 10 to 18 everywhere on the page', () => {
     render(page(<RoundReview review={{ ...PREVIEW_REVIEW, holes: PREVIEW_REVIEW.holes.slice(0, 9), holesPlayed: 9, nineStart: 10 }} />));
     // Hole 2 of the round is the first over par.
     expect(screen.getByRole('heading', { level: 2, name: 'Hole 11' })).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Holes over par' })).getAllByRole('button')[0]!.getAttribute('aria-label')).toMatch(/^Hole 11, /);
+    expect(within(screen.getByRole('list', { name: 'Holes over par' })).getAllByRole('button')[0]!.textContent).toMatch(/^Hole 11, /);
     expect(screen.getByRole('button', { name: 'Hole 18' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hole 2' })).toBeNull();
   });

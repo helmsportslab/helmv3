@@ -290,6 +290,7 @@ the ports.
 | `screens/rounds/RoundsSkeleton.tsx` | Route skeletons: the library's, and `RoundRuntimeSkeleton` for a round being continued | CH-11401 · CH-11407 |
 | `screens/rounds/setup/RoundEntrySkeleton.tsx`, `SetupPhoneChrome.tsx` | New round's loading: the setup page drawn inert (`LiveShareWaiting` is the live field's own wait), and the phone chrome it hides | CH-11407 |
 | `screens/rounds/RoundReview.tsx` | The review: hero, figures, card, hole card, distribution, recap, notes | 110102 · CH-11204, CH-11205, CH-11305, CH-11306 · CH-11804 |
+| `screens/rounds/RoundStory.tsx` | The review's What decided it, By par, Around the green and Rounds here, and the masthead's usual figures. Reasons come from the hole's own shots (`round-story.ts`); the usual and the rounds here from `figures` and `played` in `data/round-history-shape.ts` (streamed after the page; five rounds for a usual, three for the course) | 110102 · CTL-P011-042, 270 to 275 |
 | `screens/rounds/ReviewLoadFailed.tsx` | The round itself did not load | CH-11206 |
 | `routes/rounds.tsx`, `routes/round-review.tsx` | Route adapters (and the not-here page, CH-11307) | 110801 · 110802 |
 | `routes/round-new.tsx`, `routes/round-continue.tsx` | Round-entry route adapters: hand the page's loaded data to `NewRound` / `ContinueRound` | 110114 |
