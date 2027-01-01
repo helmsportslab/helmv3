@@ -253,11 +253,14 @@ describe('a link to one event', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
   });
 
-  it('opens the page at that event’s hour, and at now without one', async () => {
+  // More detail (1 Jan 2027): Week's head says what is next, so without a link Week opens at its top; Day still opens at now.
+  it('opens the page at that event’s hour; without one Week opens at its top and Day at now', async () => {
     const from = 6;
     expect(await open('early')).toBe((8 - from) * CAL_HH);
     cleanup();
-    expect(await open()).toBeGreaterThan((14 - from) * CAL_HH);
+    expect(await open()).toBeUndefined();
+    cleanup();
+    expect(await open(undefined, {}, { view: 'day' })).toBeGreaterThan((14 - from) * CAL_HH);
   });
 
   it('stays at its top when part of it didn’t load, since that is said there, unless a link names an event', async () => {
@@ -266,8 +269,8 @@ describe('a link to one event', () => {
     expect(await open('early', {}, { tripsError: true })).toBe((8 - 6) * CAL_HH);
   });
 
-  it('on a later day of a run that began before, stays at now rather than midnight', async () => {
-    expect(await open('early', { start: 0, end: 24, span: { from: '2026-10-10', to: '2026-10-13', start: 7, end: 16 } })).toBeGreaterThan((14 - 6) * CAL_HH);
+  it('on a later day of a run that began before, does not go to midnight', async () => {
+    expect(await open('early', { start: 0, end: 24, span: { from: '2026-10-10', to: '2026-10-13', start: 7, end: 16 } })).toBeUndefined();
   });
 });
 

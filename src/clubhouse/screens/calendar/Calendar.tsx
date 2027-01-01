@@ -70,7 +70,7 @@ import { useChangedWash } from '../tournaments/use-changed-wash';
 
 /**
  * P006-B1: T or Today puts now (or the next event) about 30% down the canvas. The page opens there too, at once, when it
- * opens on a Day or Week that holds today, or at the event a link names (`lead`), unless it came back to a place it was
+ * opens on a Day that holds today, or at the event a link names (`lead`), unless it came back to a place it was
  * left at. A step to another week keeps the canvas where it is, so the same hours stay in view. Leaving Day and Week
  * forgets it, so coming back opens the view again. Instant with reduced motion; eased otherwise. `tick` asks again; the request waits until the grid for `first` (the
  * first day on show) is on the page, since Today may have to load another week first.
@@ -1146,11 +1146,12 @@ function CalendarBody({
     insp?.kind === 'event' && initialEvent === insp.id && dates.includes(insp.date) ? focusHour([insp.date], data.events.filter((e) => e.id === insp.id), { date: '', hour: 0 }) : null,
   );
   if (linkedHour != null && !hours && !phone) setLinkedHour(null);
+  // Week opens at its top: its head says what is next, how much light is left and the next competition. T still goes to now.
   // Nothing on in the days on show: the grid says so at the top of its hours, so it starts there.
   // A part of the page that didn't load is said above the grid, so the page starts at its top then too.
   const partFailed = !!(data.settingsError || data.membersError || data.busyError || data.classesError || data.rsvpError || data.tripsError);
   const bare = view === 'month' ? !events.some((e) => monthKey(e.date) === monthKey(anchor)) : view !== 'agenda' && !events.some((e) => dates.includes(e.date));
-  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === linkTick.current ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && !partFailed && dates.includes(now.date))));
+  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === linkTick.current ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (view === 'day' && !bare && !partFailed && dates.includes(now.date))));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
   // Another view comes from the side it stands on in the switch.

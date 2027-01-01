@@ -6204,7 +6204,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       grid-column: 1 / -1;
     }
     .ch-in--sum > .ch-in__src {
-      display: flex;
+      flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 20px;
@@ -6214,7 +6214,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       margin: 0;
     }
     .ch-in__src > .ch-in__facts {
-      display: flex;
+      flex-direction: row;
       flex-wrap: wrap;
       gap: 0 20px;
     }
