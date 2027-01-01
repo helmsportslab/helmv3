@@ -161,10 +161,12 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  /* Figures share a line when one of their labels takes two. */
+  justify-content: flex-end;
   box-sizing: border-box;
   min-width: 0;
   padding: 0 var(--ch-space-3) 0 var(--ch-space-4);
-  border-left: 1px solid var(--ch-stage-rule);
+  border-left: var(--ch-hairline-w) solid var(--ch-stage-rule);
 }
 @container (max-width: 480px) {
   .ch-set-figs {

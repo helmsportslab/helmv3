@@ -1,5 +1,6 @@
 import { categorizeCalendarNotificationRow, categorizeNotificationRow, type NotificationCategoryId } from '@/app/golf/actions/unified-notifications-model';
 import { REMINDER_WINDOW_MARGIN_MS } from '@/lib/golf/event-reminder-settings';
+import { formatWith } from '../../lib/dates';
 import { isAssistantCoach, type ChReminders, type ChSettingsData } from './model';
 
 /**
@@ -185,7 +186,7 @@ export function schoolYear(today: string) {
   const inside = (a: string, b: string) => utc(b) >= start && utc(a) < end;
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(Date.UTC(from, 7 + i, 1));
-    return { at: (d.getTime() - start) / (end - start), label: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) };
+    return { at: (d.getTime() - start) / (end - start), label: formatWith(d, { month: 'short', timeZone: 'UTC' }) };
   });
   return { from, label: `${from}–${String((from + 1) % 100).padStart(2, '0')}`, at, inside, months };
 }

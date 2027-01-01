@@ -81,7 +81,7 @@ export function SettingsSkeleton({ role = 'coach', section = 'account', opened =
             </>
           ) : (
             <>
-              <div className="ch-feat ch-set-lead ch-br-frame ch-setm-me" style={tall(154)} />
+              <div className="ch-feat ch-set-lead ch-br-frame ch-setm-me" style={tall(195)} />
               <div className="ch-setm-group">
                 <div className="ch-setm-card">
                   {rail.map((s) => (

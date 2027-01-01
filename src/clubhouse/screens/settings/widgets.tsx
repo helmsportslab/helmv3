@@ -12,7 +12,7 @@ import type { ChTeamBreak } from '../../data/class-day';
 import { playerFileHref } from '../../data/coachhelm-views-shape';
 import { initials } from '../../lib/names';
 import { formatClock, formatWith, isoDay } from '../../lib/dates';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { sunTimes } from '../../lib/sun';
 import { useChClock } from '../../lib/use-clock';
 import { useHydrated } from '../../lib/use-hydrated';
@@ -20,7 +20,7 @@ import { useLightPlace } from '../../shell/light';
 import { Avatar } from '../../ui/Avatar';
 import { BrassSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
-import { InlineNotice } from '../../ui/Notices';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { SkelLine } from '../../ui/States';
 import { Tile } from '../../ui/Tile';
 import { coverage, reminderTimes, schoolYear, setUpItems, type ChEventFact, type ChFact, type ChInboxFact, type ChPhoneFact, type ChReminderEventFact, type ChRoundsFact, type ChSetUpItem } from './facts';
@@ -113,7 +113,7 @@ function LeadFailed({ title, what, onRetry }: { title: string; what: string; onR
 }
 
 function Missed({ what, onRetry }: { what: string; onRetry: () => void }) {
-  return <InlineNotice title={`${what} didn’t load`} body="Your settings are not affected." onRetry={onRetry} />;
+  return <InlineNotice title={`${what} didn’t load`} body={FAILURE_COPY.shown} onRetry={onRetry} />;
 }
 
 const dayIn = (at: number | string, timeZone: string, year = false) => formatWith(new Date(at), { month: 'short', day: 'numeric', timeZone, ...(year && { year: 'numeric' }) });
@@ -185,7 +185,7 @@ export function GlanceFigures({ data }: { data: ChSettingsData }) {
   const p = data.coachhelm && !data.coachhelm.error ? data.coachhelm.value.philosophy : null;
   const c = p && f.rounds && !f.rounds.error ? coverage(f.rounds.value, p.minRoundsForSignal, p.patternLookbackDays) : null;
   const roster = f.roster && !f.roster.error ? f.roster.value : null;
-  return <Figures items={[roster && { k: roster.players === 1 ? 'Player' : 'Players', v: roster.players }, c && c.players.length > 0 && { k: 'Ready for patterns', v: c.ready, unit: `of ${c.players.length}` }, notices]} />;
+  return <Figures items={[roster && { k: pluralWord(roster.players, 'Player'), v: roster.players }, c && c.players.length > 0 && { k: 'Ready for patterns', v: c.ready, unit: `of ${c.players.length}` }, notices]} />;
 }
 
 // ── Team ──
@@ -199,7 +199,7 @@ export function TeamFigures({ data }: { data: ChSettingsData }) {
   return (
     <Figures
       items={[
-        { k: players === 1 ? 'Player' : 'Players', v: players },
+        { k: pluralWord(players, 'Player'), v: players },
         { k: 'Season', v: data.seasonLabel, words: true },
         latest && { k: 'Latest to join', v: latest.name, unit: sinceWords(latest.at, f.at, timeZone), words: true, wide: true },
       ]}
@@ -553,7 +553,7 @@ export function InboxLead({ data, onRetry }: { data: ChSettingsData; onRetry: ()
         <>
           <p className="ch-set-lead__big">
             <b className="ch-num">{v.total}</b>
-            <span>{v.total === 1 ? 'notice' : 'notices'} sent to you over the last 4 weeks</span>
+            <span>{pluralWord(v.total, 'notice')} sent to you over the last 4 weeks</span>
           </p>
           <ul className="ch-set-kinds">
             {v.kinds.map((k) => {
@@ -697,7 +697,7 @@ export function AccountLead({ data, icon, live }: { data: ChSettingsData; icon: 
         items={[
           !!a?.lastSignIn && { k: 'Last sign in', v: sinceWords(a.lastSignIn, f.at, timeZone) },
           !!a?.since && { k: 'Member since', v: formatWith(new Date(a.since), { month: 'short', year: 'numeric', timeZone }) },
-          phones != null && { k: phones === 1 ? 'Phone set up' : 'Phones set up', v: phones },
+          phones != null && { k: pluralWord(phones, 'Phone set up', 'Phones set up'), v: phones },
           !!a && { k: 'Email', v: a.confirmed ? 'Confirmed' : 'Not confirmed', words: true },
         ]}
       />

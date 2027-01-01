@@ -101,7 +101,7 @@
   white-space: nowrap;
 }
 @media (hover: hover) {
-  .ch-set-rail__i:hover {
+  .ch-set-rail__i:not(.is-on):hover {
     background: var(--ch-sel);
     transition-duration: 0s;
   }
@@ -117,8 +117,7 @@
     transition-duration: var(--ch-dur-press);
   }
 }
-.ch-set-rail__i.is-on,
-.ch-set-rail__i.is-on:hover {
+.ch-set-rail__i.is-on {
   background: var(--ch-feature-solid);
 }
 .ch-set-rail__i.is-on b {
@@ -289,7 +288,7 @@
   position: relative;
   align-content: center;
   min-height: 32px;
-  padding-left: 44px;
+  padding-left: calc(var(--ch-space-8) + var(--ch-space-3));
 }
 .ch-set-row__txt .ch-br-seat {
   position: absolute;
