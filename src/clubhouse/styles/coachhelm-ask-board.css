@@ -620,8 +620,8 @@
 
 /* The axis words stop growing where two dates would touch; the same figures are in the chart's table. */
 .ch-ask.ch-ask-a .ch-akb-score .ch-line__t {
-  --ch-akb-axis: min(calc(12 * var(--ch-type-k)), 14px);
-  font-size: var(--ch-akb-axis);
+  --ch-type-akb-axis: min(var(--ch-type-ask-size-12), 14px);
+  font-size: var(--ch-type-akb-axis);
 }
 
 /* ── After an event: every line, in two columns where there is room ── */

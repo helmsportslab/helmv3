@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import './dialog-polyfill';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
