@@ -1,5 +1,6 @@
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatSigned } from '../../../lib/format';
+import { Meter } from '../../../ui/Brass';
 import { NoData } from '../../../ui/NoData';
 import { sgTone } from './ledger-model';
 import { puttBandViews, puttCount, puttGraded } from '../putt-bands';
@@ -41,9 +42,8 @@ export function PuttTable({ bands }: { bands: NonNullable<ChTeamStats['putting']
               <td>
                 <span className="ch-stl-putts__rate">
                   <b className="ch-num">{b.rate == null ? <NoData /> : `${Math.round(b.rate)}%`}</b>
-                  <span className="ch-stl-meter" aria-hidden="true">
-                    {b.rate != null && <span className="ch-stl-meter__fill" style={{ width: `${b.rate}%` }} />}
-                    {b.bench != null && <span className="ch-stl-meter__tour" style={{ left: `${Math.min(100, b.bench)}%` }} />}
+                  <span aria-hidden="true">
+                    <Meter value={b.rate} benchmark={b.bench} label="" />
                   </span>
                   {b.bench != null && <span className="ch-sr-only">, Tour {Math.round(b.bench)}%</span>}
                 </span>

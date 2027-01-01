@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatFixed, formatSigned } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
+import { Meter } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { LEDGER_LEG_PILLARS, type LedgerPillar } from './ledger-pillars';
 import { noParts, pillarBest, pillarChange, pillarKey, pillarSeries, pillarValue, sgTone } from './ledger-model';
@@ -75,7 +76,7 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
       <span className={weakest ? 'ch-stl-badge' : 'ch-stl-pillar__sub'} aria-hidden="true">
         {weakest ? 'Biggest gap' : stand ? [stand.label, stand.tour].filter(Boolean).join(' · ') : v == null ? '' : sg ? 'strokes a round vs Tour' : 'scoring average'}
       </span>
-      {stand?.meter && <Meter {...stand.meter} />}
+      {stand?.meter && <Meter value={stand.meter.value} benchmark={stand.meter.tour} label={`${stand.label} ${stand.value}`} />}
       {stand && (
         <span className="ch-stl-pillar__key" aria-hidden="true">
           {pillar.covers}
@@ -99,21 +100,10 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
           <span>{key.label}</span>
           <b>{key.value}</b>
           {key.tour && <small>{key.tour}</small>}
-          {key.meter && <Meter {...key.meter} />}
+          {key.meter && <Meter value={key.meter.value} benchmark={key.meter.tour} label={`${key.label} ${key.value}`} />}
         </span>
       )}
     </button>
-  );
-}
-
-/** A rate on its whole track, with the Tour's mark when there is one. */
-function Meter({ value, tour }: { value: number; tour: number | null }) {
-  const at = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
-  return (
-    <span className="ch-stl-meter">
-      <span className="ch-stl-meter__fill" style={{ width: at(value) }} />
-      {tour != null && <span className="ch-stl-meter__tour" style={{ left: at(tour) }} />}
-    </span>
   );
 }
 

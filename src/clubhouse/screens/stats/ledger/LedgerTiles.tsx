@@ -10,6 +10,7 @@ import { haptic } from '../../../lib/haptics';
 import { pluralWord } from '../../../lib/plural';
 import { useRefresh } from '../../../lib/use-refresh';
 import { Avatar } from '../../../ui/Avatar';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
 import { LinkPending } from '../../../shell/LinkPending';
@@ -45,9 +46,7 @@ const hasNext = (d: ChTeamStats) => d.eventsError === true || !!d.nextEvent;
 function TileHead({ icon, title }: { icon: typeof Medal; title: string }) {
   return (
     <span className="ch-stl-tile__head">
-      <span className="ch-stl-tile__ic" aria-hidden="true">
-        <Icon icon={icon} size={16} />
-      </span>
+      <BrassSeat icon={icon} />
       <b>{title}</b>
     </span>
   );

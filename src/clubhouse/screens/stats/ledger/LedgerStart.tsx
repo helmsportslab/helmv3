@@ -9,6 +9,7 @@ import { plural } from '../../../lib/plural';
 import { MIN_SG_ROUNDS } from '../../../lib/stat-definitions';
 import { LinkPending } from '../../../shell/LinkPending';
 import { Avatar } from '../../../ui/Avatar';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { teamPlayerHref } from '../links';
 import type { OpenPillar } from './ledger-pillars';
@@ -37,9 +38,7 @@ export function LedgerStart({ data, onOpen }: { data: ChTeamStats; onOpen: OpenP
       }}
     >
       <span className="ch-stl-start__head" aria-hidden="true">
-        <span className="ch-stl-seat is-on-green">
-          <Icon icon={Crosshair} size={16} />
-        </span>
+        <BrassSeat icon={Crosshair} tone="green" />
         <b>Start with {s.pillar.name.toLowerCase()}</b>
         <Icon icon={ChevronRight} size={16} className="ch-stl-start__chev" />
       </span>

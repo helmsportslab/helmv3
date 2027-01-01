@@ -26,8 +26,9 @@ from rounds the page already read (`data/stats-ledger-detail.ts`); no new read.
   weeks to par, lists players by scoring, and shows who still needs rounds with
   shots. No card only waits.
 
-Brass marks a card's seat, the best week, the best on the team, a marker on a bar and the
-plaque's figure. It is never a value's color on a light card: a loss stays amber
-with its sign.
+Brass comes from the shared parts (`ui/Brass.tsx`, `styles/brass.css`): the hero's
+frame, each card's seat, the Tour line, the best week and the best on the team, a
+marker on a bar, and the plaque's figure. It never says good or bad: a loss stays
+amber with its sign.
 
 New controls CTL-P004-043 to 049.

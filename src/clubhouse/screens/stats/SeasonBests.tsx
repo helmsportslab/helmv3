@@ -5,7 +5,7 @@ import { isFiltered, type ChFilter } from '../../data/stats-filter';
 import type { ChTeamStats } from '../../data/stats-team';
 import { LinkPending } from '../../shell/LinkPending';
 import { Avatar } from '../../ui/Avatar';
-import { Icon } from '../../ui/Icon';
+import { BrassSeat } from '../../ui/Brass';
 import { EmptyState } from '../../ui/States';
 import { teamPlayerHref } from './links';
 import { RetryNotice } from './StatsTeamIslands';
@@ -23,16 +23,14 @@ export function SeasonBests({ bests, filter, longestError, covered, plaques = fa
         </div>
       </div>
       {bests.length === 0 && !longestError ? (
-        <EmptyState code="CH-4307" compact kind="first-run" title="No season bests yet." body="Low round, most birdies and the rest appear once rounds are posted." />
+        <div className="ch-br-empty">
+          <EmptyState code="CH-4307" compact kind="first-run" title="No season bests yet." body="Low round, most birdies and the rest appear once rounds are posted." />
+        </div>
       ) : (
         <Rows plaques={plaques}>
         {bests.map((b) => (
           <div key={b.label} className="ch-best__r">
-            {plaques && (
-              <span className="ch-stl-seat" aria-hidden="true">
-                <Icon icon={BEST_ICON[b.label] ?? Medal} size={16} />
-              </span>
-            )}
+            {plaques && <BrassSeat icon={BEST_ICON[b.label] ?? Medal} />}
             <span className="ch-best__k">{b.label}</span>
             <Link data-ctl="CTL-P004-017" href={teamPlayerHref(b.playerId, filter)} className="ch-who" style={{ textDecoration: 'none', color: 'inherit' }}>
               <Avatar name={b.name} id={b.playerId} size={26} />

@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Flag, Grid3x3, MapPin, ShieldAlert } from 'lucide-react';
 import type { ChSaveKey, ChStrokesToSave, ChToParOver } from '../../../data/stats-ledger-detail';
@@ -11,6 +10,7 @@ import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { LinkPending } from '../../../shell/LinkPending';
 import { Avatar } from '../../../ui/Avatar';
+import { Meter } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { legDetailHref, teamPlayerHref } from '../links';
 import { LEGS_LIST } from '../legs';
@@ -159,10 +159,11 @@ function StrokesToSave({ saves, filter }: { saves: ChStrokesToSave[]; filter: Ch
                 <b>{w.label}</b>
                 <span className="ch-num">{formatFixed(s.perRound)}</span>
               </span>
-              {s.perRound > 0 && <span className="ch-stl-save__rail" style={{ '--ch-stl-at': `${(s.perRound / top) * 100}%` } as CSSProperties} aria-hidden="true">
-                <span />
-                {s.most && <i style={{ left: `${(s.most.perRound / top) * 100}%` }} />}
-              </span>}
+              {s.perRound > 0 && (
+                <span aria-hidden="true">
+                  <Meter value={s.perRound} benchmark={s.most?.perRound} max={top} label="" />
+                </span>
+              )}
               {s.most ? (
                 <Link
                   data-ctl="CTL-P004-047"

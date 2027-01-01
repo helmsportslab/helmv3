@@ -39,7 +39,7 @@ function GainedHero({ data, phone }: { data: ChTeamStats; phone: boolean }) {
       ? `Team strokes gained a round by week, ${tourChip(data.tour)}: between ${formatSigned(Math.min(...known))} and ${formatSigned(Math.max(...known))}, ${formatSigned(known[known.length - 1])} in the latest.`
       : 'Team strokes gained a round by week.';
   return (
-    <section className={'ch-stl-card ch-stl-hero' + (phone ? ' is-phone' : '')} data-ch-ledger-card="" aria-labelledby="ch-stl-hero-t">
+    <section className={'ch-stl-card ch-stl-hero ch-br-frame' + (phone ? ' is-phone' : '')} data-ch-ledger-card="" aria-labelledby="ch-stl-hero-t">
       <div className="ch-stl-hero__top">
         <div className="ch-stl-hero__fig">
           <h2 id="ch-stl-hero-t" className="ch-stl-title">
@@ -126,7 +126,7 @@ function ScoringHero({ data, phone }: { data: ChTeamStats; phone: boolean }) {
   const show = (v: number, digits = 1) => formatToPar(-v, digits);
   const low = Math.max(...known);
   return (
-    <section className={'ch-stl-card ch-stl-hero' + (phone ? ' is-phone' : '')} data-ch-ledger-card="" aria-labelledby="ch-stl-hero-t">
+    <section className={'ch-stl-card ch-stl-hero ch-br-frame' + (phone ? ' is-phone' : '')} data-ch-ledger-card="" aria-labelledby="ch-stl-hero-t">
       <div className="ch-stl-hero__fig">
         <h2 id="ch-stl-hero-t" className="ch-stl-title">
           Team scoring average

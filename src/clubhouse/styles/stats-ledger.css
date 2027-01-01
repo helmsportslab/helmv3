@@ -4,15 +4,6 @@
  * accent cards, no gloss. The desk is a 12-column grid; the phone is its own single column (SPEC 2), never the desk stretched.
  */
 
-/* Brass has four jobs here: a card's icon seat, the best on the team, a marker on a bar, and the plaque's own figure. The shared
-   brass values swap in at this one block (packages/more-detail). */
-.ch-stl,
-.ch-stl-page {
-  --ch-stl-brass: color-mix(in srgb, var(--ch-hn-brass) 55%, var(--ch-brass-glyph));
-  --ch-stl-brass-ink: var(--ch-hn-brass);
-  --ch-stl-brass-rim: var(--ch-brass-glyph);
-}
-
 .ch-stl {
   display: grid;
   gap: var(--ch-space-4);
@@ -254,7 +245,7 @@
 }
 
 .ch-stl-trend__grid.is-zero {
-  stroke: var(--ch-ink-500);
+  stroke: var(--ch-brass-mark);
   stroke-dasharray: 4 4;
 }
 
@@ -286,7 +277,7 @@
 }
 
 .ch-stl-trend__pin path {
-  fill: var(--ch-stl-brass);
+  fill: var(--ch-brass-mark);
 }
 
 .ch-stl-trend__usual {
@@ -300,7 +291,7 @@
 }
 
 .ch-stl-trend__best {
-  fill: var(--ch-stl-brass);
+  fill: var(--ch-brass-mark);
   stroke: var(--ch-card-bg);
   stroke-width: 1.5;
 }
@@ -311,7 +302,7 @@
   height: 8px;
   margin-right: var(--ch-space-1);
   border-radius: 50%;
-  background: var(--ch-stl-brass);
+  background: var(--ch-brass-mark);
 }
 
 .ch-stl-trend__last circle {
@@ -388,7 +379,7 @@
   top: calc(-1 * var(--ch-space-1));
   bottom: calc(-1 * var(--ch-space-1));
   left: 50%;
-  border-left: 1px dashed var(--ch-ink-500);
+  border-left: 1px dashed var(--ch-brass-mark);
 }
 
 .ch-stl-legs__bar {
@@ -452,7 +443,7 @@
   }
 
   :is(.ch-stl-pillar, a.ch-stl-tile):hover {
-    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card-banded);
+    box-shadow: var(--ch-brass-elevation-hover);
   }
 
   .ch-stl-heat__t tr[data-ch-ledger-open]:hover > :is(th, td:not(.ch-stl-heat__c)),
@@ -524,7 +515,7 @@
   justify-self: start;
 }
 
-.ch-stl-pillar > :is(.ch-stl-spark, .ch-stl-meter) {
+.ch-stl-pillar > :is(.ch-stl-spark, .ch-br-meter) {
   grid-row: 4;
   align-self: center;
 }
@@ -565,12 +556,6 @@
   font: var(--ch-type-display-xl);
 }
 
-/* Straight in the card's column a meter keeps its own height. */
-.ch-stl-pillar > .ch-stl-meter {
-  flex: none;
-  width: 100%;
-}
-
 .ch-stl-pillar__sub {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
@@ -601,31 +586,13 @@
   white-space: nowrap;
 }
 
+.ch-stl-pillar__key .ch-br-meter {
+  flex-basis: 100%;
+  margin-block: 0;
+}
+
 .ch-stl-pillar__key small {
   font: var(--ch-type-caption);
-}
-
-.ch-stl-meter {
-  position: relative;
-  flex-basis: 100%;
-  height: 6px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-bg-subtle);
-}
-
-.ch-stl-meter__fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-text-secondary);
-}
-
-.ch-stl-meter__tour {
-  position: absolute;
-  top: calc(-1 * var(--ch-space-1));
-  width: 2px;
-  height: 12px;
-  background: var(--ch-ink-900);
 }
 
 /* Sparkline. */
@@ -669,7 +636,7 @@
 
 .ch-stl-pillar__best > :first-child {
   font-weight: var(--ch-fw-600);
-  color: var(--ch-stl-brass-ink);
+  color: var(--ch-brass-ink);
 }
 
 /* Heat table (SPEC 3). */
@@ -771,7 +738,7 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--ch-stl-brass);
+  border: 2px solid var(--ch-brass-mark);
   border-radius: var(--ch-radius-xs);
   /* A line of the card's own paper between the ring and the fill, so brass never lies on amber. */
   outline: 1px solid var(--ch-card-bg);
@@ -781,7 +748,7 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 
 .ch-stl-legend .is-best {
   box-sizing: border-box;
-  border: 2px solid var(--ch-stl-brass);
+  border: 2px solid var(--ch-brass-mark);
 }
 
 .ch-stl-heat__t tr[data-ch-ledger-open] {
@@ -851,21 +818,6 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   gap: var(--ch-space-2);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
-}
-
-/* The brass seat a card's icon sits in. It is the card's mark, never a value: a loss is always amber with its own word or sign. */
-.ch-stl-tile__ic,
-.ch-stl-seat {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  border: 1.5px solid var(--ch-stl-brass);
-  border-radius: var(--ch-radius-sm);
-  background: none;
-  color: var(--ch-stl-brass-ink);
 }
 
 /* The movers: one row a player, each its own link, a hairline between. */
@@ -1028,11 +980,6 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 
 .ch-stl-tiles.is-phone .ch-stl-tile__head {
   min-width: 0;
-}
-
-.ch-stl-tiles.is-phone .ch-stl-tile__ic {
-  width: 28px;
-  height: 28px;
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile__v,
@@ -1413,11 +1360,6 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
   font: var(--ch-type-headline);
 }
 
-.ch-stl-seat.is-on-green {
-  border-color: var(--ch-stl-brass-rim);
-  color: var(--ch-stl-brass-rim);
-}
-
 .ch-stl-start__chev {
   flex: none;
   margin-left: auto;
@@ -1441,7 +1383,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
 .ch-stl-start__v {
   font: var(--ch-type-figure-hero);
   letter-spacing: var(--ch-track-figure-hero);
-  color: var(--ch-stl-brass-rim);
+  color: var(--ch-brass-bright);
 }
 
 .ch-stl-start__who {
@@ -1495,8 +1437,8 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
 }
 
 .ch-stl-pips .is-posted {
-  border-color: var(--ch-stl-brass);
-  background: var(--ch-stl-brass);
+  border-color: var(--ch-brass-mark);
+  background: var(--ch-brass-mark);
 }
 
 .ch-stl-shots__n {
@@ -1563,8 +1505,8 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
 }
 
 .ch-stl-work__part.is-on {
-  border-color: var(--ch-stl-brass);
-  outline-color: var(--ch-stl-brass);
+  border-color: var(--ch-brass-mark);
+  outline-color: var(--ch-brass-mark);
 }
 
 .ch-stl-work__part h3 {
@@ -1692,27 +1634,19 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
   color: var(--ch-text-primary);
 }
 
-.ch-stl-when__rail,
-.ch-stl-save__rail {
+.ch-stl-when__rail {
   position: relative;
   height: 10px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-chart-track);
 }
 
-.ch-stl-when__rail > span,
-.ch-stl-save__rail > span {
+.ch-stl-when__rail > span {
   position: absolute;
   top: 0;
   bottom: 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-text-secondary);
-}
-
-.ch-stl-save__rail > span {
-  left: 0;
-  width: var(--ch-stl-at);
-  transform-origin: left center;
 }
 
 .ch-stl-when__rail > i {
@@ -1725,18 +1659,16 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
 
 /* The brass marker on a bar: the team's average, or the player with the most. The key under the rows says which. */
 .ch-stl-when__rail > i,
-.ch-stl-save__rail > i,
 .ch-stl-when__key > i,
 .ch-stl-putts__key > i {
   width: 4px;
   height: 18px;
   border: 1px solid var(--ch-card-bg);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-stl-brass);
+  background: var(--ch-brass-mark);
 }
 
-.ch-stl-when__rail > i,
-.ch-stl-save__rail > i {
+.ch-stl-when__rail > i {
   position: absolute;
   top: calc(-1 * var(--ch-space-1));
   transform: translateX(-50%);
@@ -1802,6 +1734,15 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
 
 .is-big .ch-stl-made .ch-sv-mix .ch-sv-mix-key.ch-sv-mix-key li > :not(b) {
   font: var(--ch-type-footnote);
+}
+
+/* More of these is worse, so their bars stay neutral: the shared green fill would read as a gain. */
+.ch-stl-save .ch-br-meter {
+  background: var(--ch-chart-track);
+}
+
+.ch-stl-save .ch-br-meter__fill {
+  background: var(--ch-text-secondary);
 }
 
 .ch-stl-save__i {
@@ -1902,7 +1843,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__leg.is-heat-gain {
   gap: var(--ch-space-3);
 }
 
-.ch-stl-putts__rate .ch-stl-meter {
+.ch-stl-putts__rate > span[aria-hidden] {
   flex: 0 1 140px;
 }
 
