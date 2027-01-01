@@ -109,7 +109,7 @@ Facts per page, from the manifests and the Bridge registry. Gate evidence lives 
 - Design: approved
 - Implementation: in_progress
 - Contract: complete; 22 of 25 categories have catalog contracts
-- Bridge: reserved; 250 IDs, 244 on an element or in code, 6 reserved
+- Bridge: reserved; 265 IDs, 259 on an element or in code, 6 reserved
 - Data: existing; 2 held plan(s)
 - Verification: partial
 - Docs: current
@@ -119,7 +119,7 @@ Facts per page, from the manifests and the Bridge registry. Gate evidence lives 
 - Design: approved
 - Implementation: in_progress
 - Contract: complete; 21 of 25 categories have catalog contracts
-- Bridge: reserved; 104 IDs, 92 on an element or in code, 11 reserved
+- Bridge: reserved; 110 IDs, 98 on an element or in code, 11 reserved
 - Data: existing; 0 held plan(s)
 - Verification: partial
 - Docs: current
@@ -149,7 +149,7 @@ Facts per page, from the manifests and the Bridge registry. Gate evidence lives 
 - Design: approved
 - Implementation: in_progress
 - Contract: partial; 18 of 25 categories have catalog contracts
-- Bridge: reserved; 130 IDs, 129 on an element or in code, 1 reserved
+- Bridge: reserved; 131 IDs, 130 on an element or in code, 1 reserved
 - Data: existing; 0 held plan(s)
 - Verification: partial
 - Docs: current
@@ -159,7 +159,7 @@ Facts per page, from the manifests and the Bridge registry. Gate evidence lives 
 - Design: approved
 - Implementation: in_progress
 - Contract: partial; 16 of 25 categories have catalog contracts
-- Bridge: reserved; 151 IDs, 142 on an element or in code, 5 reserved
+- Bridge: reserved; 159 IDs, 149 on an element or in code, 5 reserved
 - Data: held; 6 held plan(s)
 - Verification: partial
 - Docs: current

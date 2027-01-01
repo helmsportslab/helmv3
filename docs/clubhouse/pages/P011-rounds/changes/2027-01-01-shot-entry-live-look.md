@@ -16,8 +16,11 @@ Held items:     none
 - On New round, a round being scored and Saved on this device: the raised card with its gray edge and 14 px corners, the
   tan page, green title bands, the course on its own card in the bottom bar, and pop-ups that dim the page behind them
   without blurring it. Day and night, phone and desktop.
-- `styles/shot-entry.css` holds those values for a frame marked `data-ch-entry`. A shared value can change now without
-  changing shot entry.
+- `styles/shot-entry.css` holds those values for a frame marked `data-ch-entry`, their colors named `--ch-entry-*` in
+  `tokens.css`. A shared value can change now without changing shot entry.
+- The copy of a page that slides or fades away carries the mark too, and the iPhone date sheet opens inside the page's
+  frame, so both keep the look.
+- On a desk the redesign's light paper fades off the tan as New round opens.
 
 ### Kept from the newer app
 
@@ -28,5 +31,6 @@ Held items:     none
 
 ### Verification
 
-- `src/clubhouse/styles/__tests__/shot-entry-look.test.ts`.
+- `styles/__tests__/shot-entry-look.test.ts`, `__tests__/route-frame-own-tokens.test.tsx`,
+  `lib/__tests__/page-layer-scope.test.tsx` and the sheet's host in `__tests__/date-time-fields.test.tsx`.
 - Every step pictured beside release 374272ae1 on a production build, iPhone at 393 px.

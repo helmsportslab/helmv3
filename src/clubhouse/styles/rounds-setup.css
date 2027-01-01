@@ -2052,6 +2052,21 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 .ch-rsu-dock__s b {
   font-weight: 600;
 }
+/* The course in New round's bottom bar stands on its own small card (the live look, 1 Jan 2027). */
+.ch-root[data-ch-entry] .ch-frame-route .ch-rsu-dock__s {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-soft);
+}
+@media (forced-colors: active) {
+  .ch-root[data-ch-entry] .ch-frame-route .ch-rsu-dock__s {
+    outline: 1px solid CanvasText;
+  }
+}
 
 /* ---- The picker ---- */
 .ch-rsu-tee__bar i {

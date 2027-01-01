@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { pageLayer } from '../nav-motion';
+import { onShotEntryPage } from '../shot-entry-page';
 
 /** The copy of the page beneath a push carries the root's scope, so it is drawn by the page's own rules (31 Dec 2026). */
 const page = (extra = '') => {
@@ -15,9 +16,14 @@ describe('pageLayer', () => {
     const copy = pageLayer('ch-frame-under')!;
     expect([copy.dataset.chCrh, copy.dataset.chRole, copy.dataset.phoneHero]).toEqual(['on', 'coach', '']);
   });
-  it('leaves shot entry’s own page as it was', () => {
+  it('draws a copy of shot entry’s page by shot entry’s own rules, and is not taken for the page', () => {
     page('data-ch-entry=""');
     const copy = pageLayer('ch-frame-under')!;
+    expect(copy.hasAttribute('data-ch-entry')).toBe(true);
+    expect(onShotEntryPage()).toBe(true);
+    document.body.innerHTML = '';
+    document.body.append(copy);
+    expect(onShotEntryPage()).toBe(false);
     expect(copy.hasAttribute('data-ch-crh') || copy.hasAttribute('data-phone-hero')).toBe(false);
   });
 });

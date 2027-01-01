@@ -301,6 +301,19 @@ describe('on the phone', () => {
   }
   afterEach(() => phone(false));
 
+  it.each([true, false])('mounts its sheet in shot entry’s own frame, and at the root elsewhere (entry: %s)', async (entry) => {
+    phone(true);
+    const { container } = render(
+      <div className="ch-root" data-ui="clubhouse" data-ch-entry={entry ? '' : undefined}>
+        <div className="ch-frame-route" data-ui={entry ? 'clubhouse' : undefined}>
+          <DateHarness initial="2026-10-15" />
+        </div>
+      </div>,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: /Date/ }));
+    expect(container.querySelector('dialog')!.parentElement!.className).toBe(entry ? 'ch-frame-route' : 'ch-root');
+  });
+
   it('is a key that opens a sheet with the month, not a field to type in', async () => {
     phone(true);
     const user = userEvent.setup();

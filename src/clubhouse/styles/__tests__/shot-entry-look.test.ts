@@ -14,12 +14,22 @@ const rules: postcss.Rule[] = [];
 sheet.walkRules((r) => {
   if (r.parent?.type !== 'atrule' || (r.parent as postcss.AtRule).name !== 'keyframes') rules.push(r);
 });
+/** The colors' own names in tokens.css, day or night, so a held value reads as what is painted. */
+const named = (dark: boolean) => {
+  const out: Record<string, string> = {};
+  postcss.parse(css('styles/tokens.css')).walkDecls(/^--ch-entry-/, (d) => {
+    const night = (d.parent as postcss.Rule).selector.includes("[data-fw-theme='dark']");
+    if (dark || !night) out[d.prop] = d.value;
+  });
+  return out;
+};
 const held = (dark: boolean) => {
   const out: Record<string, string> = {};
+  const names = named(dark);
   for (const r of rules) {
     if (!r.selector.includes('.ch-df-pop')) continue;
     if (dark ? r.selector.includes(':not([data-fw-theme') : r.selector.startsWith("html[data-fw-theme='dark']")) continue;
-    r.walkDecls((d) => void (out[d.prop] = d.value));
+    r.walkDecls((d) => void (out[d.prop] = d.value.replace(/^var\((--ch-entry-[\w-]+)\)$/, (_, n: string) => names[n] ?? 'missing')));
   }
   return out;
 };
@@ -27,16 +37,24 @@ const held = (dark: boolean) => {
 describe('shot entry keeps the live look', () => {
   it('reaches no other page: every rule starts at a frame marked data-ch-entry', () => {
     expect(rules.length).toBeGreaterThan(8);
-    for (const r of rules) for (const s of r.selectors) expect(s).toMatch(/^(?:html(?:\[[^\]]+\]|:not\(\[[^\]]+\]\))? )?\.ch-root\[data-ch-entry\](?::not\(\[data-motion='off'\]\))? /);
+    for (const r of rules) for (const s of r.selectors) expect(s).toMatch(/^(?:html(?:\[[^\]]+\]|:not\(\[[^\]]+\]\))? )?\.ch-root\[data-ch-entry\](?:\[aria-hidden\])?(?::not\(\[data-motion='off'\]\))?(?: |$)/);
   });
 
   it('sets values inside the page, so the sidebar, top bar and bell keep the redesign', () => {
+    // Each selector that sets one of the app's own values ends inside the page, on the paper under it, or on a pop-up.
+    const inside = /(?:\.ch-df-pop\)|\.ch-frame-route\[data-smenu\]|\.ch-canvas|\[data-ch-entry\]\[aria-hidden\]|\.ch-modal--over:not\(\.ch-gl-dialog\))$/;
+    const chrome = /ch-(?:topbar|sidebar|nav|dock|bell|toast|strip|pbar)\b/;
     for (const r of rules) {
-      const tokens = r.nodes.some((n) => n.type === 'decl' && n.prop.startsWith('--ch-'));
-      if (tokens) expect(r.selector).toMatch(/\.ch-frame-route|\.ch-canvas$|\.ch-modal--over/);
+      const shared = r.nodes.some((n) => n.type === 'decl' && n.prop.startsWith('--ch-') && !n.prop.startsWith('--ch-entry-'));
+      for (const s of r.selectors) {
+        expect(s).not.toMatch(chrome);
+        if (shared) expect(s).toMatch(inside);
+      }
     }
-    const canvas = rules.find((r) => r.selector.endsWith('.ch-canvas'))!;
+    const canvas = rules.find((r) => r.selectors[0]!.endsWith('.ch-canvas'))!;
     expect(canvas.nodes.map((n) => (n as postcss.Declaration).prop)).toEqual(['--ch-workspace', '--ch-light-canvas', '--ch-page-paint']);
+    // The copy of the page a phone slides away stands on the same paper.
+    expect(canvas.selectors[1]).toMatch(/\[data-ch-entry\]\[aria-hidden\]$/);
   });
 
   it('holds the raised card with its gray edge, day and night', () => {
@@ -51,8 +69,10 @@ describe('shot entry keeps the live look', () => {
     }
     expect(day['--ch-page-top']).toBe('#dcd6c8');
     // A phone paints the page with this while it slides in; the canvas must be the same paper, or the page changes color on arrival.
-    const canvas = rules.find((r) => r.selector.endsWith('.ch-canvas'))!;
-    canvas.walkDecls('--ch-light-canvas', (d) => expect(day['--ch-light-canvas']).toBe(d.value));
+    const canvas = rules.find((r) => r.selectors[0]!.endsWith('.ch-canvas'))!;
+    canvas.walkDecls('--ch-light-canvas', (d) => expect(d.value).toBe('var(--ch-entry-light-canvas)'));
+    expect(day['--ch-light-canvas']).toBe('radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%)');
+    expect([...Object.values(day), ...Object.values(night)]).not.toContain('missing');
     expect(day['--ch-bg-page']).toBe('#c9c2b1');
   });
 
