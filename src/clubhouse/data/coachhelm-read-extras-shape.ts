@@ -18,6 +18,8 @@ import { per18 } from './stats-filter';
 export interface ReadRoundRow {
   id: string;
   round_date: string | null;
+  /** Practice is left out of a scoring average (`countsInAverages`). */
+  round_type?: string | null;
   holes_played: number | null;
   total_score: number | null;
   front_nine: number | null;

@@ -38,15 +38,17 @@ export const FORM_MIN = 3;
 const HALF = 5;
 
 export function toChFileForm(rounds: readonly ChRound[], role: 'coach' | 'player', zone: string): ChFileForm | null {
+  const ten = lastTenRounds(rounds);
   const { avg } = playerScoringAverage(rounds);
-  const drawn: ChFormRound[] = lastTenRounds(rounds)
+  const drawn: ChFormRound[] = ten
     .flatMap((r) =>
       r.total_score == null || r.score_to_par == null
         ? []
         : [{ id: r.id, date: fileDay(r.round_date, zone) ?? '', course: courseDisplayName(r) ?? 'Round', score: r.total_score, toPar: r.score_to_par, printed: formatToPar(r.score_to_par), href: rebuiltHref(`/golf/dashboard/rounds/${r.id}`, role) }],
     )
     .reverse();
-  if (avg == null || drawn.length < FORM_MIN) return null;
+  // A scored round with no par on file can't be drawn, and an average over rounds the card doesn't show would be wrong: no card then.
+  if (avg == null || drawn.length < FORM_MIN || drawn.length < ten.filter((r) => r.total_score != null).length) return null;
   const newest = drawn[drawn.length - 1]!;
   const best = drawn.reduce((a, b) => (b.toPar <= a.toPar ? b : a));
   return { average: formatAvg(avg), rounds: drawn, best: best.id === newest.id ? null : best, halves: halvesOf(drawn.map((r) => r.score)) };

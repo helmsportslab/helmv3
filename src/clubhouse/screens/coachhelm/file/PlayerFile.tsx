@@ -282,7 +282,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     field: data.failed.field && lens === 'coach' ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
     reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
     form: shown.form ? <FormCard form={shown.form} /> : null,
-    sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} reads={legReads} onOpen={setOpenRead} /></Swap> : null,
+    sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go, and the last rounds" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} reads={legReads} onOpen={setOpenRead} /></Swap> : null,
     working: (
       <Fold glide={glide} show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
         <WorkingCard list={data.lens?.working ?? []} onOpen={setOpenRead} />

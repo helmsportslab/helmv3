@@ -267,7 +267,7 @@ export function PlanCard({ plan, lens, first, onDrawn, ask }: { plan: ChFilePlan
           </div>
         ) : stage === 'none' ? (
           <div className="ch-hf-start">
-            <p className="cb-p">Your coach sets your focus from a read. Until then, start with the one at the top{ask ? ' and ask how to practice it' : ''}.</p>
+            <p className="cb-p">Your coach sets your focus from a read.{ask ? ' Until then, start with the one at the top and ask how to practice it.' : ''}</p>
             {ask === 'off' ? (
               <Button data-ctl="CTL-P013-464" variant="secondary" size="lg" disabled leftIcon={MessageCircleQuestion}>
                 Ask CoachHelm

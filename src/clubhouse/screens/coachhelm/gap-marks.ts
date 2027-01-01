@@ -17,6 +17,13 @@ export function pairGap(bars: readonly ChHelmBar[] | null | undefined): ReadGap 
   return { marks: [mark('you', weak), mark('tour', other)], higherBetter: true, percent: true };
 }
 
+/** One number of decimals for every mark: two where one would print different figures alike ("0.0" for both −0.04 and 0.03), none from ten up. */
+function placesFor(values: readonly number[]): 0 | 1 | 2 {
+  if (values.every((v) => Math.abs(v) >= 10)) return 0;
+  const alike = (places: number) => new Set(values).size > new Set(values.map((v) => formatFixed(v, places))).size;
+  return alike(1) && !alike(2) ? 2 : 1;
+}
+
 /**
  * The read's figures on the gap scale (GapScale.tsx): the player, and whichever of the team and the Tour is on file; a read about two of
  * the player's own rates draws those. Nothing is drawn for a figure that isn't there. `team` stands in only for a read that carries none
@@ -27,7 +34,8 @@ export function gapOf(i: ChInsight, who: string, team: number | null = null, tea
   const shown = c?.team ?? team;
   // A gap between two rates is in points ("23 pts"), never a rate of its own.
   const points = /\bpts?$/.test(i.value);
-  const fmt = (v: number) => `${formatFixed(v, c?.unit === '%' ? 0 : Math.abs(v) < 10 ? 1 : 0)}${points ? ' pts' : (c?.unit ?? '')}`;
+  const places = c?.unit === '%' ? 0 : placesFor([c?.own, shown, c?.tour].filter((v): v is number => v != null));
+  const fmt = (v: number) => `${formatFixed(v, places)}${points ? ' pts' : (c?.unit ?? '')}`;
   const pair = points && shown == null && c?.tour == null ? pairGap(i.evidence.bars) : null;
   if (pair) return pair;
   if (!c || c.own == null) return { marks: [{ id: 'you', label: who, value: 0, figure: i.evidence.gauge?.you ?? i.value }], higherBetter: true, percent: false };
@@ -42,19 +50,26 @@ export function gapOf(i: ChInsight, who: string, team: number | null = null, tea
   };
 }
 
+/** A figure back as the number it prints, so a difference is the one a reader gets by taking one printed figure from the other. */
+const printedValue = (figure: string): number => Number(figure.replace('\u2212', '-').replace(/[^\d.-]/g, ''));
+
 /**
- * How far the player stands from each figure they are read against, in words: "0.4 to the team, 0.8 to the Tour", or what they are ahead
- * by. A figure level with theirs as printed is in neither.
+ * How far the player stands from each figure on the scale, in words: "0.4 to the team, 0.8 to the Tour", or what they are ahead by. A
+ * figure level with theirs as printed is in neither.
  */
-export function gapWords(you: { value: number; display: string }, lines: ReadonlyArray<{ source: string; label: string; value: number }>, higherBetter: boolean): { toClose: string | null; ahead: string | null } {
-  const share = /%$/.test(you.display);
+export function gapWords(gap: ReadGap): { toClose: string | null; ahead: string | null } {
+  const you = gap.marks.find((m) => m.id === 'you');
+  if (!you) return { toClose: null, ahead: null };
+  const own = printedValue(you.figure);
+  const places = you.figure.match(/\.(\d+)/)?.[1]?.length ?? 0;
+  const unit = /%$|\bpts$/.test(you.figure) ? ' pts' : '';
   const say = (behind: boolean, word: 'to' | 'on') =>
-    lines
-      .flatMap((l) => {
-        const by = higherBetter ? l.value - you.value : you.value - l.value;
-        const printed = formatFixed(Math.abs(by), share ? 0 : 1);
-        if (Number(printed) === 0 || by > 0 !== behind) return [];
-        return [`${printed}${share ? ' pts' : ''} ${word} the ${l.source === 'team_pool' ? 'team' : l.label}`];
+    gap.marks
+      .flatMap((m) => {
+        if (m.id === 'you') return [];
+        const theirs = printedValue(m.figure);
+        const by = Number((gap.higherBetter ? theirs - own : own - theirs).toFixed(places));
+        return by === 0 || by > 0 !== behind ? [] : [`${formatFixed(Math.abs(by), places)}${unit} ${word} the ${m.id === 'team' ? 'team' : 'Tour'}`];
       })
       .join(', ') || null;
   return { toClose: say(true, 'to'), ahead: say(false, 'on') };

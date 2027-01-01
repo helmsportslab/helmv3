@@ -19,8 +19,8 @@ import { SerifText } from '../../../ui/SerifText';
 import { Tile } from '../../../ui/Tile';
 import { ReadAnswer } from '../ReadAnswer';
 import { AreaSeat } from '../AreaSeat';
-import { gapWords, pairGap } from '../gap-marks';
-import { GapScale, type GapMark } from '../GapScale';
+import { gapOf, gapWords } from '../gap-marks';
+import { GapScale } from '../GapScale';
 import { pinsOf, ScorePins } from '../ScorePins';
 import type { ChReadAnswers } from '../use-read-answers';
 
@@ -107,15 +107,7 @@ export function ReadHead({ d, voice, pictures = true }: { d: ChReadDetail; voice
   const coach = voice.role === 'coach';
   const cause = b.engine?.cause;
   const n = d.four.next;
-  const ladder = pictures ? d.headline.ladder : null;
-  const marks: GapMark[] = ladder
-    ? [
-        { id: 'you', label: ladder.you.label, value: ladder.you.value, figure: ladder.you.display },
-        ...ladder.lines.slice(0, 2).map((l) => ({ id: l.source === 'team_pool' ? ('team' as const) : ('tour' as const), label: l.label, value: l.value, figure: l.display })),
-      ]
-    : [];
-  // A read about two of the player's own rates has no ladder: those two are its scale.
-  const pair = pictures && !ladder ? pairGap(b.evidence.bars) : null;
+  const gap = pictures ? gapOf(b, voice.role === 'coach' ? voice.first : 'You') : null;
   const pill = coach
     ? { cls: d.stanceCls, word: d.stance }
     : b.assigned === 'active'
@@ -140,14 +132,9 @@ export function ReadHead({ d, voice, pictures = true }: { d: ChReadDetail; voice
           </p>
         </div>
       )}
-      {pair && (
+      {gap && gap.marks.length > 1 && (
         <div className="ch-hr-gap">
-          <GapScale {...pair} />
-        </div>
-      )}
-      {marks.length > 1 && (
-        <div className="ch-hr-gap">
-          <GapScale marks={marks} higherBetter={b.compare?.higherBetter ?? d.trend?.lowerBetter === false} percent={/%$/.test(ladder?.you.display ?? '')} />
+          <GapScale {...gap} />
         </div>
       )}
       <dl className="ch-hd-read">
@@ -193,7 +180,7 @@ export function ReadHead({ d, voice, pictures = true }: { d: ChReadDetail; voice
 export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVoice; pictures: boolean }) {
   const b = d.insight;
   const ev = b.evidence;
-  const ladder = pictures ? d.headline.ladder : null;
+  const gap = pictures ? gapOf(b, 'You') : null;
   const chips = [ev.sample, ev.window, ev.read?.word].filter((x): x is string => !!x);
   const foot = chips.length > 0 && (
     <div className="ch-hl-ev__f">
@@ -205,8 +192,10 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
     </div>
   );
   // The figures themselves stand on the scale in the head; what each comparison was made from is said here.
-  const made = ladder?.lines.filter((l) => l.note) ?? [];
-  const apart = ladder ? gapWords(ladder.you, ladder.lines, b.compare?.higherBetter ?? d.trend?.lowerBetter === false) : null;
+  const made = (pictures && d.headline.ladder?.lines.filter((l) => l.note && l.source === 'team_pool')) || [];
+  // Two of the player's own rates have no one to catch: the figure above is their gap already.
+  const against = gap?.marks[0]?.label === 'You' ? gap : null;
+  const apart = against ? gapWords(against) : null;
   return (
     <Card sec="measured" title="What was measured">
       <div className={'ch-hd-meas ' + (b.kind === 'strength' ? 'is-gain' : 'is-warn')}>
@@ -216,7 +205,7 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
         </div>
         {d.measured.span && <p className="ch-hd-meas__s ch-num">{d.measured.span}</p>}
       </div>
-      {pictures && ladder && ev.bars && (
+      {pictures && ev.bars && against && (
         <div className="ch-hl-ev">
           <span className="ch-hl-ev__l">{voice.role === 'coach' ? 'The gap, same distance' : 'Your gap, same distance'}</span>
           <Bars rows={ev.bars.map((x) => ({ key: x.label, label: x.label, width: x.pct, weak: x.weak, value: `${Math.round(x.pct)}%` }))} />
@@ -299,6 +288,7 @@ export function Moved({ d }: { d: ChReadDetail }) {
               label={`${t.label}. ${w.said}.${t.lowerBetter === true ? ' Lower is better, so the line rises as it improves.' : ''}`}
               points={vals.map((y, i) => ({ x: w.days?.[i] || String(i + 1), y }))}
               readout={(i) => `${w.days?.[i] || `Round ${i + 1}`}: ${w.printed?.[i] ?? vals[i]}`}
+              format={(v) => (/%$/.test(w.printed?.[0] ?? '') ? `${Math.round(v)}%` : formatFixed(v, Number.isInteger(v) ? 0 : 1))}
               lowerIsBetter={t.lowerBetter === true}
               baseline={t.ref ? { value: t.ref.value, label: `${t.ref.label} ${t.ref.display}`, dashed: true } : undefined}
               ends="spread"
@@ -328,7 +318,7 @@ export function Scorecard({ d }: { d: ChReadDetail }) {
   const lo = Math.min(...all);
   const hi = Math.max(...all);
   const at = (v: number) => `${(hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100).toFixed(2)}%`;
-  const apart = formatFixed(Math.abs(s.worse.average - s.better.average), 1);
+  const apart = formatFixed(Math.abs(Number(s.worse.printed) - Number(s.better.printed)), 1);
   const lane = (key: 'better' | 'worse', label: string) => (
     <div className={`is-${key}`}>
       <dt>
@@ -348,7 +338,7 @@ export function Scorecard({ d }: { d: ChReadDetail }) {
     </div>
   );
   return (
-    <Card sec="score" title="On the scorecard" aside="Scoring average">
+    <Card sec="score" title="On the scorecard" aside="Scoring average, all rounds">
       <dl className="ch-hr-score">
         {lane('better', `Better than ${s.usual}`)}
         {lane('worse', `Worse than ${s.usual}`)}

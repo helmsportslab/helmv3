@@ -191,6 +191,8 @@ export function ReadPanel({
   // One worth for a read: the file's host hands over the read's own deep figure; the board reads the same function's from its themes.
   const boardWorth = useContext(ReadWorthContext);
   const worth = deep ? deep.closes : (boardWorth.byRead?.[read.id] ?? null);
+  // With no number to close to, the read's own estimate, as the row that opened this says it.
+  const about = Number(deep?.read?.what.strokes?.value) || 0;
   const worthPending = !deep && boardWorth.pending;
   return (
     <>
@@ -205,6 +207,8 @@ export function ReadPanel({
         {/* Last, with its place held while it is on its way, so the badges before it never move when it lands. */}
         {worth ? (
           <Badge tone="warning">{worthWords(worth)}</Badge>
+        ) : about > 0 ? (
+          <Badge tone="warning">Worth about {formatFixed(about, 1)} a round</Badge>
         ) : (
           worthPending && (
             <span className="ev__hold" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { formatFixed, formatToPar } from '../lib/format';
 import { getMetricRenderConfig } from '@/lib/coachhelm/v3/standing/metric-config';
+import { countsInAverages } from './round-scope';
 import { deltaTone, diffSe, meanSe } from '../lib/stats-signal';
 import { fileDay } from './coachhelm-file-shape';
 import { dayOf, refreshedDay } from './coachhelm-classify';
@@ -323,20 +324,20 @@ function figureOf(ev: EvidenceInsight['evidence'], v: number): string {
 
 /** Rounds a side of the split needs before its average is printed. */
 export const SCORE_SIDE_MIN = 4;
-/** Metrics that are the score itself, or a count of its parts: splitting the score by them only says the score again. */
-const IS_SCORE = /scor|par_?\d|bird|bogey|eagle|sg_total|strokes_gained_total/i;
+/** Metrics that are the score itself, or a count of its parts (a big number is one): splitting the score by them only says the score again. */
+const IS_SCORE = /scor|big_number|par_?\d|bird|bogey|eagle|sg_total|strokes_gained_total/i;
 
 /**
  * The scorecard either side of the player's own usual: the eighteen-hole rounds where the read's metric was better than its figure over
  * all of them, and the rounds where it was worse, each with its scoring average. Two averages and their counts, no claim about cause.
- * A round level with the usual is on neither side.
+ * A round level with the usual is on neither side, and practice is in neither, as in every other scoring average (`countsInAverages`).
  */
 export function scoreSplit(raw: EvidenceInsight, extras: ChReadExtras): ChReadScore | null {
   if (IS_SCORE.test(raw.evidence.metric)) return null;
   const dir = raw.evidence.polarity ?? getMetricRenderConfig(raw.evidence.metric)?.direction;
   const got = readPoints(raw.evidence.metric, extras);
   if (!got || (dir !== 'lower_better' && dir !== 'higher_better')) return null;
-  const scores = new Map(extras.rounds.filter((r) => (r.holes_played ?? 18) === 18 && r.total_score != null).map((r) => [r.id, r.total_score as number]));
+  const scores = new Map(extras.rounds.filter((r) => (r.holes_played ?? 18) === 18 && r.total_score != null && countsInAverages({ round_type: r.round_type ?? null })).map((r) => [r.id, r.total_score as number]));
   const points = got.points.filter((p) => scores.has(p.id));
   const usual = windowFigure(got.def, points);
   if (usual == null) return null;
@@ -406,7 +407,6 @@ export function toChReadDetail(raw: EvidenceInsight, deep: ChDeepInsight, role: 
     rows.push({ k: 'Shot record', have: checked.holes_with_full_record ?? 0, need: checked.of, text: `${checked.holes_with_full_record ?? 0} of ${checked.of} holes${miss > 0 && checked.fields_missing?.[0] ? `, ${checked.fields_missing[0]} missing on ${miss}` : ''}` });
   }
   const movement = (raw.metadata as { movement?: { from: number; to: number } } | null)?.movement;
-  const tourLine = (ev.comparison as { lines?: Array<{ source?: string; label?: string; value?: number }> } | undefined)?.lines?.find((l) => l.source === 'tour');
   const theme = themes[deep.cat] ?? null;
   const funnelAllowed = role === 'coach' || calls.playerFunnel;
   const funnel = funnelAllowed ? funnelOf(diagnosis?.basis?.narrowing) : null;
@@ -414,9 +414,13 @@ export function toChReadDetail(raw: EvidenceInsight, deep: ChDeepInsight, role: 
   const playerSteps = funnel?.steps.filter((s) => !namesWithheldArm(`${s.label} ${s.statement}`, ev)) ?? [];
   // The team pool is the coach's. A player's What line is already built without it (`toChRead`), and the board card's pooled figure
   // (`compare.team`, the coach's read sheet) is not on their copy.
-  const insight: ChInsight = role === 'player' && base.compare?.team != null ? { ...base, compare: { ...base.compare, team: null } } : base;
+  // A coach's keeps the pool its stored line names, so the scale and the line under it ("from 340 approaches, 9 teammates") are one figure.
+  const ladder = calls.pictures ? benchmarkLadder(ev, role === 'coach' ? first : 'You', calls, role) : null;
+  const pool = role === 'coach' ? (base.compare?.team ?? ladder?.lines.find((l) => l.source === 'team_pool')?.value ?? null) : null;
+  const insight: ChInsight = base.compare && base.compare.team !== pool ? { ...base, compare: { ...base.compare, team: pool } } : base;
   const w = deep.read.what;
-  const tourRef = tourLine?.value != null ? { label: tourLine.label ?? tour, value: tourLine.value } : base.compare?.tour != null ? { label: tour, value: base.compare.tour } : null;
+  // Only a Tour figure for this same metric (`tourBarOf`): a stored comparison line can hold another measure (a penalty in strokes beside a share).
+  const tourRef = base.compare?.tour != null ? { label: tour, value: base.compare.tour } : null;
   const { trend, noteOf } = trendOf(raw, base.evidence.label || raw.evidence.metric_label, tourRef, calls.pictures ? extras : null);
   const builtCause = readCauseOf(cause, deep.where, role, support?.range ?? null);
   // A count a round over a sample of rounds (the penalty read) whose own figure is the cause's events over those rounds (1.1 over 21
@@ -454,7 +458,7 @@ export function toChReadDetail(raw: EvidenceInsight, deep: ChDeepInsight, role: 
       lede: base.lede,
       value: base.value,
       valueNote: base.valueUnit,
-      ladder: calls.pictures ? benchmarkLadder(ev, role === 'coach' ? first : 'You', calls, role) : null,
+      ladder,
       worth: deep.closes ? { strokes: deep.closes.strokes, to: WORTH_TO[deep.closes.anchor] ?? 'self', estimated: base.stakes != null } : null,
       foot: { sample: base.evidence.sample, firm: base.evidence.read?.word ?? null, rung: role === 'coach' ? (support?.word ?? null) : null, through: base.evidence.asOf },
       stale: base.stale ? `A newer round (${base.stale.newestRound}) is not in this read yet. It is re-read overnight.` : null,
@@ -469,7 +473,7 @@ export function toChReadDetail(raw: EvidenceInsight, deep: ChDeepInsight, role: 
       checked: checkedLabels(diagnosis?.basis?.checked, role),
       rung: role === 'coach' && support?.word ? { word: support.word, range: support.range ?? null } : null,
     },
-    moved: movement && deep.movement ? { from: movement.from, to: movement.to, text: deep.movement.text, tone: String(deep.movement.tone), ref: tourLine?.value != null ? { label: tourLine.label ?? 'Tour', value: tourLine.value } : null, theme, through: base.evidence.asOf } : null,
+    moved: movement && deep.movement ? { from: movement.from, to: movement.to, text: deep.movement.text, tone: String(deep.movement.tone), ref: tourRef, theme, through: base.evidence.asOf } : null,
     trend,
     score: calls.pictures && extras ? scoreSplit(raw, extras) : null,
     rounds: {

@@ -121,7 +121,8 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   const lost = [data.failed.plan && 'Your plan', data.failed.field && 'Last round in context', data.failed.sg && 'Where the strokes go'].filter((x): x is string => !!x);
   const covered = lost.length > 1 && !empty;
   const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" ask={cards.feat ? askAboutReadHref({ insightId: cards.feat.base.id, title: cards.feat.base.title }) : null} />;
-  const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} reads={[...(cards.feat ? [cards.feat] : []), ...cards.reads]} onOpen={setOpenRead} /> : null;
+  // The strokes and the last rounds are one read of the rounds, so its failure is one card that names both.
+  const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go, and your last rounds" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} reads={[...(cards.feat ? [cards.feat] : []), ...cards.reads]} onOpen={setOpenRead} /> : null;
   const fieldCard = data.failed.field ? <PartFailed key="f" covered={covered} title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
   const formCard = cards.form ? <FormCard key="form" form={cards.form} /> : null;
   const left = [planCard, formCard];

@@ -37,12 +37,25 @@ describe('the figures a read puts on the scale', () => {
   });
 
   it('says how far is left and how far ahead, and leaves out a figure level as printed', () => {
-    const team = { source: 'team_pool', label: 'Team pool', value: 0.7 };
-    const tour = { source: 'tour', label: 'LPGA Tour', value: 0.3 };
-    expect(gapWords({ value: 1.1, display: '1.1' }, [team, tour], false)).toEqual({ toClose: '0.4 to the team, 0.8 to the LPGA Tour', ahead: null });
-    expect(gapWords({ value: 0.5, display: '0.5' }, [team, tour], false)).toEqual({ toClose: '0.2 to the LPGA Tour', ahead: '0.2 on the team' });
-    expect(gapWords({ value: 43, display: '43%' }, [{ ...tour, value: 54 }], true)).toEqual({ toClose: '11 pts to the LPGA Tour', ahead: null });
-    expect(gapWords({ value: 0.71, display: '0.7' }, [team], false)).toEqual({ toClose: null, ahead: null });
+    const at = (own: number, team: number | null, tour: number | null, higherBetter = false, unit = '') => gapWords(gapOf(read({ value: String(own), compare: { own, team, tour, higherBetter, unit } }), 'You'));
+    expect(at(1.1, 0.7, 0.3)).toEqual({ toClose: '0.4 to the team, 0.8 to the Tour', ahead: null });
+    expect(at(0.5, 0.7, 0.3)).toEqual({ toClose: '0.2 to the Tour', ahead: '0.2 on the team' });
+    expect(at(43, null, 54, true, '%')).toEqual({ toClose: '11 pts to the Tour', ahead: null });
+  });
+
+  it('takes one printed figure from the other, so the words agree with the scale', () => {
+    const at = (own: number, tour: number, higherBetter: boolean, unit = '') => {
+      const gap = gapOf(read({ value: String(own), compare: { own, team: null, tour, higherBetter, unit } }), 'You');
+      return [...gap.marks.map((m) => m.figure), gapWords(gap).toClose];
+    };
+    expect(at(43.6, 54.4, true, '%')).toEqual(['44%', '54%', '10 pts to the Tour']);
+    expect(at(33.6, 28.4, false)).toEqual(['34', '28', '6 to the Tour']);
+  });
+
+  it('prints two decimals where one would print different figures alike', () => {
+    const gap = gapOf(read({ value: '-0.04', compare: { own: -0.04, team: 0.03, tour: 0, higherBetter: true, unit: '' } }), 'You');
+    expect(gap.marks.map((m) => m.figure)).toEqual(['\u22120.04', '0.03', '0.00']);
+    expect(gapWords(gap).toClose).toBe('0.07 to the team, 0.04 to the Tour');
   });
 });
 

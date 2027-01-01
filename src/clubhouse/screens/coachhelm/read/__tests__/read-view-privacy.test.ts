@@ -311,6 +311,17 @@ describe('a player’s read never carries the team pool, a teammate or a coach-o
     expect(toChReadDetail(only, deep, 'player', 'You', ON, {}).headline.ladder).toBeNull();
   });
 
+  it('a stored line that measures something else is never drawn as the Tour’s figure for this read', () => {
+    const row = pooled();
+    const share = { ...row, evidence: { ...row.evidence, metric: 'tee_fairway_rough_exposure', unit: 'percent', your_value: 54, comparison_source: 'self_other', comparison_value: null, secondary_source: null, comparison: { lines: [{ source: 'tour', label: 'Tour rough penalty (strokes per shot)', value: 0.24 }] } } } as unknown as EvidenceInsight;
+    const base = toChInsight(share, { tour: null, viewer: { role: 'player' } });
+    const deep = toChDeepInsight(share, base, { rounds: new Map(), focusAreas: [], goals: [], themes: null }, (s) => s, 'player');
+    const d = toChReadDetail(share, deep, 'player', 'You', ON, {});
+    expect(d.insight.compare?.tour ?? null).toBeNull();
+    expect(d.trend?.ref ?? null).toBeNull();
+    expect(d.moved?.ref ?? null).toBeNull();
+  });
+
   it('every preview read, as the player gets it, passes the same search (the preview runs with the pool call on)', () => {
     for (const q of ['penalties', 'putts', 'approach']) {
       const coach = JSON.stringify(previewReadView(q, 'coach'));

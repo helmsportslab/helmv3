@@ -10,7 +10,7 @@ import { seasonStartDate } from './season';
 const ROUNDS_READ = 200;
 
 const ROUND_COLUMNS =
-  'id, round_date, holes_played, total_score, front_nine, back_nine, total_putts, score_to_par, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, total_penalties';
+  'id, round_date, round_type, holes_played, total_score, front_nine, back_nine, total_putts, score_to_par, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting, total_penalties';
 const CACHE_COLUMNS =
   'round_id, strokes_gained_total, penalty_strokes, greens_hit, greens_total, fairways_hit, fairways_total, sand_saves, sand_attempts, scrambles_converted, scramble_attempts, eagles, birdies, pars, bogeys, double_bogeys, triple_plus';
 

@@ -155,8 +155,8 @@ describe('the read’s own rounds, read beside it', () => {
   });
 
   describe('the scorecard either side of the usual', () => {
-    const load = async (scores: readonly number[], penalties: readonly number[], over: Partial<InsightEvidence> = {}) => {
-      const rows = scores.map((total_score, i) => ({ ...SERIES[0]!, id: `s${i + 1}`, round_date: `2026-09-${String(i + 1).padStart(2, '0')}`, total_score, score_to_par: total_score - 72, total_penalties: penalties[i] }));
+    const load = async (scores: readonly number[], penalties: readonly number[], over: Partial<InsightEvidence> = {}, practice: readonly number[] = []) => {
+      const rows = scores.map((total_score, i) => ({ ...SERIES[0]!, id: `s${i + 1}`, round_date: `2026-09-${String(i + 1).padStart(2, '0')}`, total_score, score_to_par: total_score - 72, total_penalties: penalties[i], round_type: practice.includes(i) ? 'practice' : 'tournament' }));
       tables.current.golf_rounds = { data: rows };
       tables.current.golf_round_stats_cache = { data: rows.map((r) => ({ round_id: r.id, strokes_gained_total: 0.4, penalty_strokes: r.total_penalties })) };
       delivery.coach.mockResolvedValue([read({ source_round_ids: ['s1'], ...over })]);
@@ -175,6 +175,15 @@ describe('the read’s own rounds, read beside it', () => {
     it('leaves out a round level with the usual, and says nothing with fewer than four on a side', async () => {
       expect(await load([71, 72, 71, 72, 79, 80, 79, 75], [0, 0, 0, 0, 2, 2, 2, 0])).toBeNull();
       expect((await load([71, 72, 71, 72, 60, 79, 80, 79, 80], [0, 0, 0, 0, 1, 2, 2, 2, 2]))?.better.rounds).toBe(4);
+    });
+
+    it('leaves practice out, as every scoring average does', async () => {
+      const got = await load([71, 72, 71, 72, 79, 80, 79, 80, 64, 64], [0, 0, 0, 0, 2, 2, 2, 2, 0, 0], {}, [8, 9]);
+      expect(got).toMatchObject({ better: { rounds: 4, printed: '71.5' }, worse: { rounds: 4 } });
+    });
+
+    it('is not drawn for a count of the score’s own parts', async () => {
+      expect(await load([71, 72, 71, 72, 79, 80, 79, 80], [0, 0, 0, 0, 2, 2, 2, 2], { metric: 'big_number_rate' })).toBeNull();
     });
   });
 

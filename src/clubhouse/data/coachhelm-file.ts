@@ -455,15 +455,15 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
     // Team stats' team figure over the roster's same window. The lens is the player's page, so it carries no team figure.
     const mine = sgRounds ? playerStrokesGained(sgRounds.rounds.filter((r) => r.player_id === scope.playerId)) : null;
     const sg = sgRounds && mine ? { ...toChFileSgOver(mine, teamLastTenStrokesGained(sgRounds.rounds, sgRounds.roster), { you: false, first }), mix: sgRounds.mix } : null;
-    const form = (role: 'coach' | 'player') => (sgRounds ? toChFileForm(sgRounds.rounds.filter((r) => r.player_id === scope.playerId), role, zone) : undefined);
+    const form = sgRounds ? toChFileForm(sgRounds.rounds.filter((r) => r.player_id === scope.playerId), 'coach', zone) : undefined;
     const lensSg = sgRounds && mine ? { ...toChFileSgOver(mine, null, { you: true, first }), mix: sgRounds.mix } : null;
     // The standing rows' own window, for the two places the file still shows a standing figure: the featured read's Team cell
     // (when the read carries no team figure) and the link to the Standing page.
     const basis = rowsRead.ok ? (rowsRead.window === 'season' ? 'this season' : 'all time') : null;
     const from = readsFrom(scope.lastRound, zone);
-    const cards: ChFileCards = { from, ...coachCards(list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, form: form('coach'), intent: intent ?? null, track: track ?? null };
+    const cards: ChFileCards = { from, ...coachCards(list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, form, intent: intent ?? null, track: track ?? null };
     // No last round in context: a player's own sign-in can't read teammates' rounds, so their page never has that card.
-    const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: null, form: form('coach') } : null;
+    const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: null, form } : null;
     const failed: ChPlayerFile['failed'] = {
       ...(sgRounds === null ? { sg: true as const } : {}),
       ...(plan === null ? { plan: true as const } : {}),
