@@ -3730,12 +3730,6 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-ws.is-desk .ch-ws-facts > dl + .ch-hd-days .ch-hd-subhead {
   margin-block-start: 0;
 }
-.ch-hn-qi.is-done .ch-hn-words {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-}
 /* Largest text on the narrowest phone: a name keeps the row; the initials and the count, which the line says, step aside. */
 .ch-hd-waiting {
   container-type: inline-size;
