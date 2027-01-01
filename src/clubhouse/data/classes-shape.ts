@@ -532,15 +532,19 @@ export interface ChTeamEvent {
   endMin: number;
   allDay: boolean;
   where: string | null;
+  /** Saved with no end: it is drawn an hour long, and no end is ever said. */
+  noEnd?: boolean;
 }
 
 export interface ChWeek {
   /** Monday to Sunday of the week that holds today. */
   dates: string[];
-  /** The team's events that touch those days, cancelled ones and classes left out. */
+  /** The team's events that touch those days and the two weeks after, cancelled ones and classes left out. */
   events: ChTeamEvent[];
   /** The events didn't load: overlaps are unknown, never "none". */
   error: boolean;
+  /** The last day `events` covers, when it was read past this week. */
+  through?: string;
 }
 
 export interface ChConflict {
@@ -584,7 +588,10 @@ export function toTeamEvent(r: ChEventRow, timeZone: string): ChTeamEvent | null
   }
   const a = zonedParts(r.start_time, timeZone);
   const b = r.end_time ? zonedParts(r.end_time, timeZone) : a;
-  return { ...base, startDate: a.date, startMin: a.minutes, endDate: b.date, endMin: b.minutes, allDay: false };
+  const noEnd = b.date < a.date || (b.date === a.date && b.minutes <= a.minutes);
+  // One that ends at midnight exactly holds nothing of the next day, as Calendar has it.
+  const midnight = b.minutes === 0 && b.date > a.date;
+  return { ...base, startDate: a.date, startMin: a.minutes, endDate: midnight ? addDays(b.date, -1) : b.date, endMin: midnight ? 1440 : b.minutes, allDay: false, ...(noEnd && { noEnd }) };
 }
 
 /** Monday to Sunday of the week that holds `todayIso`. */
@@ -979,5 +986,7 @@ export interface ChClassesPage {
   /** The terms the coach has saved: a class ends with its own (classes-02). None saved, or not read: the usual dates. */
   teamTerms?: TeamTermDates[];
   /** The team's zone and day, so a page left open reads again at the team's midnight. Used behind the lane's flag. */
-  clock?: { tz: string; day: string };
+  clock?: { tz: string; day: string; /** Minutes after midnight there when this was read, so the server and the first paint name the same next class. */ minute?: number };
+  /** The trips, tournaments and qualifiers from today to the term's last day. Absent in a page built without the read. */
+  ahead?: import('./classes-week').ChAhead;
 }

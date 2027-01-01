@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, daysLabel, groupConflicts, importKey, inOwnTerm, meetsOn, orderClasses, sameTerm, shortDay, splitByTerm, syncStartFor, termNamer, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
+import { ChevronDown, Ellipsis, GraduationCap, Plus, Trash2, TriangleAlert, Upload, UserRoundCheck } from 'lucide-react';
+import { clashLines, classClashes, classNameOf, conflictsOf, daysLabel, groupConflicts, importKey, inOwnTerm, meetsOn, orderClasses, sameTerm, shortDay, splitByTerm, syncStartFor, termNamer, termUnderWay, toChClass, zonedParts, type ChClass, type ChClassesPage, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { refetchMyClassDay } from '../../lib/use-class-day';
@@ -19,6 +19,10 @@ import { ClassStatusPanel } from './ClassStatusPanel';
 import type { ChClassStatusWrites } from './class-status-writes';
 import { ClassForm } from './ClassForm';
 import { ImportSchedule, notAddedLine, type ChImported } from './ImportSchedule';
+import { ExamsTile, LeftLine, NextUp, OpenTile, TripsTile, WeekTile } from './ClassesWeek';
+import { useExams } from './exams';
+import { useNow } from '../../lib/use-now';
+import { comingUp, daysAhead, isAway, meetingsLeft, termWeeks, tripClasses, weekGrid, weekShown, type ChTrip } from '../../data/classes-week';
 import { ClassCard, CoachNote, SyncStatus, timetableDays } from './parts';
 import { noteOwn, withOwnChanges, type OwnChanges } from './own-changes';
 import { newClassId, type ChClassesWrites, type ChRemoveAllData, type ChSyncFrom } from './writes';
@@ -36,6 +40,7 @@ import { OverlapsCardCrh, TermCard, TodayCard } from './ClassesCrh';
 import { ListPresence } from '../../ui/ListPresence';
 import { useToast } from '../../ui/Toast';
 
+const NO_TRIPS: readonly ChTrip[] = [];
 const label = (c: { code: string; name: string }) => c.code || c.name;
 
 /**
@@ -70,6 +75,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   // The newest version of each class sent to the calendar. A sync of an older one that lands late proves nothing about the newer.
   const latest = useRef(new Map<string, ChClass>());
   const [openId, setOpenId] = useState<string | null>(null);
+  // The class whose exam form opens with it (the Exams card's Add exam).
+  const [examFor, setExamFor] = useState<string | null>(null);
   // `id` is the new class's row id, made when the sheet opens: a retry, or a second tap on Add after an answer was lost, reaches the same row.
   const [form, setForm] = useState<{ editing: ChClass | null; id: string } | null>(null);
   // Read as the form closes, when `form` is already empty.
@@ -98,7 +105,21 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     setUnplaced(add);
   }, [data.offCalendar]);
 
-  const { term, week, todayIso } = data;
+  const { term, todayIso } = data;
+  const trips: readonly ChTrip[] = data.ahead?.trips ?? NO_TRIPS;
+  // The week with the trips Team Hub holds: one with no event of its own is as much in the way of a class as one with.
+  const week = useMemo(() => {
+    if (data.week.error) return data.week;
+    const last = data.week.through ?? data.week.dates.at(-1)!;
+    const away = trips.filter((t) => t.startDate <= last && t.endDate >= data.week.dates[0]!);
+    const ids = new Set(away.map((t) => t.id));
+    return { ...data.week, events: [...data.week.events.filter((e) => !ids.has(e.id)), ...away].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.startMin - b.startMin) };
+  }, [data.week, trips]);
+  // Now on the team's clock. The server's own minute until the page is live, and a page left open past midnight keeps the old day until it reads again.
+  const live = useNow(60_000, { onVisible: true });
+  const zoned = live && data.clock ? zonedParts(live.toISOString(), data.clock.tz) : null;
+  const minute = zoned ? (zoned.date === todayIso ? zoned.minutes : 1439) : (data.clock?.minute ?? null);
+  const { exams, ready: examsReady, failed: examsFailed, loading: examsLoading, reload: reloadExams } = useExams(statusWrites, todayIso, !data.classes.error);
   // A saved row under the page's own name for its term, as the load gives them.
   const termName = useMemo(() => termNamer(term, data.teamTerms), [term, data.teamTerms]);
   const own = (row: ChClassRow) => inOwnTerm(toChClass(row, 'mist'), termName);
@@ -390,14 +411,18 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   // ── What the sheets and cards need ─────────────────────────────────────────
   // The page is about one term: its heading, its list, its overlaps and Delete all count this term's classes. The rest are listed under it.
   const shelf = useMemo(() => splitByTerm(classes, term, data.teamTerms), [classes, term, data.teamTerms]);
-  const conflicts = useMemo(
-    () =>
-      week.error
-        ? []
-        : conflictsOf(shelf.now, week.events, week.dates, (c, day) => meetsOn(c, day, term, data.teamTerms)),
-    [shelf, week, term, data.teamTerms],
-  );
+  // What the timetable, its overlaps and open time are worked out from. Once nothing is left of this week they are about the next one.
+  const source = useMemo(() => ({ classes: shelf.now, events: week.error ? [] : week.events, term, teamTerms: data.teamTerms, exams }), [shelf, week, term, data.teamTerms, exams]);
+  const shown = useMemo(() => weekShown({ ...source, dates: week.dates }, todayIso, minute ?? 0), [source, week.dates, todayIso, minute]);
+  const nextWeek = shown !== week.dates;
+  const conflicts = useMemo(() => conflictsOf(shelf.now, source.events, shown, (c, day) => meetsOn(c, day, term, data.teamTerms)), [shelf, source, shown, term, data.teamTerms]);
   const groups = useMemo(() => groupConflicts(conflicts, classes), [conflicts, classes]);
+  const away = useMemo(() => tripClasses(trips, shelf.now, term, todayIso, data.teamTerms), [trips, shelf, term, todayIso, data.teamTerms]);
+  const grid = useMemo(() => weekGrid({ ...source, dates: shown }), [source, shown]);
+  const open5 = useMemo(() => daysAhead(source, todayIso), [source, todayIso]);
+  const weeks = useMemo(() => termWeeks(term, trips, exams), [term, trips, exams]);
+  const ahead = useMemo(() => (week.error ? [] : [...week.events, ...trips.filter((t) => !week.events.some((e) => e.id === t.id))]), [week, trips]);
+  const [next, ...then] = useMemo(() => comingUp({ classes: shelf.now, events: ahead, term, teamTerms: data.teamTerms, todayIso, minute: minute ?? 0, through: data.week.through }, phone ? 3 : 4), [shelf, ahead, term, data.teamTerms, todayIso, minute, phone, data.week.through]);
   const clashes = useMemo(() => clashLines(classClashes(shelf.now, term.label)), [shelf, term.label]);
   const failedList = classes.filter((c) => failedSync.has(c.id));
   const importedNow = imported && { ...imported, classes: imported.classes.map((c) => classes.find((x) => x.id === c.id) ?? c) };
@@ -457,17 +482,16 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     setAsking(c);
   };
   const days = timetableDays(shelf.now);
-  const teamDays = new Set(week.error ? [] : conflicts.filter((x) => week.dates.includes(x.date)).map((x) => dayToken(x.date)));
   const card = (c: ChClass, on: readonly string[]) => (
     <ClassCard
       key={c.id}
       days={on}
-      teamDays={teamDays}
       c={c}
       todayIso={todayIso}
       term={term}
       overlaps={conflicts.filter((x) => x.classId === c.id)}
       unsynced={failedSync.has(c.id)}
+      left={sameTerm(c.semester || term.label, term.label) ? <LeftLine c={c} {...meetingsLeft(c, term, todayIso, minute ?? 0)} todayIso={todayIso} minute={minute ?? 0} /> : null}
       onOpen={(x) => {
         chTrail('classes open');
         setOpenId(x.id);
@@ -541,23 +565,53 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   // What this page read and didn't get, said once at the top when it is more than one part (the recipe's failed parts).
   const failedParts = data.classes.error
     ? []
-    : [...(week.error ? ['practice and travel'] : []), ...(data.datesError ? ['your team’s term dates and no-class days'] : [])];
+    : [...(week.error ? ['practice and travel'] : []), ...(data.ahead?.error ? ['the team’s trips'] : []), ...(data.datesError ? ['your team’s term dates and no-class days'] : [])];
   const covered = failedParts.length > 1;
   const crhOverlaps = (
-    <SectionBoundary surface="classes.side" label="This week’s overlaps" code="CH-12203">
+    <SectionBoundary surface="classes.side" label="Overlaps with the team" code="CH-12203">
       <div id="ch-cl-overlaps" className="ch-cl-overanchor">
-        <OverlapsCardCrh groups={groups} clashes={clashes} error={week.error} covered={covered || (phone && week.error)} />
+        <OverlapsCardCrh when={nextWeek ? 'next week' : 'this week'} groups={groups} clashes={clashes} error={week.error} covered={covered || (phone && week.error)} />
       </div>
     </SectionBoundary>
   );
+  const openClass = (c: ChClass) => {
+    chTrail('classes open');
+    setOpenId(c.id);
+  };
+  const crhToday = (
+    <SectionBoundary surface="classes.today" label="Today’s classes" code="CH-12203">
+      <TodayCard classes={classes} term={term} todayIso={todayIso} week={week} covered={covered} minute={minute} onOpen={(x) => setOpenId(x.id)} />
+    </SectionBoundary>
+  );
+  const crhWeek = (
+    <SectionBoundary surface="classes.week" label="Your week" code="CH-12203">
+      <WeekTile title={nextWeek ? 'Next week' : 'Your week'} grid={grid} todayIso={todayIso} minute={minute} partial={week.error || !!data.ahead?.error} onOpen={openClass} />
+    </SectionBoundary>
+  );
+  const crhTrips = data.ahead && (
+    <SectionBoundary surface="classes.trips" label="Golf during class" code="CH-12203">
+      <TripsTile list={away} term={term} error={data.ahead.error} covered={covered} />
+    </SectionBoundary>
+  );
+  const crhExams = statusWrites && (
+    <SectionBoundary surface="classes.exams" label="Exams" code="CH-12203">
+      <ExamsTile exams={exams} ready={examsReady} failed={examsFailed} loading={examsLoading} onRetry={() => void reloadExams()} classes={classes} trips={trips} term={term} todayIso={todayIso} onOpen={openClass} onAdd={(c) => { setExamFor(c.id); openClass(c); }} />
+    </SectionBoundary>
+  );
+  const crhOpen = (
+    <SectionBoundary surface="classes.open" label="Open time" code="CH-12203">
+      <OpenTile days={open5} todayIso={todayIso} minute={minute ?? 0} error={week.error || !!data.ahead?.error} covered={covered} examsMissing={examsFailed} />
+    </SectionBoundary>
+  );
   const crhStatus = (
-    <Tile title="What your coach sees" flush className="ch-cl-status">
+    <Tile icon={UserRoundCheck} title="What your coach sees" flush className="ch-cl-status">
       {statusWrites && (
         <SectionBoundary surface="classes.status" label="Class status" code="CH-12203">
           <ClassStatusPanel
             classes={classes}
             writes={statusWrites}
             termLabel={term.label}
+            onExams={() => void reloadExams()}
             onTagged={(termLabel) => changeHere((c) => !c.semester, { semester: termLabel })}
             onResync={(id) => {
               const k = classes.find((x) => x.id === id);
@@ -570,7 +624,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
           />
         </SectionBoundary>
       )}
-      <CoachNote />
+      <CoachNote said={!!statusWrites} />
     </Tile>
   );
 
@@ -652,30 +706,55 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
             />
           )}
           <SectionBoundary surface="classes.term" label="The term overview" code="CH-12203">
-            <TermCard desk={!phone} term={term} classes={classes} week={week} todayIso={todayIso} overlaps={groups.length + clashes.length} overlapsError={week.error} onOverlaps={() => chScrollIntoView(document.getElementById('ch-cl-overlaps'), reduced)} />
+            <TermCard
+              desk={!phone}
+              lead={next && <NextUp next={next} then={then} todayIso={todayIso} minute={minute ?? 0} onOpen={openClass} />}
+              weeks={weeks}
+              term={term}
+              classes={classes}
+              week={{ error: !!data.ahead?.error, events: ahead.filter((e) => isAway(e) && ![next, ...then].some((n) => n?.kind === 'event' && n.e.id === e.id)) }}
+              exams={exams}
+              todayIso={todayIso}
+              overlaps={groups.length + clashes.length}
+              overlapsError={week.error}
+              onOverlaps={() => chScrollIntoView(document.getElementById('ch-cl-overlaps'), reduced)}
+            />
           </SectionBoundary>
           {phone ? (
             <>
-              <SectionBoundary surface="classes.today" label="Today’s classes" code="CH-12203">
-                <TodayCard classes={classes} term={term} todayIso={todayIso} week={week} covered={covered} onOpen={(x) => setOpenId(x.id)} />
-              </SectionBoundary>
+              {crhToday}
+              {crhWeek}
               {crhOverlaps}
+              {crhTrips}
+              {crhExams}
+              {crhOpen}
               <SectionBoundary surface="classes.deck" label="Your classes" code="CH-12203">
                 {deck}
               </SectionBoundary>
               {crhStatus}
             </>
           ) : (
-            // Desktop keeps the side layout (06 §4.9): the binders in three columns, the overlaps and the status card beside them.
-            <div className="ch-cl-dgrid">
-              <SectionBoundary surface="classes.deck" label="Your classes" code="CH-12203">
-                {deck}
-              </SectionBoundary>
-              <aside className="ch-cl-dgrid__side">
-                {crhOverlaps}
-                {crhStatus}
-              </aside>
-            </div>
+            // Desktop: the timetable with the day beside it, what is ahead in one row, then the binders in three columns with the status card beside them.
+            <>
+              <div className="ch-cl-dgrid is-week">
+                {crhWeek}
+                <div className="ch-cl-dgrid__side">
+                  {crhToday}
+                  {crhOverlaps}
+                  {crhOpen}
+                </div>
+              </div>
+              <div className="ch-cl-dgrid is-ahead">
+                {crhTrips}
+                {crhExams}
+              </div>
+              <div className="ch-cl-dgrid">
+                <SectionBoundary surface="classes.deck" label="Your classes" code="CH-12203">
+                  {deck}
+                </SectionBoundary>
+                <aside className="ch-cl-dgrid__side">{crhStatus}</aside>
+              </div>
+            </>
           )}
         </>
       )}
@@ -700,6 +779,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         unsynced={open ? failedSync.has(open.id) : false}
         syncing={sync.pending}
         onClose={() => setOpenId(null)}
+        startExam={!!open && examFor === open.id}
+        onExamStarted={() => setExamFor(null)}
         returnTo={() => focusHome(lastOpen.current)}
         onEdit={(c) => {
           setOpenId(null);
@@ -708,6 +789,9 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         onRemove={askRemove}
         onRetrySync={(c) => void syncClasses([c])}
         statusWrites={statusWrites}
+        trips={away}
+        minute={minute ?? 0}
+        onExams={() => void reloadExams()}
         onStatusEnabled={(id, on) => changeHere((c) => c.id === id, { statusEnabled: on })}
       />
       <ClassForm

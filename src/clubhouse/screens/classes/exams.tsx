@@ -14,18 +14,21 @@ export function useExams(writes: ChClassStatusWrites | undefined, fromDay: strin
   const [exams, setExams] = useState<ChExam[]>([]);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
+  // False until the read has answered once, well or badly: an empty list before that is not "no exams".
+  const [ready, setReady] = useState(false);
   const reload = useCallback(async () => {
     if (!writes || !enabled) return;
     setLoading(true);
     const next = await writes.loadExams(fromDay);
     setLoading(false);
+    setReady(true);
     setFailed(next == null);
     if (next) setExams(next);
   }, [writes, enabled, fromDay]);
   useEffect(() => {
     void reload();
   }, [reload]);
-  return { exams, failed, loading, reload };
+  return { exams, ready, failed, loading, reload };
 }
 
 export function ExamList({ exams, onRemove }: { exams: readonly ChExam[]; onRemove: (e: ChExam) => void }) {
