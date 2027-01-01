@@ -53,7 +53,7 @@ export function useBoardNow(frozen?: string, serverNow?: number): Date | null {
 
 /**
  * Which cards carry an empty state's action, once a page, on the first card in reading order that needs it (Empty states). The
- * phone reads Up next, Today's plan, Scoring, Recent rounds, This week; the desk has New event in its header, so no card shows it.
+ * phone reads Up next, Today's plan, This week, Scoring, Recent rounds; the desk has New event in its header, so no card shows it.
  * Players never get a card button.
  */
 export function emptyActions({

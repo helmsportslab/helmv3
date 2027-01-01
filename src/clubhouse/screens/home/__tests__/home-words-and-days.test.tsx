@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -24,7 +24,7 @@ import { PlayerHome } from '../PlayerHome';
 import { QueueTile } from '../QueueTile';
 import { WeekTile } from '../WeekTile';
 import { askNote, firstAsk, keepInView } from '../asks-parts';
-import { coachQueueTile, playerAsksTile } from '../board-model';
+import { coachQueueTile, playerAsksTile, weekAhead } from '../board-model';
 import { upNextCoins } from '../UpNext';
 
 afterEach(cleanup);
@@ -79,14 +79,16 @@ describe('From your coach names the ask to answer first', () => {
     expect(askNote(ack('c'), today)).toBe('To acknowledge');
   });
 
-  it('the card draws its title and how many more there are; a lone ask has no "more"', () => {
+  it('the card leads with it, then the others, and says how many more there are; a lone ask has no "more"', () => {
     const asks: ChPlayerAsks = { rsvps: 1, acks: 1, tasksDue: 1, items: [ev('a'), ack('c')], first: task('late', '2026-10-10') };
     show(<QueueTile who="player" model={playerAsksTile(asks, false, today)} fail={false} asks={asks} today={today} />);
-    expect([...tile('queue').querySelectorAll('.ch-h-qline')].map((x) => x.textContent)).toEqual(['Task late', 'Task · overdue since Sat, Oct 10 · and 2 more']);
+    expect([...tile('queue').querySelectorAll('.ch-h-q__b')].map((x) => x.textContent)).toEqual(['Task lateTask · overdue since Sat, Oct 10', expect.stringMatching(/^Event a/), 'Post cTo acknowledge']);
+    expect(tile('queue').textContent).not.toContain('more');
     cleanup();
     const one: ChPlayerAsks = { rsvps: 0, acks: 1, tasksDue: 0, items: [ack('c')] };
     show(<QueueTile who="player" model={playerAsksTile(one, false, today)} fail={false} asks={one} today={today} />);
-    expect([...tile('queue').querySelectorAll('.ch-h-qline')].map((x) => x.textContent)).toEqual(['Post c', 'To acknowledge']);
+    expect([...tile('queue').querySelectorAll('.ch-h-q__b > *')].map((x) => x.textContent)).toEqual(['Post c', 'To acknowledge']);
+    expect(tile('queue').textContent).not.toContain('more');
   });
 });
 
@@ -108,21 +110,26 @@ describe('Up next’s faces', () => {
 });
 
 describe('The week card', () => {
-  it('the player’s desk lists the week’s events, and the line does not name one of them again', () => {
-    const { days, agenda } = PREVIEW_PLAYER_HOME.week;
-    const later = agenda.find((r) => r.when === 'later')!;
+  it('the player’s desk names each day’s events; the phone lists what is ahead, without the one Up next carries', () => {
+    const { days } = PREVIEW_PLAYER_HOME.week;
     show(<PlayerHome data={PREVIEW_PLAYER_HOME} now={PREVIEW_HOME_NOW} />);
-    const list = tile('week').querySelector<HTMLElement>('.ch-h-agenda')!;
-    expect(within(list).getAllByRole('listitem').length).toBe(Math.min(3, agenda.length));
-    if (agenda.indexOf(later) < 3) {
-      expect(list.textContent).toContain(later.title);
-      expect(tile('week').querySelector('.ch-h-wk__line')).toBeNull();
-    }
+    const cols = [...tile('week').querySelectorAll('.ch-h-wk > li')];
+    days.forEach((d, i) => {
+      for (const e of (d.events ?? []).slice(0, 3)) expect(cols[i]!.textContent).toContain(e.title);
+    });
     cleanup();
-    // The phone keeps the one line and no list.
-    show(<WeekTile days={days} note={{ weekday: 'Fri', title: 'Fall Invitational' }} agenda={agenda} fail={false} who="player" />);
-    expect(tile('week').querySelector('.ch-h-agenda')).toBeNull();
+    const ahead = weekAhead(days, new Date(PREVIEW_HOME_NOW), PREVIEW_PLAYER_HOME.next!.id);
+    show(<WeekTile days={days} note={null} now={new Date(PREVIEW_HOME_NOW)} skip={PREVIEW_PLAYER_HOME.next!.id} fail={false} who="player" />);
+    const list = [...tile('week').querySelectorAll('.ch-h-wkl__title')].map((x) => x.textContent);
+    expect(list).toEqual(ahead.slice(0, 3).map((r) => r.title));
+    expect(ahead.some((r) => r.id === PREVIEW_PLAYER_HOME.next!.id)).toBe(false);
+  });
+
+  it('days whose events’ names aren’t known keep the one line for the next notable event', () => {
+    const days = PREVIEW_PLAYER_HOME.week.days.map(({ events: _, ...d }) => d);
+    show(<WeekTile days={days} note={{ weekday: 'Fri', title: 'Fall Invitational' }} fail={false} who="player" />);
     expect(tile('week').querySelector('.ch-h-wk__line')!.textContent).toContain('Fall Invitational');
+    expect(tile('week').querySelector('.ch-h-wkl')).toBeNull();
   });
 });
 

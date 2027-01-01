@@ -1,6 +1,6 @@
 import type { ChHoleScore } from '../data/home';
 import type { ChPlayerHome, ChPlayerLeg } from '../data/player-home';
-import { PREVIEW_HOME } from './fixtures';
+import { PREVIEW_HOME, PREVIEW_WEEK_EVENTS } from './fixtures';
 
 /**
  * Player Home sample data: Theo, as design/handoff/Player - Home.html draws
@@ -53,6 +53,7 @@ const DAYS: ChPlayerHome['week']['days'] = WEEK.map(([weekday, dayOfMonth, event
   hasCompetition,
   // Friday's competition is the Pinehurst qualifier.
   competitionType: hasCompetition ? 'qualifier' : null,
+  events: dayOfMonth === 14 ? [PREVIEW_WEEK_EVENTS[14]![0]!, { ...PREVIEW_WEEK_EVENTS[14]![2]!, title: 'Team dinner', type: 'other' }] : (PREVIEW_WEEK_EVENTS[dayOfMonth] ?? []).slice(0, eventCount),
 }));
 void _i;
 void _g;
@@ -91,7 +92,17 @@ export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
   today: PREVIEW_HOME.phone.today.filter((e) => e.id === 'a1' || e.id === 'a3').map((e) => (e.id === 'a3' ? { ...e, title: 'Team dinner', type: 'other' as const, location: 'Carolina Inn' } : e)),
   weekNote: { weekday: 'Friday', title: 'Qualifier · Pinehurst No. 2' },
   // As the player's Team Hub preview has it (fixtures-hub.ts): two replies owed, one post to acknowledge, two tasks due this week.
-  asks: { rsvps: 2, acks: 1, tasksDue: 2 },
+  asks: {
+    rsvps: 2,
+    acks: 1,
+    tasksDue: 2,
+    items: [
+      { kind: 'event', id: 'w6', title: 'Practice round, Pinehurst No. 2', when: 'Thu · 1:00 PM' },
+      { kind: 'event', id: 'a3', title: 'Team dinner', when: 'Wed · 5:30 PM' },
+      { kind: 'ack', id: 'n1', title: 'Travel notes for Pinehurst', body: 'Bus leaves the clubhouse at 6:15' },
+      { kind: 'task', id: 't1', title: 'Send your yardage book', due: '2026-10-15' },
+    ],
+  },
   latest: {
     error: false,
     holesError: false,
@@ -135,7 +146,7 @@ export const PREVIEW_PLAYER_HOME_EMPTY: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
   brief: null,
   newHere: true,
-  week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
+  week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false, events: [] })) },
   next: null,
   today: [],
   weekNote: null,
@@ -161,7 +172,7 @@ export const PREVIEW_PLAYER_HOME_NO_ROUNDS: ChPlayerHome = {
 /** Rounds, but nothing on the calendar ahead. */
 export const PREVIEW_PLAYER_HOME_NO_EVENTS: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
-  week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
+  week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false, events: [] })) },
   next: null,
   today: [],
   weekNote: null,

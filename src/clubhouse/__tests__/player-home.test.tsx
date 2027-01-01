@@ -179,7 +179,7 @@ describe('Player Home · desktop (the Tile board)', () => {
     // Not a page of its own: the same board, each card saying what it will hold, none with a button or a chevron to press.
     expect(document.querySelector('.ch-h-main--first')).toBeNull();
     expect(document.querySelector('.ch-h-board')).not.toBeNull();
-    for (const name of ['upnext', 'scoring', 'rounds', 'week', 'queue']) expect(mode(name), name).toBe('empty');
+    for (const name of ['upnext', 'week', 'queue', 'scoring', 'game', 'rounds']) expect(mode(name), name).toBe('empty');
     expect(document.querySelectorAll('.ch-h-tile.is-empty button, .ch-h-tile.is-empty a')).toHaveLength(0);
     cleanup();
     // Every read failing is not "new": the loaded greeting, and each card says it didn't load.
@@ -503,7 +503,7 @@ describe('Player Home · the phone, the page’s own contracts', () => {
     vi.restoreAllMocks();
   });
 
-  it('21901 at 820px and below the player gets the phone Home, never the desktop page shrunk: the date and greeting, the two keys, then Up next, Scoring, Your rounds, This week and From your coach in that order', () => {
+  it('21901 at 820px and below the player gets the phone Home, never the desktop page shrunk: the date and greeting, the two keys, then Up next, This week, From your coach, Scoring, Your game and Your rounds in that order', () => {
     show();
     const main = screen.getByRole('main', { name: 'Home' });
     expect(main.className).toContain('ch-hm--player');
@@ -520,15 +520,15 @@ describe('Player Home · the phone, the page’s own contracts', () => {
     // One column, in the order a player reads it; the week holds the seven days.
     const board = main.querySelector('.ch-h-board')!;
     expect(board.classList.contains('is-phone')).toBe(true);
-    expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'scoring', 'rounds', 'week', 'queue']);
+    expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'week', 'queue', 'scoring', 'game', 'rounds']);
     expect(main.querySelectorAll('.ch-h-wk li')).toHaveLength(7);
   });
 
-  it('21901 with the practice plan on, Today’s plan sits between Up next and Scoring', () => {
+  it('21901 with the practice plan on, Today’s plan sits right after Up next', () => {
     wrap(<PlayerHome data={home()} now={PREVIEW_HOME_NOW} practice={previewPlayerHomePractice('published')} />);
     const board = document.querySelector('.ch-h-board')!;
     expect(board.classList.contains('is-noplan')).toBe(false);
-    expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'scoring', 'rounds', 'week', 'queue']);
+    expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'week', 'queue', 'scoring', 'game', 'rounds']);
   });
 
   it('20806 the phone draws none of the coach’s controls either: no Plan, no Add event, no New event, no quick event types', () => {
@@ -548,18 +548,24 @@ describe('Player Home · the phone, the page’s own contracts', () => {
 void waitFor;
 
 describe('Player Home · what the coach is waiting on, and the player’s own reply (wave 7)', () => {
-  it('item 1: From your coach is a card with the total and its largest kind, opening a list of what waits; Nothing from your coach when none', async () => {
+  it('item 1: From your coach is a card with the total and the asks by name, opening a list of what waits; Nothing from your coach when none', async () => {
     const user = userEvent.setup();
     const view = show();
     const queue = tile('queue')!;
     expect(queue.querySelector('.ch-h-total')!.textContent).toBe('5');
-    expect(queue.querySelector('.ch-h-qline')!.textContent).toBe('2 to accept');
-    // A tap opens the list: every kind, and the way to Team Hub.
-    await user.click(within(queue).getByRole('button', { name: /^From your coach: 5/ }));
+    const named = (PREVIEW_PLAYER_HOME.asks!.items ?? []).map((x) => x.title);
+    expect(named.length).toBeGreaterThan(0);
+    for (const b of queue.querySelectorAll('.ch-h-q__b > b')) expect(named).toContain(b.textContent);
+    expect(queue.querySelector('.ch-h-qline')!.textContent).toBe('2 more');
+    view.unmount();
+    // Known only as counts, the card says the kinds, and a tap opens every one and the way to Team Hub.
+    const counts = show(home({ asks: { rsvps: 2, acks: 1, tasksDue: 2 } }));
+    const counted = tile('queue')!;
+    await user.click(within(counted).getByRole('button', { name: /^From your coach: 5/ }));
     const sheet = document.querySelector('dialog')!;
     expect(sheet.textContent).toContain('2 to accept · 1 to acknowledge · 2 tasks due');
     expect(within(sheet as HTMLElement).getByRole('link', { name: /From your coach/ }).getAttribute('href')).toBe('/golf/dashboard/team-hub');
-    view.unmount();
+    counts.unmount();
     for (const asks of [null, { rsvps: 0, acks: 0, tasksDue: 0 }]) {
       const again = show(home({ asks }));
       expect(mode('queue')).toBe('empty');
@@ -570,7 +576,7 @@ describe('Player Home · what the coach is waiting on, and the player’s own re
     }
     show(home({ asks: { rsvps: 1, acks: 0, tasksDue: 1 } }));
     expect(tile('queue')!.querySelector('.ch-h-total')!.textContent).toBe('2');
-    expect(tile('queue')!.querySelector('.ch-h-qline')!.textContent).toBe('1 to accept');
+    expect([...tile('queue')!.querySelectorAll('.ch-h-q__b')].map((x) => x.textContent)).toEqual(['1 to accept', '1 task due']);
   });
 
   it('CH-2225 what the coach is waiting on didn’t load: the card says so with Try again, never an empty "Nothing from your coach"', () => {

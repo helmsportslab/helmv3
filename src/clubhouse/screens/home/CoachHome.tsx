@@ -13,8 +13,10 @@ import { Brief } from './Brief';
 import { BoardPage, InvitePlayersButton, NewEventButton, emptyActions, useBoardNow } from './HomeBoard';
 import { ClassHomeLine } from './ClassHomeLine';
 import { SinceYouLooked } from './DayCard';
+import { TeamGameTile } from './GameTile';
 import { HomeActions } from './HomeActions';
 import { LiveNowCard } from './LiveNowCard';
+import { PlayersTile } from './PlayersTile';
 import { QueueTile } from './QueueTile';
 import { RoundSheet } from './RoundSheet';
 import { RoundsTile } from './RoundsTile';
@@ -23,15 +25,17 @@ import { TodaysPlan } from './TodaysPlan';
 import { UpNextSlot } from './UpNextSlot';
 import { upNextUnaccepted } from './UpNextUnaccepted';
 import { WeekTile } from './WeekTile';
-import { TILE_FAILED, coachQueueTile } from './board-model';
+import { gameDidntLoad } from './game-model';
+import { TILE_FAILED, coachQueueRows, coachQueueTile } from './board-model';
 import { failMode } from './board-fail';
 import { liveNext } from './event-links';
 import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use-day-rollover';
 
 /**
- * Coach Home on the Tile board (RD-002, option A): Up next (the one green card), Today's plan, Team scoring, Recent rounds, then
- * This week and Waiting on you as half tiles on the phone; on a desk the same six tiles in three rows of a 12-column grid
- * (5+7, 8+4, 4+8). Every card draws through HomeTile in one of four modes (ready, loading, failed, empty), so each state is the
+ * Coach Home on the Tile board: what is next and who it needs first, then the game. Up next (the one green card) and Today's plan,
+ * the week as dated days, Waiting on you, Team scoring, the team's four parts against the Tour, the players in scoring order and the
+ * newest rounds. The phone stacks them in that order, each card the page's width; a desk lays them on 12 columns (5+7, 12, 4+8, 7+5,
+ * 12). Every card draws through HomeTile in one of four modes (ready, loading, failed, empty), so each state is the
  * same shape everywhere. What stays above Up next stays as it was: Live now, the class line, Since you looked and the page's
  * refresh notice. `practice`: the Practice loader's answer for Today's plan; `practiceAt`: when the page read it (ms).
  */
@@ -75,19 +79,25 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const upFailed = data.week.error || (!upE && !!ph.afterError);
   const scoringFailed = !form && data.latestRounds.error;
   const roundsFailed = data.latestRounds.error;
+  // The team's parts come from the same rounds as the form, so their card fails only when they were never worked out.
+  const gameFailed = (!data.legs && data.latestRounds.error) || gameDidntLoad(data.legs);
+  const playersFailed = data.leaderboard.error;
   // One failed read is that card's own error; two or more are one banner and a quiet line on each card (I-4). This week and Up
   // next read the same schedule, so they count once.
   const parts = [
     planFailed && TILE_FAILED.plan.part,
     scoringFailed && TILE_FAILED.scoring.part,
     roundsFailed && TILE_FAILED.rounds.part,
+    // The same rounds fill Players: named on its own only when Recent rounds isn't.
+    gameFailed && !roundsFailed && TILE_FAILED.game.part,
+    playersFailed && !roundsFailed && TILE_FAILED.players.part,
     data.week.error && TILE_FAILED.week.part,
     !data.week.error && !upE && ph.afterError && 'what’s up next',
     queue.failed && TILE_FAILED.waiting.part,
     // Drawn on the phone only (SinceYouLooked), so the desk has no such part to name.
     phone && data.changesError && 'recent schedule changes',
   ].filter((p): p is string => !!p);
-  const reads = [planFailed, scoringFailed, roundsFailed, upFailed, queue.failed].filter(Boolean).length;
+  const reads = [planFailed, scoringFailed, roundsFailed, gameFailed, playersFailed, upFailed, queue.failed].filter(Boolean).length;
   const count = Math.max(reads, parts.length);
   const fail = (failed: boolean) => failMode(failed, count);
 
@@ -130,19 +140,32 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
           <>
             {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
             <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
+              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={data.week.error ? 'quiet' : fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
             </SectionBoundary>
             {practiceOn && (
               <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
-                <TodaysPlan who="coach" practice={practice} serverNow={serverNow} quiet={count > 1} />
+                <TodaysPlan who="coach" practice={practice} serverNow={serverNow} quiet={count > 1} days={data.week.error ? undefined : data.week.days} />
               </SectionBoundary>
             )}
+            <SectionBoundary surface="home.week" label="This week" code="CH-2205">
+              <WeekTile days={data.week.days} note={ph.weekNote} fail={fail(data.week.error)} desk={!phone} now={now} skip={upE?.id ?? null} action={acts.week ? <NewEventButton data-ctl="CTL-P002-096" /> : undefined} />
+            </SectionBoundary>
+            <SectionBoundary surface="home.queue" label="Waiting on you">
+              <QueueTile who="coach" model={queue} rows={coachQueueRows(data.queue)} fail={fail(queue.failed)} />
+            </SectionBoundary>
             <SectionBoundary surface="home.form" label="Team scoring" code="CH-2212">
-              <TeamScoringTile form={form} win={win} fail={fail(scoringFailed)} phone={phone} action={acts.scoring ? <InvitePlayersButton data-ctl="CTL-P002-094" /> : undefined} />
+              <TeamScoringTile form={form} win={win} fail={fail(scoringFailed)} statsFailed={!!data.legs?.cacheError} phone={phone} action={acts.scoring ? <InvitePlayersButton data-ctl="CTL-P002-094" /> : undefined} />
+            </SectionBoundary>
+            <SectionBoundary surface="home.game" label="The team’s game">
+              <TeamGameTile legs={data.legs} fail={fail(gameFailed)} />
+            </SectionBoundary>
+            <SectionBoundary surface="home.players" label="Players">
+              <PlayersTile rows={data.leaderboard.rows} years={data.yearById} fail={fail(playersFailed)} />
             </SectionBoundary>
             <SectionBoundary surface="home.latestRound" label="Recent rounds" code="CH-2206">
               <RoundsTile
                 who="coach"
+                wide={!phone}
                 rounds={rounds}
                 newestDay={data.latestRounds.newestDay}
                 fail={fail(roundsFailed)}
@@ -150,12 +173,6 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
                 years={data.yearById}
                 action={acts.rounds ? <InvitePlayersButton data-ctl="CTL-P002-095" /> : undefined}
               />
-            </SectionBoundary>
-            <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-              <WeekTile days={data.week.days} note={ph.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} action={acts.week ? <NewEventButton data-ctl="CTL-P002-096" /> : undefined} />
-            </SectionBoundary>
-            <SectionBoundary surface="home.queue" label="Waiting on you">
-              <QueueTile who="coach" model={queue} fail={fail(queue.failed)} />
             </SectionBoundary>
           </>
         }

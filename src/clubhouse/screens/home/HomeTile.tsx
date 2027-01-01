@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, CircleAlert, RotateCw } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChartLine, ChevronRight, CircleAlert, ClipboardList, Crosshair, Flag, Inbox, RotateCw, Users, type LucideIcon } from 'lucide-react';
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { useOfflineRetry, OFFLINE_LINE } from '../../ui/Retry';
 import { useRefresh } from '../../lib/use-refresh';
@@ -17,7 +18,7 @@ import { useArrive } from './use-arrive';
  *   loading  grey blocks where values go; the title stays, so the page keeps its shape (I-5)
  *   failed   one card failed: an icon, "<what> didn't load", a reassurance line and Try again (I-4)
  *            `quiet`: two or more cards failed, so the page's banner carries Try again and this card keeps its title and
- *            says "Didn't load" in tertiary text, with no icon and no button (call C-7)
+ *            says "Didn't load" in tertiary text, with no icon and no button (call C-7); on the desk its faint outline stands under it
  *   empty    this card has nothing yet: its own faint outline, a title line and one sentence, and for a coach one action (Empty states)
  *
  * When the card's answer changes in place (Try again worked, the last ask was answered) the new body fades in (use-arrive.ts).
@@ -28,7 +29,7 @@ import { useArrive } from './use-arrive';
 export type HomeTileBody =
   | { mode?: 'ready'; children: ReactNode }
   | { mode: 'loading'; children: ReactNode }
-  | { mode: 'failed'; /** "Today’s plan": the card's name in the failure line, "Today’s plan didn’t load". */ what: string; /** "Your plans are safe." */ reassure: string; quiet?: boolean }
+  | { mode: 'failed'; /** "Today’s plan": the card's name in the failure line, "Today’s plan didn’t load". */ what: string; /** "Your plans are safe." */ reassure: string; quiet?: boolean; /** The card's own faint outline, drawn behind a quiet failure on the desk so the board keeps its shapes. */ visual?: ReactNode }
   | { mode: 'empty'; /** The faint outline of the card's own visual. */ visual: ReactNode; /** The title line, "No practice today". */ line: string; /** One sentence, 36ch at most. */ sentence: string; /** A coach's one action (Button), under the sentence. */ action?: ReactNode };
 
 export type HomeTileProps = HomeTileBody & {
@@ -47,11 +48,16 @@ export type HomeTileProps = HomeTileBody & {
   'data-ctl'?: string;
   /** A hook for tests and the capture tool, `data-tile`. */
   tile: string;
+  /** `rim`: the card next in rank to Up next, while something on it waits (the shared brass hairline). */
+  rank?: 'rim';
   /** A modifier the board adds (desktop column span, half tile). */
   className?: string;
   /** Extra attributes on the section (a layout slot). */
   style?: CSSProperties;
 };
+
+/** Each card's icon, in the shared brass seat before its title: the same in all four modes, so a card is known before it has loaded. */
+const TILE_ICON: Record<string, LucideIcon> = { upnext: CalendarClock, plan: ClipboardList, week: CalendarDays, queue: Inbox, scoring: ChartLine, game: Crosshair, players: Users, rounds: Flag };
 
 /** Try again for a card that failed on its own: re-runs the page's server render, as PageRefreshNotice does; offline it says so instead. */
 function TileRetry() {
@@ -72,10 +78,11 @@ function TileRetry() {
 }
 
 export function HomeTile(props: HomeTileProps) {
-  const { title, meta, chip, href, onOpen, linkLabel, 'data-ctl': ctl, tile, className, style } = props;
+  const { title, meta, chip, href, onOpen, linkLabel, 'data-ctl': ctl, tile, rank, className, style } = props;
+  const icon = TILE_ICON[tile];
   const mode = props.mode ?? 'ready';
   const pressable = mode === 'ready' && (!!href || !!onOpen);
-  const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', className].filter(Boolean).join(' ');
+  const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', rank && 'is-ranked ch-br-rim', className].filter(Boolean).join(' ');
   const titleId = `ch-h-tile-${tile}`;
   const card = useRef<HTMLElement | null>(null);
   useArrive(card, mode, (el) => el.querySelector(':scope > .ch-h-tile__body, :scope > .ch-h-tile__quiet'));
@@ -91,6 +98,11 @@ export function HomeTile(props: HomeTileProps) {
       {...(pressable ? { 'data-ch-pressable': '', 'data-ch-press-scale': '.98' } : {})}
     >
       <header className="ch-h-tile__head">
+        {icon && (
+          <span className="ch-h-tile__seat">
+            <BrassSeat icon={icon} />
+          </span>
+        )}
         <h2 id={titleId} className="ch-h-tile__title">
           {title}
         </h2>
@@ -117,7 +129,14 @@ export function HomeTile(props: HomeTileProps) {
         (() => {
           const f = props as Extract<HomeTileBody, { mode: 'failed' }>;
           return f.quiet ? (
-            <p className="ch-h-tile__quiet">Didn’t load</p>
+            <>
+              <p className="ch-h-tile__quiet">Didn’t load</p>
+              {f.visual && (
+                <div className="ch-h-tile__outline is-behind" aria-hidden="true">
+                  {f.visual}
+                </div>
+              )}
+            </>
           ) : (
             <div className="ch-h-tile__body ch-h-tile__failed" role="status">
               <Icon icon={CircleAlert} size={24} className="ch-h-tile__failed-icon" />

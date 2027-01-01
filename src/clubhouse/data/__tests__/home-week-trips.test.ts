@@ -215,3 +215,49 @@ describe('CH-2223 · nothing left this week, and what comes after it didn’t lo
     expect(wk.afterError).toBe(false);
   });
 });
+
+describe('the week names its events, the same ones each day counts', () => {
+  const week = () => [
+    event('practice'),
+    event('two-day', { event_type: 'tournament', start_time: '2026-11-14T13:00:00Z', end_time: '2026-11-15T22:00:00Z' }),
+    event('closed-door', { event_type: 'meeting', start_time: '2026-11-12T19:00:00Z', end_time: '2026-11-12T20:00:00Z' }),
+    event('odd', { event_type: 'something-new', start_time: '2026-11-11T19:00:00Z', end_time: null }),
+  ];
+  const names = (wk: Awaited<ReturnType<typeof load>>) => wk.week.days.map((d) => (d.events ?? []).map((e) => e.title));
+
+  it('each day holds its own, a longer one on every day with its time on the first, and as many as the day counts', async () => {
+    tables.current = { golf_events: eventsAnswer(week()), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [] } };
+    const wk = await load();
+    expect(names(wk)).toEqual([[], [], ['odd'], ['closed-door'], ['practice'], ['two-day'], ['two-day']]);
+    expect(wk.week.days.every((d) => d.events!.length === d.eventCount)).toBe(true);
+    expect(wk.week.days[5]!.events![0]!.timeLabel).toMatch(/^8:00\sAM$/);
+    expect(wk.week.days[6]!.events![0]!.timeLabel).toMatch(/^Until 5:00\sPM$/);
+    expect(wk.week.days[2]!.events![0]).toMatchObject({ type: 'other', endIso: null });
+  });
+
+  it('an evening that runs to midnight or past it is on its own day only; one that runs into the morning says until when on the next', async () => {
+    const late = (id: string, end: string) => event(id, { start_time: '2026-11-12T23:00:00Z', end_time: end });
+    tables.current = { golf_events: eventsAnswer([late('midnight', '2026-11-13T05:00:00Z'), late('past', '2026-11-13T06:00:00Z'), late('allnight', '2026-11-13T12:00:00Z')]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [] } };
+    const wk = await load();
+    expect(names(wk)[3]).toEqual(['midnight', 'past', 'allnight']);
+    expect(wk.week.days[4]!.events!.map((e) => [e.title, e.timeLabel.replace(/\s/g, ' ')])).toEqual([['allnight', 'Until 7:00 AM']]);
+    expect(wk.week.days[4]!.eventCount).toBe(1);
+  });
+
+  it('a trip’s days carry its id, unless its own event is on this week to stand for it', async () => {
+    const inv = event('ev-inv', { event_type: 'tournament', start_time: '2026-11-14T13:00:00Z', end_time: '2026-11-15T22:00:00Z' });
+    tables.current = { golf_events: eventsAnswer([inv]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [trip()] } };
+    expect((await load()).week.days.filter((d) => d.trip).every((d) => d.tripId === trip().id)).toBe(true);
+    tables.current = { golf_events: eventsAnswer([inv]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [trip({ event_id: 'ev-inv' })] } };
+    const wk = await load();
+    expect(wk.week.days.some((d) => d.trip)).toBe(true);
+    expect(wk.week.days.every((d) => d.tripId == null)).toBe(true);
+  });
+
+  it('a meeting a player isn’t invited to is not named to them', async () => {
+    tables.current = { golf_events: eventsAnswer(week()), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [] } };
+    const wk = await load('player');
+    expect(names(wk).flat()).not.toContain('closed-door');
+    expect(wk.week.days.every((d) => d.events!.length === d.eventCount)).toBe(true);
+  });
+});

@@ -28,12 +28,15 @@ describe('Team scoring line', () => {
     expect(container.querySelector('.ch-h-line')!.getAttribute('aria-label')).toBe(`Team scoring, the team’s average on each of its last ${form.line.length} round days, from 74.6 to 73.4.`);
   });
 
-  it('shows the score scale in strokes using the interior extremes, independent of the team average', () => {
+  it('shows the score scale in strokes using the interior extremes, with the team average named as the line they are read against', () => {
     const { container } = tile({ ...form, line: [73, 70.5, 75.2, 71], lineDays: undefined });
     const ticks = [...container.querySelectorAll('.ch-h-line__tick')].map((t) => t.textContent);
     expect([ticks[0], ticks[ticks.length - 1]]).toEqual(['75.2', '70.5']);
     const figure = container.querySelector('figure.ch-h-line')!;
-    expect(document.getElementById(figure.getAttribute('aria-describedby')!)!.textContent).toBe('1: 73.0; 2: 70.5; 3: 75.2; 4: 71.0');
+    expect(document.getElementById(figure.getAttribute('aria-describedby')!)!.textContent).toBe(`1: 73.0; 2: 70.5; 3: 75.2; 4: 71.0. Avg ${form.avg!.toFixed(1)}`);
+    expect(container.querySelector('.ch-h-line__parlabel')!.textContent).toBe(`Avg ${form.avg!.toFixed(1)}`);
+    // The lowest day says its own score where the axis is not beside it.
+    expect(container.querySelector('.ch-h-line__low')!.textContent).toBe('70.5');
   });
 
   it('never invents a best or toughest day', () => {

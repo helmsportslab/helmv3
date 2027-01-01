@@ -13,6 +13,7 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { BoardPage, useBoardNow } from './HomeBoard';
 import { asksParts } from './asks-parts';
 import { SinceYouLooked } from './DayCard';
+import { PlayerGameTile } from './GameTile';
 import { OwnLiveCard } from './OwnLiveCard';
 import { QueueTile } from './QueueTile';
 import { RoundsTile } from './RoundsTile';
@@ -21,6 +22,7 @@ import { TeammatesLiveCard } from './TeammatesLiveCard';
 import { TodaysPlan } from './TodaysPlan';
 import { UpNextSlot } from './UpNextSlot';
 import { WeekTile } from './WeekTile';
+import { gameDidntLoad } from './game-model';
 import { TILE_FAILED, playerAsksTile } from './board-model';
 import { failMode } from './board-fail';
 import { liveNext } from './event-links';
@@ -29,8 +31,8 @@ import { messageCoachHref, postRoundHref } from './player-links';
 import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use-day-rollover';
 
 /**
- * Player Home on the Tile board (RD-002): the coach's six tiles read for the player. Up next, Today's plan, Scoring, Your rounds,
- * This week and From your coach. A player's empty cards say who fills them and carry no button; the head keeps Message coach and
+ * Player Home on the Tile board: the coach's board read for the player, their own figures only. Up next, Today's plan, This week,
+ * From your coach, Scoring, Your game (the four parts against the Tour) and Your rounds. A player's empty cards say who fills them and carry no button; the head keeps Message coach and
  * New round (call C-14). A player with nothing yet is greeted "Welcome to the team" over every empty card (call C-11).
  */
 export function PlayerHome(props: {
@@ -62,11 +64,13 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const upE = next ?? data.after ?? null;
   const asks = playerAsksTile(data.asks, !!data.asksError, data.clock?.day ?? null);
   const planFailed = practice?.status === 'failed';
+  const gameFailed = (!data.legs && data.scoring.error) || gameDidntLoad(data.legs);
   const upFailed = data.week.error || (!upE && !!data.afterError);
   const parts = [
     planFailed && TILE_FAILED.plan.part,
     data.scoring.error && TILE_FAILED.scoring.part,
     data.latest.error && 'your rounds',
+    gameFailed && !data.scoring.error && 'your game',
     data.week.error && TILE_FAILED.week.part,
     !data.week.error && !upE && data.afterError && 'what’s up next',
     asks.failed && 'what your coach is waiting on',
@@ -74,7 +78,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
     // Drawn on the phone only (SinceYouLooked), so the desk has no such part to name.
     phone && data.changesError && 'recent schedule changes',
   ].filter((p): p is string => !!p);
-  const reads = [planFailed, data.scoring.error, data.latest.error, upFailed, asks.failed].filter(Boolean).length;
+  const reads = [planFailed, data.scoring.error, data.latest.error, gameFailed && !data.scoring.error, upFailed, asks.failed].filter(Boolean).length;
   const count = Math.max(reads, parts.length);
   const fail = (failed: boolean) => failMode(failed, count);
   const welcome = !!data.newHere && isPlayerFirstRun(data);
@@ -124,24 +128,27 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
         <>
           {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
           <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-            <UpNextSlot who="player" e={upE} now={now} serverNow={practiceAt} frozen={frozen} fail={fail(upFailed)} />
+            <UpNextSlot who="player" e={upE} now={now} serverNow={practiceAt} frozen={frozen} fail={data.week.error ? 'quiet' : fail(upFailed)} />
           </SectionBoundary>
           {practiceOn && (
             <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
-              <TodaysPlan who="player" practice={practice} serverNow={serverNow} quiet={count > 1} />
+              <TodaysPlan who="player" practice={practice} serverNow={serverNow} quiet={count > 1} days={data.week.error ? undefined : data.week.days} />
             </SectionBoundary>
           )}
-          <SectionBoundary surface="home.form" label="Scoring" code="CH-2212">
-            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
-          </SectionBoundary>
-          <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
-            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
-          </SectionBoundary>
           <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-            <WeekTile days={data.week.days} note={data.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} who="player" />
+            <WeekTile days={data.week.days} note={data.weekNote} fail={fail(data.week.error)} desk={!phone} now={now} skip={upE?.id ?? null} who="player" />
           </SectionBoundary>
           <SectionBoundary surface="home.queue" label="From your coach">
             <QueueTile who="player" model={asks} fail={fail(asks.failed)} asks={data.asks} today={data.clock?.day ?? null} />
+          </SectionBoundary>
+          <SectionBoundary surface="home.form" label="Scoring" code="CH-2212">
+            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
+          </SectionBoundary>
+          <SectionBoundary surface="home.game" label="Your game">
+            <PlayerGameTile legs={data.legs} fail={fail(gameFailed)} />
+          </SectionBoundary>
+          <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
+            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
           </SectionBoundary>
         </>
       }

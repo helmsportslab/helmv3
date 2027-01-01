@@ -3,8 +3,8 @@ import { useId, type CSSProperties } from 'react';
 
 /**
  * RD-002: the one scoring line on Home's Scoring tiles. A single line over its rounds with a labelled stroke axis (the lowest and
- * highest plotted values and the step between them), the end value beside the last point, and the first and last dates under it
- * (labels at least 8 px apart, I-1). The player's card adds a dashed par line with its own label. The stroke and the grid are
+ * highest plotted values), the end value beside the last point, the lowest value under its own, and the first and last dates under it
+ * (labels at least 8 px apart, I-1). A dashed line with its own label is what the scores are read against: par, or the team's average. The stroke and the grid are
  * drawn in SVG; the dots and the words are HTML over it, so they never stretch with the card's width. Every plotted value is in
  * the table under the chart.
  */
@@ -15,7 +15,7 @@ export interface ScoreLinePoint {
   date?: string;
 }
 
-export function ScoreLine({ points, format, par = null, parLabel, label }: { points: readonly ScoreLinePoint[]; format: (v: number) => string; par?: number | null; parLabel?: string; label: string }) {
+export function ScoreLine({ points, format, par = null, parLabel, label, best = false }: { points: readonly ScoreLinePoint[]; format: (v: number) => string; par?: number | null; parLabel?: string; label: string; /** Ring the lowest point (the newest of them), unless it is the last, which has its own mark. */ best?: boolean }) {
   const descriptionId = useId();
   if (!points.length) return null;
   const rows = points.map((p, i) => [p.date || p.label || `Point ${i + 1}`, Number.isFinite(p.value) ? format(p.value) : null]);
@@ -30,12 +30,15 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
   const y = (v: number) => 100 - ((v - lo) / span) * 100;
   const x = (i: number) => (points.length === 1 ? 100 : (i / (points.length - 1)) * 100);
   const r2 = (n: number) => Math.round(n * 100) / 100;
-  // The axis reads the plotted bounds; a middle line only where it prints as a figure of its own.
+  // The axis reads the plotted bounds; a middle line only where it prints as a figure of its own, and never beside the reference line.
   const mid = Number(format((hi + lo) / 2));
-  const ticks = hi === lo ? [lo] : mid > lo && mid < hi && format(mid) !== format(lo) && format(mid) !== format(hi) ? [hi, mid, lo] : [hi, lo];
+  const ticks = hi === lo ? [lo] : par == null && mid > lo && mid < hi && format(mid) !== format(lo) && format(mid) !== format(hi) ? [hi, mid, lo] : [hi, lo];
+  // Par is named on the axis, off the line's path: in the place of the tick it meets, whose figure it says again.
+  const near = (t: number) => par != null && !!parLabel && Math.abs(y(t) - y(par)) < 12;
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${r2(x(i))} ${r2(y(p.value))}`).join(' ');
   const last = points[points.length - 1]!;
   const first = points[0]!;
+  const low = best && points.length > 2 ? points.reduce((at, p, i) => (p.value <= points[at]!.value ? i : at), 0) : -1;
   return (
     <>
       <figure className="ch-h-line" aria-label={label} aria-describedby={descriptionId}>
@@ -44,7 +47,7 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
           {par != null && `. ${parLabel || `Par ${par}`}`}
         </span>
         <div className="ch-h-line__plot" aria-hidden="true">
-          {ticks.map((t) => (
+          {ticks.filter((t) => !near(t)).map((t) => (
             <span key={t} className="ch-h-line__tick ch-num" style={{ top: `${y(t)}%` } as CSSProperties}>
               {format(t)}
             </span>
@@ -55,8 +58,14 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
             <path className="ch-h-line__path" d={d} />
           </svg>
           {points.slice(0, -1).map((p, i) => (
-            <i key={i} className="ch-h-line__dot" style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
+            <i key={i} className={'ch-h-line__dot' + (i === low ? ' is-best' : '')} style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
           ))}
+          {/* At the left edge the axis says it already, beside the dot. */}
+          {low > 0 && low < points.length - 1 && (
+            <span className="ch-h-line__low ch-num" style={{ left: `${x(low)}%`, top: `${y(points[low]!.value)}%` } as CSSProperties}>
+              {format(points[low]!.value)}
+            </span>
+          )}
           <i className="ch-h-line__dot is-end" style={{ left: '100%', top: `${y(last.value)}%` } as CSSProperties} />
           <b className="ch-h-line__end ch-num" style={{ top: `${y(last.value)}%` } as CSSProperties}>
             {format(last.value)}

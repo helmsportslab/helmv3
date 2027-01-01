@@ -62,7 +62,7 @@ export function AcceptEvent({ e, onAccepted, write = LIVE_ACCEPT }: {
       return res;
     },
     // The key's own change to Accepted is the confirmation, so success says nothing more.
-    () => ({ done: '', failed: `Couldn’t accept ${e.title}`, code: 'CH-10001' }),
+    () => ({ done: '', failed: `Couldn’t accept ${e.title}`, code: 'CH-10001', about: `accept ${e.id}` }),
     quietBusy,
   );
   return (

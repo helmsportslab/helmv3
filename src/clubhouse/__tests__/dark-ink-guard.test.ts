@@ -31,13 +31,22 @@ describe('ink that holds at night', () => {
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const home = readFileSync(join(dir, 'home.css'), 'utf8');
-    for (const sel of [".ch-h-plan__seg[data-state='next']", '.ch-h-wk > li.is-today > span:first-child']) {
+    for (const sel of [".ch-h-plan__seg[data-state='next']"]) {
       const at = home.indexOf(`html[data-fw-theme='dark'] ${sel}`);
       expect(at, `${sel} has a night rule`).toBeGreaterThan(-1);
       const fill = /background: var\((--ch-[\w-]+)\);/.exec(home.slice(at, home.indexOf('}', at)))?.[1] ?? '';
       const [ink, under] = [lum(hex('--ch-text-on-accent')), lum(hex(fill))];
       expect((ink + 0.05) / (under + 0.05), sel).toBeGreaterThanOrEqual(4.5);
     }
+    // Today is a brass chip (Nick, 1 Jan 2027): one dark ink on one brass, by day and at night, read from the tokens themselves.
+    // The chip is the shared chosen state (styles/brass.css), whose inks brass-parts.test reads on every stop of the foil.
+    const week = readFileSync(join(dir, '../screens/home/WeekTile.tsx'), 'utf8');
+    expect(week).toMatch(/ch-h-wk__date ch-num' \+ \(d\.today \? ' ch-br-chosen' : ''\)/);
+    const chip = home.slice(home.indexOf('.ch-h-wk > li.is-today .ch-h-wk__date {'));
+    expect(chip.slice(0, chip.indexOf('}'))).not.toMatch(/background|[^-]color/);
+    for (const name of ['--ch-brass', '--ch-brass-on']) expect(night, `${name} is one value by day and at night`).not.toMatch(new RegExp(`${name}: `));
+    const [ink, brass] = [lum(/--ch-brass-on: (#[0-9a-f]{6});/.exec(src)![1]!), lum(/--ch-brass: (#[0-9a-f]{6});/.exec(src)![1]!)];
+    expect((Math.max(ink, brass) + 0.05) / (Math.min(ink, brass) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('ivory ink sits only where the fill turns light at night, or in a night rule', () => {
