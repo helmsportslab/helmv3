@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Check, TrendingDown, TrendingUp } from 'lucide-react';
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react';
 import { STATIONS, type ChStation, type ChTeamBoardData, type ChTeamPart, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import type { ChBriefGoalPlayer, ChCoachBrief } from '../../../data/coachhelm-coach-brief-shape';
 import type { ChDiveTheme } from '../../../data/coachhelm-dive-shape';
@@ -12,7 +12,7 @@ import { chipNames } from '../../../lib/names';
 import { plural } from '../../../lib/plural';
 import { GolfGlyph, type GolfGlyphName } from '../../../ui/golf-glyphs';
 import { Icon } from '../../../ui/Icon';
-import { FigureRow } from '../../../ui/Ledger';
+import { BrassSeat, StatFigure } from '../../../ui/Brass';
 import { STATION_NAME, STATION_SHORT } from './hole-geometry';
 import { Chevron, ReadRow, readTitle } from './parts';
 import { barScale, spotScales, zeroAt } from './spot-scale';
@@ -42,11 +42,11 @@ export function useLanded<T>(part: Promise<ChTeamPart<T>> | ChTeamPart<T> | unde
 
 const GLYPH: Record<ChStation, GolfGlyphName> = { tee: 'tee', approach: 'target', short_game: 'chip', putting: 'putt' };
 
-/** A small brass-rimmed square with the part of the game's own glyph. Decorative: the words beside it name the part. */
-export function Seat({ station, children }: { station?: ChStation; children?: ReactNode }) {
+/** The shared brass seat (ui/Brass) for the green card, holding a golf glyph, which BrassSeat's own icon can't. Decorative: the words beside it name the part. */
+function GlyphSeat({ station }: { station: ChStation }) {
   return (
-    <span className="seat" aria-hidden="true">
-      {station ? <GolfGlyph name={GLYPH[station]} size={18} /> : children}
+    <span className="ch-br-seat ch-br-seat--green ch-br-seat--md" aria-hidden="true">
+      <GolfGlyph name={GLYPH[station]} size={18} />
     </span>
   );
 }
@@ -77,7 +77,7 @@ export function LeakLine({ station, team, players, onPlayer }: { station: ChStat
   const first = at.find((x) => !x.player.early && isBehind(x.strokes)) ?? at.find((x) => isBehind(x.strokes));
   return (
     <div className="leak" data-ch-team-leak={station}>
-      <Seat station={station} />
+      <GlyphSeat station={station} />
       <p>
         <b>{STATION_NAME[station]} costs the most</b>
         <span className="ch-num">
@@ -103,15 +103,11 @@ export function SpotFigures({ players, station }: { players: readonly ChTeamPlay
   const best = at[at.length - 1];
   if (!last || !best || at.length < 2) return null;
   return (
-    <FigureRow
-      className="spf"
-      label={`${STATION_NAME[station]} against Tour`}
-      items={[
-        { label: 'Behind Tour', value: `${at.filter((x) => isBehind(x.strokes)).length} of ${at.length}`, note: 'players' },
-        { label: 'Weakest', value: formatSigned(last.strokes), note: called.get(last.player.id) },
-        { label: 'Strongest', value: formatSigned(best.strokes), note: called.get(best.player.id) },
-      ]}
-    />
+    <div className="spf" role="group" aria-label={`${STATION_NAME[station]} against Tour`}>
+      <StatFigure label="Behind Tour" value={`${at.filter((x) => isBehind(x.strokes)).length} of ${at.length}`} context="players" />
+      <StatFigure label="Weakest" value={formatSigned(last.strokes)} context={called.get(last.player.id)} />
+      <StatFigure label="Strongest" value={formatSigned(best.strokes)} context={called.get(best.player.id)} />
+    </div>
   );
 }
 
@@ -183,9 +179,7 @@ export function WeekFoot({ brief }: { brief: ChCoachBrief }) {
               const cut = line.indexOf(' · ');
               return (
                 <li key={`${i}:${line}`}>
-                  <Seat>
-                    <Icon icon={Check} size={16} />
-                  </Seat>
+                  <BrassSeat icon={Check} />
                   <span>
                     <b>{cut < 0 ? line : line.slice(cut + 3)}</b>
                     {cut >= 0 && <span>{line.slice(0, cut)}</span>}

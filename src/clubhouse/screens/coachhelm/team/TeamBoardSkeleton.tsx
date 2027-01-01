@@ -83,7 +83,7 @@ export function RecordWait() {
 function HoleWait({ phone = false }: { phone?: boolean }) {
   const H = HOLE[phone ? 'v' : 'h'];
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-wait="hole" style={phone ? { minHeight: 793 } : undefined} aria-hidden="true">
+    <section className="feat hero ch-htb-feat ch-br-frame ch-br-green" data-ch-team-wait="hole" style={phone ? { minHeight: 793 } : undefined} aria-hidden="true">
       {!phone && (
         <div className="hk ch-htb-skn">
           <Bar w={220} h={14} />
@@ -104,7 +104,7 @@ function HoleWait({ phone = false }: { phone?: boolean }) {
       )}
       {/* The hole's answer: its seat, its two lines and the player to start with. */}
       <div className="leak">
-        <Bar w={32} h={32} r={8} />
+        <Bar w={30} h={30} r={8} />
         <p>
           <Bar w={170} h={14} />
         </p>

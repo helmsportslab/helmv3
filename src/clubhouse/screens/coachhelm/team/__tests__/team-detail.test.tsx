@@ -47,7 +47,7 @@ describe('the hole’s answer', () => {
 describe('a spot’s figures and movement', () => {
   it('gives the count and the two ends, and nothing for one player', () => {
     const { container, unmount } = render(<SpotFigures players={list} station="approach" />);
-    expect([...container.querySelectorAll('dd')].map((n) => n.textContent)).toEqual(['4 of 6', 'players', '−1.2', 'Jonah', '+0.5', 'Sofia']);
+    expect([...container.querySelectorAll('.ch-br-fig__v, .ch-br-fig__ctx')].map((n) => n.textContent)).toEqual(['4 of 6', 'players', '−1.2', 'Jonah', '+0.5', 'Sofia']);
     unmount();
     expect(render(<SpotFigures players={[by('Jonah')]} station="approach" />).container.innerHTML).toBe('');
   });

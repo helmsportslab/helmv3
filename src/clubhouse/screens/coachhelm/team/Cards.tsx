@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Meter } from '../../../ui/Brass';
 import { ChartText } from '../../../ui/charts/ChartText';
 import { Badge } from '../../../ui/Badge';
 import { plural, pluralWord } from '../../../lib/plural';
@@ -143,7 +144,7 @@ export function ringValue(p: { from: number; now: number; target: number }): num
 function TargetBar({ v }: { v: number }) {
   return (
     <span className="tgtbar" aria-hidden="true">
-      <i className={v < 0.5 ? 'mid' : undefined} style={{ width: `${Math.round(v * 100)}%` }} />
+      <Meter value={Math.round(v * 100)} benchmark={100} label="Progress to the target" />
     </span>
   );
 }

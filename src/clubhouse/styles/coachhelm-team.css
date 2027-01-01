@@ -491,14 +491,10 @@
 }
 /* On the green a press warms to brass: the paper's pale press tint hid the light words. */
 .ch-htb .stchips button[data-ch-pressed] {
-  background:color-mix(in srgb, var(--ch-htb-brass-green) 20%, transparent);
-}
-.ch-htb .stchips button[aria-pressed="true"] {
-  background:var(--ch-htb-brass-green);
-  color:var(--ch-on-brass-ink);
+  background:color-mix(in srgb, var(--ch-brass) 20%, transparent);
 }
 .ch-htb .stchips button[aria-pressed="true"] b {
-  color:var(--ch-on-brass-ink);
+  color:var(--ch-brass-on);
 }
 .ch-htb .stchips button:focus-visible {
   outline-color:var(--ch-border-focus-on-dark);
@@ -1167,33 +1163,10 @@
 .ch-htb .wk .st {
   color:var(--ch-ink-600);
 }
-/* A focus's bar to its target (look-09): filled to now, the target the firm tick at its end. */
+/* A focus's bar to its target: the shared meter, filled to now, the target its brass tick. */
 .ch-htb .tgtbar {
-  position:relative;
   display:block;
   width:72px;
-  height:10px;
-  border-radius:var(--ch-radius-full);
-  background:var(--ch-chart-track);
-}
-.ch-htb .tgtbar::after {
-  content:'';
-  position:absolute;
-  top:-3px;
-  bottom:-3px;
-  right:0;
-  width:2px;
-  border-radius:var(--ch-radius-full);
-  background:var(--ch-text-primary);
-}
-.ch-htb .tgtbar i {
-  display:block;
-  height:100%;
-  border-radius:inherit;
-  background:var(--ch-chart-gain-fill);
-}
-.ch-htb .tgtbar i.mid {
-  background:var(--ch-chart-flat);
 }
 .ch-htb .rec {
   padding:0 16px 16px;
@@ -2515,39 +2488,17 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   .ch-root .ch-htb .recfoot { flex-wrap: wrap; }
 }
 
-/* More detail (Nick, 1 Jan 2027: "more brass ... more widgets and detail"). Brass has three jobs here: the chosen spot, the
-   seat of a part's glyph, and Tour on every chart. The values are the app's own; these names are the one place to point them
-   at the shared brass when it lands. */
-.ch-htb {
-  --ch-htb-brass-green: var(--ch-brass-glyph);
-  --ch-htb-brass-mark: var(--ch-chart-gilt);
-  --ch-htb-seat-bg: var(--ch-champagne-100);
-  --ch-htb-seat-ink: var(--ch-champagne-ink);
-  --ch-htb-seat-rim: var(--ch-champagne-rule-strong);
+/* More detail (Nick, 1 Jan 2027: "more brass ... more widgets and detail"). The brass is the shared one (brass.css, ui/Brass.tsx):
+   the hole is the card that leads, the chosen spot, the seats, and Tour on every chart. */
+.ch-htb .feat.hero {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 }
-.ch-htb .seat {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-htb-seat-bg);
-  color: var(--ch-htb-seat-ink);
-  box-shadow: inset 0 0 0 1px var(--ch-htb-seat-rim);
-}
-
-/* The hole: a brass rim, the flag and the chosen spot. */
-.ch-htb .feat.hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-htb-brass-green) 55%, transparent);
-  pointer-events: none;
+/* The card's one figure is brass on the green, as the shared StatFigure's is. */
+.ch-htb .feat.hero .hn > b {
+  color: var(--ch-brass-bright);
 }
 .ch-htb .holesvg .flag {
-  fill: var(--ch-htb-brass-green);
+  fill: var(--ch-brass);
 }
 .ch-htb .leak {
   display: flex;
@@ -2556,12 +2507,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   gap: 8px 12px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--ch-htb-brass-green) 32%, transparent);
-}
-.ch-htb .leak .seat {
-  background: color-mix(in srgb, var(--ch-htb-brass-green) 16%, transparent);
-  color: var(--ch-htb-brass-green);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-htb-brass-green) 60%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ch-brass) 32%, transparent);
 }
 .ch-htb .leak p {
   flex: 1 1 calc(180 * var(--ch-type-k, 1));
@@ -2586,7 +2532,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   min-height: 44px;
   padding: 0 8px 0 12px;
   border-radius: var(--ch-radius-md);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-htb-brass-green) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-brass) 60%, transparent);
   color: var(--ch-feature-ink);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
@@ -2597,14 +2543,14 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   color: var(--ch-feature-loss);
 }
 .ch-htb .leak__go .chev {
-  color: var(--ch-htb-brass-green);
+  color: var(--ch-brass-bright);
 }
 .ch-htb .leak__go.tapp[data-ch-pressed] {
-  background: color-mix(in srgb, var(--ch-htb-brass-green) 20%, transparent);
+  background: color-mix(in srgb, var(--ch-brass) 20%, transparent);
 }
 @media (hover: hover) {
   .ch-htb .leak__go:hover {
-    background: color-mix(in srgb, var(--ch-htb-brass-green) 12%, transparent);
+    background: color-mix(in srgb, var(--ch-brass) 12%, transparent);
   }
 }
 .ch-htb .leak__go:focus-visible {
@@ -2615,7 +2561,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 .ch-htb .br .bt .z {
   z-index: 1;
   width: 2px;
-  background: var(--ch-htb-brass-mark);
+  background: var(--ch-brass-mark);
   /* The card's own colour either side, so brass never melts into an amber bar. */
   box-shadow: 0 0 0 1.5px var(--ch-card-bg);
 }
@@ -2630,13 +2576,13 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   height: 12px;
   margin-right: 6px;
   vertical-align: -1px;
-  background: var(--ch-htb-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-htb .hudsvg .tour {
-  stroke: var(--ch-htb-brass-mark);
+  stroke: var(--ch-brass-mark);
 }
 .ch-htb .hudsvg .tl {
-  fill: var(--ch-htb-seat-ink);
+  fill: var(--ch-brass-ink);
 }
 .ch-htb .hudsvg .tk {
   fill: var(--ch-ink-600);
@@ -2664,14 +2610,14 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 
 /* A spot: its figures, then who is moving. */
 .ch-htb .spf {
-  margin: 0 16px 12px;
-  padding-block: 4px 12px;
-  border-top: 0;
-  font: var(--ch-type-caption);
+  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4em), 1fr));
+  gap: 12px;
+  margin: 0 16px 16px;
+  font: var(--ch-type-footnote);
 }
 /* A label that takes two lines pushes up, so the three figures stay on one line. */
-.ch-htb .spf .ch-fgr__c {
+.ch-htb .spf > div {
   justify-content: flex-end;
 }
 .ch-htb .mov {
@@ -2898,7 +2844,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--ch-htb-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-htb .marks i.is-wrong {
   background: none;

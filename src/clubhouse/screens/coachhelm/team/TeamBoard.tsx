@@ -140,7 +140,7 @@ function Hero({
   ) : null;
   const chips = <StationControl value={station} onChange={pick} stations={data.stations} courseReads={course} courseTab={courseTab} />;
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-card="hole" aria-label="Where the team gives back strokes">
+    <section className="feat hero ch-htb-feat ch-br-frame ch-br-green" data-ch-team-card="hole" aria-label="Where the team gives back strokes">
       {phone ? (
         <>
           <div className="hk">Where the team gives back strokes</div>
@@ -176,7 +176,7 @@ function Hero({
 
 function EmptyHero({ data, phone }: { data: ChTeamBoardData; phone: boolean }) {
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-card="hole">
+    <section className="feat hero ch-htb-feat ch-br-frame ch-br-green" data-ch-team-card="hole">
       <div className="hk">Where the team gives back strokes</div>
       <div className="hn">
         <b>No rounds yet</b>
