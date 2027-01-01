@@ -74,3 +74,36 @@ describe('What’s new: focus areas', () => {
     expect(res.items!.map((i) => [i.type, i.outcome])).toEqual([['focus_area_completed', 'worsened']]);
   });
 });
+
+describe('What’s new: which insights still wait on someone', () => {
+  const ev = { metric: 'putts_per_round', unit: 'count', your_value: 33, comparison_value: 30, comparison_source: 'tour_avg', strokes_impact: 1.2, strokes_impact_method: 'sg_baseline', sample_rounds: ['r1'] };
+  const found = (id: string, over: Record<string, unknown> = {}) => ({ id, player_id: 'player-abcdef12', title: id, content: null, created_at: ago(1), lifecycle_state: 'detected', status: 'active', priority: 'high', category: 'putting', signature: 'v3:putts', evidence: ev, ...over });
+
+  it('a finding is open; a strength, a note, a measured zero, and one resolved or acknowledged since are not', async () => {
+    mocks.answers.golf_coach_insights = [
+      { data: [], error: null },
+      {
+        data: [
+          found('open'),
+          found('strength', { priority: 'low', evidence: { ...ev, your_value: 27, polarity: 'lower_better' } }),
+          found('note', { signature: 'v3:putt_bias:balanced' }),
+          found('zero', { evidence: { ...ev, strokes_impact: 0.01 } }),
+          found('resolved', { lifecycle_state: 'resolved' }),
+          found('addressed', { lifecycle_state: 'addressed' }),
+          found('acknowledged', { status: 'acknowledged' }),
+          found('bare', { evidence: null }),
+        ],
+        error: null,
+      },
+    ];
+    const res = await getWhatsNewForCoach();
+    expect(res.items!.filter((i) => i.open).map((i) => i.insightId)).toEqual(['open']);
+  });
+
+  it('sends the estimate alone, never the rest of the evidence', async () => {
+    mocks.answers.golf_coach_insights = [{ data: [], error: null }, { data: [found('open')], error: null }];
+    const item = (await getWhatsNewForCoach()).items![0]!;
+    expect(item.impact).toEqual({ strokes_impact: 1.2, strokes_impact_method: 'sg_baseline' });
+    expect(JSON.stringify(item)).not.toContain('sample_rounds');
+  });
+});

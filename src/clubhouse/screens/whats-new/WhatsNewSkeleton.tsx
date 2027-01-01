@@ -1,8 +1,10 @@
 'use client';
 
+import { CalendarDays, ListChecks, Target, Users } from 'lucide-react';
 import { useChPhone } from '../../lib/use-phone';
 import { PageHeader } from '../../ui/Header';
-import { LedgerList, LedgerRow } from '../../ui/Ledger';
+import { StatFigure } from '../../ui/Brass';
+import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { PageLoading } from '../../ui/PageLoading';
 import { Skeleton } from '../../ui/States';
 import { TileLoading } from '../../ui/Tile';
@@ -37,6 +39,55 @@ export function WhatsNewSkeleton() {
       canopy={!phone}
       head={<PageHeader look="home" tight title="What’s new" eyebrow="Past 7 days" />}
     >
+      <div className="ch-wn-feed">
+        <div className="ch-wn-top">
+          {/* The one green card keeps its place in its own green, so the page doesn't change color as it lands. */}
+          <FeatureCard
+            className="ch-wn-start ch-wn-start--wait ch-br-green ch-br-frame"
+            kicker="Start here"
+            chip={'\u200b'}
+            title={
+              <span className="ch-wn-start__head">
+                <StatFigure size="lg" label={'\u200b'} value={'\u200b'} />
+                <span className="ch-wn-start__title">
+                  {'\u200b'}
+                  {phone && <br />}
+                  {phone && '\u200b'}
+                </span>
+              </span>
+            }
+            line={
+              <>
+                {'\u200b'}
+                <br />
+                {'\u200b'}
+              </>
+            }
+            foot={
+              <span className="ch-wn-start__who">
+                <b>{'\u200b'}</b>
+                {'\u200b'}
+              </span>
+            }
+          />
+          <TileLoading title="The week" icon={CalendarDays} rank="rim" className="ch-wn-week">
+            <div className="ch-wn-bars">
+              {[0.3, 0.5, 0.2, 0.4, 0.3, 0.7, 1].map((h, i) => (
+                <span key={i} className="ch-wn-bars__face">
+                  <span className="ch-wn-bars__bar is-wait" style={{ ['--ch-wn-h' as string]: h }} />
+                  <span className="ch-wn-bars__d">{'\u200b'}</span>
+                </span>
+              ))}
+            </div>
+            <div className="ch-wn-tally">
+              {(phone ? [250, 210, 130] : [300, 240]).map((w) => (
+                <Line key={w} width={w} />
+              ))}
+            </div>
+          </TileLoading>
+        </div>
+        <div className="ch-wn-cols">
+          <div className="ch-wn-main">
       <div className="ch-wn-tools ch-wn-tools--wait">
         {/* The filter's own labels, unseen, give the bar its size at any width and Text Size. */}
         <span className={'ch-seg ch-seg--md' + (phone ? ' ch-seg--block' : '')} aria-hidden="true">
@@ -48,13 +99,27 @@ export function WhatsNewSkeleton() {
         </span>
         <Skeleton width="100%" radius={22} shape="solid" />
       </div>
+      <div className="ch-tile ch-wn-days">
       {DAYS.map((rows, i) => (
-        <TileLoading key={i} list title={<Line width={i ? 92 : 58} bar={16} />} meta={<Line width={60} />}>
+        <div key={i} className="ch-wn-day">
+          <div className="ch-wn-day__head">
+            <Line width={i ? 92 : 58} bar={16} />
+            <Line width={60} />
+          </div>
           <LedgerList>
             {rows.map((lines, r) => (
               <LedgerRow
                 key={r}
-                lead={phone ? undefined : <Line width={52} />}
+                lead={
+                  <>
+                    {!phone && (
+                      <span className="ch-wn-time">
+                        <Line width={52} />
+                      </span>
+                    )}
+                    <span className="ch-br-seat ch-br-seat--md ch-wn-wait" />
+                  </>
+                }
                 title={<Line width={`${62 - (r % 3) * 9}%`} bar={13} />}
                 meta={
                   <span className="ch-wn-meta">
@@ -72,8 +137,64 @@ export function WhatsNewSkeleton() {
               />
             ))}
           </LedgerList>
-        </TileLoading>
+        </div>
       ))}
+      </div>
+          </div>
+          <div className="ch-wn-aside">
+            <TileLoading list title="In progress" icon={ListChecks}>
+              <LedgerList>
+                {[0, 1, 2, 3].map((r) => (
+                  <LedgerRow
+                    key={r}
+                    title={<Line width={`${78 - (r % 3) * 9}%`} bar={13} />}
+                    meta={
+                      <span className="ch-wn-side">
+                        <Line width="40%" />
+                        <Line width="62%" />
+                      </span>
+                    }
+                  />
+                ))}
+              </LedgerList>
+            </TileLoading>
+            <TileLoading title="By part of the game" icon={Target} className="ch-wn-where">
+              <div className="ch-wn-areas">
+                {[0, 1, 2].map((r) => (
+                  <div key={r} className="ch-wn-area">
+                    <span className="ch-br-seat ch-br-seat--md ch-wn-wait" />
+                    <span className="ch-wn-area__txt">
+                      <span className="ch-wn-area__name">
+                        <Line width="46%" bar={13} />
+                      </span>
+                      <span className="ch-wn-area__who">
+                        <Line width="34%" />
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </TileLoading>
+            <TileLoading list title="Players" icon={Users}>
+              <LedgerList>
+                {[0, 1, 2, 3].map((r) => (
+                  <LedgerRow
+                    key={r}
+                    lead={<Skeleton width={36} height={36} radius={18} shape="solid" />}
+                    title={<Line width="52%" bar={13} />}
+                    meta={
+                      <span className="ch-wn-side">
+                        <Line width="84%" />
+                        <Line width="48%" />
+                      </span>
+                    }
+                  />
+                ))}
+              </LedgerList>
+            </TileLoading>
+          </div>
+        </div>
+      </div>
     </PageLoading>
   );
 }

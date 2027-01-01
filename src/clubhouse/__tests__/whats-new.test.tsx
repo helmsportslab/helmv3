@@ -27,6 +27,9 @@ afterEach(() => {
   phoneState.phone = false;
 });
 
+/** The list and its filter; the cards over and beside it have their own tests (whats-new-widgets.test.tsx). */
+const feed = () => within(document.querySelector<HTMLElement>('.ch-wn-main')!);
+
 const NOW = Date.UTC(2026, 9, 14, 20, 0);
 const item = (over: Partial<WhatsNewItem>): WhatsNewItem => ({ type: 'insight_detected', occurredAt: '2026-10-14T17:00:00Z', playerId: 'p1', playerName: 'Ada Park', title: 'Putting', insightId: 'i1', ...over });
 
@@ -86,13 +89,13 @@ describe('WhatsNew', () => {
   it('leads a desktop row with its time; on the phone the time opens the line under the title, so the text has the row', () => {
     const { unmount } = render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     const desk = within(screen.getByRole('list', { name: /^Today, 3 updates/ })).getAllByRole('listitem')[0]!;
-    expect(desk.querySelector('.ch-lgr__lead')!.textContent).toBe('1:42 PM');
+    expect(desk.querySelector('.ch-lgr__lead')!.textContent!.trim()).toBe('1:42 PM');
     expect(desk.querySelector('.ch-wn-who')!.textContent).toBe('Jonah Okafor\u00a0· Insight resolved');
     unmount();
     phoneState.phone = true;
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     const phone = within(screen.getByRole('list', { name: /^Today, 3 updates/ })).getAllByRole('listitem')[0]!;
-    expect(phone.querySelector('.ch-lgr__lead')).toBeNull();
+    expect(phone.querySelector('.ch-lgr__lead')!.textContent!.trim()).toBe('');
     expect(phone.querySelector('.ch-wn-who')!.textContent).toBe('1:42 PM\u00a0· Jonah Okafor\u00a0· Insight resolved');
   });
 
@@ -114,9 +117,9 @@ describe('WhatsNew', () => {
     let land: (r: Record<string, string>) => void = () => {};
     const reads = new Promise<Record<string, string>>((r) => (land = r));
     render(<WhatsNew data={data} reads={reads} />);
-    expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=player&player=p1&at=reads');
+    expect(feed().getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=player&player=p1&at=reads');
     await act(async () => land({ a: 'b' }));
-    expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
+    expect(feed().getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
   });
 
   it('CH-13230 a refresh that fails keeps each row’s exact read, along with the week', async () => {
@@ -125,7 +128,7 @@ describe('WhatsNew', () => {
     await act(async () => {});
     await act(async () => rerender(<WhatsNew data={WHATS_NEW_FAILED} reads={Promise.resolve({})} />));
     expect(screen.getByText('This week may be out of date')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
+    expect(feed().getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
   });
 
   it('CH-13285 picking the kind that didn’t load says so where its rows would be', async () => {
@@ -133,13 +136,13 @@ describe('WhatsNew', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
     await user.click(screen.getByRole('radio', { name: 'Patterns didn’t load' }));
     expect(screen.getByText('Patterns didn’t load')).toBeTruthy();
-    expect(screen.queryByRole('list')).toBeNull();
+    expect(feed().queryByRole('list')).toBeNull();
   });
 
   it('on the phone a repeated player and kind still stand apart from the time for VoiceOver', () => {
     phoneState.phone = true;
     render(<WhatsNew data={toWhatsNew([item({ insightId: 'a', title: 'First' }), item({ insightId: 'b', title: 'Second' })], { nowMs: NOW })} />);
-    expect(screen.getAllByRole('link')[1]!.textContent).toContain('1:00 PM\u00a0· Ada Park');
+    expect(feed().getAllByRole('link')[1]!.textContent).toContain('1:00 PM\u00a0· Ada Park');
   });
 
   it('a slide along the filter reaches the switch on two rows (large text) as on one: it picks by row (ui/Segmented)', () => {
@@ -158,14 +161,14 @@ describe('WhatsNew', () => {
   it('a row about a player who left the team stays, and links nowhere', () => {
     const items = [item({ insightId: 'a' }), item({ type: 'focus_area_created', playerId: 'left', playerName: 'Lee Gone', title: 'Wedges', insightId: undefined, focusAreaId: 'f' })];
     render(<WhatsNew data={toWhatsNew(items, { nowMs: NOW, team: new Set(['p1']) })} />);
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(feed().getAllByRole('link')).toHaveLength(1);
     expect(screen.getByText('Wedges')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'All 2' })).toBeTruthy();
   });
 
   it('every row is named with its player and kind, also where the eye is spared the repeat; one update is one update', () => {
     render(<WhatsNew data={toWhatsNew([item({ insightId: 'a', title: 'First' }), item({ insightId: 'b', title: 'Second' })], { nowMs: NOW })} />);
-    for (const link of screen.getAllByRole('link')) expect(link.textContent).toContain('Ada Park\u00a0· New insight');
+    for (const link of feed().getAllByRole('link')) expect(link.textContent).toContain('Ada Park\u00a0· New insight');
     cleanup();
     render(<WhatsNew data={toWhatsNew([item({ insightId: 'a' })], { nowMs: NOW })} />);
     expect(screen.getByRole('list', { name: 'Today, 1 update' })).toBeTruthy();
@@ -184,9 +187,9 @@ describe('WhatsNew', () => {
     expect(screen.queryByRole('radio', { name: /Patterns/ })).toBeNull();
     expect(screen.queryByRole('radio', { name: /Focus areas/ })).toBeNull();
     await user.click(screen.getByRole('radio', { name: /Insights 1/ }));
-    expect(screen.getByText('Putting')).toBeTruthy();
+    expect(feed().getByText('Putting')).toBeTruthy();
     await user.click(screen.getByRole('radio', { name: /All 1/ }));
-    expect(screen.getByText('Putting')).toBeTruthy();
+    expect(feed().getByText('Putting')).toBeTruthy();
   });
 
   it('CH-13330 says the week is quiet instead of drawing an empty list', () => {
@@ -207,7 +210,7 @@ describe('WhatsNew', () => {
     expect(screen.getByText(/^Patterns couldn’t be read just now/)).toBeTruthy();
     // The eye gets a dash, VoiceOver the words.
     expect(screen.getByRole('radio', { name: 'Patterns didn’t load' }).textContent).toContain('—');
-    expect(screen.getByText('Short putts inside six feet')).toBeTruthy();
+    expect(feed().getByText('Short putts inside six feet')).toBeTruthy();
     expect(screen.queryByText('Nothing new this week')).toBeNull();
   });
 
@@ -233,7 +236,7 @@ describe('WhatsNew', () => {
     const { rerender } = render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     rerender(<WhatsNew data={WHATS_NEW_FAILED} />);
     expect(screen.getByText('This week may be out of date')).toBeTruthy();
-    expect(screen.getByText('Short putts inside six feet')).toBeTruthy();
+    expect(feed().getByText('Short putts inside six feet')).toBeTruthy();
   });
 
   it('CH-13431 says “Updating…” beside the heading while the page reads again, and marks the page busy', () => {
@@ -257,7 +260,7 @@ describe('WhatsNew', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     for (const radio of screen.getAllByRole('radio')) {
       await user.click(radio);
-      expect(screen.getAllByRole('listitem')).toHaveLength(Number(radio.textContent!.match(/\d+/)![0]));
+      expect(feed().getAllByRole('listitem')).toHaveLength(Number(radio.textContent!.match(/\d+/)![0]));
     }
     expect(screen.getAllByRole('radio')).toHaveLength(4);
   });

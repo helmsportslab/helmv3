@@ -19,7 +19,9 @@
 // count as definitive.
 // ============================================================================
 
+import type { InsightEvidence } from '@/lib/coachhelm/core/insights/types';
 import { createClient } from '@/lib/supabase/server';
+import { isMeasuredZeroRead, readKind } from './insight-delivery-reads';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { logServerError } from '@/lib/server-error-logger';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
@@ -51,6 +53,24 @@ export interface WhatsNewItem {
   focusAreaId?: string;
   /** What a coach recorded for a finished focus area: improved, no_change or worsened. */
   outcome?: string;
+  /** An insight's part of the game, its priority and its stored stroke estimate (the page prints it only when it is a real one). */
+  category?: string;
+  priority?: string;
+  /** An insight still waiting on someone: a finding, not resolved or acknowledged since. A strength or a note never is. */
+  open?: true;
+  impact?: { strokes_impact: number; strokes_impact_method: InsightEvidence['strokes_impact_method'] };
+}
+
+/** The stored estimate alone: the rest of the evidence stays on the server. */
+function aboutInsight(row: { category: string | null; priority: string | null; signature: string | null; lifecycle_state: string; status: string | null; evidence: unknown }): Pick<WhatsNewItem, 'category' | 'priority' | 'impact' | 'open'> {
+  const ev = row.evidence as InsightEvidence | null;
+  const open = ev != null && row.status === 'active' && (row.lifecycle_state === 'detected' || row.lifecycle_state === 'matured') && readKind({ ...row, evidence: ev } as Parameters<typeof readKind>[0]) === 'finding' && !isMeasuredZeroRead(ev);
+  return {
+    ...(open ? { open: true as const } : {}),
+    category: row.category ?? undefined,
+    priority: row.priority ?? undefined,
+    ...(ev && typeof ev.strokes_impact === 'number' && ev.strokes_impact_method ? { impact: { strokes_impact: ev.strokes_impact, strokes_impact_method: ev.strokes_impact_method } } : {}),
+  };
 }
 
 interface PlayerNameRow {
@@ -243,7 +263,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
       applyInsightVisibility(
         supabase
           .from('golf_coach_insights')
-          .select('id, player_id, title, content, lifecycle_state, resolved_at, metadata, updated_at, signature, evidence, priority, category')
+          .select('id, player_id, title, content, lifecycle_state, resolved_at, metadata, updated_at, signature, evidence, priority, category, status')
           .eq('team_id', teamId)
           .in('lifecycle_state', ['matured', 'resolved'])
           .or(`resolved_at.gte.${sinceIso},metadata->>matured_at.gte.${sinceIso}`),
@@ -258,7 +278,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
       applyInsightVisibility(
         supabase
           .from('golf_coach_insights')
-          .select('id, player_id, title, content, created_at, signature, evidence, lifecycle_state, priority, category')
+          .select('id, player_id, title, content, created_at, signature, evidence, lifecycle_state, priority, category, status')
           .eq('team_id', teamId)
           .gte('created_at', sinceIso),
       )
@@ -432,6 +452,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
         title: row.title,
         description: row.content ?? undefined,
         insightId: row.id,
+        ...aboutInsight(row),
       });
     }
 
@@ -446,6 +467,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
         title: row.title,
         description: row.content ?? undefined,
         insightId: row.id,
+        ...aboutInsight(row),
       });
     }
 
