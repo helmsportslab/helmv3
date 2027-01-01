@@ -43,6 +43,15 @@ html:not([data-fw-theme='dark']) .ch-root[data-ch-entry] :is(.ch-frame-route, .c
   }
 }
 
+/* Night takes the redesign's faint line, except with Increase Contrast on. */
+@media (prefers-contrast: more) {
+  html[data-fw-theme='dark'] .ch-root[data-ch-entry] :is(.ch-frame-route, .ch-frame-route [data-ui='clubhouse'], .ch-df-pop) {
+    --ch-paper-edge: var(--ch-entry-paper-edge);
+    --ch-elevation-card: var(--ch-entry-card);
+    --ch-elevation-card-pressed: var(--ch-entry-card-pressed);
+  }
+}
+
 /* The frame's ink is the redesign's green-black; words that only inherit it read the page's own. */
 .ch-root[data-ch-entry] .ch-frame-route {
   color: var(--ch-text-primary);

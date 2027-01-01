@@ -3112,3 +3112,11 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] :is(.ch-canvas:has(.ch-shs-play
   /* The redesign's own paper, read on the root, for the fade as a desk opens one of these pages. */
   --ch-entry-paper-before: var(--ch-light-canvas), var(--ch-workspace);
 }
+/* Increase Contrast: the card's thin line steps up to a control's, day and night. */
+@media (prefers-contrast: more) {
+  [data-ui='clubhouse'] {
+    --ch-entry-paper-edge: 0 0 0 1px var(--ch-border-control);
+    --ch-entry-card: 0 0 0 1px var(--ch-border-control), 0 3px 8px -3px rgb(24 54 42 / 0.15);
+    --ch-entry-card-pressed: 0 0 0 1px var(--ch-border-control), 0 1px 3px -1px rgb(24 54 42 / 0.12);
+  }
+}
