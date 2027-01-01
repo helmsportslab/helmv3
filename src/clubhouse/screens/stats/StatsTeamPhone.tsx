@@ -462,7 +462,7 @@ export function Players({ data, leg, sort, onSort }: { data: ChTeamStats; leg: C
   };
   return (
     <section className="ch-stm-panel" aria-labelledby="ch-stm-players">
-      <div className="ch-stm-panel__h">
+      <div className="ch-stm-panel__h ch-br-seg">
         <div className="ch-stm-gh">
           <h2 id="ch-stm-players">Players</h2>
           <span>{by}</span>

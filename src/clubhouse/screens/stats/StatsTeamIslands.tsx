@@ -84,7 +84,7 @@ export function PhoneWindowSwitch({ custom, hook, rows, beside }: { custom: bool
   const one = <WindowSwitch value={shown} span={span} onScope={pick} custom={custom} hook={hook} />;
   if (rows)
     return (
-      <div className="ch-shs-ctl__row">
+      <div className="ch-shs-ctl__row ch-br-seg">
         {one}
         {beside}
       </div>
@@ -168,7 +168,7 @@ export function TeamHeadActions({ filter, teamName, grid, meta, exportOnly = fal
   const [span, pick] = useScope();
   const shown = useShownWindow();
   return (
-    <div className="ch-st-head__act">
+    <div className="ch-st-head__act ch-br-seg">
       {!exportOnly && <WindowSwitch value={shown} span={span} onScope={pick} custom={hasRange(filter)} />}
       {/* Never export a half-loaded window: the page passes no grid then. */}
       {grid && grid.length > 0 && (
@@ -518,7 +518,7 @@ function TeamTrend({ data, focus, setFocus }: { data: ChTeamCharts; focus: strin
             </dl>
           )}
         </div>
-        <div className="ch-sgt__tools">
+        <div className="ch-sgt__tools ch-br-seg">
           <div className="ch-sgt__legend" aria-hidden="true">
             <span>
               <i />

@@ -5,6 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { ChevronRight, Compass, Flag, MessageSquare, Plus, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { closesTo } from '../../../data/coachhelm-read-shape';
 import { clearedShown, DIVE_AREAS, diveParts, type ChDeepDive, type ChDeepInsight, type ChDiveAgainst, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
 import type { ChCorrectionAnswer } from '../../../data/coachhelm-engine-shape';
 import { SNOOZE_CHECKPOINTS } from '@/lib/coachhelm/v3/corrections/types';
@@ -127,15 +128,6 @@ function Strip({ rounds }: { rounds: readonly ChDiveRound[] }) {
 
 const toPar = (v: number) => (Math.round(v) === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v)));
 const inWords = (n: number) => (n === 0 ? 'even' : n > 0 ? `${n} over` : `${-n} under`);
-
-/** What the worth is closed to, always named: another page's figure for the same read can be sized on something else. */
-function closesTo(c: NonNullable<ChDeepInsight['closes']>, coach: boolean, tour: string): string {
-  if (c.anchor === 'team') return coach ? 'to the team’s average' : 'to your team’s average';
-  if (c.basis === 'teammates') return coach ? 'to their teammates' : 'to your teammates';
-  if (c.basis === 'own') return coach ? 'within their own game' : 'within your own game';
-  if (c.basis === 'target') return 'to a set target';
-  return tour === 'Tour' ? 'to the Tour' : 'to the LPGA Tour';
-}
 
 const paint = (t: ChDiveTone) => 'is-' + t;
 
@@ -550,7 +542,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
         </h2>
         {i.closes && (
           <p className="ch-hd-worth">
-            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap {closesTo(i.closes, !!coach, d.tour)}
+            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap {closesTo(i.closes, coach ? 'coach' : 'player', d.tour)}
           </p>
         )}
         {/* The four lines are what is read first; the parts below are their evidence. */}

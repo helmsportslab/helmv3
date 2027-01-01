@@ -76,7 +76,7 @@ function Skeleton({ sections, code, filter = filterFor(), head = false, ledger =
           </span>
         </div>
       )}
-      <div className="ch-shs-ctl" inert>
+      <div className="ch-shs-ctl ch-br-seg" inert>
         <div className="ch-shs-ctl__row">
           {/* The control is known before the figures are: it is drawn as itself, so nothing changes shape when they land. */}
           <WindowSwitch value={rangeOf(filter)} span={filter.span ?? 'season'} onScope={still} custom={hasRange(filter)} />

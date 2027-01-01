@@ -64,7 +64,7 @@ export function CourseCosts({ costs: c, holes, selected, onHole }: { costs: ChCo
       <ol className="ch-cost__rows">
         {c.holes.map((h) => (
           <li key={h.n}>
-            <button data-ctl="CTL-P011-280" type="button" className="ch-cost__row" aria-pressed={h.n === selected} onClick={() => onHole(h.n)}>
+            <button data-ctl="CTL-P011-290" type="button" className="ch-cost__row" aria-pressed={h.n === selected} onClick={() => onHole(h.n)}>
               <span className={`ch-cost__n ch-num${h.n === selected ? ' ch-br-chosen' : ''}`}>
                 <span className="ch-sr-only">Hole</span>{' '}
                 {holeLabel(h.n)}

@@ -41,7 +41,7 @@ describe('week figures', () => {
   it('offers only daylight, skips days with a practice, and says whose classes it never saw', () => {
     const people = new Map([['a', { id: 'a', name: 'A' }]]) as unknown as Map<string, ChCalPerson>;
     const light = () => ({ rise: 7, set: 18, golden: 17 });
-    const { times, unknown } = openForAll({ events: [ev({ id: 'p', date: '2026-10-08' })], people, terms: {}, now, to: range.to, light });
+    const { times, unknown } = openForAll({ events: [ev({ id: 'p', date: '2026-10-08' })], people: [...people.keys()], terms: {}, now, to: range.to, light });
     expect(times.map((t) => t.date)).toEqual(['2026-10-07', '2026-10-09', '2026-10-10']);
     expect(times.every((t) => t.win[0] >= 7 && t.win[1] <= 18 && t.win[1] - t.win[0] === 2)).toBe(true);
     expect(unknown).toBe(1);
@@ -66,7 +66,7 @@ describe('week figures', () => {
 
   it('finds two hours between now and sunset that do not start on the favourite hour', () => {
     const people = new Map([['a', { id: 'a', name: 'A' }]]) as unknown as Map<string, ChCalPerson>;
-    const { times } = openForAll({ events: [], people, terms: {}, now: { ...now, hour: 15.5 }, to: now.date, light: () => ({ rise: 7, set: 18.75, golden: 18 }) as never });
+    const { times } = openForAll({ events: [], people: [...people.keys()], terms: {}, now: { ...now, hour: 15.5 }, to: now.date, light: () => ({ rise: 7, set: 18.75, golden: 18 }) as never });
     expect(times).toEqual([{ date: now.date, win: [15.5, 17.5] }]);
   });
 });

@@ -9,7 +9,7 @@ import { Icon } from '../../ui/Icon';
 export function CourseNext({ next: n }: { next: ChCourseNext }) {
   const when = n.days <= 0 ? (n.days === 0 ? 'Today' : 'On now') : n.days === 1 ? 'Tomorrow' : `In ${plural(n.days, 'day')}`;
   return (
-    <Link data-ctl="CTL-P011-285" prefetch={false} className="ch-tile ch-cnext ch-br-rim ch-br-press" href={`/golf/dashboard/calendar?event=${n.id}`}>
+    <Link data-ctl="CTL-P011-295" prefetch={false} className="ch-tile ch-cnext ch-br-rim ch-br-press" href={`/golf/dashboard/calendar?event=${n.id}`}>
       <BrassSeat icon={CalendarDays} />
       <span className="ch-cnext__w">
         <b>{n.title}</b> <span className="ch-num">{n.end > n.date ? `Next here, ${shortDate(n.date)} to ${shortDate(n.end)}` : `Next here, ${shortDate(n.date)}`}</span>

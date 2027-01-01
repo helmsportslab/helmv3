@@ -109,7 +109,7 @@ export function HoleMap({ holes, selected, onSelect, coverage, sample, who = nul
         )
       }
     >
-      <div className="ch-hmap-switch">
+      <div className="ch-hmap-switch ch-br-seg">
         <Segmented
           label="Show the holes as"
           block={phone}

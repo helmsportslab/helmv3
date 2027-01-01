@@ -225,7 +225,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
       <>
       {/* The metric groups: the one toggle in its tab-list form (#2918). Six groups run past a phone's width, so the row
           scrolls and fades at the edge that hides a group, and the chosen group is always whole (ui/use-hscroll.ts). */}
-      <div ref={groupEdges} className="ch-tour-cmp-groups ch-hscroll">
+      <div ref={groupEdges} className="ch-tour-cmp-groups ch-hscroll ch-br-seg">
         <Segmented
           label="Metric group"
           size="sm"

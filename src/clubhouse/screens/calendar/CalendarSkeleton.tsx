@@ -332,7 +332,7 @@ export function CalendarSkeleton({ view = 'week', date }: { view?: ChCalView; /*
           </div>
         </header>
         <div className="ch-cal-bar">
-          <div className="ch-cal-viewctl">
+          <div className="ch-cal-viewctl ch-br-seg">
             <Segmented<ChCalView>
               on="green"
               label="View"

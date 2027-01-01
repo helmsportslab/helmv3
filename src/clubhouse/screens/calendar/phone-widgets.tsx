@@ -1,21 +1,19 @@
 'use client';
 
 // The cards under the iPhone's Day and Month, and the facts on a day's rows. Used by CalendarPhone.tsx.
-import { Bus, CalendarDays, CalendarPlus, Check, ChevronRight, Clock, ClipboardList, Flag, GraduationCap, Lock, MessagesSquare, Sunset, Target, Trophy, UserX, UsersRound, type LucideIcon } from 'lucide-react';
-import { BrassSeat, Meter, StatFigure } from '../../ui/Brass';
+import { CalendarPlus, Check, ChevronRight, Clock, ClipboardList, Flag, Sunset, UserX, UsersRound } from 'lucide-react';
+import { BrassSeat, DateSeat, Meter, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { SkelLine } from '../../ui/States';
 import { Tile } from '../../ui/Tile';
 import { useChClock } from '../../lib/use-clock';
 import { plural, pluralWord } from '../../lib/plural';
-import { acceptedOf, hoursWords, outOf, type ChNextComp, type ChWeekLoad } from './day-facts';
-import { addDays, dayNum, dowOf, fmtHour, monthName, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { acceptedOf, outOf, type ChNextComp, type ChWeekLoad } from './day-facts';
+import { hoursWords } from './week-figures';
+import { addDays, dayNum, dowOf, fmtHour, monthName, type ChCalEvent, type ChCalPerson } from './model';
 import type { ChNow } from './views';
 
 const shortDay = (d: string) => `${dowOf(d)}, ${monthName(d).slice(0, 3)} ${dayNum(d)}`;
-
-/** The picture each kind of event sits under on the day's rail. */
-export const SEAT: Record<ChCalType, LucideIcon> = { practice: Target, qualifier: Flag, tournament: Trophy, meeting: MessagesSquare, travel: Bus, class: GraduationCap, other: CalendarDays, busy: Lock };
 
 /* ---- The week's hours ---- */
 
@@ -155,21 +153,7 @@ export function NextComp({ next, coach, leads, onOpen }: { next: ChNextComp; coa
   const lead = live ? 'Under way' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : null;
   return (
     <button type="button" data-ctl="CTL-P006-253" className={`ch-pcard ch-pcard--comp ch-br-press ${leads ? 'ch-br-frame' : 'ch-br-rim'}`} onClick={() => onOpen(e.id, e.date)}>
-      <span className="ch-pcard__count ch-num">
-        {live ? (
-          <Icon icon={Flag} size={22} />
-        ) : lead ? (
-          <>
-            <b>{dayNum(e.date)}</b>
-            <span>{dowOf(e.date)}</span>
-          </>
-        ) : (
-          <>
-            <b>{days}</b>
-            <span>{pluralWord(days, 'day')}</span>
-          </>
-        )}
-      </span>{' '}
+      {live ? <BrassSeat icon={Flag} tone="green" size="lg" /> : <DateSeat size="lg" tone="green" value={lead ? dayNum(e.date) : days} word={lead ? dowOf(e.date) : pluralWord(days, 'day')} />}{' '}
       <span className="ch-pcard__b">
         <span className="ch-pcard__k">{lead ?? 'Next competition'}</span> <b>{next.name}</b>{' '}
         <span className="ch-num">{[shortDay(e.date), e.location].filter(Boolean).join(', ')}</span>{' '}

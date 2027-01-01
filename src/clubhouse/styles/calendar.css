@@ -7628,26 +7628,8 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-calm-mcard + .ch-pcard--comp {
     margin-top: var(--ch-space-3);
   }
-  .ch-pcard__count {
-    display: grid;
-    place-content: center;
-    place-items: center;
+  .ch-pcard--comp > :is(.ch-br-date, .ch-br-seat) {
     align-self: center;
-    min-width: 64px;
-    min-height: 76px;
-    padding: var(--ch-space-1) var(--ch-space-2);
-    border-radius: var(--ch-radius-md);
-    background: var(--ch-green-800);
-    box-shadow: var(--ch-brass-ring-green);
-    color: var(--ch-brass-bright);
-  }
-  .ch-pcard__count b {
-    font: var(--ch-type-display);
-    letter-spacing: var(--ch-track-20);
-  }
-  .ch-pcard__count > span {
-    font: var(--ch-type-footnote);
-    color: var(--ch-on-green-ink);
   }
   .ch-pcard__b {
     display: grid;

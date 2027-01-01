@@ -463,7 +463,7 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
           <p className="ch-prc-h__line">From published plans{data.teamName ? ` · ${data.teamName}` : ''}</p>
         </div>
       </header>
-      <div className="ch-pin-controls">
+      <div className="ch-pin-controls ch-br-seg">
         <Segmented<InsightsView>
           label="Insights or planned hours"
           block={phone}
@@ -478,7 +478,6 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
             remember(v, weeks);
           }}
         />
-        <div className="ch-br-seg">
         <Segmented<string>
           label="Weeks"
           size="sm"
@@ -491,7 +490,6 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
             remember(view, k);
           }}
         />
-        </div>
       </div>
       {view === 'hours' ? <HoursTab data={data} weeks={weeks} phone={phone} /> : <InsightsTab data={data} weeks={weeks} phone={phone} />}
     </main>

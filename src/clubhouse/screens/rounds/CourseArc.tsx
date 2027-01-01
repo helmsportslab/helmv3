@@ -145,7 +145,7 @@ export function CourseArc({ arc, lines, selected, onSelect }: {
         </div>
       </div>
       {options.length > 1 && (
-        <div className="ch-carc__pick">
+        <div className="ch-carc__pick ch-br-seg">
           <Segmented label="Which line" block={phone} value={show} onChange={setAsked} options={options} />
         </div>
       )}

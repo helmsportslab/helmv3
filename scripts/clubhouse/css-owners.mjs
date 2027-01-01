@@ -7,8 +7,8 @@
  * the shared stylesheets' classes are everyone's.
  */
 // section-menu.css (the phone section menu) and top-bar.css (the top bar, which seats other pages' switches and keycaps) are
-// shell chrome, loaded with the frame on every page as shell.css is.
-export const SHARED_STYLESHEETS = new Set(['base.css', 'bell-focus.css', 'controls.css', 'section-menu.css', 'shell.css', 'tokens.css', 'top-bar.css', 'ui.css']);
+// shell chrome, loaded with the frame on every page as shell.css is. brass.css holds the parts every tab shares (ui/Brass.tsx).
+export const SHARED_STYLESHEETS = new Set(['base.css', 'bell-focus.css', 'brass.css', 'controls.css', 'section-menu.css', 'shell.css', 'tokens.css', 'top-bar.css', 'ui.css']);
 
 function selectors(css) {
   const out = [];

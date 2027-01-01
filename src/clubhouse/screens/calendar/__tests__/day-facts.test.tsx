@@ -22,7 +22,8 @@ const phone = vi.hoisted(() => ({ on: false }));
 vi.mock('../../../lib/use-phone', async (orig) => ({ ...(await orig<object>()), useChPhone: () => phone.on }));
 
 import type { ChCalendarData } from '../../../data/calendar';
-import { hoursWords, lightDay, nextCompetition, nextFree, weekLoad } from '../day-facts';
+import { lightDay, nextCompetition, nextFree, weekLoad } from '../day-facts';
+import { hoursWords } from '../week-figures';
 import type { ChCalEvent } from '../model';
 import { Calendar } from '../Calendar';
 import { ToastProvider } from '../../../ui/Toast';

@@ -102,7 +102,7 @@ function Card({ holes, split, nine, selected, onSelect, phone }: { holes: readon
           {cols.map((c) =>
             'h' in c ? (
               <th key={c.h.n} scope="col" className={c.h.n === selected ? 'is-sel' : undefined}>
-                <button data-ctl="CTL-P011-283" type="button" aria-pressed={c.h.n === selected} onClick={() => onSelect(c.h.n)}>
+                <button data-ctl="CTL-P011-293" type="button" aria-pressed={c.h.n === selected} onClick={() => onSelect(c.h.n)}>
                   <span className="ch-sr-only">Hole</span>{' '}
                   {holeLabel(c.h.n)}
                 </button>
@@ -123,7 +123,7 @@ function Card({ holes, split, nine, selected, onSelect, phone }: { holes: readon
         {row(
           'Best',
           (h) => (
-            <Link data-ctl="CTL-P011-282" prefetch={false} href={`/golf/dashboard/rounds/${h.roundId}?hole=${h.n}`}>
+            <Link data-ctl="CTL-P011-292" prefetch={false} href={`/golf/dashboard/rounds/${h.roundId}?hole=${h.n}`}>
               <ScoreMark score={h.best} par={h.par} size="sm" hidden />
               <span className="ch-sr-only">{`Hole ${holeLabel(h.n)}, best ${h.best}, ${toParWords(h.best - h.par)}, on ${shortDate(h.date)}. Open the round at this hole`}</span>
             </Link>

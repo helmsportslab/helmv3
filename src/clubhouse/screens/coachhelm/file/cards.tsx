@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { ChartNoAxesColumn, Check, ChevronDown, ChevronRight, ClipboardCheck, Eye, Flag, Lock, MessageCircleQuestion, MessageSquare, Target, Users, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
+import { closesTo } from '../../../data/coachhelm-read-shape';
 import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, noReadsState, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
 import type { ChFileForm, ChFormRound } from '../../../data/coachhelm-file-form';
 import { STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
@@ -87,7 +88,6 @@ export function FeatureCard({
   const b = d.base;
   const mine = lens === 'coach';
   const gap = gapOf(b, mine ? first : 'You', team, teamBasis);
-  const anchor = d.closes?.anchor === 'team' && team != null ? 'the team’s average' : 'the Tour';
   return (
     // A tap anywhere on the card opens the read; the title is the real button, so the actions aren't nested in one.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title button is the keyboard path
@@ -126,7 +126,7 @@ export function FeatureCard({
         {d.closes && Number(d.closes.strokes.replace('\u2212', '-')) > 0 && (
           <>
             {' '}
-            {mine ? <>Closing it to {anchor}</> : <>Getting to {d.closes?.anchor === 'team' && team != null ? 'the team’s number' : 'the Tour’s number'}</>} is worth <b>{d.closes.strokes} strokes a round</b>.
+            {mine ? 'Closing it' : 'Closing the gap'} {closesTo(d.closes, mine ? 'coach' : 'player')} is worth <b>{d.closes.strokes} strokes a round</b>.
           </>
         )}
         {!d.closes && worthOf(d) > 0 && (

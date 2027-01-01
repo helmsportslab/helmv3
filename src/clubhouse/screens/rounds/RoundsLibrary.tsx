@@ -662,7 +662,7 @@ export function RoundsLibrary({
               {!phone && <RovingRows selector=".ch-rd-book a.ch-rd-sc" within=".ch-rd" />}
               <div className="ch-rd-tools">
                 <SearchField value={q} onChange={setQ} placeholder={phone ? 'Search' : 'Search course'} label="Search rounds by course" />
-                <div className="ch-rd-tools__r">
+                <div className="ch-rd-tools__r ch-br-seg">
                   <Segmented redraws label="Group rounds" size="md" value={group} onChange={setGroup} options={byOptions} />
                   {shown.length > 0 && <ExportRounds rounds={shown} team={false} name={['rounds']} read={readHoles} icon={phone} look="key" />}
                 </div>

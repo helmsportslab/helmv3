@@ -43,7 +43,7 @@ function Card({ title, height, feature = false, wide = false, go }: { title: str
 /** The desk's control row: the switch on the window the address names, held still, and the round filter's button beside it. */
 function Controls({ filter }: { filter: ChFilter }) {
   return (
-    <div className="ch-shs-dctl" inert>
+    <div className="ch-shs-dctl ch-br-seg" inert>
       <div className="ch-shs-ctl__row">
         <WindowSwitch value={rangeOf(filter)} span={filter.span ?? 'season'} onScope={still} custom={hasRange(filter)} />
         <div className="ch-sf" aria-hidden="true">

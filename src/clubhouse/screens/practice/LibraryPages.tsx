@@ -913,7 +913,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
         </SectionBoundary>
       </section>
       <section className="ch-prc-sec" aria-label="Your templates">
-        <div className="ch-prc-sec__h">
+        <div className="ch-prc-sec__h ch-br-seg">
           <h2>Your templates</h2>
           {/* L-002: nothing to filter until there are templates of two kinds. */}
           {kinds.length > 1 && <Segmented size="sm" label="Kind" value={kind} onChange={setKind} options={kinds} />}

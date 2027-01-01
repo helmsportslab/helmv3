@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { ChartNoAxesColumn, ChevronLeft, ChevronRight, Scale, type LucideIcon } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronLeft, ChevronRight, NotebookPen, Scale, type LucideIcon } from 'lucide-react';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
 import { TERMS } from '../../lib/glossary';
 import { useCarried } from '../../lib/carry';
@@ -93,7 +93,7 @@ export function RoundReviewSkeleton() {
   const player = r ? (carriedWords(r).player?.split(' ')[0] ?? null) : null;
   // A coach's own words always have a place on the page, so it is held; a correction is rare, so it isn't.
   const note = coach && (
-    <Tile title="Coach note" className="ch-rv-tile">
+    <Tile title="Coach note" icon={NotebookPen} className="ch-rv-tile">
       <p className="ch-rv-sub">{player ? `${player} reads this on the round` : <W is="sub" />}</p>
       <p className="ch-rv-notewait">
         <W is="scores" />

@@ -324,7 +324,7 @@ export function OpenTimes({ events, people, terms, now, range, light, onNew }: {
   const clock = useChClock();
   // Days that weren't read can't be called open.
   if (!people.size || range.from > now.date || range.to < addDays(now.date, 6)) return null;
-  const { times, unknown } = openForAll({ events, people, terms, now, to: range.to, light });
+  const { times, unknown } = openForAll({ events, people: [...people.keys()], terms, now, to: range.to, light });
   const known = people.size - unknown;
   return (
     <section className="ch-cw ch-cw-open" aria-label="Open for everyone">

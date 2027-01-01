@@ -4,7 +4,7 @@
 
 - New on course history: Where the shots go (the three costliest holes), best
   score on every hole, Scores here, Strokes gained here and the team's next
-  event on the course. Controls CTL-P011-280 to 285.
+  event on the course. Controls CTL-P011-290 to 295.
 - Strokes gained counts only rounds with tracked shots, here and elsewhere.
 - Best on every hole needs three plays of each hole.
 - The running line also draws the best and the last round behind the average.

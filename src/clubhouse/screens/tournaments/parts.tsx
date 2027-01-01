@@ -132,7 +132,7 @@ export function TourViewSwitch({ current, phone, held = false }: { current: 'hom
   const go = (v: 'home' | 'compare' | 'history') =>
     chSwitchTo(() => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history()));
   return (
-    <div className={'ch-tour-views' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
+    <div className={'ch-tour-views ch-br-seg' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented
         label="Tournaments view"
         size="md"

@@ -240,7 +240,7 @@ function LivePage({ data, phone, turned }: { data: ChTourLiveSnapshot; phone: bo
         actions={actions}
       />
       {e.rounds.length > 1 && (
-        <div className="ch-tour-live-rounds">
+        <div className="ch-tour-live-rounds ch-br-seg">
           <Segmented
             label="Round"
             size={phone ? 'sm' : 'md'}

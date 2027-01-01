@@ -46,7 +46,7 @@ export function CourseParts({ parts: p, statsHref }: { parts: ChCourseParts; sta
       title="Strokes gained here"
       sub={summary(p)}
       foot={
-        <Link data-ctl="CTL-P011-284" prefetch={false} className="ch-ch-foot" href={statsHref}>
+        <Link data-ctl="CTL-P011-294" prefetch={false} className="ch-ch-foot" href={statsHref}>
           Open statistics <Icon icon={ChevronRight} size={16} />
         </Link>
       }

@@ -295,7 +295,8 @@ export async function loadCoachTeamBoard(input: { coachId: string; teamId: strin
           if (!t) return;
           themes[id] = themesByCategory(t, 'coach');
           const drawn = list.find((p) => p.id === id);
-          Object.assign(worth, worthByRead(drawn ? [...drawn.reads.needs, ...drawn.reads.working].map((r) => r.id) : [], t));
+          const shown = new Set(drawn ? [...drawn.reads.needs, ...drawn.reads.working].map((r) => r.id) : []);
+          Object.assign(worth, worthByRead((firmByPlayer.get(id) ?? []).filter((r) => shown.has(r.id)), t));
         }),
       );
     }

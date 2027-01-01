@@ -313,7 +313,8 @@ function checkedLabels(lines: readonly string[] | undefined, role: 'coach' | 'pl
   return [...new Set(out)];
 }
 
-const WORTH_TO: Record<string, 'team' | 'tour'> = { team: 'team', tour: 'tour' };
+/** What the read's worth is closed to: teammates are the team, and the player's own shots or a set target are neither the team nor the Tour. */
+const worthTo = (c: NonNullable<ChDeepInsight['closes']>): 'team' | 'tour' | 'self' => (c.anchor === 'team' || c.basis === 'teammates' ? 'team' : c.basis ? 'self' : 'tour');
 
 /** A figure of the read's own metric, as the ladder says it: a whole percent, a signed stroke figure, else one decimal under ten. */
 function figureOf(ev: EvidenceInsight['evidence'], v: number): string {
@@ -459,7 +460,7 @@ export function toChReadDetail(raw: EvidenceInsight, deep: ChDeepInsight, role: 
       value: base.value,
       valueNote: base.valueUnit,
       ladder,
-      worth: deep.closes ? { strokes: deep.closes.strokes, to: WORTH_TO[deep.closes.anchor] ?? 'self', estimated: base.stakes != null } : null,
+      worth: deep.closes ? { strokes: deep.closes.strokes, to: worthTo(deep.closes), estimated: base.stakes != null } : null,
       foot: { sample: base.evidence.sample, firm: base.evidence.read?.word ?? null, rung: role === 'coach' ? (support?.word ?? null) : null, through: base.evidence.asOf },
       stale: base.stale ? `A newer round (${base.stale.newestRound}) is not in this read yet. It is re-read overnight.` : null,
       newer: base.stale && extras ? roundsAfter(refreshedDay(raw) ?? dayOf(raw.evidence.window_end), extras) : null,

@@ -1,5 +1,5 @@
 import { freeCheck, type ChClassTerms } from './free-check';
-import { addDays, busyFor, coachBlocksOn, inBand, isMajor, isPastEvent, overlaps, weekDates, type ChCalEvent, type ChCalPerson, type ChDaylight } from './model';
+import { addDays, busyFor, coachBlocksOn, inBand, isMajor, isPastEvent, overlaps, weekDates, type ChCalEvent, type ChDaylight } from './model';
 
 /*
  * What the page already knows of the week, as figures: the next event, the hours on the calendar, the road to the next
@@ -132,8 +132,8 @@ const OPEN_LEN = 2;
  * The next two-hour times in daylight when no player has a class or an event, on days with no practice yet. One a day,
  * the closest to mid-afternoon. Only what was read is checked; `unknown` is how many players have no classes saved.
  */
-export function openForAll(o: { events: ChCalEvent[]; people: ReadonlyMap<string, ChCalPerson>; terms: ChClassTerms | null; now: Now; to: string; light?: (d: string) => ChDaylight; max?: number }): { times: OpenTime[]; unknown: number } {
-  const ids = [...o.people.keys()];
+export function openForAll(o: { events: ChCalEvent[]; people: readonly string[]; terms: ChClassTerms | null; now: Now; to: string; light?: (d: string) => ChDaylight; max?: number }): { times: OpenTime[]; unknown: number } {
+  const ids = o.people;
   const times: OpenTime[] = [];
   // Whose classes were never seen is the roster's to say, whether or not a time was found.
   const unknown = ids.filter((p) => !o.terms?.[p] && !o.events.some((e) => e.type === 'class' && e.owner === p)).length;
@@ -152,7 +152,7 @@ export function openForAll(o: { events: ChCalEvent[]; people: ReadonlyMap<string
       if (!busy.some((b) => overlaps(w, b)) && (!win || Math.abs(s - 15) < Math.abs(win[0] - 15))) win = w;
     }
     if (!win || coachBlocksOn(o.events, date).some((b) => b.allDay)) continue;
-    const check = freeCheck({ events: o.events, terms: o.terms, invited: ids, date, win });
+    const check = freeCheck({ events: o.events, terms: o.terms, invited: [...ids], date, win });
     if (check.busy.length || check.away.length || check.trips.length) continue;
     times.push({ date, win });
     if (times.length >= (o.max ?? 3)) break;

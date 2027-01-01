@@ -79,7 +79,7 @@ export function CourseScores({ scores: s }: { scores: ChCourseScores }) {
           <ol className="ch-cscore__rs">
             {shown.map((r, i) => (
               <li key={r.id}>
-                <Link data-ctl="CTL-P011-281" prefetch={false} className={`ch-cscore__r${r.id === s.bestId ? ' is-best' : ''}${r.practice ? ' is-practice' : ''}${low(i) ? ' is-low' : ''}`} href={`/golf/dashboard/rounds/${r.id}`} style={{ '--ch-cs-y': `${y(r.score)}%` } as CSSProperties}>
+                <Link data-ctl="CTL-P011-291" prefetch={false} className={`ch-cscore__r${r.id === s.bestId ? ' is-best' : ''}${r.practice ? ' is-practice' : ''}${low(i) ? ' is-low' : ''}`} href={`/golf/dashboard/rounds/${r.id}`} style={{ '--ch-cs-y': `${y(r.score)}%` } as CSSProperties}>
                   <i aria-hidden="true" />
                   <b className="ch-num">{r.score}</b> <span className="ch-num">{shortDate(r.date)}</span>
                   <span className="ch-sr-only">{`${r.toPar == null ? '' : `, ${formatToPar(r.toPar)}`}${r.id === s.bestId ? ', the best here' : ''}${r.practice ? ', practice' : ''}. Open the round`}</span>

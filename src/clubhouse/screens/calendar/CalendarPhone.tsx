@@ -42,8 +42,9 @@ import { clashDay, MyTasks, NextLine } from './my-tasks';
 import { landAfter, useFirstView, useViewFlight, type ViewFlight } from './flight';
 import { DayLight, useDaylight } from './day-light';
 import { noScheduleOn } from './free-check';
+import { TYPE_ICON } from './type-icon';
 import { nextCompetition, nextFree, pastSunset, weekLoad } from './day-facts';
-import { SEAT, DeckRun, FreeNext, NextComp, RowFacts, rowFacts, WeekHours } from './phone-widgets';
+import { DeckRun, FreeNext, NextComp, RowFacts, rowFacts, WeekHours } from './phone-widgets';
 import { StateSignal } from '../../ui/StateSignal';
 import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
 
@@ -819,7 +820,7 @@ function DayPage({
                     {/* The day's rail: each event sits on it in a seat that says its kind by its picture, brass for a competition. */}
                     <span className="ch-calm-ev__rail" aria-hidden="true">
                       <i className={`ch-calm-ev__seat ch-dot-${e.type}`}>
-                        <Icon icon={SEAT[e.type]} size={15} />
+                        <Icon icon={TYPE_ICON[e.type]} size={15} />
                       </i>
                     </span>
                     <span className="ch-calm-ev__b">

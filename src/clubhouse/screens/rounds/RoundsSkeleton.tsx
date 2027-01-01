@@ -132,7 +132,7 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
         )}
         <div className="ch-rd-tools">
           <SearchField value="" onChange={() => {}} placeholder={phone ? 'Search' : 'Search course'} label="Search rounds by course" />
-          <div className="ch-rd-tools__r">
+          <div className="ch-rd-tools__r ch-br-seg">
             <Segmented
               label="Group rounds"
               size="md"

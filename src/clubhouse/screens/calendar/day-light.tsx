@@ -5,7 +5,8 @@ import { useMemo, type CSSProperties } from 'react';
 import { useLightPlace } from '../../shell/light';
 import { useChClock } from '../../lib/use-clock';
 import { SkelLine } from '../../ui/States';
-import { hoursWords, lightDay } from './day-facts';
+import { lightDay } from './day-facts';
+import { hoursWords } from './week-figures';
 import { daylightOn, fmtHour, isMajor, type ChCalEvent, type ChDaylight } from './model';
 import type { ChNow } from './views';
 

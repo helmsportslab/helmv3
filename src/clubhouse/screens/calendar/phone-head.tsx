@@ -158,7 +158,7 @@ export function PhoneHead({
   return (
     <>
       <header className="ch-calm-mast" data-pv={pv}>
-        <div className="ch-calm-mast__row">
+        <div className="ch-calm-mast__row ch-br-seg">
           <div className="ch-calm-mast__t" ref={date}>
             <h2 ref={title} tabIndex={-1}>{pv === 'day' ? shortDay(anchor) : monthName(anchor)}</h2>
             <p>

@@ -103,9 +103,6 @@ function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | n
       // The next frame has not been painted yet, so the page is never seen anywhere else first.
       requestAnimationFrame(() => {
         if (!grid.isConnected || canvas.scrollTop >= 2 || chReturning()) return;
-        // The smooth scroller measures the page a quarter of a second late: taking over from the short loading page, it
-        // would still hold this to that page's end, which is its top.
-        canvasLenis()?.resize();
         canvasScrollNow(place());
       });
       return;
@@ -1567,6 +1564,8 @@ function CalendarBody({
         <BusySheet
           open={!!busyOpen}
           block={busyBlock}
+          events={data.events}
+          range={data.range}
           today={now.date}
           onClose={() => setBusyOpen(null)}
           onSaved={(d) => {
@@ -1755,7 +1754,7 @@ function CalendarBody({
       </header>
 
       <div className="ch-cal-bar" role="group" aria-label="Calendar navigation and filters">
-        <div className="ch-cal-viewctl">
+        <div className="ch-cal-viewctl ch-br-seg">
           <Segmented<ChCalView> on="green" redraws
             label="View"
             value={view}

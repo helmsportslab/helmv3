@@ -209,7 +209,7 @@ export function PhoneSkeleton({ view }: { view: ChCalView }) {
   return (
     <div className="ch-calm ch-calm-skel" aria-hidden="true" inert data-blank={day ? undefined : ''}>
       <div className="ch-calm-mast" data-pv={pv}>
-        <div className="ch-calm-mast__row">
+        <div className="ch-calm-mast__row ch-br-seg">
           <div className="ch-calm-mast__t">
             {day ? <h2>{pv === 'day' ? `${dowOf(day)}, ${monthName(day).slice(0, 3)} ${dayNum(day)}` : monthName(day)}</h2> : <SkelLine line={26} bar={16} width={104} />}
             <p>

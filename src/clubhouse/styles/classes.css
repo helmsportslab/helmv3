@@ -2443,25 +2443,6 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   margin-top: var(--ch-space-1);
   color: var(--ch-warn-ink);
 }
-.ch-cl-plate {
-  display: grid;
-  flex: none;
-  justify-items: center;
-  align-content: center;
-  width: calc(44 * var(--ch-type-k-read));
-  min-height: calc(46 * var(--ch-type-k-read));
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-brass-wash);
-  box-shadow: var(--ch-brass-ring);
-}
-.ch-cl-plate em {
-  font: var(--ch-type-caption);
-  font-style: normal;
-  color: var(--ch-brass-ink);
-}
-.ch-cl-plate b {
-  font: var(--ch-type-headline);
-}
 .ch-cl-hits {
   display: flex;
   flex-wrap: wrap;
@@ -2635,7 +2616,6 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 @media (forced-colors: active) {
   .ch-cl-tt__b,
-  .ch-cl-plate,
   .ch-cl-weeks__bar > i {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

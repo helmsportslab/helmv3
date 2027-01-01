@@ -442,7 +442,7 @@ export function SeasonParts({ story, phone, onAll, onRetry, retrying }: { story:
       </div>
     );
   return (
-    <Tile className="ch-rd-parts1" title="More about your rounds" list>
+    <Tile className="ch-rd-parts1 ch-br-seg" title="More about your rounds" list>
       <Segmented
         label="Show"
         block

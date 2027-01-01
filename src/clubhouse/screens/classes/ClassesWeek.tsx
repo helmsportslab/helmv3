@@ -8,6 +8,7 @@ import { dayHref, daysBetween, eventHref, isAway, longestOpen, meetingsHit, next
 import type { ChClock } from '../../lib/clock-cookie';
 import { clockFromMinutes } from '../../lib/clock-format';
 import { formatWith } from '../../lib/dates';
+import { DateSeat } from '../../ui/Brass';
 import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
@@ -263,16 +264,6 @@ export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial,
 
 const TRIPS_SHOWN = 3;
 
-/** A day on a small plate: the month over the date. */
-function DatePlate({ iso }: { iso: string }) {
-  return (
-    <span className="ch-cl-plate" aria-hidden="true">
-      <em>{formatWith(dateOf(iso), { month: 'short', timeZone: 'UTC' })}</em>
-      <b className="ch-num">{Number(iso.slice(8))}</b>
-    </span>
-  );
-}
-
 const dates = (from: string, to: string) => (from === to ? longDay(from) : `${longDay(from)} to ${from.slice(0, 7) === to.slice(0, 7) ? `${DAY_SHORT[dayToken(to)]} ${Number(to.slice(8))}` : longDay(to)}`);
 
 /** Every trip, tournament and qualifier left this term, and each class that meets while it is on: what a player has to tell their professors. */
@@ -300,7 +291,7 @@ export function TripsTile({ list, term, error, covered }: { list: readonly ChTri
             {shown.map((t) => (
               <GroupRow key={t.key} twoLine className="ch-cl-wr">
                 <Link data-ctl="CTL-P012-077" href={t.trip.href} className="ch-cl-wr__btn">
-                  <DatePlate iso={t.from} />
+                  <DateSeat wordFirst value={Number(t.from.slice(8))} word={formatWith(dateOf(t.from), { month: 'short', timeZone: 'UTC' })} />
                   <span className="ch-cl-wr__b">
                     <b>{eventLabel(t.trip)}</b>{' '}
                     <span className="ch-num">{dates(t.from, t.to)}</span>{' '}

@@ -461,7 +461,7 @@ function DeskTabs({ tabs, tab, onPick, reviewCount }: { tabs: readonly ChTourDes
   const reduced = useChReducedMotion();
   useKeepInView(row, '[aria-selected="true"]', tab, reduced);
   return (
-    <div ref={edges} className="ch-hscroll ch-tour-desk-tabs">
+    <div ref={edges} className="ch-hscroll ch-tour-desk-tabs ch-br-seg">
       <Segmented<ChTourDeskTab>
         label="Event sections"
         value={tab}
@@ -490,7 +490,7 @@ function DeskTabs({ tabs, tab, onPick, reviewCount }: { tabs: readonly ChTourDes
 function CountedTools({ event, round, view, phone, onRound, onView }: { event: ChTourEvent; round: 'all' | number; view: 'team' | 'players'; phone: boolean; onRound: (r: 'all' | number) => void; onView: (v: 'team' | 'players') => void }) {
   const edges = useHScroll<HTMLDivElement>();
   return (
-    <div className="ch-tour-desk-tools">
+    <div className="ch-tour-desk-tools ch-br-seg">
       <div ref={edges} className="ch-hscroll ch-tour-desk-rounds">
         <Segmented<string>
           size="sm"
