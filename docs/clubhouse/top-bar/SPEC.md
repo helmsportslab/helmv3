@@ -117,9 +117,10 @@ Where this section and section 3 differ, this section wins.
 - **Jump to**: each tile says the phone menu's figure for its section (`11 players`, `78.7 average`), from the same read,
   asked for as the search opens.
 - **Start**: the role's own actions, before anything is typed.
-- **Next event**: on every screen, with the week and how many are going. On a desktop it stands below what the keyboard
-  opens first, so its read landing never moves the lit tile.
-- **Top hit** (a coach's player): average, the line behind it and the last round, read for that one player once they have
+- **Next event**: on every screen, with the week and how many are going. On a desktop it stands below
+  the starts and on a phone last of all, so its read landing never moves what the keyboard or a thumb reaches first.
+- **Top hit** (a coach's player): the average of their last ten 18-hole rounds (or as many as there
+  are, and it says how many), the line behind it and the last round, read for that one player once they have
   been the match for 180 ms (`data/palette-figures.ts`). The list itself stays names and ids (decision 16). The server takes
   the team from the session and answers only for an active player on it.
 - **Switch team**: the current team says its size and average.

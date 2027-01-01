@@ -728,7 +728,8 @@
 .ch-bs .ch-bf__deck {
   display: grid;
   flex: none;
-  padding-bottom: var(--ch-space-5);
+  /* A pixel all round for the front card's brass keyline, which stands outside its box: the panel's scroller cut it. */
+  padding: var(--ch-space-px) var(--ch-space-px) var(--ch-space-5);
 }
 .ch-bs .ch-bf__deck > * {
   grid-area: 1 / 1;

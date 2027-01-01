@@ -169,11 +169,14 @@ Where this section and the tables above differ, this section wins.
 
 - **Up next**: Home's seven days under the event, today in brass, a dot per event and a mark for a tournament, qualifier or
   trip. A coach also reads how many are going, as a brass ring around the icon and in words (`6 of 11 going`).
-- **Calendar tile**: how many events are left this week (`3 this week`), with the week's competition, or the next event.
+- **Calendar tile**: how many days left this week have something on (`2 event days`), with the week's competition, or the day
+  after today's (`Then Fri`, `Nothing after Sat`). Days, because the read Home and the menu share counts by day.
 - **Stats (coach), My stats and Rounds (player)**: the average carries a line of the newest eight round days, over the same
   rounds. When My stats and Rounds stand side by side, My stats is the average and Rounds is the last round
   (`74 +2`, `Dec 31 · Pine Hills`), so no figure is told twice.
 - **Roster tile**: three faces when nobody is waiting to join.
-- **Account row and sheet**: the person's coin; the sheet opens on a green card with up to three of the tiles' figures, each
-  a link to its page (`shell/AccountCard.tsx`).
+- **Account row, sheet and menu**: the person's coin; the sheet opens on a green card with up to three of the tiles' figures,
+  each a link to its page (`shell/AccountCard.tsx`). The desktop's account menu stands the same card over its rows as a
+  picture (`Menu head`): nothing in it is pressed, and its reads start as the pointer or focus reaches the key.
+- **Brass** is the shared parts' (`ui/Brass.tsx`, `styles/brass.css`): seats, the chosen day, figures on green, the line.
 - The reads are `data/section-menu-reads.ts`; the marks are `shell/menu-marks.tsx`, shared with the search.

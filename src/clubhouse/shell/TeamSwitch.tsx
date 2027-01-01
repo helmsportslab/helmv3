@@ -173,7 +173,7 @@ export function TeamSwitch({
                     return (
                       <button data-ctl="CTL-P001-038" key={c.id} type="button" role="option" aria-selected={on} tabIndex={-1} className="ch-tsw__opt" onClick={() => choose(c.id)}>
                         {on ? (
-                          <BrassSeat icon={Users} size="sm" />
+                          <BrassSeat icon={Users} size={28} />
                         ) : (
                           <span className="ch-tsw__ic">
                             <Icon icon={Users} size={15} />

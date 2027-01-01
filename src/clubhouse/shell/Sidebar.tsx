@@ -204,7 +204,7 @@ function IdentityMenu({ userData, headCoach, teams = [], onOpenChange }: { userD
       label="Account"
       align="start"
       items={items}
-      width={264}
+      width={288}
       head={<AccountCard role={role} user={user} />}
       onOpenChange={(open) => {
         if (open) warm();

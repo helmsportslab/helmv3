@@ -39,4 +39,6 @@ qualifier or trip's dates; a round's score and strokes gained. `shell/BellTicket
 - Read with the reader's own client. A player's reads are cut to their own answer, task and acknowledgement, never a count
   or a teammate's name. Who is asking is read first; if that fails, nothing is told.
 - A read that fails leaves its kind out (the card keeps its title and words) and is logged.
+- A practice plan's card tells a coach the plan's day, length and blocks. A player cannot read plans, so theirs keeps its words.
+- A notice whose own words carry a day and place drops them when the card draws them, so nothing is said twice.
 - Only the bell asks for details; Team Hub's Updates and the badges do not pay for them.
