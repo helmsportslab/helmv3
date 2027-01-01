@@ -17,23 +17,21 @@ import { dayLabel, sparkPath, type BellPreview, type BellSender } from './bell-p
 
 type Kind = UnifiedNotificationItem['category'];
 
-export function BellAvatar({ sender, kind, size }: { sender: BellSender; kind: Kind; size: 28 | 40 }) {
+export function BellAvatar({ sender, kind }: { sender: BellSender; kind: Kind }) {
   const glyph = CH_NOTIFICATION_KIND[kind]?.icon ?? CH_NOTIFICATION_KIND.messages.icon;
   if (sender.kind === 'system') {
     return (
-      <span className="ch-bf-av ch-bf-av--tile" data-kind={kind} data-size={size} aria-hidden="true">
-        <Icon icon={glyph} size={size === 28 ? 14 : 20} />
+      <span className="ch-bf-av ch-bf-av--tile" data-kind={kind} aria-hidden="true">
+        <Icon icon={glyph} size={20} />
       </span>
     );
   }
   return (
     <span className="ch-bf-avw" aria-hidden="true">
-      {size === 28 ? <Avatar name={sender.name} id={sender.id} size="sm" /> : <Avatar name={sender.name} id={sender.id} size="lg" />}
-      {size !== 28 && (
-        <span className="ch-bf-av__badge" data-kind={kind}>
-          <Icon icon={glyph} size={10} />
-        </span>
-      )}
+      <Avatar name={sender.name} id={sender.id} size="lg" />
+      <span className="ch-bf-av__badge" data-kind={kind}>
+        <Icon icon={glyph} size={10} />
+      </span>
     </span>
   );
 }

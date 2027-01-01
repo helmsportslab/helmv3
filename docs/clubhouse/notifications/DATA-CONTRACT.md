@@ -37,7 +37,8 @@ address points at: an event's day, place and
 answers; a task's due day and who is done; a post's acknowledgements; a joiner's
 class year and handicap; a tournament,
 qualifier or trip's dates; a round's score and strokes gained.
-`shell/BellTicket.tsx` draws it.
+`shell/BellTicket.tsx` draws it on the
+card, `shell/BellRow.tsx` on every row.
 
 - Nothing is stored with a notice, so a moved event shows its new day.
 - Read with the reader's own client. A player's reads are cut to their own

@@ -11,7 +11,7 @@ import { EmptyState } from '../ui/States';
 import { BellCardSkeleton, BellSkeleton } from './BellSkeleton';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
-import { BellAvatar } from './BellCards';
+import { RowFacts, RowMark } from './BellRow';
 import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
 import { KIND_WORDS, briefingKicker, buttonWordFor, kindCounts } from './bell-briefing';
@@ -214,7 +214,7 @@ export function BellBriefing({
 
           {waiting.length > 0 && <h3 className="ch-bb__sec">New</h3>}
           {waiting.length > 0 && (
-            <ul className="ch-bb__list">
+            <ul className="ch-bb__list ch-br-rim">
               <ListPresence>
                 {waiting.map((item) => (
                   <PresenceRow as="li" key={notificationKey(item)}>
@@ -283,12 +283,12 @@ function Row({
 }) {
   const sender = senderFor(item, KIND_WORDS[item.category].label);
   const word = unread ? buttonWordFor(item) : null;
-  const { lead, news, more, fact } = rowWords(item, sender, useChClock());
+  const { lead, news, more } = rowWords(item, sender, useChClock());
   const other = otherTeamOf(item, activeTeamId);
   return (
     <div className="ch-bb__row" data-key={notificationKey(item)} data-unread={unread || undefined}>
       <button data-ctl="CTL-P001-066" type="button" className="ch-bb__main" onClick={() => onOpen(item)}>
-        <BellAvatar sender={sender} kind={item.category} size={40} />
+        <RowMark item={item} sender={sender} quiet={!unread} />
         <span className="ch-bb__tx">
           <span className="ch-bb__l1" data-headline={!news || undefined}>
             <b>
@@ -302,7 +302,7 @@ function Row({
           </span>
           {news && <span className="ch-bb__l2">{news}</span>}
           {more && <span className="ch-bb__l3">{more}</span>}
-          {fact && <span className="ch-bb__fact ch-num">{fact}</span>}
+          <RowFacts item={item} sender={sender} />
           {other && <span className="ch-bf-team">{other.name}</span>}
         </span>
       </button>

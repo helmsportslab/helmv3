@@ -74,10 +74,6 @@
   height: 40px;
   border-radius: 50%;
 }
-.ch-bs .ch-bf-av[data-size='28'] {
-  width: 28px;
-  height: 28px;
-}
 .ch-bs .ch-bf-avw {
   position: relative;
   display: block;
@@ -459,7 +455,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  left: 68px;
+  left: calc(var(--ch-space-12) + var(--ch-space-4) * 2);
   height: 0.5px;
   background: var(--ch-separator);
   content: '';
@@ -472,7 +468,7 @@
 }
 .ch-bs .ch-bb__main {
   display: flex;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-4);
   width: 100%;
   padding: var(--ch-space-3) var(--ch-space-3) var(--ch-space-3) var(--ch-space-4);
   border: 0;
@@ -532,7 +528,8 @@
   height: 8px;
   border-radius: 50%;
   background: var(--ch-accent-ink);
-  align-self: center;
+  /* On the title's first line, also when it runs to two. */
+  align-self: baseline;
 }
 .ch-bs .ch-bb__l2 {
   margin-top: var(--ch-space-px);
@@ -543,18 +540,19 @@
   color: var(--ch-text-secondary);
 }
 .ch-bs .ch-bb__l3 {
+  display: -webkit-box;
   margin-top: var(--ch-space-0_5);
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .ch-bs .ch-bb__pill {
   position: relative;
   align-self: flex-start;
   min-height: 32px;
-  margin: calc(-1 * var(--ch-space-1)) 0 var(--ch-space-3) calc(var(--ch-space-12) + var(--ch-space-5));
+  margin: calc(-1 * var(--ch-space-1)) 0 var(--ch-space-3) calc(var(--ch-space-12) + var(--ch-space-4) * 2);
   padding: 0 var(--ch-space-3);
   border: 0;
   border-radius: var(--ch-radius-full);
@@ -632,10 +630,10 @@
 }
 .ch-bs .ch-bb__skel-row {
   display: flex;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-4);
   padding: var(--ch-space-3) var(--ch-space-4);
 }
-/* The text column only: the avatar's skeleton is a span too, and must keep its 40px. */
+/* The text column only: the avatar's skeleton is a span too, and must keep its 48px. */
 .ch-bs .ch-bb__skel-row > span:last-child {
   display: flex;
   flex: 1;
@@ -885,11 +883,19 @@
     display: block;
     flex: 1 1 0;
     min-height: 0;
-    margin-top: var(--ch-space-6);
+    margin-top: var(--ch-space-4);
+    /* A pixel for the list's brass hairline, which stands outside its box. */
+    padding: 0 var(--ch-space-px) var(--ch-space-2);
     overflow: hidden;
     -webkit-mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
     mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
   }
+}
+/* The desktop panel scrolls its middle: rows fade out under Keep until tomorrow, and the end clears the fade. */
+.ch-gl-bell .ch-bs .ch-bf__mid:has(> .ch-bf__next) {
+  padding-bottom: var(--ch-space-8);
+  -webkit-mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
 }
 .ch-bs .ch-bf__next h4 {
   margin: 0 0 var(--ch-space-1) var(--ch-space-0_5);
@@ -897,21 +903,26 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
 }
+.ch-bs .ch-bf__nlist {
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+}
 .ch-bs .ch-bf__nrow {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  min-height: 52px;
-  padding: 0 var(--ch-space-0_5);
-  border-top: 1px solid var(--ch-separator);
+  align-items: flex-start;
+  gap: var(--ch-space-4);
+  min-height: 72px;
+  padding: var(--ch-space-3);
 }
-.ch-bs .ch-bf__next h4 + .ch-bf__nrow,
-.ch-bs .ch-bf-skel__h + .ch-bf__nrow {
-  border-top: 0;
-}
-.ch-bs .ch-bf__nrow .ch-bf-avw,
-.ch-bs .ch-bf__nrow .ch-bf-av--tile {
-  align-self: center;
+.ch-bs .ch-bf__nrow + .ch-bf__nrow::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--ch-space-12) + var(--ch-space-3) + var(--ch-space-4));
+  height: 0.5px;
+  background: var(--ch-separator);
+  content: '';
 }
 .ch-bs .ch-bf__nrow-t {
   display: flex;
@@ -919,25 +930,30 @@
   flex-direction: column;
   min-width: 0;
 }
-.ch-bs .ch-bf__nrow-t b {
+.ch-bs .ch-bf__nrow-t > b {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ch-text-primary);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
 }
-.ch-bs .ch-bf__nrow-t span,
+.ch-bs .ch-bf__nrow-w,
 .ch-bs .ch-bf__nrow time {
-  overflow: hidden;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+.ch-bs .ch-bf__nrow-w {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .ch-bs .ch-bf__nrow time {
   flex: none;
+  align-self: flex-start;
 }
 .ch-bs .ch-bf__bot {
   display: flex;
@@ -1663,11 +1679,86 @@
   border-radius: 0 var(--ch-radius-full) var(--ch-radius-full) 0;
   background: var(--ch-accent-ink);
 }
-.ch-bs .ch-bb__fact {
-  margin-top: var(--ch-space-0_5);
-  color: var(--ch-text-primary);
+/* ---------- Rich rows (BellRow.tsx): the front card's ticket at a row's size ---------- */
+.ch-bs .ch-bw-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  min-width: 48px;
+}
+.ch-bs .ch-bw-mark .ch-bf-avw,
+.ch-bs .ch-bw-mark .ch-bf-av--tile {
+  align-self: center;
+}
+.ch-bs .ch-bw-mark > .ch-bf-av__badge {
+  /* Out past the corner, so it never covers a two-digit day or a score. */
+  right: calc(-1 * var(--ch-space-2));
+  bottom: calc(-1 * var(--ch-space-2));
+}
+.ch-bs .ch-bw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-0_5) var(--ch-space-3);
+  min-width: 0;
+  margin-top: var(--ch-space-1);
+  color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bw-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-width: 0;
+}
+.ch-bs .ch-bw-fact > svg {
+  flex: none;
+  color: var(--ch-brass-mark);
+}
+.ch-bs .ch-bw-fact[data-strong],
+.ch-bs .ch-bw-facts b {
+  color: var(--ch-text-primary);
   font-weight: var(--ch-fw-600);
+}
+.ch-bs .ch-bw-fact[data-late] {
+  color: var(--ch-loss);
+}
+.ch-bs .ch-bw-pairs {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ch-space-0_5) var(--ch-space-3);
+}
+.ch-bs .ch-bw-gains {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ch-space-0_5) var(--ch-space-2);
+}
+.ch-bs .ch-bw-facts b[data-gain='up'] {
+  color: var(--ch-accent-ink);
+}
+.ch-bs .ch-bw-facts b[data-gain='down'] {
+  color: var(--ch-loss);
+}
+/* How many of the team: a line of its own, the bar first. */
+.ch-bs .ch-bw-share {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-bs .ch-bw-share__bar {
+  flex: 0 1 72px;
+}
+.ch-bs .ch-bw-facts .ch-bf-chip {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: var(--ch-space-0_5);
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 @media (forced-colors: active) {
   .ch-bs .ch-bt__stub,
