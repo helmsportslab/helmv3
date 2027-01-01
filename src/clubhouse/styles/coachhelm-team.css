@@ -2860,9 +2860,10 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   letter-spacing: var(--ch-track-16);
 }
 
-/* Each part takes the width of its own word, so the brass seat never touches the letters. */
+/* Each part takes the width of its own word, so the brass seat never touches the letters, and never less than a finger's. */
 .ch-htb.is-phone .stchips button {
   flex: 1 1 auto;
+  min-width: 44px;
   padding-inline: var(--ch-space-1);
 }
 /* The panel is one player's: their coin stands at its top, not on each row. */

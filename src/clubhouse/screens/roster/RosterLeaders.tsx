@@ -81,7 +81,9 @@ export function RosterLeaders({ players, statsError, clock, teamAvg = null, onOp
         );
       })}
     </div>
-    <p className="ch-rs-ldrs__rule">Leaders count active players with {ROSTER_EARLY_FLOOR}+ counting rounds.</p>
+    <p className="ch-rs-ldrs__rule">
+      <span>Leaders count active players with {ROSTER_EARLY_FLOOR}+ counting rounds.</span>
+    </p>
     </FormRange>
   );
 }
