@@ -49,6 +49,30 @@ describe('brass reads in both themes', () => {
   });
 });
 
+describe('on a green surface', () => {
+  const css = postcss.parse(readFileSync(join(root, 'styles/brass.css'), 'utf8'));
+  const on = (cls: string, prop: string) => {
+    let value: string | undefined;
+    css.walkRules((rule) => {
+      if (rule.selector !== `[data-ui='clubhouse'] .ch-br-green${cls}`) return;
+      rule.walkDecls(prop, (d) => {
+        value = d.value;
+      });
+    });
+    return value?.match(/^var\((--ch-[a-z0-9-]+)\)$/)?.[1];
+  };
+  const greens = (theme: Theme) => [...GREENS, tokenHex('--ch-feature-solid', theme)];
+
+  it.each(THEMES)('%s: a change, a missing figure and every mark read', (theme) => {
+    for (const green of greens(theme)) {
+      for (const cls of ['.ch-delta--gain', '.ch-delta--loss']) expect(contrast(tokenHex(on(` ${cls}`, 'color')!, theme), green)).toBeGreaterThanOrEqual(4.5);
+      // The paper's brass mark is 2:1 here, so the surface swaps it for the fill.
+      expect(contrast(tokenHex(on('', '--ch-brass-mark')!, theme), green)).toBeGreaterThanOrEqual(3);
+    }
+    for (const cls of ['.ch-delta', '.ch-nodata']) expect(on(` ${cls}`, 'color')).toBe('--ch-on-green-2');
+  });
+});
+
 describe('brass is opt-in', () => {
   it('every selector in brass.css names a .ch-br- class', () => {
     const offenders: string[] = [];
@@ -79,6 +103,12 @@ describe('the parts draw only what they are given', () => {
     const { container } = render(<StatFigure label="Putts" value={null} unit="per round" />);
     expect(container.textContent).toContain('No data');
     expect(container.textContent).not.toContain('per round');
+  });
+
+  it('a lone percent sits against its figure, any other unit a space away', () => {
+    const unit = (u: string) => render(<StatFigure label="x" value="58" unit={u} />).container.querySelector('.ch-br-fig__u')!.className;
+    expect(unit('%')).toContain('ch-br-fig__u--tight');
+    expect(unit('strokes')).not.toContain('tight');
   });
 
   it('a trend needs two points, and ends on the latest', () => {
