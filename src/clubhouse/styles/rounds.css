@@ -3979,16 +3979,11 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   top: 50%;
   width: 4px;
   height: 28px;
-  margin: -14px 0 0 -2px;
+  translate: -50% -50%;
   border-radius: var(--ch-radius-full);
   background: var(--ch-rv-brass);
-  box-shadow: 0 0 0 2px var(--ch-card-bg);
-  animation: ch-rv-land var(--ch-dur-base) var(--ch-ease-out);
-}
-@keyframes ch-rv-land {
-  from {
-    opacity: 0;
-  }
+  outline: 2px solid var(--ch-card-bg);
+  animation: ch-in var(--ch-dur-base) var(--ch-ease-out);
 }
 .ch-rv .ch-rv-key {
   display: flex;
@@ -4065,7 +4060,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
 }
 .ch-rv-why > li[style] {
-  animation: ch-rv-land var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-rv-late) * 20ms) backwards;
+  animation: ch-in var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-rv-late) * var(--ch-dur-press) / 9) backwards;
 }
 .ch-rv-why__row {
   display: flex;
@@ -4160,7 +4155,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   box-sizing: border-box;
   width: 11px;
   height: 11px;
-  margin: -5.5px 0 0 -5.5px;
+  translate: -50% -50%;
   border: 2px solid var(--ch-chart-loss);
   border-radius: var(--ch-radius-full);
   background: var(--ch-card-bg);
@@ -4218,7 +4213,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv-scale {
   display: flex;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   height: 10px;
   margin-top: var(--ch-space-3);
   overflow: hidden;
@@ -4228,7 +4223,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   flex: 1 0 0;
   background: var(--ch-chart-loss-fill);
 }
-.ch-rv-scale > .is-gain {
+.ch-rv-scale > .is-won {
   background: var(--ch-action);
 }
 .ch-rv-sides {
@@ -4314,14 +4309,14 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv-grid.is-zero {
   width: 1.5px;
-  margin-inline-start: -0.75px;
+  translate: -50% 0;
   background: var(--ch-text-primary);
 }
 .ch-rv-pars__v {
   position: absolute;
   top: 50%;
   height: 16px;
-  margin-top: -8px;
+  translate: 0 -50%;
   background: var(--ch-action);
   border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
 }
@@ -4434,7 +4429,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv-plot .ch-rv-plot__avg {
   height: 2px;
-  margin-top: -1px;
+  translate: 0 -50%;
   background: var(--ch-rv-brass);
 }
 .ch-rv-plot svg {
@@ -4442,7 +4437,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
 }
 .ch-rv-plot polyline {
   fill: none;
@@ -4490,10 +4484,11 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-plot li i {
   width: 9px;
   height: 9px;
-  margin: -4.5px auto 0;
+  margin-inline: auto;
+  translate: 0 -50%;
   border-radius: var(--ch-radius-full);
   background: var(--ch-text-tertiary);
-  box-shadow: 0 0 0 2px var(--ch-card-bg);
+  outline: 2px solid var(--ch-card-bg);
 }
 .ch-rv-plot .is-here b {
   font: var(--ch-type-17-strong);
@@ -4501,7 +4496,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-plot .is-here i {
   width: 13px;
   height: 13px;
-  margin-top: -6.5px;
   background: var(--ch-action);
 }
 .ch-rv-plot li small {

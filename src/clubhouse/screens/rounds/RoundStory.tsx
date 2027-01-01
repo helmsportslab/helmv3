@@ -145,8 +145,8 @@ export function DecidedCard({ review: r, sel, onHole }: { review: ChRoundReview;
       <p className={why ? 'ch-rv-point ch-num' : 'ch-rv-sub'}>{why ?? 'The holes that made the score'}</p>
       {(gave > 0 || earned > 0) && (
         <span className="ch-rv-scale" aria-hidden="true">
-          {gave > 0 && <i className="is-loss" style={{ flexGrow: gave }} />}
-          {earned > 0 && <i className="is-gain" style={{ flexGrow: earned }} />}
+          {gave > 0 && <i style={{ flexGrow: gave }} />}
+          {earned > 0 && <i className="is-won" style={{ flexGrow: earned }} />}
         </span>
       )}
       <div className="ch-rv-sides">
