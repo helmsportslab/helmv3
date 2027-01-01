@@ -11,8 +11,8 @@ const SECTIONS: ReadonlyArray<{ name: string; cards: ReadonlyArray<{ title: stri
   {
     name: 'Overview',
     cards: [
-      { title: 'Scoring average', height: 750, feature: true },
       { title: 'Start here', height: 381 },
+      { title: 'Scoring average', height: 750, feature: true },
       { title: 'Strokes gained', height: 475 },
       { title: 'At a glance', height: 566 },
       { title: 'What changed', height: 254 },
@@ -88,7 +88,7 @@ function Skeleton({ sections, code, filter = filterFor(), head = false, ledger =
           <section key={s.name} className="ch-shs-skel-sec">
             <h2 className="ch-shs-sech">{s.name}</h2>
             {s.cards.map((c) => (
-              <div key={c.title} className={'ch-shs-card ch-shs-skel-card' + (c.feature ? ' ch-shs-feature' : '')} data-go={c.title === 'Start here' ? 'start' : undefined} data-ch-ground={c.feature ? 'paper' : undefined} style={{ height: `calc(${c.height} * var(--ch-type-k))` }}>
+              <div key={c.title} className={'ch-shs-card ch-shs-skel-card' + (c.feature ? ' ch-shs-feature' : '')} data-go={c.title === 'Start here' ? 'start' : c.title === 'Strokes gained' ? 'sg' : undefined} data-ch-ground={c.feature ? 'paper' : undefined} style={{ height: `calc(${c.height} * var(--ch-type-k))` }}>
                 <div className="ch-shs-ah">
                   <h3>{c.title}</h3>
                   {!c.feature && <span className="ch-shs-skel ch-shs-skel--meta" aria-hidden="true" />}

@@ -1,6 +1,5 @@
 import type { ChPlayerProfile, ChProfileRound } from '../../data/stats-player';
-import { sgBaseline } from '../../lib/sg';
-import { formatFixed, formatSigned } from '../../lib/format';
+import { formatFixed } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { FLOORS, sampleState } from '../../lib/stats-signal';
 import { sgLegRows, type SgLegRow } from './leg-rows';
@@ -70,7 +69,7 @@ export interface StartHere {
   /** The team's figure for the part: a coach's page only. */
   team: number | null;
   columns: RoundColumn[];
-  /** Rounds that lost strokes in the part, of the rounds with a figure for it. */
+  /** Rounds that lost strokes in the part, of the drawn rounds with a figure for it: the strokes gained page counts the same ones. */
   lost: { n: number; of: number };
 }
 
@@ -87,7 +86,8 @@ export function startHere(data: ChPlayerProfile): StartHere | null {
   const cmp = data.extra.sgCompare;
   const was = cmp?.previous[row.key] ?? null;
   const per18 = legPer18(index);
-  const known = data.rounds.map(per18).filter((v): v is number => v != null);
+  const bars = columns(data.rounds, per18);
+  const known = bars.flatMap((b) => (b.value == null ? [] : [b.value]));
   return {
     state: said.leak ? 'leak' : 'clean',
     part: id,
@@ -97,7 +97,7 @@ export function startHere(data: ChPlayerProfile): StartHere | null {
     rounds: data.win.sgRounds,
     before: was == null || !cmp ? null : { value: was, rounds: cmp.previous.rounds },
     team: data.viewer === 'coach' ? (row.team ?? null) : null,
-    columns: columns(data.rounds, per18),
+    columns: bars,
     lost: { n: known.filter((v) => v < 0).length, of: known.length },
   };
 }
@@ -138,8 +138,10 @@ export function weakestSpot(data: ChPlayerProfile, part: PartId): PartEvidence |
       : null;
   }
   if (!(s.fairwayOpportunities >= 10)) return null;
-  const miss = teeSplit(s).filter((x) => x.key === 'left' || x.key === 'right').sort((a, b) => b.share - a.share)[0];
-  return miss && miss.share > 0 ? { where: `Misses go ${miss.label.toLowerCase()} most`, you: `${miss.p}% of tee shots`, tour: null, sample: plural(s.fairwayOpportunities, 'tee shot') } : null;
+  // A side is named only on a clear lead: five misses or more that way, and at least half as many again as the other.
+  const most = Math.max(s.missLeftCount, s.missRightCount);
+  const miss = most >= 5 && most >= 1.5 * Math.min(s.missLeftCount, s.missRightCount) ? teeSplit(s).find((x) => x.key === (s.missLeftCount > s.missRightCount ? 'left' : 'right')) : undefined;
+  return miss ? { where: `Misses go ${miss.label.toLowerCase()} most`, you: `${miss.p}% of tee shots`, tour: null, sample: plural(s.fairwayOpportunities, 'tee shot') } : null;
 }
 
 /** A rate's rounds for its glance tile; null under three rounds with a figure, where columns would show nothing but noise. */
@@ -166,9 +168,11 @@ export interface ChanceRow {
 }
 
 const CHANCE_FLOOR = 10;
+/** The overview card's rows. The page it opens has nothing to show while the shots are missing, so neither does the card. */
+export const chances = (data: ChPlayerProfile): ChanceRow[] | null => (data.stats && !data.statsError ? chanceRows(data.extra.holeSplits) : null);
+
 /** Hole conversions over the window's scored holes, each with its count. Null when the holes didn't load or none was scored. */
-export function chances(data: ChPlayerProfile): ChanceRow[] | null {
-  const h = data.extra.holeSplits;
+export function chanceRows(h: ChPlayerProfile['extra']['holeSplits']): ChanceRow[] | null {
   if (!h || h.parOrBetter.of === 0) return null;
   const row = (key: string, label: string, c: { made: number; of: number }): ChanceRow => ({
     key,
@@ -207,7 +211,7 @@ export function byPar(data: ChPlayerProfile): ParRow[] | null {
 }
 
 /** One scale for every dot and tick, zero (par) always on it, a little room at both ends. */
-export function parScale(rows: readonly ParRow[]): { min: number; max: number; at: (v: number) => number } {
+export function parScale(rows: ReadonlyArray<{ toPar: number; tour: number | null }>): { min: number; max: number; at: (v: number) => number } {
   const all = rows.flatMap((r) => [r.toPar, r.tour ?? 0]).concat(0);
   const min = Math.floor((Math.min(...all) - 0.05) * 4) / 4;
   const max = Math.ceil((Math.max(...all) + 0.05) * 4) / 4;
@@ -226,16 +230,25 @@ export function parSentence(rows: readonly ParRow[]): string | null {
 export interface KindRow {
   type: 'tournament' | 'qualifier' | 'practice';
   rounds: number;
-  avg: number | null;
-  toPar: number | null;
+  avg: number;
+  /** Strokes over (or under) the window's scoring average. */
+  off: number;
 }
 
-/** The kinds of round side by side; one kind alone compares with nothing and is left out. */
+/** The kinds of round side by side, from the figures the scoring page's own "By round type" reads; one kind alone compares with nothing and is left out. */
 export function byKind(data: ChPlayerProfile): KindRow[] | null {
-  const rows = (data.extra.byType ?? []).map(({ type, rounds, avg, toPar }) => ({ type, rounds, avg, toPar }));
+  const s = data.stats;
+  const mean = data.win.avg;
+  if (!s || data.statsError || mean == null) return null;
+  const kinds: ReadonlyArray<[KindRow['type'], number | null, number]> = [
+    ['tournament', s.tournamentScoringAvg, s.tournamentRounds],
+    ['qualifier', s.qualifyingScoringAvg, s.qualifyingRounds],
+    ['practice', s.practiceScoringAvg, s.practiceRounds],
+  ];
+  const rows = kinds.flatMap(([type, avg, rounds]): KindRow[] => (avg == null || !(rounds > 0) ? [] : [{ type, rounds, avg, off: avg - mean }]));
   return rows.length > 1 ? rows : null;
 }
 
-export const beforeWords = (b: { value: number; rounds: number }): string => `${formatSigned(b.value)} a round in the ${b.rounds} before`;
-
-export const sgNoun = (data: ChPlayerProfile): string => sgBaseline(data.tour).noun;
+const lostOrGained = (v: number): string => `${formatFixed(Math.abs(v))} ${v < 0 ? 'lost' : 'gained'}`;
+export const beforeWords = (b: { value: number; rounds: number }): string => `${lostOrGained(b.value)} a round in the ${b.rounds} earlier rounds with shots`;
+export const teamWords = (v: number): string => `The team ${v < 0 ? 'loses' : 'gains'} ${formatFixed(Math.abs(v))}`;

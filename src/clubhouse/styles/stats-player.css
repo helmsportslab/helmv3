@@ -42,7 +42,9 @@
   & .ch-shp-cols > i { flex:1 1 0; min-width:0; border-radius:var(--ch-radius-sample) var(--ch-radius-sample) 0 0; background:color-mix(in srgb, var(--ch-player-action) 62%, var(--ch-player-paper)); }
   & .ch-shp-cols > i:nth-last-of-type(1) { background:var(--ch-player-action); }
   & .ch-shp-cols > i.is-none { height:3px; background:var(--ch-player-track); }
-  & .ch-shp-cols > em { position:absolute; inset-inline:0; height:0; border-top:2px solid var(--ch-player-brass); }
+  & .ch-shp-cols > em { position:absolute; inset-inline:0; height:0; border-top:2px solid var(--ch-player-brass); box-shadow:0 0 0 1px var(--ch-player-paper); }
+
+  & .ch-shs-glance + .ch-shp-say { margin-top:var(--ch-space-3); }
 
   /* The window before, a ring so it reads over a bar and over an empty rail. */
   & .ch-shp-was {
@@ -54,6 +56,7 @@
     border:2px solid var(--ch-player-brass);
     border-radius:var(--ch-radius-full);
     background:var(--ch-player-paper);
+    box-shadow:0 0 0 2px var(--ch-player-paper);
     mask:none;
     opacity:1;
   }
@@ -80,6 +83,8 @@
   & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
   & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah :is(.ch-shs-pi,.ch-shs-chev) { --ch-panel-head-accent:var(--ch-player-gold); color:var(--ch-player-gold); border-color:var(--ch-player-gold); }
   & .ch-shs-card.ch-shs-sum[data-go='start'] p { margin:0; }
+  /* Its champagne ring is drawn on the green, where it can be seen. */
+  & .ch-shs-card.ch-shs-sum[data-go='start'], & .ch-shs-card.ch-shs-sum[data-go='start'] .ch-shs-sum__key { outline-offset:-4px; }
   /* While they load: the score's green half over its white one, and Start here in its green. */
   & .ch-shs-card.ch-shs-skel-card.ch-shs-feature {
     background:linear-gradient(var(--ch-player-paper),var(--ch-player-paper)) 0 calc(372 * var(--ch-type-k)) no-repeat, var(--ch-feature-bg) var(--ch-player-key);
@@ -93,6 +98,9 @@
   & .ch-shs-skel-card[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
   & .ch-shs-skel-card[data-go='start'] .ch-shs-skel { background:var(--ch-feature-ink); opacity:.2; }
   & .ch-shs-skel-card[data-go='sg'] { display:flex; }
+  & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah { --ch-panel-head-bg:var(--ch-feature-bg); background:var(--ch-feature-bg); }
+  & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah h3 { color:var(--ch-player-champagne); }
+  & .ch-shs-skel-card .ch-shs-skel { opacity:.4; }
   & .ch-shp-start__part { font:var(--ch-type-display); color:var(--ch-player-reverse); }
   & .ch-shp-start__fig {
     display:flex;
@@ -113,6 +121,8 @@
     background:linear-gradient(var(--ch-player-soft),var(--ch-player-soft)) center / 100% 1px no-repeat;
   }
   & .ch-shp-signed > span { position:relative; flex:1 1 0; min-width:0; }
+  & .ch-shp-signed > .is-none::after { content:""; position:absolute; top:50%; left:50%; width:5px; height:5px; translate:-50% -50%; border-radius:var(--ch-radius-full); background:var(--ch-player-soft); }
+  & .ch-shp-parts .ch-shp-signed > .is-none::after { background:var(--ch-player-muted); }
   & .ch-shp-signed i { position:absolute; inset-inline:0; margin-inline:auto; max-width:24px; }
   & .ch-shp-signed .is-lost { top:50%; border-radius:0 0 var(--ch-radius-sample) var(--ch-radius-sample); background:var(--ch-player-gold); }
   & .ch-shp-signed .is-won { bottom:50%; border-radius:var(--ch-radius-sample) var(--ch-radius-sample) 0 0; background:var(--ch-player-mint); }
@@ -200,14 +210,7 @@
     gap:var(--ch-space-3);
     padding-block:var(--ch-space-2);
   }
-  & .ch-shp-holes li + li, & .ch-shp-kinds li + li { border-top:1px solid var(--ch-player-edge); }
-  & .ch-shp-kinds li {
-    display:grid;
-    grid-template-columns:minmax(7em,max-content) minmax(0,1fr) minmax(4em,max-content);
-    align-items:center;
-    gap:var(--ch-space-4);
-    padding-block:var(--ch-space-3);
-  }
+  & .ch-shp-holes li + li { border-top:1px solid var(--ch-player-edge); }
   & .ch-shp-pair .ch-shs-sum li:first-child { padding-top:0; }
   /* What changed keeps its card while it waits for a fourth round; the waiting strokes gained rows keep their edge. */
   & .ch-shs-card.ch-shs-sum[data-go='scoring']:not(.ch-shs-feature) {
@@ -230,6 +233,9 @@
     gap:var(--ch-space-3);
     min-height:56px;
     padding-block:var(--ch-space-2);
+    margin-inline:calc(-1 * var(--ch-space-2));
+    padding-inline:var(--ch-space-2);
+    border-radius:var(--ch-radius-sm);
     color:inherit;
     text-decoration:none;
   }
@@ -343,9 +349,12 @@
   & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-ah,.ch-shs-contribution,.ch-shs-sumfoot) { grid-column:1 / -1; grid-row:auto; }
   & .ch-shs-sum[data-go='sg'] > .ch-shs-sb { grid-column:1; grid-row:2 / span 3; align-self:center; margin:0; }
   & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-mini-cap,.ch-shs-cap) { grid-column:2; margin:0; }
+  & .ch-shs-card.ch-shs-sum[data-go='sg'] > .ch-shs-ah { margin-bottom:var(--ch-space-3); }
   & .ch-shs-sum[data-go='sg'] > .ch-shs-contribution { margin-top:var(--ch-space-3); }
   & .ch-shs-sum[data-go='sg'] .ch-shs-bigv { font:var(--ch-type-figure-lead); }
   @media (min-width:1060px) {
+    /* Three records to a row: the shared tile pads by odd and even, which only lines up two by two. */
+    & .ch-shs-dfull .ch-gx-tiles > div { padding-inline:0 var(--ch-space-3); box-shadow:inset 0 -1px 0 var(--ch-player-edge); }
     & .ch-shs-card.ch-shs-skel-card.ch-shs-feature { background-position:460px 0, 0 0; }
     & .ch-shs-card.ch-shs-feature.ch-shs-sum:has(.ch-shs-trend[open]) > .ch-shs-trend { grid-row:1 / span 6; }
     & .ch-shs-card.ch-shs-feature.ch-shs-sum:has(.ch-shs-trend[open]) > .ch-shp-facts { grid-column:1; }
@@ -362,8 +371,10 @@
   }
   /* Largest text on an iPhone: words first, the mark on its own line. */
   &.is-big, & .ch-shs-screen.is-big {
-    & .ch-shs-contribution .ch-shs-mrow, & .ch-shp-par li, & .ch-shp-kinds li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
-    & .ch-shs-contribution .ch-shs-rail, & .ch-shp-par .ch-shp-axis, & .ch-shp-kinds .ch-shp-rail { grid-column:1 / -1; grid-row:2; }
+    & .ch-shs-contribution .ch-shs-mrow, & .ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shs-sum[data-go='sg'] { grid-template-columns:minmax(0,1fr); }
+    & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-sb,.ch-shs-mini-cap,.ch-shs-cap) { grid-column:1; grid-row:auto; }
+    & .ch-shs-contribution .ch-shs-rail, & .ch-shp-par .ch-shp-axis { grid-column:1 / -1; grid-row:2; }
     & .ch-shp-par .ch-shp-axis { min-height:28px; }
     & .ch-shp-par .is-key { padding:0; }
     & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
@@ -378,14 +389,13 @@
     & .ch-shp-par li { grid-template-columns:5.5em minmax(0,1fr) 5em; gap:var(--ch-space-3); }
   }
   @media (max-width:340px) {
-    & .ch-shp-par li, & .ch-shp-kinds li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
-    & .ch-shp-par .ch-shp-axis, & .ch-shp-kinds .ch-shp-rail { grid-column:1/-1; grid-row:2; min-height:28px; }
-    & .ch-shp-kinds .ch-shp-rail { min-height:10px; }
+    & .ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shp-par .ch-shp-axis { grid-column:1/-1; grid-row:2; min-height:28px; }
     & .ch-shp-par .is-key { padding:0; }
     & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
   }
   @media (forced-colors:active) {
     & :is(.ch-shp-cols > i,.ch-shp-rail > i,.ch-shp-axis > i,.ch-shp-signed i) { background:CanvasText; forced-color-adjust:none; }
-    & :is(.ch-shp-was,.ch-shp-axis > em) { background:Highlight; forced-color-adjust:none; }
+    & :is(.ch-shp-was,.ch-shp-axis > em,.ch-shp-cols > em) { background:Highlight; forced-color-adjust:none; }
   }
 }

@@ -80,7 +80,7 @@ import { FilterEmpty, NineHint, StatsFilter } from './StatsFilter';
 import { DeskDetail, DeskOverview, scrollerOf, useDeskReturn } from './DeskPane';
 import { DetailHero, StatsDetailScreen } from './StatsDetailScreen';
 import { ByParCard, ChancesCard, KindsCard, NewestRounds, PartsByRound, RoundColumns, StartHereCard, ToughestCard } from './PlayerWidgets';
-import { glanceColumns } from './player-widgets';
+import { glanceColumns, startHere } from './player-widgets';
 import { ShsCard, ShsChangeChip, ShsChevron, ShsIcon, ShsPill, SummaryCard, type ShsIconName } from './SummaryCard';
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
 import { useStuck, WindowCrossfade } from './shs-motion';
@@ -319,6 +319,9 @@ export function StatsPlayerPhoneShs({
   );
   // On a desk with figures, Rounds and Development are one card each: they stand side by side instead of each leaving half a row empty.
   const paired = desk && !failed && !noRounds;
+  // A phone shows one card at a time, so the part to work on comes before the score it explains; while it has nothing to name, the score leads.
+  const leads = !desk && !failed && !noRounds && startHere(data) != null;
+  const startCard = <StartHereCard data={data} onOpen={(id) => go(id)} />;
   const sheet = (
     <>
           {!filtered && noRounds && !firstRun && <NineHint code="CH-5324" filter={data.filter} options={data.filterOptions} who={coach ? `${first} has` : 'You have'} />}
@@ -349,17 +352,19 @@ export function StatsPlayerPhoneShs({
                 <button data-ctl="CTL-P005-055" type="button" data-stats-origin="history" onClick={() => go('rounds')}>Round history <Icon icon={ChevronRight} /></button>
                 <button data-ctl="CTL-P005-056" type="button" data-stats-origin="goals" onClick={() => go('goals')}>Goals <Icon icon={ChevronRight} /></button>
               </div>
+              {leads && <SectionBoundary surface="stats.player.strokesGained" label="Start here" code="CH-5204">{startCard}</SectionBoundary>}
               <SectionBoundary surface="stats.player.overview" label="The overview" code="CH-5204">
                 {data.cacheError && <InlineNotice code="CH-5213" title={CACHE_ERROR.title} body={CACHE_ERROR.body} onRetry={onRetry} />}
                 <ScoringCard data={data} onOpen={() => go('scoring')} />
               </SectionBoundary>
               {/* The page's question, answered before the figures behind it: which part to work on first, beside all four parts. */}
               <SectionBoundary surface="stats.player.strokesGained" label="Strokes gained" code="CH-5204">
-                <StartHereCard data={data} onOpen={(id) => go(id)} />
+                {!leads && startCard}
                 <SgCard data={data} onOpen={() => go('sg')} />
               </SectionBoundary>
               <ShsCard title="At a glance" meta="Select a stat for details">
                 <Glance data={data} onOpen={go} />
+                {data.stats && ['Fairways', 'Greens', 'Scrambling'].some((l) => glanceColumns(data, l)) && <p className="ch-shp-say">A column is a round, newest last. The brass line is the rate above it.</p>}
               </ShsCard>
 
               <SectionBoundary surface="stats.player.insight" label="What changed" code="CH-5204">
@@ -751,7 +756,7 @@ function WhatChanged({ data }: { data: ChPlayerProfile }) {
 
 /** Where the score comes from, hole by hole. Each card is drawn only with something in it, and the section goes with the last of them. */
 function ScoringWidgets({ data, go }: { data: ChPlayerProfile; go: (id: StatsDetailId, landOn?: string) => void }) {
-  const cards = [ChancesCard({ data, onOpen: () => go('scoring') }), ByParCard({ data, onOpen: () => go('scoring', 'by-par') }), ToughestCard({ data, onOpen: () => go('scoring', 'toughest') }), KindsCard({ data, onOpen: () => go('scoring', 'round-type') })].filter((c) => c != null);
+  const cards = [ChancesCard({ data, onOpen: () => go('scoring', 'chances') }), ByParCard({ data, onOpen: () => go('scoring', 'by-par') }), ToughestCard({ data, onOpen: () => go('scoring', 'toughest') }), KindsCard({ data, onOpen: () => go('scoring', 'round-type') })].filter((c) => c != null);
   if (!cards.length) return null;
   return (
     <>
@@ -802,6 +807,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
   const rows = sgLegRows(data, data.viewer === 'coach').filter((r) => !r.total);
   const said = strongestAndLeak(rows);
   const cmp = ready ? data.extra.sgCompare : null;
+  const ringed = cmp != null && rows.some((r) => r.key !== 'total' && cmp.previous[r.key] != null);
   const scale = sgScale(rows.flatMap((r) => [r.value, r.key === 'total' ? null : cmp?.previous[r.key]]));
   const tone = sgTone(data.win.sgPerRound, ready);
   // Where the rounds' strokes gained came from (stats-sg-mix.ts): a figure that is all estimate is marked as one, and a mixed one says
@@ -830,7 +836,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
       {ready && <div className="ch-shs-cap">{`Strokes a round. ${sgBaseline(data.tour).why}`}</div>}
       <div className="ch-shs-contribution">
         <MiniDiverging rows={rows.map((r) => ({ ...r, was: r.key === 'total' ? null : (cmp?.previous[r.key] ?? null) }))} ready={ready} fixedScale={scale} />
-        {ready && <p className="ch-shs-mini-cap">Strokes per 18 · −{scale} to +{scale} · zero at center{cmp && <span className="ch-shp-key"> · a brass ring is the {cmp.previous.rounds} before</span>}</p>}
+        {ready && <p className="ch-shs-mini-cap">Strokes per 18 · −{scale} to +{scale} · zero at center{ringed && <span className="ch-shp-key"> · a brass ring is the {cmp!.previous.rounds} earlier rounds with shots</span>}</p>}
         {ready && earlyLegsNote(rows) && <p className="ch-shs-mini-cap">{earlyLegsNote(rows)}</p>}
       </div>
       {ready && said && (
@@ -1435,7 +1441,7 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
   const visible = kind === 'all' ? data.rounds : data.rounds.filter((r) => (r.type ?? 'unknown') === kind);
   return (
     <>
-      <DetailHero figure={String(n)} caption={`Rounds · averaging ${formatFixed(data.win.avg)} · ${label}`} chips={n !== data.win.effRounds && <span className="ch-num">{countWords(n, data.win.effRounds)} in this window.</span>} />
+      <DetailHero figure={Number.isFinite(best) && n > 1 ? String(best) : String(n)} caption={`${Number.isFinite(best) && n > 1 ? `Best of ${plural(n, 'round')}` : 'Rounds'} · averaging ${formatFixed(data.win.avg)} · ${label}`} chips={n !== data.win.effRounds && <span className="ch-num">{countWords(n, data.win.effRounds)} in this window.</span>} />
       {(role === 'coach' || data.status !== 'inactive') && <nav className="ch-shs-separate" aria-label="Plans and events">
         <div>
           <strong>Plans and events</strong>

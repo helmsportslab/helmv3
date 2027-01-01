@@ -239,7 +239,7 @@ export interface ChProfileExtra {
   /** Holes at triple bogey or worse in the detail read's rounds (a part of double or worse); null when the hole read failed. Absent: not read. */
   triplePlus?: number | null;
   /**
-   * For Ask, not drawn: strokes gained a round, total and by area, against the same previous window as `compare` (null where
+   * Strokes gained a round, total and by area, against the same previous window as `compare` (null where
    * `compare` has none); the window's rounds by kind, practice included (`splitByType`); and the hole conversions (`holeSplits`, null
    * when the hole read failed).
    */

@@ -12,6 +12,7 @@ import { byKind, byPar, chances, COLUMN_ROUNDS, glanceColumns, parScale, parSent
 import { asDesktop, resetAddress, showPlayer } from './_shs-harness';
 
 const withExtra = (extra: Partial<ChPlayerProfile['extra']>, base = SELF): ChPlayerProfile => ({ ...base, extra: { ...base.extra, ...extra } });
+const withStats = (over: Partial<NonNullable<ChPlayerProfile['stats']>>): ChPlayerProfile => ({ ...SELF, stats: { ...SELF.stats!, ...over } });
 const win = (over: Partial<ChPlayerProfile['win']>): ChPlayerProfile => ({ ...SELF, win: { ...SELF.win, ...over } });
 
 describe('startHere', () => {
@@ -28,6 +29,12 @@ describe('startHere', () => {
     const r = SELF.rounds[0]!;
     const s = startHere({ ...SELF, rounds: [{ ...r, holes: 9, sgLegs: [0, -1, 0, 0] }] })!;
     expect(s.columns[0]!.value).toBe(-2);
+  });
+  it('a long window counts the same rounds the strokes gained page counts', () => {
+    const lots = previewShsPlayer('lots')!;
+    const s = startHere(lots)!;
+    expect(lots.rounds.length).toBeGreaterThan(COLUMN_ROUNDS);
+    expect(s.lost).toEqual(partHistory(lots).find((p) => p.part === s.part)!.lost);
   });
   it('the team’s figure is a coach’s only, even when the data carries it', () => {
     expect(startHere(SELF)!.team).toBeNull();
@@ -68,6 +75,13 @@ describe('weakestSpot', () => {
     expect(band.attempts).toBeGreaterThanOrEqual(10);
     expect(spot.tour).toBe(`${Math.round(band.bench!)}%`);
   });
+  it('off the tee it names a side only on a clear lead', () => {
+    const tee = (missLeftCount: number, missRightCount: number) => weakestSpot(withStats({ fairwayOpportunities: 40, fairwaysHit: 20, missLeftCount, missRightCount }), 'tee');
+    expect(tee(12, 4)!.where).toBe('Misses go left most');
+    expect(tee(4, 12)!.where).toBe('Misses go right most');
+    expect(tee(8, 8)).toBeNull();
+    expect(tee(2, 0)).toBeNull();
+  });
   it('says nothing when the shots didn’t load', () => {
     expect(weakestSpot({ ...SELF, statsError: true }, 'approach')).toBeNull();
   });
@@ -92,7 +106,14 @@ describe('the hole by hole figures', () => {
   });
   it('one kind of round alone compares with nothing', () => {
     expect(byKind(SELF)).toHaveLength(3);
-    expect(byKind(withExtra({ byType: SELF.extra.byType!.slice(0, 1) }))).toBeNull();
+    expect(byKind(withStats({ practiceRounds: 0, practiceScoringAvg: null, qualifyingRounds: 0, qualifyingScoringAvg: null }))).toBeNull();
+  });
+  it('the kinds of round are the scoring page’s own figures, each against the window’s average', () => {
+    const data = { ...withStats({ tournamentRounds: 4, tournamentScoringAvg: 72, qualifyingRounds: 6, qualifyingScoringAvg: 75.8, practiceRounds: 0, practiceScoringAvg: null }), win: { ...SELF.win, avg: 74.3 } };
+    const rows = byKind(data)!;
+    expect(rows.map((r) => [r.type, r.rounds, r.avg])).toEqual([['tournament', 4, 72], ['qualifier', 6, 75.8]]);
+    expect(rows.map((r) => r.off.toFixed(1))).toEqual(['-2.3', '1.5']);
+    expect(byKind({ ...data, statsError: true })).toBeNull();
   });
   it('the glance columns need three rounds and stop at twenty', () => {
     expect(glanceColumns(previewShsPlayer('one')!, 'Fairways')).toBeNull();
@@ -136,6 +157,7 @@ describe('the cards on the page', () => {
   });
 
   it.each([
+    ['chances', 'chances'],
     ['bypar', 'by-par'],
     ['toughest', 'toughest'],
     ['kinds', 'round-type'],
@@ -156,7 +178,7 @@ describe('the cards on the page', () => {
   });
 
   it('a card with nothing loaded is not drawn, and the section goes with the last of them', async () => {
-    await show({ ...SELF, statsError: true, extra: { ...SELF.extra, holeSplits: null, holesError: true, toughest: null, byType: [] } });
+    await show({ ...SELF, statsError: true, extra: { ...SELF.extra } });
     expect(screen.queryByRole('heading', { name: 'Hole by hole' })).toBeNull();
     for (const id of ['chances', 'bypar', 'toughest', 'kinds']) expect(go(id)).toBeNull();
   });
@@ -164,10 +186,20 @@ describe('the cards on the page', () => {
   it('a player never sees a team figure', async () => {
     await show({ ...SELF, teamAvg: 72.4 });
     expect(document.body.textContent).not.toContain('Rest of the team');
-    expect(go('start')!.textContent).not.toContain('Team');
+    expect(go('start')!.textContent).not.toContain('team');
     cleanup();
     await show({ ...COACH, teamAvg: 72.4 });
     expect(go('scoring')!.textContent).toContain('Rest of the team');
+  });
+
+  it('the key names a ring only when one is drawn', async () => {
+    const none = { tee: null, approach: null, around: null, putting: null, total: null, rounds: 2 };
+    await show(SELF);
+    expect(go('sg')!.textContent).toContain('a brass ring is');
+    cleanup();
+    await show(withExtra({ sgCompare: { ...SELF.extra.sgCompare!, previous: { ...SELF.extra.sgCompare!.previous, ...none } } }));
+    expect(go('sg')!.textContent).not.toContain('a brass ring is');
+    expect(document.querySelector('.ch-shp-was')).toBeNull();
   });
 
   it('a finished focus area has its own place under Goals', async () => {

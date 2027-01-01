@@ -11,6 +11,7 @@ import { DataTable, Empty, MoreOpen, Panel, RoundLine, SectorGrid, Tiles, type C
 import { HBars } from './MiniCharts';
 import { plural } from '../../lib/plural';
 import { NoData } from '../../ui/NoData';
+import { chanceRows } from './player-widgets';
 
 /**
  * Game detail's "More detail": for each section the figures the production
@@ -41,6 +42,7 @@ function Shots({ error, code, what, onRetry, children }: { error: boolean; code:
 }
 
 export function ScoringMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra; onRetry?: () => void }) {
+  const chances = chanceRows(x.holeSplits);
   const at = (v: { course: string; date: string } | null) => (v ? `${v.course} · ${v.date}` : null);
   // A 9-hole score and an 18-hole score are not the same best: with 9-hole rounds in the window each length has its own best and worst.
   const mixed = x.nineRounds > 0;
@@ -97,6 +99,11 @@ export function ScoringMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra
           )}
         </div>
       </Panel>
+      {chances && (
+        <Panel title="Taking the chances" anchor="chances">
+          <Tiles label="Taking the chances" items={chances.map((c) => ({ label: c.label, value: c.pct == null ? NO_DATA : `${c.pct}%`, sub: c.needs ?? `${c.made} of ${c.of}`, empty: c.pct == null, code: NOTHING }))} />
+        </Panel>
+      )}
       <Panel title="By round type" anchor="round-type" note={mixed ? 'Average score per 18 holes, by round type.' : 'Average score of 18-hole rounds of each type in this window.'} how={mixed ? 'Each type’s rounds in this window: a 9-hole score counts as half a round.' : undefined}>
         <Tiles
           label="Scoring by round type"

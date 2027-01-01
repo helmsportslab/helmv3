@@ -9,7 +9,7 @@ import { plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
 import { NoData } from '../../ui/NoData';
 import { ROUND_TYPE } from './detail';
-import { beforeWords, byKind, byPar, chances, parScale, parSentence, partHistory, startHere, weakestSpot, type PartId, type RoundColumn } from './player-widgets';
+import { beforeWords, byKind, byPar, chances, parScale, parSentence, partHistory, startHere, teamWords, weakestSpot, type PartId, type RoundColumn } from './player-widgets';
 import { sgReady, sgWait, windowLabel } from './shs-figures';
 import { ShsCard, ShsChevron, SummaryCard, type ShsIconName } from './SummaryCard';
 import '../../styles/stats-player.css';
@@ -46,7 +46,7 @@ function SignedColumns({ bars, scale }: { bars: readonly RoundColumn[]; /** Shar
   return (
     <span className="ch-shp-signed" aria-hidden="true">
       {bars.map((b) => (
-        <span key={b.id}>{b.value != null && <i className={b.value < 0 ? 'is-lost' : 'is-won'} style={{ height: `${Math.max(3, (Math.abs(b.value) / top) * 50)}%` }} />}</span>
+        <span key={b.id} className={b.value == null ? 'is-none' : undefined}>{b.value != null && <i className={b.value < 0 ? 'is-lost' : 'is-won'} style={{ height: `${Math.max(3, (Math.abs(b.value) / top) * 50)}%` }} />}</span>
       ))}
     </span>
   );
@@ -90,7 +90,7 @@ export function StartHereCard({ data, onOpen }: { data: ChPlayerProfile; onOpen:
         <>
           <SignedColumns bars={s.columns} />
           <p className="ch-shp-start__say">
-            {name}, round by round. Lost strokes in {s.lost.n} of {s.lost.of}.
+            {name}{s.columns.length < data.rounds.length ? `, newest ${s.columns.length} rounds` : ', round by round'}. Lost strokes in {s.lost.n} of {s.lost.of}.{blankNote(s.columns)}
           </p>
         </>
       )}
@@ -108,12 +108,15 @@ export function StartHereCard({ data, onOpen }: { data: ChPlayerProfile; onOpen:
         <p className="ch-shp-start__foot">
           {s.early && <span>An early read: some parts have few rounds.</span>}
           {s.before && <span>{beforeWords(s.before)}</span>}
-          {s.team != null && <span>Team {formatSigned(s.team)}</span>}
+          {s.team != null && <span>{teamWords(s.team)}</span>}
         </p>
       )}
     </SummaryCard>
   );
 }
+
+/** Says what a dot on the zero line is, when the chart draws one. */
+const blankNote = (bars: readonly RoundColumn[]): string => (bars.some((b) => b.value == null) ? ' A dot is a round without shots.' : '');
 
 /** Hole conversions, each with the holes behind it. */
 export function ChancesCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void }) {
@@ -179,7 +182,7 @@ export function ByParCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () 
 /** The three holes that cost most, each on its own course. */
 export function ToughestCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void }) {
   const t = data.extra.toughest;
-  if (!t || data.extra.holesError || (t.holes.length === 0 && !t.belowFloor)) return null;
+  if (!t || !data.stats || data.statsError || data.extra.holesError || (t.holes.length === 0 && !t.belowFloor)) return null;
   const top = t.holes.slice(0, 3);
   const most = Math.max(0.1, ...top.map((h) => h.avgToPar));
   return (
@@ -210,29 +213,31 @@ export function ToughestCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: 
   );
 }
 
-/** Tournaments, qualifiers and practice side by side. */
+/** Tournaments, qualifiers and practice against the window's own average. */
 export function KindsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void }) {
   const rows = byKind(data);
   if (!rows) return null;
-  const top = Math.max(1, ...rows.map((r) => Math.abs(r.toPar ?? 0)));
+  const scale = parScale(rows.map((r) => ({ toPar: r.off, tour: null })));
   return (
     <SummaryCard go="kinds" onOpen={onOpen} title="By kind of round" meta="Strokes per 18" ariaLabel={`By kind of round: ${rows.map((r) => `${ROUND_TYPE[r.type]} ${formatFixed(r.avg)}`).join(', ')}. Open scoring`}>
-      <ul className="ch-shp-kinds">
+      <ul className="ch-shp-par ch-shp-kinds" style={{ '--ch-shp-zero': `${scale.at(0)}%` } as CSSProperties}>
         {rows.map((r) => (
           <li key={r.type}>
             <span className="l">
               {ROUND_TYPE[r.type]}
               <small>{plural(r.rounds, 'round')}</small>
             </span>
-            <span className="ch-shp-rail" aria-hidden="true">{r.toPar != null && <i style={{ width: `${(Math.abs(r.toPar) / top) * 100}%` }} />}</span>
+            <span className="ch-shp-axis" aria-hidden="true">
+              <i style={{ left: `${scale.at(r.off)}%` }} />
+            </span>
             <span className="v">
               {formatFixed(r.avg)}
-              {r.toPar != null && <small>{formatToPar(r.toPar)}</small>}
+              <small>{formatSigned(r.off)}</small>
             </span>
           </li>
         ))}
       </ul>
-      {data.practiceExcluded && rows.some((r) => r.type === 'practice') && <p className="ch-shp-say">Practice rounds count here, so these are not the same rounds as the scoring average.</p>}
+      <p className="ch-shp-say">The line is the {formatFixed(data.win.avg)} average. Further left is better.</p>
     </SummaryCard>
   );
 }
@@ -285,7 +290,7 @@ export function PartsByRound({ data }: { data: ChPlayerProfile }) {
           </li>
         ))}
       </ul>
-      <p className="ch-shs-mini-cap">Above the line gains strokes on the Tour, below it loses them. All four share one scale, per 18 holes.</p>
+      <p className="ch-shs-mini-cap">Above the line gains strokes on the Tour, below it loses them. All four share one scale, per 18 holes.{blankNote(parts.flatMap((p) => p.columns))}</p>
     </ShsCard>
   );
 }
