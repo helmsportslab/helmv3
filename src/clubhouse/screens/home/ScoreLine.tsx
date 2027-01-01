@@ -33,6 +33,8 @@ export function ScoreLine({ points, format, par = null, parLabel, label, best = 
   // The axis reads the plotted bounds; a middle line only where it prints as a figure of its own.
   const mid = Number(format((hi + lo) / 2));
   const ticks = hi === lo ? [lo] : mid > lo && mid < hi && format(mid) !== format(lo) && format(mid) !== format(hi) ? [hi, mid, lo] : [hi, lo];
+  // Par is named on the axis, off the line's path: in the place of the tick it meets, whose figure it says again.
+  const near = (t: number) => par != null && !!parLabel && Math.abs(y(t) - y(par)) < 12;
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${r2(x(i))} ${r2(y(p.value))}`).join(' ');
   const last = points[points.length - 1]!;
   const first = points[0]!;
@@ -45,7 +47,7 @@ export function ScoreLine({ points, format, par = null, parLabel, label, best = 
           {par != null && `. ${parLabel || `Par ${par}`}`}
         </span>
         <div className="ch-h-line__plot" aria-hidden="true">
-          {ticks.map((t) => (
+          {ticks.filter((t) => !near(t)).map((t) => (
             <span key={t} className="ch-h-line__tick ch-num" style={{ top: `${y(t)}%` } as CSSProperties}>
               {format(t)}
             </span>

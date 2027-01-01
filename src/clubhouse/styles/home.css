@@ -4462,6 +4462,13 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   margin-block-end: var(--ch-space-4);
   color: var(--ch-text-tertiary);
 }
+/* Beside a tall card the outline stays with its words. */
+.ch-h-board:not(.is-phone) > [data-tile='queue'] > .ch-h-tile__empty {
+  justify-content: center;
+}
+.ch-h-board:not(.is-phone) > [data-tile='queue'] .ch-h-tile__outline {
+  flex: none;
+}
 .ch-h-tile__empty-line {
   margin: 0;
   font: var(--ch-type-17-medium);
@@ -5058,11 +5065,11 @@ button.ch-h-tile__go {
   flex: 1;
   min-height: 132px;
   /* The latest score sits just past the line's end, so the end keeps room for it and the number stays clear of the card's edge. */
-  margin-inline: var(--ch-space-10) var(--ch-space-12);
+  margin-inline: max(var(--ch-space-10), calc(38 * var(--ch-type-k-read))) var(--ch-space-12);
 }
-/* A par line at the top of the domain still needs room for its label above the dots. */
-.ch-h-line__plot:has(.ch-h-line__parlabel) {
-  margin-block-start: var(--ch-space-6);
+/* "Par 72" is wider than a score, so a chart with it starts a little further in. */
+.ch-h-line:has(.ch-h-line__parlabel) :is(.ch-h-line__plot, .ch-h-line__axis) {
+  margin-inline-start: max(var(--ch-space-12), calc(46 * var(--ch-type-k-read)));
 }
 .ch-h-line__tick {
   position: absolute;
@@ -5122,16 +5129,17 @@ button.ch-h-tile__go {
 }
 .ch-h-line__parlabel {
   position: absolute;
-  inset-inline-start: 0;
-  translate: 0 calc(-100% - var(--ch-space-1));
-  font: var(--ch-type-13);
-  letter-spacing: var(--ch-track-13);
-  color: var(--ch-text-secondary);
+  inset-inline-end: calc(100% + var(--ch-space-2));
+  translate: 0 -50%;
+  white-space: nowrap;
+  font: var(--ch-type-caption);
+  letter-spacing: var(--ch-track-caption);
+  color: var(--ch-text-primary);
 }
 .ch-h-line__axis {
   display: flex;
   justify-content: space-between;
-  margin-inline: var(--ch-space-10) var(--ch-space-12);
+  margin-inline: max(var(--ch-space-10), calc(38 * var(--ch-type-k-read))) var(--ch-space-12);
   font: var(--ch-type-13);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
@@ -5439,22 +5447,25 @@ button.ch-h-tile__go {
   color: var(--ch-text-secondary);
 }
 .ch-h-gm__people {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-column: 2 / -1;
   column-gap: var(--ch-space-4);
 }
+/* What they do in this part over who does it: two people side by side, a finger tall each. */
 .ch-h-gm__who {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: minmax(0, auto) auto;
+  align-content: center;
+  justify-content: start;
   column-gap: var(--ch-space-1_5);
-  min-height: 44px;
+  min-height: 52px;
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
   text-decoration: none;
 }
 .ch-h-gm__who b {
+  grid-column: 1 / -1;
   font-weight: var(--ch-fw-500);
   color: var(--ch-text-primary);
 }
@@ -5469,15 +5480,24 @@ button.ch-h-tile__go {
 }
 @container game-body (min-width: 560px) {
   .ch-h-gm.has-people > li {
-    grid-template-columns: auto minmax(0, 8fr) minmax(0, 6fr) calc(44 * var(--ch-type-k)) minmax(0, 7fr);
+    grid-template-columns: auto minmax(0, 11fr) minmax(0, 8fr) calc(40 * var(--ch-type-k)) minmax(0, 23fr);
   }
   .ch-h-gm__people {
     grid-column: auto;
-    flex-direction: column;
+    column-gap: var(--ch-space-3);
     padding-inline-start: var(--ch-space-3);
   }
-  .ch-h-gm__who {
-    min-height: 32px;
+}
+/* A narrow card, or the largest text on a small phone: the part's words keep their width and the seat gives way. */
+@container game-body (max-width: 270px) {
+  .ch-h-gm > li {
+    grid-template-columns: minmax(min-content, 1fr) minmax(48px, 1fr) auto;
+  }
+  .ch-h-gm .ch-h-seat {
+    display: none;
+  }
+  .ch-h-gm__people {
+    grid-column: 1 / -1;
   }
 }
 .ch-h-gm__key,
@@ -5639,10 +5659,15 @@ button.ch-h-tile__go {
 .ch-h-rd__cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ch-space-8);
+  gap: var(--ch-space-3) var(--ch-space-8);
 }
-.ch-h-rd__cards > * + * {
+/* Three cards on one set of rows, so a course name on two lines never pushes one scorecard below the others. */
+.ch-h-rd__cards > .ch-h-rd {
   position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
 }
 .ch-h-rd__cards > * + *::before {
   content: '';
@@ -5654,6 +5679,10 @@ button.ch-h-tile__go {
   .ch-h-rd__cards {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ch-space-5);
+  }
+  .ch-h-rd__cards > .ch-h-rd {
+    display: flex;
+    grid-row: auto;
   }
   .ch-h-rd__cards > * + *::before {
     display: none;
@@ -5985,6 +6014,9 @@ button.ch-h-tile__go {
 .ch-h-q__outline {
   display: flex;
   gap: var(--ch-space-3);
+}
+.ch-h-qline.is-clear {
+  color: var(--ch-text-primary);
 }
 .ch-h-qline {
   margin: 0;
@@ -6434,5 +6466,27 @@ button.ch-h-tile__go {
   :is([data-ui='clubhouse'], #ch-look)[data-ch-role='coach'] [data-tile='scoring'] .ch-h-tile__title {
     font: var(--ch-type-callout);
     letter-spacing: var(--ch-track-15);
+  }
+}
+
+/* High contrast replaces every fill: the marks that say something keep a system colour of their own. */
+@media (forced-colors: active) {
+  .ch-h-gm__track::before,
+  .ch-h-gm__key > i,
+  .ch-h-line__dot.is-end,
+  .ch-h-strip__m:is([data-mark='par'], [data-mark='birdie'], [data-mark='eagle'])::before,
+  .ch-h-wk__dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .ch-h-gm__track > i:is(.is-ahead, .is-behind) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .ch-h-wk > li.is-today .ch-h-wk__date,
+  .ch-h-pl__pos.is-lead,
+  .ch-h-q__n {
+    outline: var(--ch-space-0_5) solid CanvasText;
+    border-radius: var(--ch-radius-sm);
   }
 }

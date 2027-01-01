@@ -99,7 +99,7 @@ describe('Players', () => {
 
   it('a long silence is flagged, but never an injured player’s', () => {
     expect(lastPlayed({ quietDays: 0 })).toEqual({ text: 'Scored today', quiet: false });
-    expect(lastPlayed({ quietDays: 9 })).toEqual({ text: 'No scoring round in 9 days', quiet: true });
+    expect(lastPlayed({ quietDays: 9 })).toEqual({ text: 'Scored 9 days ago', quiet: true });
     expect(lastPlayed({ quietDays: 30, availability: 'injured' }).quiet).toBe(false);
   });
 

@@ -26,8 +26,7 @@ export function lastPlayed(p: Pick<ChLeaderRow, 'availability' | 'quietDays'>): 
   if (p.availability && isOut(p.availability)) return { text: AVAILABILITY_WORD[p.availability], quiet: false };
   const d = p.quietDays;
   if (d == null) return { text: '', quiet: false };
-  if (d >= QUIET_DAYS) return { text: `No scoring round in ${d} days`, quiet: true };
-  return { text: d <= 0 ? 'Scored today' : d === 1 ? 'Scored yesterday' : `Scored ${d} days ago`, quiet: false };
+  return { text: d <= 0 ? 'Scored today' : d === 1 ? 'Scored yesterday' : `Scored ${d} days ago`, quiet: d >= QUIET_DAYS };
 }
 
 /** The empty card's outline: three places with nobody in them. */

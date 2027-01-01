@@ -132,7 +132,7 @@ describe('Coach Home board: empty cards', () => {
   it('each is an outline with a title line and a sentence, and no chevron or link of its own', () => {
     draw(NOTHING);
     expect(slot()).toBe('empty');
-    for (const name of ['upnext', 'scoring', 'rounds', 'week', 'queue']) {
+    for (const name of ['upnext', 'scoring', 'rounds', 'week']) {
       const t = tile(name);
       expect(t.getAttribute('data-ch-mode'), name).toBe('empty');
       expect(t.querySelector('.ch-h-tile__empty-line')!.textContent, name).not.toBe('');
@@ -145,7 +145,21 @@ describe('Coach Home board: empty cards', () => {
     }
     expect(tile('upnext').textContent).toContain('No events coming up');
     expect(tile('scoring').textContent).toContain('No scoring line yet');
+  });
+
+  it('Waiting on you, clear: on the desk the kinds it watches, each clear and none a link; on the phone its empty card', () => {
+    const { unmount } = draw(NOTHING);
+    const t = tile('queue');
+    expect(t.textContent).toContain('Nothing waiting on you');
+    expect([...t.querySelectorAll('.ch-h-q > li')].every((li) => li.textContent!.endsWith('Clear'))).toBe(true);
+    expect(t.querySelector('a, button')).toBeNull();
+    expect(t.hasAttribute('data-ch-pressable')).toBe(false);
+    unmount();
+    phone.on = true;
+    draw(NOTHING);
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('empty');
     expect(tile('queue').textContent).toContain('Nothing waiting on you');
+    expect(tile('queue').querySelector('a, button')).toBeNull();
   });
 
   it('on the desk Invite players sits once, on Team scoring; New event is the head’s, never a card’s', () => {

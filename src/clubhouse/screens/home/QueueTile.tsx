@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { RefreshNotice } from '../../ui/RefreshNotice';
 import { chTrail } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
+import { useChPhone } from '../../lib/use-phone';
 import { ASK_ICON, CoachAsks } from './CoachAsks';
 import { HomeTile } from './HomeTile';
 import { askNote, firstAsk } from './asks-parts';
@@ -141,6 +142,7 @@ export function QueueTile({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const phone = useChPhone();
   const title = who === 'coach' ? 'Waiting on you' : 'From your coach';
   const base = { tile: 'queue', title, className } as const;
   const failed = !!fail || model.failed;
@@ -152,6 +154,12 @@ export function QueueTile({
       {failed ? (
         // A coach with nothing loaded is a failed read; the board counts it with the page's others.
         <HomeTile {...base} mode="failed" what={who === 'coach' ? TILE_FAILED.waiting.what : 'From your coach'} reassure={TILE_FAILED.waiting.reassure} quiet={fail === 'quiet'} />
+      ) : model.total === 0 && !model.partial && who === 'coach' && !phone && rows.length > 0 ? (
+        // On the desk the card is as tall as Team scoring beside it: clear, it still shows the kinds it watches, each one clear.
+        <HomeTile {...base}>
+          <p className="ch-h-qline is-clear">{nothing}</p>
+          <KindRows rows={rows} />
+        </HomeTile>
       ) : model.total === 0 && !model.partial ? (
         <HomeTile
           {...base}

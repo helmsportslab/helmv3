@@ -18,3 +18,5 @@ Nick, 1 January: "They need more brass. They need more widgets and detail", "I n
 - A round's pop-up counts its birdies, pars, bogeys and worse.
 - Accept and Got it name the record they save, so one failure's Try again is never cleared by another's save.
 - Brass marks one thing a card: today, the newest point, the Tour's line, first place, a count that waits, the chosen range.
+- On a desktop, Waiting on you with nothing in it still lists the kinds it watches, each clear. Par is named on the chart's axis.
+- High contrast mode keeps the Tour's line, the bars, the scorecard marks and today.

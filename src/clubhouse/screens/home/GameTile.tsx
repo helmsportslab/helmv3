@@ -47,11 +47,11 @@ function Who({ p, row }: { p: GamePerson; row: GameRow }) {
   const body = (
     <>
       <span>{p.words}</span>
+      {p.figure && <em className="ch-num">{formatSG(p.value)}</em>}
       <b>
         {p.name}
         {p.more > 0 && ` and ${p.more}`}
       </b>
-      {p.figure && <em className="ch-num">{formatSG(p.value)}</em>}
     </>
   );
   return href ? (
@@ -109,7 +109,7 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
   );
 }
 
-const missing = (stats: boolean, tour: boolean) => [stats && 'Fairways, greens, scrambling and putts didn’t load.', tour && 'The Tour’s marks didn’t load.'].filter(Boolean).join(' ') || null;
+const missing = (stats: boolean, tour: boolean) => [stats && 'Fairways, greens, scrambling and putts didn’t load.', tour && 'Tour marks aren’t available.'].filter(Boolean).join(' ') || null;
 
 /** The team's game (coach): each part against the Tour over every player's last ten, and who gains and loses most in it. */
 export function TeamGameTile({ legs, fail }: { legs: ChTeamLegs | null | undefined; fail: Fail }) {

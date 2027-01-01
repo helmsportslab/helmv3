@@ -78,7 +78,8 @@ describe('PlayerScoringTile', () => {
     // The line against par: its end value is labelled, and the par line carries its own label.
     expect(t.querySelector('.ch-h-line__end')!.textContent).toBe('71.0');
     expect(t.querySelector('.ch-h-line__parlabel')!.textContent).toBe('Par 72');
-    expect([...t.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent)).toEqual(['72.0', '71.0', '70.0']);
+    // Par 72 is the axis's own label where par meets the top tick, so 72 is said once.
+    expect([...t.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent)).toEqual(['71.0', '70.0']);
     expect(t.querySelector('.ch-h-line__par')).not.toBeNull();
     expect(screen.getByRole('figure', { name: /^Your scoring over your last 10 rounds, from 71\.0 to 71\.0\.$/ })).toBeTruthy();
     // Its title row opens the player's own stats (never a coach's team page).
