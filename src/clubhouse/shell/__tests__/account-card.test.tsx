@@ -27,4 +27,14 @@ describe('the account card', () => {
     render(<AccountCard role="player" user={USER} onGo={vi.fn()} />);
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
+
+  it('over the desktop menu’s rows it is a picture: the same words, nothing to press, and room for what is still read', () => {
+    menu.model = { tiles: [tile('stats', '74.2', 'team average'), { ...tile('calendar', '—'), coming: true }] };
+    // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
+    const { container } = render(<AccountCard role="coach" user={USER} />);
+    expect(container.querySelector('a, button')).toBeNull();
+    expect(container.textContent).toMatch(/Casey Tester Head coach · Walkthrough College.*team average74\.2/);
+    expect(container.querySelectorAll('.ch-acard__fig')).toHaveLength(2);
+    expect(container.querySelector('.ch-acard__sk')).not.toBeNull();
+  });
 });

@@ -22,6 +22,8 @@ import { SIGN_OUT_FAILED } from "../lib/sign-out-copy";
 import { chReport } from "../lib/track";
 import { openReportProblem } from "./report-open";
 import { openSendSuggestion } from "./suggestion-open";
+import { AccountCard, partOf } from "./AccountCard";
+import { useSectionMenu } from "./section-menu-state";
 import { TeamSwitch } from "./TeamSwitch";
 import { unreadCount, useOtherTeamsUnread, useTeamSwitch, type ChTeamSwitch } from "./team-switch";
 import { BrandLine, useBrandWrite } from './BrandWord';
@@ -181,7 +183,10 @@ function IdentityMenu({ userData, headCoach, teams = [], onOpenChange }: { userD
       toast({ tone: "error", title: SIGN_OUT_FAILED.title, body: SIGN_OUT_FAILED.body, action: { label: SIGN_OUT_FAILED.retry, run: () => void signOut() } });
     }
   };
-  const meta = (userData.role === "coach" ? (headCoach ? "Head coach" : "Coach") : "Player") + (userData.teamName ? ` · ${userData.teamName}` : "");
+  const role = userData.role === "coach" ? "coach" : "player";
+  const user = { name: userData.name, teamName: userData.teamName, headCoach };
+  const meta = partOf(role, user);
+  const { warm } = useSectionMenu();
   const items: MenuItem[] = [
     { label: "Settings", icon: Settings, href: "/golf/dashboard/settings" },
     ...(teams.length ? [{ kind: "separator" } as const, ...teams, { kind: "separator" } as const] : []),
@@ -199,7 +204,12 @@ function IdentityMenu({ userData, headCoach, teams = [], onOpenChange }: { userD
       label="Account"
       align="start"
       items={items}
-      onOpenChange={onOpenChange}
+      width={264}
+      head={<AccountCard role={role} user={user} />}
+      onOpenChange={(open) => {
+        if (open) warm();
+        onOpenChange?.(open);
+      }}
       trigger={(t) => (
         <button data-ctl="CTL-P001-036"
           ref={t.ref}
@@ -209,6 +219,8 @@ function IdentityMenu({ userData, headCoach, teams = [], onOpenChange }: { userD
           aria-haspopup={t["aria-haspopup"]}
           aria-controls={t["aria-expanded"] ? t["aria-controls"] : undefined}
           onClick={t.onClick}
+          onPointerEnter={warm}
+          onFocus={warm}
         >
           <Avatar name={userData.name} size={30} />
           {/* F-0011 (WCAG 2.5.3): named by the words it shows, not an aria-label the initials and role line disagreed with. The
