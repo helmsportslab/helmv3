@@ -1179,13 +1179,15 @@ describe('Qualifiers · one qualifier', () => {
     expect(screen.queryByText(/Two top-10s last spring/)).toBeNull();
   });
 
-  it('CH-09212 CH-09213 CH-09214 CH-09215 CH-09223 CH-09283 a crash stays inside its section', () => {
+  it('CH-09212 CH-09213 CH-09214 CH-09215 CH-09223 CH-09228 CH-09229 CH-09283 a crash stays inside its section', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     const d = detail();
     const broken = { ...d, roundCourses: d.roundCourses.map((c) => ({ ...c, course: {} as never })), board: { ...d.board!, rows: d.board!.rows.map((r, i) => (i === 0 ? { ...r, name: null as never, rounds: null as never } : r)) } };
     wrap(<QualifierDetail data={broken} writes={fakeWrites()} live={false} />);
     expect(code('CH-09212')!.textContent).toMatch(/The leaderboard couldn’t be shown/);
     expect(code('CH-09213')!.textContent).toMatch(/Round-by-round scores couldn’t be shown/);
+    expect(code('CH-09228')!.textContent).toMatch(/The highlights couldn’t be shown/);
+    expect(code('CH-09229')!.textContent).toMatch(/How each round played couldn’t be shown/);
     expect(code('CH-09214')!.textContent).toMatch(/Selections couldn’t be shown/);
     expect(code('CH-09215')!.textContent).toMatch(/Course per round couldn’t be shown/);
     // The coach's panel falls back to the first row, the one broken above.
@@ -2779,7 +2781,7 @@ describe('Qualifiers · Manage selections', () => {
     const w = selWrites({ confirm: vi.fn(() => new Promise((r) => (settle = r))) });
     wrap(<QualifierSelection data={previewSelection('picked')} writes={w} />);
     await user.click(open('Confirm squad'));
-    await expectCode('CH-09505', /5 players make the trip: Sofia Alvarez, Theo Marchetti, .*Eli Brandt/);
+    await expectCode('CH-09505', /5 players make the trip\..*Sofia Alvarez.*Theo Marchetti.*Eli Brandt/);
     await user.click(inDialog('CH-09505', 'Confirm squad'));
     await expectCode('CH-09408', /Confirming…/);
     await act(async () => settle({ success: false }));

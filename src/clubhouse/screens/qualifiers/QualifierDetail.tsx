@@ -34,6 +34,8 @@ import { Courses, LiveChip, Pairings, Selections, StaleStandings } from './Quali
 import { PrintHead } from './PrintHead';
 import { StandingsSpread } from './StandingsSpread';
 import { RulesText } from './RulesText';
+import { ClosingSquad } from './QualifierWidgets';
+import { DetailSpreads, DetailStrip } from './DetailWidgets';
 import { createOpenRow, PlayerRounds, type OpenRow } from './RoundsShowcase';
 import { QualifierDetailPhone } from './QualifierDetailPhone';
 import { ExportStandings } from './ExportStandings';
@@ -190,6 +192,7 @@ export function QualifierDetail({
         </>
       }
     >
+      <ClosingSquad board={b} squad={data.squad} picks={data.picks} />
       <ClosingMoves moves={data.closingMoves} />
     </Modal>
   );
@@ -296,12 +299,23 @@ export function QualifierDetail({
           </div>
         )}
 
+        {b && (
+          <SectionBoundary surface="qualifiers.highlights" label="The highlights" code="CH-09228">
+            <DetailStrip data={data} status={status} />
+          </SectionBoundary>
+        )}
+
         <div className="ch-qf-body">
           <div className="ch-qf-col">
             {/* The standings open the page; the facts sit in the rail beside them. */}
             <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
               <Leaderboard data={data} status={status} stale={stale} feed={feed} openRow={openRow} />
             </SectionBoundary>
+            {b && (
+              <SectionBoundary surface="qualifiers.round-spread" label="How each round played" code="CH-09229">
+                <DetailSpreads data={data} />
+              </SectionBoundary>
+            )}
             <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
               <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone={false} />
             </SectionBoundary>

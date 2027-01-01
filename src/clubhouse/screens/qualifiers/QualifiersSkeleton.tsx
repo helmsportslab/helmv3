@@ -7,6 +7,7 @@ import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
 import '../../styles/qualifiers.css';
+import '../../styles/qualifier-widgets.css';
 
 // Each page's loading frame is the finished page on its own classes with only the unknown words missing: the page's and
 // each card's title are said, and a bar stands for every word that comes from the read, in that word's own type
@@ -28,6 +29,45 @@ function MetaWords() {
         <Skeleton width={15} height={15} radius={4} />
         <Words>The course</Words>
       </span>
+    </div>
+  );
+}
+
+/** The qualifier's highlights in waiting: on the list the first is the wide one. */
+function StripWords({ wide = false }: { wide?: boolean }) {
+  const n = wide ? 4 : 3;
+  return (
+    <div className="ch-qf-ws" data-n={n} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <section key={i} className={`ch-tile ch-qf-w${wide && i === 0 ? ' is-wide' : ''}`}>
+          <div className="ch-tile__head">
+            <h3 className="ch-tile__title">
+              <Words>Low round</Words>
+            </h3>
+          </div>
+          <div className="ch-tile__body">
+            {wide && i === 0 ? (
+              <>
+                <p className="ch-qf-w__say">
+                  <Words>Who holds the last spot, and by how much</Words>
+                </p>
+                <Skeleton width="100%" height={52} radius={8} shape="solid" />
+              </>
+            ) : (
+              <>
+                <p className="ch-qf-w__fig">
+                  <b>
+                    <Words>70</Words>
+                  </b>
+                </p>
+                <p className="ch-qf-w__sub">
+                  <Words>Player name</Words>
+                </p>
+              </>
+            )}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -111,6 +151,7 @@ export function QualifiersSkeleton() {
             ))}
           </div>
         </div>
+        <StripWords wide />
       </section>
       <section className="ch-qf-sec">
         <h2 aria-hidden="true">
@@ -186,6 +227,7 @@ export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean
         </div>
         <SkeletonCoachActions />
       </header>
+      <StripWords />
       <div className="ch-qf-body">
         <div className="ch-qf-col">
           <section className="ch-qf-panel ch-qf-board">

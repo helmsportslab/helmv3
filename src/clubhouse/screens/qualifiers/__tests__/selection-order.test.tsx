@@ -121,7 +121,7 @@ describe('Confirm squad saves in the board’s order', () => {
       expect(d).not.toBeNull();
       return d as HTMLElement;
     });
-    expect(dialog.textContent).toMatch(/3 players make the trip: Ana Ortiz, Cy Marsh.*Dee Park/);
+    expect(dialog.textContent).toMatch(/3 players make the trip\..*Ana Ortiz.*Cy Marsh.*Dee Park/);
     expect(dialog.textContent).not.toContain('Bea Lund');
     await user.click(within(dialog).getByRole('button', { name: 'Confirm squad' }));
     await waitFor(() => expect(w.confirm).toHaveBeenCalledTimes(1));

@@ -31,6 +31,7 @@ import { RankSlot, useRankSlideArmed } from './RankSlot';
 import { Courses, LiveChip, Pairings, Selections, StaleStandings } from './QualifierSections';
 import { NinesSkeleton, Streamed } from './streamed';
 import { SerifText } from '../../ui/SerifText';
+import { DetailSpreads, DetailStrip } from './DetailWidgets';
 import { createOpenRow, PlayerRounds as ShowcaseRounds } from './RoundsShowcase';
 import { LiveOnCourse } from './LiveOnCourse';
 import { RoundsNotSentIn } from './RoundsNotSentIn';
@@ -239,6 +240,18 @@ export function QualifierDetailPhone({
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
         <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} seenHint={seenHint} />
       </SectionBoundary>
+
+      {/* The coach's iPhone board draws its own tiles over the field (BoardV2Widgets); a player's has these. */}
+      {!boardV2 && b && (
+        <SectionBoundary surface="qualifiers.highlights" label="The highlights" code="CH-09228">
+          <DetailStrip data={data} status={status} />
+        </SectionBoundary>
+      )}
+      {b && (
+        <SectionBoundary surface="qualifiers.round-spread" label="How each round played" code="CH-09229">
+          <DetailSpreads data={data} />
+        </SectionBoundary>
+      )}
 
       {/* The coach's board leads with the standings (Zones + Race), so the squad and who is out on the course follow it. */}
       {boardV2 && squad}

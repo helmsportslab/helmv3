@@ -1,0 +1,888 @@
+/* Qualifiers' widgets (screens/qualifiers/QualifierWidgets.tsx): one fact each in the shared card (ui/Tile.tsx). Tokens only; the card, its
+   head and its shadow are the card's own. Brass is named once, here, and says one thing: what is being decided or was won (the last spot,
+   a coach's seat, first place, a best finish). --ch-qf-mark is a line on a card, -rim its hairline, -brass a fill and the ink on it;
+   --ch-qf-in is the green of a place held. */
+.ch-root {
+  --ch-qf-mark: var(--ch-chart-gilt);
+  --ch-qf-rim: color-mix(in srgb, var(--ch-qf-mark) 44%, transparent);
+  --ch-qf-brass: var(--ch-band-accent);
+  --ch-qf-on-brass: var(--ch-on-brass-ink);
+  --ch-qf-in: var(--ch-green-700);
+}
+.ch-qf-ws {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--ch-space-4);
+}
+.ch-qf-ws > * {
+  grid-column: span 4;
+}
+.ch-qf-ws[data-n='1'] > * {
+  grid-column: 1 / -1;
+}
+.ch-qf-ws[data-n='2'] > * {
+  grid-column: span 6;
+}
+.ch-qf-ws:has(> .is-wide) > * {
+  grid-column: span 2;
+}
+.ch-qf-ws:has(> .is-wide) > .is-wide {
+  grid-column: span 6;
+}
+.ch-qf-ws[data-n='4']:has(> .is-wide) {
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+}
+.ch-qf-ws[data-n='4']:has(> .is-wide) > :is(.is-wide, :not(.is-wide)) {
+  grid-column: auto;
+}
+.ch-qf-ws[data-n='3']:has(> .is-wide) > :not(.is-wide) {
+  grid-column: span 3;
+}
+.ch-qf-ws[data-n='2']:has(> .is-wide) > * {
+  grid-column: span 6;
+}
+.ch-qf-w > .ch-tile__head {
+  margin-bottom: 0;
+}
+/* What the card is about, in a small seat with a brass rim. */
+.ch-qf-w__t {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-qf-w__i {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ch-qf-rim);
+  border-radius: var(--ch-radius-sm);
+  background: color-mix(in srgb, var(--ch-qf-brass) 16%, transparent);
+  color: var(--ch-qf-in);
+}
+/* The card the page leads with: its seat is solid brass. */
+.ch-qf-ws > .ch-qf-w:first-child .ch-qf-w__i,
+.ch-qf-sb .ch-qf-w__i {
+  border-color: transparent;
+  background: var(--ch-qf-brass);
+  color: var(--ch-qf-on-brass);
+}
+.ch-qf-w > .ch-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-2);
+}
+.ch-qf-w p {
+  margin: 0;
+}
+.ch-qf-w__fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ch-space-1) var(--ch-space-2);
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-w__fig > b {
+  font: var(--ch-type-display-xl);
+  color: var(--ch-text-primary);
+}
+.ch-qf-w__sub {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-qf-w__say {
+  font: var(--ch-type-body);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-qf-w__say > b {
+  color: var(--ch-text-primary);
+}
+.ch-qf-w .ch-qf-bar {
+  max-width: none;
+}
+.ch-qf-w__go {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--ch-space-1);
+  min-height: 44px;
+  margin: auto 0 calc(var(--ch-space-3) * -1);
+  font: var(--ch-type-footnote);
+  color: var(--ch-green-700);
+  text-decoration: none;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-qf-w__go > svg {
+  flex: none;
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-qf-w__go[data-ch-pressed] {
+  color: var(--ch-forest-800);
+}
+@media (hover: hover) {
+  .ch-qf-w__go:active,
+  .ch-qf-w__go:hover {
+    color: var(--ch-forest-800);
+  }
+  .ch-qf-w__go:hover > svg {
+    transform: translateX(2px);
+  }
+}
+
+/* The field on one line of to par a round. */
+.ch-qf-fl {
+  padding: var(--ch-space-2) var(--ch-space-3) 0;
+}
+.ch-qf-fl__plot {
+  position: relative;
+  height: 32px;
+  border-bottom: 1px solid var(--ch-border-control);
+}
+.ch-qf-fl__in {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--ch-radius-sm) 0 0 0;
+  background: var(--ch-green-50);
+}
+.ch-qf-fl__cut {
+  position: absolute;
+  top: -4px;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ch-qf-mark);
+}
+.ch-qf-fl__dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
+  border: 2px solid var(--ch-text-tertiary);
+  border-radius: 50%;
+  background: var(--ch-card-bg);
+}
+.ch-qf-fl__dot[data-zone='inside'] {
+  border-color: var(--ch-qf-in);
+  background: var(--ch-qf-in);
+}
+.ch-qf-fl__dot[data-zone='bubble'] {
+  border-color: var(--ch-qf-mark);
+}
+.ch-qf-fl__dot[data-me] {
+  z-index: 1;
+  outline: 2px solid var(--ch-qf-in);
+  outline-offset: 2px;
+}
+.ch-qf-fl__axis {
+  position: relative;
+  height: calc(20 * var(--ch-type-k));
+}
+.ch-qf-fl__axis > span,
+.ch-qf-rs__axis i {
+  position: absolute;
+  top: var(--ch-space-1);
+  transform: translateX(-50%);
+  font: var(--ch-type-caption);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+
+/* The squad as seats. */
+.ch-qf-st {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+}
+.ch-qf-st__s {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--ch-qf-in);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-st__s[data-pick] {
+  box-shadow: inset 0 0 0 2px var(--ch-qf-mark);
+}
+.ch-qf-st__s[data-open] {
+  background: var(--ch-bg-inset);
+}
+.ch-qf-st__s[data-pick][data-open] {
+  background: color-mix(in srgb, var(--ch-qf-brass) 16%, transparent);
+  color: var(--ch-text-primary);
+}
+
+/* On the active card: the squad if it ended now. */
+.ch-qf-hero__sq {
+  display: grid;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-st__n {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: calc(48 * var(--ch-type-k));
+}
+.ch-qf-st__n > small {
+  font: var(--ch-type-caption);
+  color: inherit;
+}
+.ch-qf-st__s > .ch-avatar {
+  box-shadow: none;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-qf-hero__sq,
+  .ch-qf-hero .ch-qf-st__s {
+    color: var(--ch-on-green-ink-soft);
+  }
+  .ch-qf-hero .ch-qf-st__s {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--ch-hero-mint);
+  }
+  .ch-qf-hero .ch-qf-st__s[data-pick][data-pick] {
+    background: none;
+    color: var(--ch-on-green-ink);
+    box-shadow: inset 0 0 0 2px var(--ch-band-accent);
+  }
+}
+
+/* A list row's result: who finished first, by how much, and the squad. */
+.ch-qf-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  min-width: 0;
+}
+.ch-qf-res__n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ch-qf-brass);
+  font: var(--ch-type-callout);
+  color: var(--ch-qf-on-brass);
+}
+.ch-qf-res__t {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-qf-res__t > b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-qf-res__t > small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-res .ch-qf-bar {
+  max-width: none;
+  margin-top: var(--ch-space-1);
+}
+.ch-qf-res__sq {
+  flex: 1 0 100%;
+}
+.ch-qf-res__av {
+  display: flex;
+}
+.ch-qf-res__av > * + * {
+  margin-left: -6px;
+}
+
+/* Across the qualifiers: squads made, and a player's finishes. */
+.ch-qf-sm,
+.ch-qf-fin,
+.ch-qf-rs__rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-qf-sm__r,
+.ch-qf-fin__r {
+  display: grid;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 44px;
+  margin-inline: calc(var(--ch-space-2) * -1);
+  padding: var(--ch-space-1) var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-qf-sm__r {
+  grid-template-columns: auto minmax(0, 1fr) minmax(40px, 30%) auto;
+}
+.ch-qf-sm__r > b,
+.ch-qf-fin__n > b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-qf-sm__r > .ch-num,
+.ch-qf-fin__r > .ch-num {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-fin__r {
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 30%) auto;
+}
+.ch-qf-fin__n {
+  display: grid;
+  min-width: 0;
+}
+.ch-qf-fin__n > small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-fin__p {
+  position: relative;
+  height: 2px;
+  margin-inline: 6px;
+  background: var(--ch-border-control);
+}
+.ch-qf-fin__p > i {
+  position: absolute;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--ch-qf-in);
+}
+.ch-qf-fin__p > i[data-best] {
+  outline: 2px solid var(--ch-qf-mark);
+  outline-offset: 2px;
+}
+
+/* How each round played. */
+.ch-qf-rs__r {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  min-height: 56px;
+  margin-inline: calc(var(--ch-space-2) * -1);
+  padding: var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-qf-sm__r[data-ch-pressed],
+.ch-qf-fin__r[data-ch-pressed],
+a.ch-qf-rs__r[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-qf-sm__r:hover,
+  .ch-qf-fin__r:hover,
+  a.ch-qf-rs__r:hover {
+    background: var(--ch-bg-inset);
+  }
+  .ch-qf-sm__r:active,
+  .ch-qf-fin__r:active,
+  a.ch-qf-rs__r:active {
+    background: var(--ch-sel);
+  }
+}
+.ch-qf-rs__n {
+  display: grid;
+  min-width: 0;
+}
+.ch-qf-rs__n > b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-qf-rs__n > small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ch-qf-rs__plot {
+  position: relative;
+  height: 32px;
+}
+.ch-qf-rs__plot > i {
+  position: absolute;
+}
+.ch-qf-rs__even {
+  top: 0;
+  bottom: 0;
+  width: var(--ch-hairline-w);
+  background: var(--ch-border-control);
+}
+.ch-qf-rs__bar {
+  top: 11px;
+  height: 10px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-100);
+  box-shadow: inset 0 0 0 1px var(--ch-qf-in);
+}
+.ch-qf-rs__avg {
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ch-qf-mark);
+}
+.ch-qf-rs__me {
+  top: 9px;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border: 2px solid var(--ch-card-bg);
+  border-radius: 50%;
+  background: var(--ch-qf-in);
+}
+.ch-qf-rs__v {
+  display: flex;
+  gap: var(--ch-space-4);
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-qf-rs__v > span {
+  display: grid;
+  min-width: calc(48 * var(--ch-type-k));
+  text-align: right;
+}
+.ch-qf-rs__v small {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-rs__axis {
+  display: none;
+}
+.ch-qf-rs__axis > span {
+  position: relative;
+  grid-column: 2;
+  height: calc(20 * var(--ch-type-k));
+}
+.ch-qf-rs__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-rs__key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-qf-rs__key > span::before {
+  content: '';
+  width: 16px;
+  height: 8px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-100);
+  box-shadow: inset 0 0 0 1px var(--ch-qf-in);
+}
+.ch-qf-rs__key > [data-k='avg']::before {
+  width: 2px;
+  height: 16px;
+  border-radius: 0;
+  background: var(--ch-qf-mark);
+  box-shadow: none;
+}
+.ch-qf-rs__key > [data-k='me']::before {
+  width: 10px;
+  height: 10px;
+  background: var(--ch-qf-in);
+}
+
+/* Manage selections' lead: a seat a player. */
+.ch-qf-sb__seats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ch-space-4) var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-qf-sb__seats > li {
+  display: grid;
+  flex: 0 1 calc(96 * var(--ch-type-k));
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+.ch-qf-sb__face {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--ch-space-1);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--ch-qf-in);
+}
+.ch-qf-sb__seats > [data-pick] > .ch-qf-sb__face {
+  box-shadow: inset 0 0 0 2px var(--ch-qf-mark);
+}
+.ch-qf-sb__seats > [data-open] > .ch-qf-sb__face {
+  background: var(--ch-bg-inset);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-sb__seats > [data-pick][data-open] > .ch-qf-sb__face {
+  background: color-mix(in srgb, var(--ch-qf-brass) 16%, transparent);
+  color: var(--ch-text-primary);
+}
+.ch-qf-sb__seats > li > b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-qf-sb__seats > [data-open] > b {
+  color: var(--ch-text-secondary);
+}
+.ch-qf-sb__seats > li > small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+/* A player's rounds here and recent form, on the row's second line, under the name. */
+.ch-qfs-form {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 2px var(--ch-space-4);
+  margin: 0;
+  padding-left: calc(36 * var(--ch-type-k) + var(--ch-space-8));
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qfs-form__r {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-3);
+  color: var(--ch-text-primary);
+}
+.ch-qfs-form__r small {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+
+/* The form's live preview. */
+.ch-qf-fp {
+  display: grid;
+  gap: var(--ch-space-4);
+  margin-top: var(--ch-space-4);
+}
+.ch-qf-fp dl {
+  display: grid;
+  margin: 0;
+}
+.ch-qf-fp dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-3);
+  padding: var(--ch-space-2) 0;
+}
+.ch-qf-fp dl > div + div {
+  box-shadow: var(--ch-seam-x);
+}
+.ch-qf-fp dt {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-fp dd {
+  display: grid;
+  margin: 0;
+  text-align: right;
+}
+.ch-qf-fp dd > b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-qf-fp dd > small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* Desktop: the finished rows beside what they add up to, and each row's figure between its name and its dates. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-qf-past:has(> .is-season) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: var(--ch-space-4);
+    align-items: start;
+  }
+  /* The one being played: a brass rim, which nothing else on the list wears. */
+  .ch-qf--list[data-canopy] .ch-qf-sec.is-focus > .ch-qf-hero {
+    box-shadow:
+      0 0 0 1px var(--ch-qf-rim),
+      var(--ch-elevation-card);
+  }
+  .ch-qf--list[data-canopy] .ch-qf-sec .ch-qf-grid .ch-qf-card .ch-qf-card__h p {
+    font: var(--ch-type-footnote);
+    color: var(--ch-text-secondary);
+  }
+  /* One set of columns for every row, so the names, figures, dates and ways in line up down the page. */
+  .ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) calc(190 * var(--ch-type-k)) calc(152 * var(--ch-type-k));
+    gap: var(--ch-space-3) var(--ch-space-6);
+  }
+  .ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card > :is(.ch-qf-card__h, .ch-qf-res, .ch-qf-meta, .ch-qf-cta) {
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-card__h {
+    grid-column: 1;
+  }
+  .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-res {
+    grid-column: 2;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-meta {
+    grid-column: 3;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-cta {
+    grid-column: 4;
+    align-self: center;
+    justify-self: end;
+    white-space: nowrap;
+  }
+  /* Beside the season's card the row is narrower: the result takes the second line. */
+  .ch-qf-past:has(> .is-season) .ch-qf-grid.is-ledger .ch-qf-card {
+    grid-template-columns: minmax(0, 1fr) calc(190 * var(--ch-type-k)) calc(110 * var(--ch-type-k));
+  }
+  .ch-qf--list[data-canopy] .ch-qf-past:has(> .is-season) .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-res {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .ch-qf-past:has(> .is-season) .ch-qf-res__sq {
+    flex: none;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-past:has(> .is-season) .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-meta {
+    grid-column: 2;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-past:has(> .is-season) .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-cta {
+    grid-column: 3;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-past .ch-qf-grid.is-ledger {
+    margin: 0;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-past .ch-qf-grid.is-ledger .ch-qf-mine {
+    margin-top: 0;
+  }
+  /* The facts in the rail: a row each, what it is on the left and its figure on the right. */
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts > div:nth-child(n) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px var(--ch-space-4);
+  }
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts dd {
+    margin: 0;
+    text-align: right;
+  }
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts .ch-qf-facts__sub {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+  }
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts dt + dd {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+  }
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts .ch-qf-facts__viz {
+    grid-column: 1 / -1;
+  }
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts .ch-qf-facts__viz:empty {
+    display: none;
+  }
+}
+/* A narrow window: every row's result on its second line, and the season's card under the rows. */
+@media (min-width: 821px) and (max-width: 1180px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-qf--list[data-canopy] .ch-qf-sec .ch-qf-grid.is-ledger .ch-qf-card {
+    grid-template-columns: minmax(0, 1fr) calc(190 * var(--ch-type-k)) calc(140 * var(--ch-type-k));
+  }
+  .ch-qf--list[data-canopy] .ch-qf-sec .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-res {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .ch-qf-sec .ch-qf-res__sq {
+    flex: none;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-sec .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-meta {
+    display: grid;
+    grid-template-columns: max-content;
+    grid-column: 2;
+  }
+  .ch-qf--list[data-canopy] .ch-qf-sec .ch-qf-grid.is-ledger .ch-qf-card > .ch-qf-cta {
+    grid-column: 3;
+  }
+  .ch-qf-past:has(> .is-season) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-qf-ws[data-n]:has(> .is-wide) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .ch-qf-ws[data-n]:has(> .is-wide) > .ch-qf-w:not(.is-wide) {
+    grid-column: span 4;
+  }
+  .ch-qf-ws[data-n]:has(> .is-wide) > .ch-qf-w.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-qf-ws[data-n],
+  .ch-qf-ws[data-n]:has(> .is-wide) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150 * var(--ch-type-k))), 1fr));
+    gap: var(--ch-space-3);
+  }
+  .ch-qf-ws[data-n] > .ch-qf-w,
+  .ch-qf-ws[data-n]:has(> .is-wide) > .ch-qf-w:is(.is-wide, :not(.is-wide)) {
+    grid-column: auto;
+  }
+  .ch-qf-ws[data-n]:has(> .is-wide) > .ch-qf-w.is-wide.is-wide {
+    grid-column: 1 / -1;
+  }
+  .ch-qf-past {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ch-space-3);
+  }
+  .ch-qf-rs__r {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ch-qf-rs__plot {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-qf-w__go > svg {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .ch-qf-fl__dot,
+  .ch-qf-fl__cut,
+  .ch-qf-rs__plot > i,
+  .ch-qf-fin__p > i,
+  .ch-qf-bar i {
+    forced-color-adjust: none;
+  }
+}
+/* On a wide card the rounds share one drawn axis, in the plot's own column. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-qf-rs__r,
+  .ch-qf-rs__axis {
+    display: grid;
+    grid-template-columns: calc(128 * var(--ch-type-k)) minmax(0, 1fr) calc(184 * var(--ch-type-k));
+    gap: var(--ch-space-1) var(--ch-space-4);
+  }
+  .ch-qf-rs__v {
+    justify-content: flex-end;
+  }
+  .ch-qf-rs__axis {
+    margin-top: calc(var(--ch-space-2) * -1);
+  }
+}
+/* On the page the seats share the card's width. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-qf-sb .ch-qf-sb__seats > li {
+    flex-grow: 1;
+  }
+}
+/* The active card on desktop: its name and dates, the squad as it would be, then the standings. */
+@media (min-width: 1181px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-qf-hero__main:has(> .ch-qf-hero__sq) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--ch-space-8);
+    justify-items: start;
+    align-content: start;
+  }
+  .ch-qf-hero__main > * {
+    grid-column: 1;
+  }
+  .ch-qf-hero__main > .ch-qf-hero__sq {
+    grid-row: 1 / span 8;
+    grid-column: 2;
+    align-self: center;
+    max-width: calc(300 * var(--ch-type-k));
+  }
+}
+/* In the question that closes a qualifier: the places as they stand. */
+.ch-qf-cs {
+  display: grid;
+  gap: var(--ch-space-3);
+  margin-bottom: var(--ch-space-4);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-cs > p {
+  margin: 0;
+  font: var(--ch-type-footnote);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  /* Two a line: one left over takes its line whole. */
+  .ch-qf-ws[data-n]:not(:has(> .is-wide)) > .ch-qf-w:last-child:nth-child(odd),
+  .ch-qf-ws[data-n]:has(> .is-wide) > .ch-qf-w:not(.is-wide):last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+  /* Four or more rounds: the dots run three to a line inside their own column, clear of the figure beside them. */
+  .ch-qfm-lb__thru > .ch-qf-dots {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 35px;
+  }
+}
+/* In every squad so far: the bar is brass. */
+.ch-qf-sm__r .ch-qf-bar > i[data-all] {
+  background: var(--ch-qf-mark);
+}
+/* First place on the board, as on the coach's iPhone and a finished row: its number on a brass disc. */
+.ch-qf-board .is-lead .ch-qf-pos__n.ch-qf-pos__n,
+.ch-qfm .ch-qf-board .ch-qfm-lb__row.is-lead .ch-qf-pos__n {
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-content: center;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--ch-qf-brass);
+  color: var(--ch-qf-on-brass);
+}
+/* A pick takes its seat: the face settles into the ring once. */
+@keyframes ch-qf-seat {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.ch-qf-sb__seats > [data-new] > .ch-qf-sb__face {
+  animation: ch-qf-seat var(--ch-dur-base) var(--ch-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-qf-sb__seats > [data-new] > .ch-qf-sb__face {
+    animation: none;
+  }
+}
+[data-motion='off'] .ch-qf-sb__seats > [data-new] > .ch-qf-sb__face {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .ch-qf--list[data-canopy] .ch-qf-sec.is-focus > .ch-qf-hero {
+    outline: 1px solid CanvasText;
+  }
+}
