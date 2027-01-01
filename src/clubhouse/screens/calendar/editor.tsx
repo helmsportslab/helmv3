@@ -444,8 +444,13 @@ export function EventEditor({
     // One save writes one place, set of notes, invites and reply rule to every day, so days that differ are never set up together.
     const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
     const says = (x: ChCalEvent) => JSON.stringify([x.notes ?? '', x.location ?? '', x.rsvpRequired, [...x.people].sort()]);
+    // A later day of an event over several days is drawn from midnight: its start is the first day's.
+    const startOf = (x: ChCalEvent) => {
+      const h = x.allDay ? null : (x.span?.start ?? x.start);
+      return h == null ? null : hhmm(h);
+    };
     const open = events.filter((x) => x.type === 'tournament' && !x.round && !x.seriesId && !x.cancelled);
-    const days = e?.type === 'tournament' && !e.round ? setupDays(open.map((x) => ({ id: x.id, title: x.title, date: x.span?.from ?? x.date, end: x.span?.to, tee: x.allDay || x.start == null ? null : hhmm(x.start), says: says(x) })), e.id) : [];
+    const days = e?.type === 'tournament' && !e.round ? setupDays(open.map((x) => ({ id: x.id, title: x.title, date: x.span?.from ?? x.date, end: x.span?.to, tee: startOf(x), says: says(x) })), e.id) : [];
     const group = days.every((d) => d.says === days[0]!.says) ? tourStateFromDays(days) : null;
     if (group && seed.track) init.title = titleStem(init.title);
     setTitle(init.title);

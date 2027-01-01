@@ -297,6 +297,15 @@ describe('Set up from calendar with an entry for each day', () => {
     expect(setupDays(entries, 'gone')).toEqual([]);
   });
 
+  it('an event drawn once a day is one entry: alone it is set up as its own days, in a group it gives each day once', () => {
+    const drawn = (id: string, title: string, from: string, dates: string[]) => dates.map((_, i) => ({ id, title, date: from, end: dates.at(-1), row: i }));
+    const cup = drawn('cup', 'Coastal Cup', '2026-11-05', ['2026-11-05', '2026-11-06', '2026-11-07']);
+    expect(setupDays(cup, 'cup').map((d) => d.row)).toEqual([0]);
+    expect(tourStateFromDays(setupDays(cup, 'cup'))).toBeNull();
+    const two = [...drawn('a', 'Coastal Cup · R1', '2026-11-05', ['2026-11-05', '2026-11-06']), { id: 'b', title: 'Coastal Cup · R3', date: '2026-11-07', end: undefined, row: 0 }];
+    expect(tourStateFromDays(setupDays(two, 'b'))!.rounds.map((r) => [r.date, r.eventId])).toEqual([['2026-11-05', 'a'], ['2026-11-06', undefined], ['2026-11-07', 'b']]);
+  });
+
   it('keep their start times, an entry over two days is two rounds, and a seventh day is refused, not dropped', () => {
     const s = tourStateFromDays([{ id: 'a', date: '2027-01-10', end: '2027-01-11', tee: '08:30' }, { id: 'b', date: '2027-01-12', tee: '09:15' }])!;
     expect(s.rounds.map((x) => [x.date, x.tee, x.eventId])).toEqual([['2027-01-10', '08:30', 'a'], ['2027-01-11', '08:30', undefined], ['2027-01-12', '09:15', 'b']]);
