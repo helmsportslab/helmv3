@@ -51,6 +51,8 @@ const ownerFamily = (name) => {
   if (/^stats(?:-redesign)?\.css$/.test(name)) return 'stats.css';
   // The Rounds pages share one masthead frame, and rounds.css seats it on each page: both files load with every Rounds route.
   if (/^rounds(?:-frame)?\.css$/.test(name)) return 'rounds.css';
+  // Practice's three files load together with every Practice route (routes/practice.tsx): its pages, Insights, and the widgets on both.
+  if (/^practice(?:-insights|-widgets)?\.css$/.test(name)) return 'practice.css';
   return name;
 };
 

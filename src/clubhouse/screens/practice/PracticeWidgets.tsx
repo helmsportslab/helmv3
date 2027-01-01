@@ -1,12 +1,14 @@
 'use client';
 
-import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarClock, ChevronRight, ClipboardCheck, Target } from 'lucide-react';
 import Link from 'next/link';
 import { dayWords, hoursWords, insightWindow, type ChInsightsData, type ChSgRead } from '../../data/practice-insights-shape';
 import { gameMix, hoursBars, hoursScale, type ChDrillAverage, type ChGameMix, type ChHoursBar, type ChLastPractice, type GamePart } from '../../data/practice-widgets-shape';
 import { changeTone, formatFixed, formatSigned, printedDelta } from '../../lib/format';
 import { listInWords } from '../../lib/hub-tab-logic';
 import { plural } from '../../lib/plural';
+import { Badge } from '../../ui/Badge';
+import { Meter, StatFigure } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { ChartTable } from '../../ui/charts/ChartTable';
 import { Icon } from '../../ui/Icon';
@@ -50,17 +52,15 @@ export function gameLine(mix: ChGameMix): string {
   return top > 0 ? `${partsInWords(most.map((r) => r.part))} ${most.length > 1 ? 'get' : 'gets'} the most of the four parts, ${hoursWords(top)}${most.length > 1 ? ' each' : ` of ${hoursWords(mix.total)}`}.` : 'No drill has set a part of the game yet.';
 }
 
-/** This week against its limit, to scale whatever the two are: the hours so far and to come, and the limit as the brass mark. */
-export function Allowance({ bar }: { bar: ChHoursBar }) {
-  if (!bar.cap) return null;
-  const all = bar.done + bar.planned;
-  const top = Math.max(bar.cap, all);
+/** This week's hours, against the limit as the brass mark on their bar. */
+export function WeekFigure({ bars }: { bars: readonly ChHoursBar[] }) {
+  const now = bars[bars.length - 1]!;
+  const all = now.done + now.planned;
+  const over = now.cap != null && all > now.cap ? hoursWords(all - now.cap) : null;
   return (
-    <span className="ch-prw-allow" aria-hidden="true">
-      <i style={{ width: `${(bar.done / top) * 100}%` }} className={all > bar.cap ? 'is-over' : undefined} />
-      <i style={{ width: `${(bar.planned / top) * 100}%` }} className="is-planned" />
-      <b style={{ insetInlineStart: `${(bar.cap / top) * 100}%` }} />
-    </span>
+    <StatFigure label="This week" value={hoursWords(all)} unit={now.cap != null ? `of ${hoursWords(now.cap)} allowed` : undefined} delta={over && <Badge tone="warning">{over} over</Badge>} context={weekAgainst(bars)}>
+      {now.cap != null && <Meter value={all} benchmark={now.cap} max={Math.max(now.cap, all)} label={`${hoursWords(all)} planned this week, of a limit of ${hoursWords(now.cap)}`} />}
+    </StatFigure>
   );
 }
 
@@ -84,7 +84,7 @@ export function GameBars({ mix }: { mix: ChGameMix }) {
         {mix.rows.map((r) => (
           <div key={r.part} className="ch-prw-game__r" data-costly={mix.costly?.part === r.part || undefined}>
             <span className="ch-prw-game__n">
-              <AreaSeat part={PART_SEAT[r.part]} />
+              <AreaSeat part={PART_SEAT[r.part]} lead={mix.costly?.part === r.part} />
               <b>{PART_WORDS[r.part]}</b>
             </span>
             <span className="ch-prw-game__t">
@@ -97,7 +97,7 @@ export function GameBars({ mix }: { mix: ChGameMix }) {
             </span>
             {has && (
               <span className="ch-prw-game__s">
-                <span className="ch-prw-game__axis" style={{ ['--zero' as string]: `${zero}%` }}>
+                <span className="ch-prw-game__axis" style={{ ['--ch-prw-zero' as string]: `${zero}%` }}>
                   {r.sg != null && changeTone(r.sg, false) && <i className={changeTone(r.sg, false)} style={{ insetInlineStart: `${r.sg < 0 ? zero - (-r.sg / width) * 100 : zero}%`, width: `${(Math.abs(r.sg) / width) * 100}%` }} />}
                 </span>
                 <span className={'ch-num' + (r.sg == null ? ' is-none' : ' ' + changeTone(r.sg, false))}>{r.sg == null ? 'No figure' : formatSigned(r.sg)}</span>
@@ -127,6 +127,8 @@ export function TimeWidget({ data }: { data: ChInsightsData }) {
   return (
     <Tile
       title={TIME_TITLE}
+      icon={Target}
+      rank="rim"
       className="ch-prw-time"
       action={
         <Button data-ctl="CTL-P017-282" variant="ghost" size="sm" href={`${INSIGHTS}?weeks=6`} rightIcon={ChevronRight}>
@@ -161,6 +163,7 @@ export function PlanParts({ mix, sg, insights = false }: { mix: ChGameMix; sg?: 
   return (
     <Tile
       title="What it trains"
+      icon={Target}
       className="ch-prw-plan"
       action={
         insights ? (
@@ -253,13 +256,11 @@ export function weekAgainst(bars: readonly ChHoursBar[]): string | null {
 const HOURS_TITLE = 'Planned hours';
 export function HoursWidget({ data }: { data: ChInsightsData }) {
   const bars = hoursBars(data.practices, data.limits, data.today);
-  const now = bars[bars.length - 1]!;
-  const all = now.done + now.planned;
-  const over = now.cap != null && all > now.cap;
   const any = bars.some((b) => b.done + b.planned > 0);
   return (
     <Tile
       title={HOURS_TITLE}
+      icon={CalendarClock}
       className="ch-prw-hrs"
       action={
         <Button data-ctl="CTL-P017-283" variant="ghost" size="sm" href={HOURS} rightIcon={ChevronRight}>
@@ -269,12 +270,7 @@ export function HoursWidget({ data }: { data: ChInsightsData }) {
     >
       {any ? (
         <>
-          <p className="ch-prw-fig ch-num">
-            <b className={over ? 'is-over' : undefined}>{hoursWords(all)}</b>
-            <span>this week{now.cap != null ? `, of ${hoursWords(now.cap)} allowed` : ''}</span>
-          </p>
-          <Allowance bar={now} />
-          <p className="ch-prw-sub ch-num">{over ? `${hoursWords(all - now.cap!)} over the limit. ` : ''}{weekAgainst(bars)}</p>
+          <WeekFigure bars={bars} />
           <HoursChart bars={bars} />
           {data.limits.failed ? <p className="ch-prw-foot">Your saved limits didn’t load, so this reads Calendar’s defaults.</p> : data.limits.from === 'default' && <p className="ch-prw-foot">No division is set, so the limit is the NCAA Division I one.</p>}
         </>
@@ -306,7 +302,7 @@ export function LastWidget({ last }: { last: ChLastPractice | null }) {
   if (!last) return null;
   const scores = last.scores === 'failed' ? [] : last.scores.slice(0, 4);
   return (
-    <Tile title={LAST_TITLE} className="ch-prw-last" meta={dayWords(last.day)}>
+    <Tile title={LAST_TITLE} icon={ClipboardCheck} className="ch-prw-last" meta={dayWords(last.day)}>
       <Link data-ctl="CTL-P017-284" className="ch-prw-last__go" href={`/golf/dashboard/practice/plan/${last.planId}`} data-ch-press=".97">
         <span>
           <b>{last.title}</b>
@@ -319,10 +315,8 @@ export function LastWidget({ last }: { last: ChLastPractice | null }) {
       {last.ownWork && (
         <div className="ch-prw-own">
           <span>Own work</span>
-          <span className="ch-prw-own__m" aria-hidden="true">
-            <i style={{ width: `${(last.ownWork.done / last.ownWork.of) * 100}%` }} />
-          </span>
-          <span className="ch-num">
+          <Meter value={last.ownWork.done} max={last.ownWork.of} label={`${last.ownWork.done} of ${last.ownWork.of} players have done their own work`} />
+          <span className="ch-num" aria-hidden="true">
             {last.ownWork.done} of {last.ownWork.of} done
           </span>
         </div>
@@ -350,7 +344,7 @@ export function LastWidget({ last }: { last: ChLastPractice | null }) {
 /** A widget whose read failed keeps its card and its name, with the one way to try again. */
 export function WidgetUnread({ card }: { card: 'time' | 'hours' | 'last' }) {
   return (
-    <Tile title={card === 'time' ? TIME_TITLE : card === 'hours' ? HOURS_TITLE : LAST_TITLE}>
+    <Tile title={card === 'time' ? TIME_TITLE : card === 'hours' ? HOURS_TITLE : LAST_TITLE} icon={card === 'time' ? Target : card === 'hours' ? CalendarClock : ClipboardCheck}>
       <RefreshNotice code="CH-17122" title="This didn’t load" body="Your plans are up to date. Try again." />
     </Tile>
   );
@@ -359,7 +353,7 @@ export function WidgetUnread({ card }: { card: 'time' | 'hours' | 'last' }) {
 /* In waiting: each card's own title over bars the height of the lines and the chart they stand for. */
 export function TimeWidgetLoading() {
   return (
-    <TileLoading title={TIME_TITLE} className="ch-prw-time">
+    <TileLoading title={TIME_TITLE} icon={Target} rank="rim" className="ch-prw-time">
       <SkelLine line={22} bar={14} width="78%" />
       <div className="ch-prw-sk-rows">
         {[0, 1, 2, 3].map((i) => (
@@ -372,7 +366,7 @@ export function TimeWidgetLoading() {
 }
 export function HoursWidgetLoading() {
   return (
-    <TileLoading title={HOURS_TITLE} className="ch-prw-hrs">
+    <TileLoading title={HOURS_TITLE} icon={CalendarClock} className="ch-prw-hrs">
       <SkelLine line={34} bar={22} width={150} />
       <SkelLine line={20} bar={12} width="64%" />
       <Skeleton shape="solid" width="100%" height={164} radius={12} />

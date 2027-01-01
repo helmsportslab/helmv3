@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Clock, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { groupLabel } from '@/lib/golf/group-label';
@@ -12,6 +12,7 @@ import { formatWith } from '../../lib/dates';
 import { listInWords } from '../../lib/hub-tab-logic';
 import { plural } from '../../lib/plural';
 import { Avatar } from '../../ui/Avatar';
+import { Spark, StatFigure } from '../../ui/Brass';
 import { ChartTable } from '../../ui/charts/ChartTable';
 import { Icon } from '../../ui/Icon';
 import { RefreshNotice } from '../../ui/RefreshNotice';
@@ -28,29 +29,6 @@ import { onCalendarWords, wholeFacts } from './facts';
  * A player's own two widgets (1 Jan 2027): is it getting better (their drill scores over time), and what have I been working on
  * (their own minutes). Their rows and their plans only: nothing here is the team's, or another player's.
  */
-const W = 96;
-const H = 36;
-const PAD = 5;
-
-/** The score line: makes on their full range from none to all, points between their own least and most. Newest last; the best ringed in brass. */
-function Spark({ d }: { d: ChMyDrill }) {
-  const vs = d.points.map((p) => p.value);
-  const lo = d.format === 'makes' ? 0 : Math.min(...vs);
-  const hi = d.format === 'makes' ? (d.attempts ?? Math.max(...vs)) : Math.max(...vs);
-  const x = (i: number) => (vs.length === 1 ? W / 2 : PAD + (i * (W - 2 * PAD)) / (vs.length - 1));
-  const y = (v: number) => (hi === lo ? H / 2 : H - PAD - ((v - lo) / (hi - lo)) * (H - 2 * PAD));
-  const bestAt = vs.lastIndexOf(d.best);
-  return (
-    <svg className="ch-prw-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-      {/* A floor only where it is a true zero. */}
-      {d.format === 'makes' && <line className="is-base" x1={PAD} x2={W - PAD} y1={H - PAD} y2={H - PAD} />}
-      {vs.length > 1 && <polyline points={vs.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />}
-      {bestAt >= 0 && <circle className="is-best" cx={x(bestAt)} cy={y(d.best)} r={4.5} />}
-      <circle className="is-last" cx={x(vs.length - 1)} cy={y(vs[vs.length - 1]!)} r={3} />
-    </svg>
-  );
-}
-
 /** The same line, large, in a stop's own pane: every score written on its point, the best ringed in brass. Two scores make a line; one doesn't. */
 export function ScoreLine({ drill, results, planId, zone }: { /** The team's. */ zone?: string; drill: Pick<ScoredDrill, 'drillId' | 'name'>; results: readonly DrillResult[]; /** Today's plan: its score is the one being entered, so it isn't drawn until it is an earlier one. */ planId: string }) {
   const d = myDrills(results.filter((r) => r.drillId === drill.drillId && r.planId !== planId), new Map([[drill.drillId, drill.name]]))[0];
@@ -74,7 +52,7 @@ export function ScoreLine({ drill, results, planId, zone }: { /** The team's. */
         </svg>
         {vs.map((v, i) => (
           <span key={i} className={'ch-num' + (i === bestAt ? ' is-best' : '') + (i === vs.length - 1 ? ' is-last' : '')} style={{ insetInlineStart: `${x(i)}%`, top: `${y(v)}%` }}>
-            <i />
+            <i className={'ch-br-pt' + (i === bestAt ? ' ch-br-pt--key' : '')} />
             <small>{v}</small>
           </span>
         ))}
@@ -99,12 +77,12 @@ const SHOWN = 5;
 export function MyScores({ drills, zone }: { drills: ChMyDrillCard[] | 'failed'; zone?: string }) {
   if (drills === 'failed')
     return (
-      <Tile title="Your scores">
+      <Tile title="Your scores" icon={TrendingUp}>
         <RefreshNotice code="CH-17122" title="Your scores didn’t load" body="Nothing you saved is lost. Try again." />
       </Tile>
     );
   return (
-    <Tile title="Your scores" className="ch-prw-mine" meta={drills.length ? plural(drills.length, 'drill') : undefined}>
+    <Tile title="Your scores" icon={TrendingUp} rank="rim" className="ch-prw-mine" meta={drills.length ? plural(drills.length, 'drill') : undefined}>
       {drills.length === 0 ? (
         <p className="ch-prw-none">When a drill in your plan keeps score, enter yours at practice. It shows here, and builds a line as you do it again.</p>
       ) : (
@@ -118,7 +96,9 @@ export function MyScores({ drills, zone }: { drills: ChMyDrillCard[] | 'failed';
                   <b>{d.name}</b>
                   <span className="ch-num">{beside(d, zone)}</span>
                 </span>
-                <Spark d={d} />
+                <span className="ch-prw-my__s" aria-hidden="true">
+                  <Spark values={d.points.map((p) => p.value)} label="" />
+                </span>
                 <span className="ch-prw-my__v ch-num">
                   <b>{text(last.value)}</b>
                   <span>{d.points.length > 1 ? (last.value === d.best ? 'Your best' : `Best ${text(d.best)}`) : ''}</span>
@@ -152,18 +132,12 @@ export function MyTime({ time }: { time: ChPlayerTime }) {
   const any = time.total + coming > 0;
   const from = time.weeks[0]?.monday;
   return (
-    <Tile title="Your practice time" className="ch-prw-mytime" meta={from ? `Since ${dayWords(from, { month: 'short', day: 'numeric' })}` : undefined}>
+    <Tile title="Your practice time" icon={Clock} className="ch-prw-mytime" meta={from ? `Since ${dayWords(from, { month: 'short', day: 'numeric' })}` : undefined}>
       {!any ? (
         <p className="ch-prw-none">Your minutes add up here from the plans you’re in, by week and by part of the game.</p>
       ) : (
         <>
-          <p className="ch-prw-fig ch-num">
-            <b>{hoursWords(time.total)}</b>
-            <span>
-              in {plural(time.practices, 'practice')}
-              {coming > 0 ? `, ${hoursWords(coming)} to come this week` : ''}
-            </span>
-          </p>
+          <StatFigure label="Practiced" value={hoursWords(time.total)} unit={`in ${plural(time.practices, 'practice')}`} context={coming > 0 ? `${hoursWords(coming)} to come this week` : undefined} />
           <HoursChart bars={time.weeks.map((w) => ({ monday: w.monday, sunday: w.monday, done: w.done, planned: w.planned, cap: null, current: w.current }))} limits={false} />
           {time.parts.length > 0 && (
             <ul className="ch-prw-parts" aria-label="By part of the game">
@@ -190,7 +164,7 @@ export function NextCard({ next, under = false, label, action = null }: { /** Th
   const at = next.at;
   const facts = [at?.beThere ? { k: 'Be there', v: at.beThere } : null, at?.end ? { k: 'Ends', v: at.end } : null].filter((f) => f !== null);
   return (
-    <section className="ch-prw-next" aria-label={label ?? (under ? 'Next plan' : 'Next practice')}>
+    <section className="ch-prw-next ch-br-green" aria-label={label ?? (under ? 'Next plan' : 'Next practice')}>
       <p className="ch-prw-next__k">{at?.day ?? next.context}</p>
       {at ? <p className="ch-prw-next__t ch-num">{at.start}</p> : <p className="ch-prw-next__w ch-num">{wholeFacts(next.when)}</p>}
       <h2>{next.title}</h2>

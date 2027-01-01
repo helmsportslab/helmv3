@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { CalendarClock, ChevronRight, Grid3x3, Target } from 'lucide-react';
 import Link from 'next/link';
 import { dayWords, hoursWords, insightWindow, type ChInsightsData, type ChInsightWeeks } from '../../data/practice-insights-shape';
 import { GAME_PARTS, gameMix, hoursBars, practiceRows, type GamePart } from '../../data/practice-widgets-shape';
@@ -8,7 +8,7 @@ import { plural } from '../../lib/plural';
 import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
 import { AreaSeat } from './AreaSeat';
-import { Allowance, GameBars, gameLine, HoursChart, PART_SEAT, partsInWords, restLine, sgUnread, weekAgainst } from './PracticeWidgets';
+import { GameBars, gameLine, HoursChart, PART_SEAT, partsInWords, restLine, sgUnread, WeekFigure } from './PracticeWidgets';
 
 /** Insights' lead (1 Jan 2027): the window's minutes beside the strokes the team gains and loses, said in a sentence first. */
 export function GameLead({ data, weeks }: { data: ChInsightsData; weeks: ChInsightWeeks }) {
@@ -16,7 +16,7 @@ export function GameLead({ data, weeks }: { data: ChInsightsData; weeks: ChInsig
   const sg = data.recent?.team;
   const mix = gameMix(data.practices, w.from, w.to, sg);
   return (
-    <Tile title="Time against strokes" className="ch-prw-time" meta={plural(mix.practices, 'practice')}>
+    <Tile title="Time against strokes" icon={Target} rank="lead" className="ch-prw-time" meta={plural(mix.practices, 'practice')}>
       <p className="ch-prw-lead">{gameLine(mix)}</p>
       <GameBars mix={mix} />
       <p className="ch-prw-foot ch-num">
@@ -49,7 +49,7 @@ export function PracticeBoard({ data, weeks }: { data: ChInsightsData; weeks: Ch
   // A block with no drill named may have been any part, so then it is the drill that was missing, not the work.
   const verb = rows.some((r) => r.unset) ? 'had no drill in' : without.length === 1 || without.length === GAME_PARTS.length ? 'was left out of' : 'were each left out of';
   return (
-    <Tile title="Practice by practice" className="ch-prw-board" meta="Minutes">
+    <Tile title="Practice by practice" icon={Grid3x3} className="ch-prw-board" meta="Minutes">
       <p className="ch-prw-lead">{n === 0 ? 'Every practice had all four parts of the game.' : `${said} ${verb} ${n} of ${plural(rows.length, 'practice')}.`}</p>
       <table className="ch-prw-heat">
         <thead>
@@ -81,7 +81,7 @@ export function PracticeBoard({ data, weeks }: { data: ChInsightsData; weeks: Ch
                 </Link>
               </th>
               {GAME_PARTS.map((p) => (
-                <td key={p} className="ch-num" data-none={r.parts[p] === 0 || undefined} data-deep={r.parts[p] / most > DEEP || undefined} style={{ ['--heat' as string]: `${heatOf(r.parts[p] / most)}%` }}>
+                <td key={p} className="ch-num" data-none={r.parts[p] === 0 || undefined} data-deep={r.parts[p] / most > DEEP || undefined} style={{ ['--ch-prw-heat' as string]: `${heatOf(r.parts[p] / most)}%` }}>
                   {r.parts[p]}
                 </td>
               ))}
@@ -97,9 +97,6 @@ export function PracticeBoard({ data, weeks }: { data: ChInsightsData; weeks: Ch
 /** Planned hours' lead: this week's figure and a bar a week, with the weekly limit where it is near enough to draw to scale. */
 export function HoursLead({ data, weeks }: { data: ChInsightsData; weeks: ChInsightWeeks }) {
   const bars = hoursBars(data.practices, data.limits, data.today, weeks);
-  const now = bars[bars.length - 1]!;
-  const all = now.done + now.planned;
-  const over = now.cap != null && all > now.cap;
   const full = bars.filter((b) => !b.current);
   const busiest = bars.reduce((a, b) => (b.done + b.planned > a.done + a.planned ? b : a));
   const usual = full.length ? Math.round(full.reduce((n, b) => n + b.done, 0) / full.length) : null;
@@ -108,17 +105,9 @@ export function HoursLead({ data, weeks }: { data: ChInsightsData; weeks: ChInsi
     { k: 'Busiest week', v: `${hoursWords(busiest.done + busiest.planned)}, ${busiest.current ? 'this week' : dayWords(busiest.monday, { month: 'short', day: 'numeric' })}` },
   ];
   return (
-    <Tile title="Week by week" className="ch-prw-hlead">
+    <Tile title="Week by week" icon={CalendarClock} rank="lead" className="ch-prw-hlead">
       <div className="ch-prw-hlead__w">
-        <p className="ch-prw-fig ch-num">
-          <b className={over ? 'is-over' : undefined}>{hoursWords(all)}</b>
-          <span>this week{now.cap != null ? `, of ${hoursWords(now.cap)} allowed` : ''}</span>
-        </p>
-        <Allowance bar={now} />
-        <p className="ch-prw-sub ch-num">
-          {over ? `${hoursWords(all - now.cap!)} over the limit. ` : ''}
-          {weekAgainst(bars)}
-        </p>
+        <WeekFigure bars={bars} />
         <dl className="ch-prw-facts">
           {facts.map((f) => (
             <div key={f.k}>

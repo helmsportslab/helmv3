@@ -5,6 +5,7 @@ import { formatFixed, printedDelta } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { useChPhone } from '../../lib/use-phone';
 import { Avatar } from '../../ui/Avatar';
+import { StatFigure } from '../../ui/Brass';
 
 type Board = NonNullable<NonNullable<ChDrillScoring['board']>>;
 
@@ -37,17 +38,16 @@ export function DrillBoard({ board }: { board: Board }) {
   const unit = board.format === 'makes' ? ` of ${board.attempts}` : ' pts';
   const diff = before ? printedDelta(last.average - before.average, 1) : null;
   return (
-    <div className="ch-prw-dboard" style={{ ['--days' as string]: days.length }}>
-      <p className="ch-prw-fig ch-num">
-        <b>{formatFixed(last.average, 1)}</b>
-        <span>
-          {unit.trim()}, the team’s average on {last.when}
-        </span>
-      </p>
-      <p className="ch-prw-sub ch-num">
-        {diff == null ? 'The first time it was scored this way.' : diff === 0 ? `Level with ${before!.when}.` : `${formatFixed(Math.abs(diff), 1)} ${diff > 0 ? 'up on' : 'down on'} ${before!.when}.`} {plural(last.players, 'player')} scored.
-      </p>
+    <div className="ch-prw-dboard ch-br-rim">
+      <StatFigure
+        size="lg"
+        label={`The team’s average, ${last.when}`}
+        value={formatFixed(last.average, 1)}
+        unit={unit.trim()}
+        context={`${diff == null ? 'The first time it was scored this way.' : diff === 0 ? `Level with ${before!.when}.` : `${formatFixed(Math.abs(diff), 1)} ${diff > 0 ? 'up on' : 'down on'} ${before!.when}.`} ${plural(last.players, 'player')} scored.`}
+      />
       {/* Where the columns don't all fit, it opens on the newest and the names stay put. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls when there are more practices than fit; a region, not a control */}
       <div ref={toNewest} className="ch-prw-dboard__scroll" role="region" aria-label="Scores by practice" tabIndex={0}>
         <table>
           <thead>

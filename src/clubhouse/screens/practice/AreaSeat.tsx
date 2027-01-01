@@ -26,12 +26,12 @@ export function seatOfBlock(kind: BlockKind | undefined, parts: readonly string[
   return areas[0] ?? (kind === 'stations' ? 'mixed' : null);
 }
 
-export function AreaSeat({ part, size = 'md' }: { part: SeatPart; size?: 'sm' | 'md' }) {
+export function AreaSeat({ part, size = 'md', lead = false }: { part: SeatPart; /** The one that leads its list: solid brass. */ lead?: boolean; size?: 'sm' | 'md' }) {
   const px = size === 'sm' ? 14 : 16;
   const glyph = part && part !== 'own' && part !== 'break' && part !== 'mixed' ? GLYPH[part] : undefined;
   const plain = part == null || part === 'break' || part === 'own';
   return (
-    <span className={'ch-prw-seat' + (size === 'sm' ? ' is-sm' : '') + (plain ? ' is-plain' : '')} aria-hidden="true">
+    <span className={`ch-br-seat ch-br-seat--${lead ? 'foil' : 'wash'} ch-br-seat--${size}${plain ? ' ch-prw-seat--plain' : ''}`} aria-hidden="true">
       {glyph ? (
         <GolfGlyph name={glyph} size={px} />
       ) : part === 'fitness' ? (

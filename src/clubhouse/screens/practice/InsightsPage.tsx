@@ -112,6 +112,7 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
     // in the window, saying there is no published practice contradicted the tab beside it.
     const coming = data.practices.filter((p) => p.upcoming && inDays(p, w.from, w.to)).length;
     return (
+      <div className="ch-br-empty">
       <EmptyState
         size="page"
         shape="chart"
@@ -123,6 +124,7 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
         }
         action={<Button data-ctl="CTL-P017-145" href={HOME}>Go to Practice</Button>}
       />
+      </div>
     );
   }
   const none = sgNone(read);
@@ -407,7 +409,7 @@ function HoursTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChInsig
       {!any ? (
         <>
         {notes}
-        <EmptyState size="page" shape="week" title="No published practice in these weeks" body="Planned hours read published plans. Publish a plan and its minutes show here." action={<Button data-ctl="CTL-P017-107" href={HOME}>Go to Practice</Button>} />
+        <div className="ch-br-empty"><EmptyState size="page" shape="week" title="No published practice in these weeks" body="Planned hours read published plans. Publish a plan and its minutes show here." action={<Button data-ctl="CTL-P017-107" href={HOME}>Go to Practice</Button>} /></div>
         </>
       ) : (
         <>
@@ -476,6 +478,7 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
             remember(v, weeks);
           }}
         />
+        <div className="ch-br-seg">
         <Segmented<string>
           label="Weeks"
           size="sm"
@@ -488,6 +491,7 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
             remember(view, k);
           }}
         />
+        </div>
       </div>
       {view === 'hours' ? <HoursTab data={data} weeks={weeks} phone={phone} /> : <InsightsTab data={data} weeks={weeks} phone={phone} />}
     </main>

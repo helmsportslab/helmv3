@@ -292,7 +292,7 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
             <ol>
               {[{ key: 'header' as const, name: '' }, ...onSheet].map((s, i) => (
                 <li key={s.key}>
-                  <span className="ch-prw-seat is-sm ch-num" aria-hidden="true">
+                  <span className="ch-br-seat ch-br-seat--wash ch-br-seat--sm ch-num" aria-hidden="true">
                     {i + 1}
                   </span>
                   <span>

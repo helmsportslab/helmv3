@@ -347,7 +347,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               const card = (
             <section className="ch-prc-card ch-prc-next ch-prc-lead" aria-labelledby="ch-prc-next">
               {/* The green half says when, who and what for, with the next step on it; the white half is the day itself. */}
-              <div className="ch-prc-lead__g">
+              <div className="ch-prc-lead__g ch-br-green">
               <div className="ch-prc-next__k">
                 <span>Up next</span>
                 {up.state ? <StateChip state={up.state} /> : <StateChip state="No plan" />}
@@ -453,6 +453,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
             </SectionBoundary>
           ) : (
             // The week's tiles already say there is no practice on each day: this says only what to do about it.
+            <div className="ch-br-empty">
             <EmptyState
               compact
               size="page"
@@ -468,6 +469,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               secondaryAction={calendar}
               code="CH-13396"
             />
+            </div>
           )}
         </>
       )}

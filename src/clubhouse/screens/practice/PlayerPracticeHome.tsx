@@ -154,6 +154,7 @@ export function PlayerPracticeHome({ data, scores = null, below = null, ownWork 
       </div>
       {none ? (
         // L-081: the empty box was a dead end with no date and no way on; the calendar is where the team's practices are.
+        <div className="ch-br-empty">
         <EmptyState
           compact
           kind="first-run"
@@ -166,6 +167,7 @@ export function PlayerPracticeHome({ data, scores = null, below = null, ownWork 
             </Button>
           }
         />
+        </div>
       ) : (
         <section className="ch-prc-sec" aria-labelledby="ch-prc-wk">
           {/* Read, not drawn (law 1): the tiles carry the week, as on the coach's page. */}

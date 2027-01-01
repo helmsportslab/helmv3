@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
+import { ChevronRight, Ellipsis, Plus, Layers } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -181,13 +181,13 @@ function BankCover({ rows, area, onPick }: { rows: readonly ChBankRow[]; area: P
   const unread = rows.some((r) => r.drills > 0 && r.used == null);
   const line = gaps.length ? `No drill yet for ${gaps.join(', ')}.` : unused.length ? `Nothing for ${unused.join(', ')} has been in a practice yet.` : unread ? 'Every part of the game has a drill.' : 'Every part of the game has a drill you use.';
   return (
-    <Tile title="What your bank covers" className="ch-prw-bank" meta={plural(rows.reduce((n, r) => n + r.drills, 0), 'drill')}>
+    <Tile title="What your bank covers" icon={Layers} className="ch-prw-bank" meta={plural(rows.reduce((n, r) => n + r.drills, 0), 'drill')}>
       <p className="ch-prw-lead">{line}</p>
       <ul className="ch-prw-cover">
         {rows.map((r) => (
           <li key={r.area}>
             <button data-ctl="CTL-P017-288" type="button" aria-pressed={area === r.area} disabled={r.drills === 0} onPointerDown={prepareSelect} onClick={() => onPick(r.area)}>
-              <AreaSeat part={r.area} size="sm" />
+              <AreaSeat part={r.area} size="sm" lead={area === r.area} />
               <span className="ch-prw-cover__n">{AREA_WORDS[r.area]}</span>
               <span className="ch-prw-cover__d ch-num">{r.drills ? plural(r.drills, 'drill') : 'None yet'}</span>
               <span className="ch-prw-cover__bar" aria-hidden="true">
@@ -324,6 +324,7 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
         </div>
       </div>
       {mine.length === 0 && theirs.length === 0 && archived.length === 0 ? (
+        <div className="ch-br-empty">
         <EmptyState
           kind={q.trim() || narrowed ? 'filtered' : 'first-run'}
           title={q.trim() ? `No drills match “${q.trim()}”` : narrowed ? 'No drills match these filters' : 'No drills here yet'}
@@ -340,6 +341,7 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
             )
           }
         />
+        </div>
       ) : (
         <div className={'ch-prc-drills' + (open ? ' has-pane' : '')}>
           <div className="ch-prc-drills__list">
@@ -657,6 +659,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, scores = null, 
     <main className={'ch-page ch-prc' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
       <LibraryHead tab="groups" title="Groups" actionLabel={groups.length > 0 ? 'New group' : undefined} onAction={() => open('new')} />
       {groups.length === 0 ? (
+        <div className="ch-br-empty">
         <EmptyState
           kind="first-run"
           title="No saved groups yet"
@@ -667,6 +670,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, scores = null, 
             </Button>
           }
         />
+        </div>
       ) : (
         <SectionBoundary surface="practice.groups" label="Groups" code="CH-13204">
         <ul className="ch-prc-cards">
@@ -674,7 +678,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, scores = null, 
           <ListPresence>
           {groups.map((g) => (
             <PresenceRow as="li" key={g.id}>
-              <button data-ctl="CTL-P017-022" type="button" className="ch-prc-gcard" data-ch-press=".97" onClick={() => open(g)}>
+              <button data-ctl="CTL-P017-022" type="button" className="ch-prc-gcard ch-br-press" data-ch-press=".97" onClick={() => open(g)}>
                 <span className="ch-prw-gh">
                   <b>{g.name}</b>
                   <span className="ch-num">{plural(g.playerIds.length, 'player')}</span>

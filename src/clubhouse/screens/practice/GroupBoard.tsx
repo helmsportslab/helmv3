@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Award } from 'lucide-react';
 import Link from 'next/link';
 import type { ChGroupScores } from '../../data/practice-widgets-shape';
 import { formatFixed } from '../../lib/format';
@@ -26,18 +26,18 @@ function lead(b: ChGroupScores): string {
 export function GroupBoard({ scores }: { scores: (ChGroupScores & { when: string }) | 'failed' | null }) {
   if (scores === 'failed')
     return (
-      <Tile title={TITLE}>
+      <Tile title={TITLE} icon={Award}>
         <RefreshNotice code="CH-17122" title="The groups’ scores didn’t load" body="Your groups are up to date. Try again." />
       </Tile>
     );
   if (!scores)
     return (
-      <Tile title={TITLE}>
+      <Tile title={TITLE} icon={Award}>
         <p className="ch-prw-none">Score a drill at practice and each group’s average shows here, side by side.</p>
       </Tile>
     );
   return (
-    <Tile title={TITLE} className="ch-prw-gboard" meta={scores.when}>
+    <Tile title={TITLE} icon={Award} rank="rim" className="ch-prw-gboard" meta={scores.when}>
       <p className="ch-prw-lead">{lead(scores)}</p>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls when there are more groups than fit; a region, not a control */}
       <div className="ch-prw-gboard__scroll" role="region" aria-label="Group averages by drill" tabIndex={0}>
