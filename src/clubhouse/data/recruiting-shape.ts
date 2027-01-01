@@ -118,6 +118,8 @@ export interface ChRecruiting {
    * Absent when the read failed; a null division is the coach's to choose on this device.
    */
   program?: { division: ChDivision | null; gender: ChProgramGender | null };
+  /** How many active players on the roster finish in each year (golf_players.graduation_year). Absent when the read failed. */
+  leaving?: Record<number, number>;
   /** The signed-in coach's name, which heads a note they add. */
   coachName?: string | null;
 }
@@ -219,10 +221,10 @@ export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChPros
   });
 }
 
-/** The rows the list shows: the stage filter, then the search, then the sort. The pipeline's counts ignore the search. */
-export function visibleProspects(list: readonly ChProspect[], opts: { stage: ChStage | null; query: string; sort: ChSort }): ChProspect[] {
+/** The rows the list shows: the stage and class filters, then the search, then the sort. The pipeline's counts ignore the search. */
+export function visibleProspects(list: readonly ChProspect[], opts: { stage: ChStage | null; query: string; sort: ChSort; classYear?: number | null }): ChProspect[] {
   return sortProspects(
-    list.filter((p) => (!opts.stage || p.stage === opts.stage) && matchesQuery(p, opts.query)),
+    list.filter((p) => (!opts.stage || p.stage === opts.stage) && (!opts.classYear || p.classYear === opts.classYear) && matchesQuery(p, opts.query)),
     opts.sort,
   );
 }

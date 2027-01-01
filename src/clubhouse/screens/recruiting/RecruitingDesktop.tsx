@@ -17,8 +17,9 @@ import { useRovingRows } from '../../lib/roving';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import type { RecCtx } from './ctx';
 import { Documents } from './Documents';
-import { CalendarLine, CommitRule, ContactSection, MetaLine, NextStepPlate, NextStepSection, LatePrefix, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
+import { CommitRule, ContactSection, MetaLine, NextStepPlate, NextStepSection, LatePrefix, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
 import { Pipeline } from './Pipeline';
+import { Calendar, Classes, Glance, StagePath, UpNext } from './Widgets';
 
 /**
  * Recruiting on desktop (design/handoff/recruiting/Main.dc.html and its states): the pipeline timeline, the
@@ -37,7 +38,6 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
         title="Recruiting"
         titleId="ch-rec-title"
         meta="Prospects you’re following, from first look to commitment."
-        detail={!c.error && !nothing ? <CalendarLine c={c} /> : undefined}
         toolbar={
           /* One primary per screen: first run carries Add your first prospect in the page below, a failed read its Try again. */
           (!nothing || c.error) && (
@@ -52,11 +52,20 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
         <LoadFailed />
       ) : (
         <>
+          {!nothing && (
+            <SectionBoundary surface="recruiting.cards" label="The cards" code="CH-14203">
+              <div className="ch-rec-top">
+                {c.nextStep && <UpNext c={c} />}
+                <Classes c={c} />
+                <Calendar c={c} />
+              </div>
+            </SectionBoundary>
+          )}
           {/* With nobody yet, four empty stages say nothing the page empty doesn't: it stands alone under the head, with
               its Add first, as on the phone (states audit c2). */}
           {!nothing && (
             <SectionBoundary surface="recruiting.pipeline" label="The pipeline" code="CH-14203">
-              <Pipeline counts={c.counts} total={c.total} summary={c.nextSummary} stage={c.stage} onPick={c.setStage} onShowAll={() => c.setStage(null)} />
+              <Pipeline prospects={c.prospects} now={c.now} counts={c.counts} total={c.total} summary={c.nextSummary} stage={c.stage} onPick={c.setStage} onShowAll={() => c.setStage(null)} />
             </SectionBoundary>
           )}
           {nothing ? (
@@ -66,7 +75,12 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
               shape="columns"
               icon={UserSearch}
               title="Your prospect list starts here"
-              body="Add the golfers you’re watching. Keep their contact details, notes and documents in one place, and move them through Watched, Recruiting, Offered and Committed. Only coaches see this page."
+              body={
+                <>
+                  Add the golfers you’re watching. Keep their contact details, notes and documents in one place, and move them through Watched, Recruiting, Offered and Committed. Only coaches see this page.
+                  <StagePath />
+                </>
+              }
               action={
                 <Button data-ctl="CTL-P014-018" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
                   Add your first prospect
@@ -74,7 +88,7 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
               }
             />
           ) : (
-            <div className={'ch-rec-body' + (c.open ? ' has-panel' : '')}>
+            <div className={'ch-rec-body' + (c.open ? ' has-panel' : '')} tabIndex={-1}>
               <SectionBoundary surface="recruiting.list" label="The prospect list" code="CH-14203">
                 <section className="ch-rec-list" aria-label="Prospects">
                   <div className="ch-rec-bar">
@@ -84,9 +98,10 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
                       <Segmented size="sm" label="Sort prospects" value={c.sort} onChange={c.setSort} options={c.sorts.map((s) => ({ value: s.value, label: s.label }))} />
                     </div>
                   </div>
+                  <ClassOnly c={c} />
                   {/* CH-14603: a stage picked or let go settles the list in (base in, quick out); typing a search does not. */}
                   <Swap swapKey={c.stageTurn}>
-                    {c.rows.length === 0 ? <NoMatch query={c.query} stage={c.stage} onClear={() => c.setQuery('')} onAll={() => c.setStage(null)} /> : <ProspectTable c={c} />}
+                    {c.rows.length === 0 ? <NoMatch query={c.query} stage={c.stage} classYear={c.classYear} onClear={() => c.setQuery('')} onAll={() => showAll(c)} /> : <ProspectTable c={c} />}
                   </Swap>
                 </section>
               </SectionBoundary>
@@ -106,19 +121,40 @@ export function LoadFailed() {
   return <EmptyState tone="danger" size="page" code="CH-14201" title="Your prospects didn’t load" body={FAILURE_COPY.page} />;
 }
 
+/** Back to the whole list: every stage, every class. */
+export const showAll = (c: RecCtx) => {
+  c.setStage(null);
+  c.setClassYear(null);
+};
+
+/** The class the list is narrowed to, with the way back to every class. */
+export function ClassOnly({ c }: { c: RecCtx }) {
+  if (!c.classYear) return null;
+  return (
+    <p className="ch-rec-only ch-num">
+      Class of {c.classYear}
+      <Button data-ctl="CTL-P014-047" variant="ghost" size="sm" onClick={() => c.setClassYear(null)}>
+        Show every class
+      </Button>
+    </p>
+  );
+}
+
 /** Search or a stage that matches nothing (CH-14302), with the way back: clear the search, or look across every stage. */
-export function NoMatch({ query, stage, onClear, onAll, phone = false }: { query: string; stage: ChStage | null; onClear: () => void; onAll: () => void; phone?: boolean }) {
+export function NoMatch({ query, stage, classYear = null, onClear, onAll, phone = false }: { query: string; stage: ChStage | null; classYear?: number | null; onClear: () => void; onAll: () => void; phone?: boolean }) {
   const q = query.trim();
-  const inStage = stage ? ` in ${stageMeta(stage).label}` : '';
+  const inStage = (stage ? ` in ${stageMeta(stage).label}` : '') + (classYear ? ` in the class of ${classYear}` : '');
   const title = q ? (phone ? `No match for “${q}”${inStage}` : `No prospects match “${q}”${inStage}`) : `No prospects${inStage}`;
   const body = q
     ? phone
       ? `Try another word${stage ? ', or look across every stage' : ''}.`
       : `Search looks at names, class years, hometowns, states, stages, contact details, next steps and notes. Try another word${stage ? ', or look across every stage' : ''}.`
-    : `Nothing has reached this stage yet. ${phone ? 'Open a prospect to move them here' : 'Move a prospect here from their panel'}, or look across every stage.`;
-  const all = stage ? (
+    : classYear
+      ? 'Look across every stage and class to see the whole list.'
+      : `Nothing has reached this stage yet. ${phone ? 'Open a prospect to move them here' : 'Move a prospect here from their panel'}, or look across every stage.`;
+  const all = stage || classYear ? (
     <Button data-ctl="CTL-P014-019" variant={phone || !q ? 'primary' : 'secondary'} onClick={onAll}>
-      {q ? 'Search all stages' : 'Show all stages'}
+      {classYear ? 'Show everyone' : q ? 'Search all stages' : 'Show all stages'}
     </Button>
   ) : undefined;
   const clear = q ? <Button data-ctl="CTL-P014-020" onClick={onClear}>Clear search</Button> : undefined;
@@ -162,7 +198,7 @@ function ProspectTable({ c }: { c: RecCtx }) {
       <tbody>
         {/* F3 / L1: a deleted prospect fades and shrinks out of the table instead of vanishing. A table row takes no slide
             (flip off): the rows below close up as it goes. A filter, search or sort change is a cut. */}
-        <ListPresence flip={false} view={`${c.stage ?? ''}|${c.query}|${c.sort}`}>
+        <ListPresence flip={false} view={`${c.classYear ?? ''}|${c.stage ?? ''}|${c.query}|${c.sort}`}>
         {c.rows.map((p) => {
           const on = c.open?.id === p.id;
           return (
@@ -212,7 +248,7 @@ function NextCell({ p, c }: { p: ChProspect; c: RecCtx }) {
  */
 function ProspectPanel({ p, c }: { p: ChProspect; c: RecCtx }) {
   return (
-    <aside className="ch-rec-panel" aria-label={p.name}>
+    <aside className="ch-rec-panel" aria-label={p.name} tabIndex={-1}>
       <div className="ch-rec-panel__top">
         <div className="ch-rec-panel__who">
           <ProspectAvatar name={p.name} size={52} strong={isStrong(p.stage)} gilt={p.stage === 'committed'} />
@@ -236,6 +272,7 @@ function ProspectPanel({ p, c }: { p: ChProspect; c: RecCtx }) {
         </div>
       </div>
       <div className="ch-rec-panel__body">
+        <Glance p={p} c={c} />
         <ContactSection p={p} onAdd={() => c.startEdit(p, 'email')} hint={c.contactHint(p)} note={c.note} />
         {c.nextStep && <NextStepSection p={p} now={c.now} tz={c.tz} onEdit={c.nextStepEditable ? () => c.startEdit(p, 'nextLabel') : undefined} />}
         <NotesSection p={p} note={c.note} />

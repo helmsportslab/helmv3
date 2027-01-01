@@ -1,10 +1,15 @@
 'use client';
 
-import { CH_STAGES, stageMeta, type ChStage } from '../../data/recruiting-shape';
+import { CH_STAGES, stageMeta, type ChProspect, type ChStage } from '../../data/recruiting-shape';
+import { quietIn, QUIET_DAYS } from '../../data/recruiting-widgets';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { Tile } from '../../ui/Tile';
+import { ProspectAvatar } from './parts';
+
+const NOBODY: readonly ChProspect[] = [];
+const FACES = 5;
 
 /**
  * The pipeline timeline (Main board; the phone's compact one is `compact`): the four stages left to right on one
@@ -14,6 +19,8 @@ import { Tile } from '../../ui/Tile';
  */
 export function Pipeline({
   counts,
+  prospects = NOBODY,
+  now,
   total,
   summary = null,
   stage,
@@ -22,6 +29,9 @@ export function Pipeline({
   compact = false,
 }: {
   counts: Record<ChStage, number>;
+  /** Desktop: the people themselves, drawn as monograms under their stage, and the clock that says who has gone quiet. */
+  prospects?: readonly ChProspect[];
+  now?: Date;
   total: number;
   /** C1: "2 visits this month · 1 decision due", only while next steps exist. */
   summary?: string | null;
@@ -66,6 +76,7 @@ export function Pipeline({
                 </>
               )}
             </span>
+            {!compact && n > 0 && <Who prospects={prospects} stage={s.value} now={now} />}
           </button>
         );
       })}
@@ -99,5 +110,27 @@ export function Pipeline({
     >
       {line}
     </Tile>
+  );
+}
+
+/** Who is in the stage, as monograms, and how many of them nobody has touched in a month. */
+function Who({ prospects, stage, now }: { prospects: readonly ChProspect[]; stage: ChStage; now?: Date }) {
+  const here = prospects.filter((p) => p.stage === stage && p.name);
+  const quiet = now ? quietIn(prospects, stage, now) : 0;
+  return (
+    <span className="ch-rec-pipe__who ch-num">
+      <span className="ch-rec-pipe__faces" aria-hidden="true">
+        {here.slice(0, FACES).map((p) => (
+          <ProspectAvatar key={p.id} name={p.name} size="sm" strong={stage === 'committed'} />
+        ))}
+      </span>
+      {here.length > FACES && <span aria-hidden="true">+{here.length - FACES}</span>}
+      {quiet > 0 && (
+        <span>
+          <span className="ch-sr-only">, </span>
+          {quiet} quiet for {QUIET_DAYS} days
+        </span>
+      )}
+    </span>
   );
 }

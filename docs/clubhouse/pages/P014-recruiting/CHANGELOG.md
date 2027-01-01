@@ -1,5 +1,25 @@
 # P014 — Recruiting: changelog
 
+## 2027-01-01 — More detail, more brass, a clear purpose
+
+```text
+Design package: none (the owner asked for more brass, widgets and detail)
+PR/commit:      see git log (claude/more-detail-recruiting)
+Contract IDs:   CH-14301, CH-14401, CH-14808
+Actions:        CTL-P014-044 to CTL-P014-047
+Data impact:    one new read (active players' graduation years); no write
+Held items:     none
+```
+
+- The page answers "who do I owe something to next, and is the class I need
+  filling up?". Up next leads on the green card, soonest first.
+- Classes sets who is coming beside who is graduating, and narrows the list.
+- The recruiting calendar is a card: the season as a track, today in brass,
+  and the next three changes.
+- The pipeline shows who is in each stage and who has gone quiet.
+- A prospect opens with three facts, and dated notes read as a log.
+- The first visit, the loading page and the iPhone follow the same layout.
+
 ## 2026-12-31 — Full check in the signed-in app
 
 ```text

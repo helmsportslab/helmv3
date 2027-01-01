@@ -41,6 +41,22 @@ Preview:                 src/app/clubhouse-preview/[screen]/page.tsx, screen `re
                          fixtures-recruiting.ts (the board's eight prospects)
 ```
 
+## Cards over the list — 2027-01-01
+
+Every figure is counted from what the page already holds, in
+`data/recruiting-widgets.ts`; only the graduating count is a new read.
+
+| Card | Reads | Opens |
+| --- | --- | --- |
+| Up next | `next_step_label`, `next_step_date`, `status` of each prospect. Dated steps first, then steps with no day, then Recruiting and Offered prospects with no step. Hidden while the next-step columns are absent | A row opens the prospect; one with nothing planned opens the form on Next step (CTL-P014-045). See all sorts the list by next step (CTL-P014-044) |
+| Classes | `hs_class` and `status` of each prospect; `golf_players.graduation_year` of the team's active players, test accounts left out | A class narrows the list (CTL-P014-046). Show every class lets go (CTL-P014-047) |
+| Recruiting calendar | The team's gender and division, `data/recruiting-calendar.ts` | The division menu, when the team names none |
+| Pipeline | Stage counts, the people in each, and who has had no change for 30 days (`updated_at`) | A stage narrows the list |
+| At a glance (a prospect) | Next step, the newest dated note, `created_at` | Nothing: facts beside the controls |
+| Notes | `notes`, split at the dated lines the page writes | Add note, Edit |
+
+The picked class is kept for the visit, per team, as the stage is.
+
 ## End-to-end graph
 
 ```text
@@ -99,6 +115,8 @@ picked division are kept on this device (`localStorage`).
 ```text
 getRecruits()                The team's prospects, newest update first; the coach's active team only. `no_team`
                              when the coach has none.
+golf_team_members            The team's active players' graduation years, for Classes. A failed read is logged and the
+                             card says nothing of the roster.
 getRecruitDocuments(id)      One prospect's documents (title, category, file name, type, size, date).
 getRecruitDocumentUrl(id)    A signed URL that expires, made when a document is opened.
 ```

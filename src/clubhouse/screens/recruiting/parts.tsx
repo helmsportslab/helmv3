@@ -6,11 +6,13 @@ import { CH_DIVISIONS } from '../../data/recruiting-calendar';
 import { dateLabel, FIELD_LIMITS, isNextStepDue, isNextStepLate, mailHref, nextStepLine, stageMeta, telHref, whenLabel, type ChProspect, type ChStage } from '../../data/recruiting-shape';
 import { formatWhole, initials } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
+import { AVATAR_SIZES, type AvatarSize } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
 import { Textarea } from '../../ui/Input';
 import type { RecCtx, RecNote } from './ctx';
+import { NoteLog } from './NoteLog';
 
 /** The stage as a chip: Watched grey, Recruiting green, Offered deeper green, Committed the darkest. */
 export function StageChip({ stage }: { stage: ChStage }) {
@@ -18,9 +20,9 @@ export function StageChip({ stage }: { stage: ChStage }) {
 }
 
 /** A monogram coin. The panel's and the detail's coin is the dark green once an offer is out, and takes a gilt rim once committed (B1). */
-export function ProspectAvatar({ name, size, strong = false, gilt = false }: { name: string; size: number; strong?: boolean; gilt?: boolean }) {
+export function ProspectAvatar({ name, size, strong = false, gilt = false }: { name: string; size: AvatarSize | number; strong?: boolean; gilt?: boolean }) {
   return (
-    <span className={'ch-rec-av' + (strong ? ' is-strong' : '') + (gilt ? ' is-gilt' : '')} style={{ ['--ch-rec-av' as string]: `${size}px` } as CSSProperties} aria-hidden="true">
+    <span className={'ch-rec-av' + (strong ? ' is-strong' : '') + (gilt ? ' is-gilt' : '')} style={{ ['--ch-rec-av' as string]: `${typeof size === 'number' ? size : AVATAR_SIZES[size]}px` } as CSSProperties} aria-hidden="true">
       {initials(name)}
     </span>
   );
@@ -261,7 +263,7 @@ export function NotesSection({ p, note, level }: { p: ChProspect; note: RecNote;
           </span>
         </form>
       )}
-      {p.notes ? <p className="ch-rec-notes">{p.notes}</p> : !writing && <EmptyRow code="CH-14304" icon={NotebookPen} title="No notes yet" body="Where you saw them, what stood out, and what happens next." actionLabel="Add a note" onAction={() => note.open(p)} />}
+      {p.notes ? <NoteLog notes={p.notes} /> : !writing && <EmptyRow code="CH-14304" icon={NotebookPen} title="No notes yet" body="Where you saw them, what stood out, and what happens next." actionLabel="Add a note" onAction={() => note.open(p)} />}
       {p.notes && !writing && (
         <Button data-ctl="CTL-P014-043" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.open(p)}>
           Add note
@@ -306,24 +308,23 @@ function CalendarWords({ prefix, text }: { prefix: string; text: string }) {
  * bodies' own 2026-27 rule books (data/recruiting-calendar.ts). The division comes from the team's organization; when it
  * doesn't say, the coach picks one here and it is kept on this device. Nothing sourced to say: no line.
  */
-export function CalendarLine({ c, phone = false }: { c: RecCtx; phone?: boolean }) {
+export function CalendarLine({ c }: { c: RecCtx }) {
   const { line, division, fromTeam, setDivision } = c.calendar;
   const short = CH_DIVISIONS.find((d) => d.value === division)?.short;
   if (!line && fromTeam) return null;
   return (
-    <div className={'ch-rec-cal' + (phone ? ' is-phone' : '') + (line ? ` is-${line.kind}` : '')} data-ch-code="CH-14808">
-      <span className="ch-rec-cal__t">
-        {line ? <CalendarWords prefix={short && fromTeam ? `${short} · ` : ''} text={line.text} /> : division ? 'No recruiting period to show today' : 'Recruiting calendar'}
-        {phone && !division && <span className="ch-rec-cal__more">Choose your division to see today’s contact rules.</span>}
+    <div className={'ch-rec-cal' + (line ? ` is-${line.kind}` : '')} data-ch-code="CH-14808">
+      <span className={'ch-rec-cal__t' + (line ? '' : ' is-asking')}>
+        {line ? <CalendarWords prefix={short && fromTeam ? `${short} · ` : ''} text={line.text} /> : division ? 'No recruiting period to show today' : 'Choose your division to see today’s contact rules.'}
       </span>
       {!fromTeam && (
         <Menu
           label="Recruiting calendar division"
-          align={phone ? 'start' : 'end'}
+          align="end"
           items={CH_DIVISIONS.map((d) => ({ label: d.label, checked: d.value === division, onSelect: () => setDivision(d.value) }))}
           trigger={(t) => (
-            <button data-ctl="CTL-P014-039" type="button" className="ch-rec-cal__pick" aria-label={phone && !division ? 'Choose your division' : undefined} {...t}>
-              {division ? short : phone ? 'Division' : 'Choose your division'}
+            <button data-ctl="CTL-P014-039" type="button" className="ch-rec-cal__pick" aria-label={division ? undefined : 'Choose your division'} {...t}>
+              {division ? short : 'Division'}
               <Icon icon={ChevronDown} size={14} />
             </button>
           )}

@@ -18,13 +18,13 @@ const P = '.ch-rec[data-canopy] .ch-rec-panel';
  * them as rows on seams (its headings hidden), and keeps that.
  */
 describe('Recruiting, the desktop prospect pane: an empty part is one line', () => {
-  it('draws its glyph first, in the section’s small tinted tile (W19 B), not the old 40px tile', () => {
+  it('draws its glyph first, in the section’s small brass-rimmed tile (W19 B, brass since 1 Jan 2027), not the old 40px tile', () => {
     const ic = rule(`${P} .ch-rec-empty__ic`);
     expect(ic).not.toContain('display: none');
     expect(ic).toContain('width: 28px');
     expect(ic).toContain('height: 28px');
     const base = css.slice(css.indexOf('.ch-rec-empty__ic {'), css.indexOf('}', css.indexOf('.ch-rec-empty__ic {')));
-    expect(base).toContain('background: var(--ch-green-50)');
+    expect(base).toContain('background: var(--ch-rec-brass-soft)');
     expect(base).toContain('color: var(--ch-green-700)');
   });
 

@@ -84,6 +84,7 @@ export const PREVIEW_RECRUITING_NEXT: ChRecruiting = {
   prospects: PREVIEW_PROSPECTS.map((x) => ({ nextStepLabel: null, nextStepDate: null, ...x, ...NEXT_STEPS[x.id] })),
   nextStep: true,
   program: { division: 'ncaa-d1', gender: 'mens' },
+  leaving: { 2027: 3, 2028: 2, 2029: 1, 2030: 2 },
 };
 /** The team's organization names no division the calendar can read: the coach picks one on this device. */
 export const PREVIEW_RECRUITING_NO_DIVISION: ChRecruiting = { ...PREVIEW_RECRUITING, program: { division: null, gender: 'womens' } };

@@ -775,7 +775,10 @@ describe('Recruiting · desktop', () => {
       expect(first![2]).toEqual({ notes: mason.notes });
       expect(second![1].notes).toMatch(/ · Sam Reed: Visit set\.\n\n/);
       expect(second![1].notes.endsWith(first![1].notes)).toBe(true);
-      expect(panel('Mason Reilly').querySelector('.ch-rec-notes')!.textContent).toBe(second![1].notes);
+      // Drawn as a log: each note under its day and its coach, and the words from before as they were, in nobody's name.
+    const log = within(within(panel('Mason Reilly')).getByRole('region', { name: 'Notes' })).getAllByRole('listitem');
+    expect(log.map((li) => li.querySelector('.ch-rec-notes')!.textContent)).toEqual(['Visit set.', 'Spoke to his dad.', mason.notes]);
+    expect(log.map((li) => /^[A-Z][a-z]{2} \d{1,2}, \d{4} · Sam Reed/.test(li.textContent!))).toEqual([true, true, false]);
     });
 
     it('another coach’s note saved in between is kept: this one goes on top of it', async () => {
@@ -1587,7 +1590,7 @@ describe('Recruiting · phone', () => {
   });
   const top = () => within(screen.getByTestId('phone-top'));
   const detail = () => document.querySelector('section.ch-recm-screen') as HTMLElement | null;
-  const names = () => within(screen.getByRole('list')).getAllByRole('button').map((b) => b.querySelector('b')!.textContent);
+  const names = () => within(screen.getByRole('list', { name: 'Prospects' })).getAllByRole('button').map((b) => b.querySelector('b')!.textContent);
 
   it('CH-14914 CH-14904 the phone opens as the board does, a section root: the title, Add, search, the compact timeline, the count with its sort, and rows', async () => {
     wrap();
@@ -1603,8 +1606,8 @@ describe('Recruiting · phone', () => {
     expect(screen.getByText('8 prospects')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Recently updated/ })).toBeTruthy();
     expect(names()).toEqual(['Mason Reilly', 'Caleb Nguyen', 'Lila Brennan', 'Hannah Duarte', 'Maya Castillo', 'Owen Park', 'Jack Whitfield', 'Ben Adler']);
-    expect(screen.getByRole('list').getAttribute('data-ch-code')).toBe('CH-14802');
-    expect(within(screen.getByRole('list')).getByRole('button', { name: /Mason Reilly.*2027 · Charlotte, NC.*Offered/ })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Prospects' }).getAttribute('data-ch-code')).toBe('CH-14802');
+    expect(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /Mason Reilly.*2027 · Charlotte, NC.*Offered/ })).toBeTruthy();
     // No table, and no panel, on the phone: a prospect opens as a pushed screen.
     expect(screen.queryByRole('table')).toBeNull();
     expect(detail()).toBeNull();
@@ -1622,7 +1625,7 @@ describe('Recruiting · phone', () => {
   it('CH-14602 CH-1906 a prospect is a pushed screen with Stage, Email and Call tiles, notes and documents; "‹ Recruiting" and the back gesture pop it', async () => {
     const user = userEvent.setup();
     wrap();
-    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
+    await user.click(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /^Mason Reilly/ }));
     expect(hapticSpy).not.toHaveBeenCalledWith('select');
     const d = within(detail()!);
     expect(detail()!.getAttribute('data-ch-code')).toBe('CH-14602');
@@ -1644,7 +1647,7 @@ describe('Recruiting · phone', () => {
   it('CH-14303 CH-14304 CH-14305 a prospect with nothing yet shows the Stage row and the three empty rows, without the headings that would say it twice', async () => {
     const user = userEvent.setup();
     wrap();
-    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Owen Park/ }));
+    await user.click(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /^Owen Park/ }));
     const d = within(detail()!);
     expect(d.getByRole('button', { name: /Stage\s*Watched/ })).toBeTruthy();
     expect(d.queryByRole('link', { name: /^Email/ })).toBeNull();
@@ -1659,7 +1662,7 @@ describe('Recruiting · phone', () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING, w);
-    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
+    await user.click(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /^Mason Reilly/ }));
     await user.click(within(detail()!).getByRole('button', { name: /Offered/ }));
     const sheet = within(dlg());
     expect(sheet.getByRole('heading', { name: 'Stage' })).toBeTruthy();
@@ -1688,7 +1691,7 @@ describe('Recruiting · phone', () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING, w);
-    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
+    await user.click(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /^Mason Reilly/ }));
     await user.click(within(detail()!).getByRole('button', { name: 'Edit' }));
     await user.type(within(dlg()).getByRole('textbox', { name: 'Hometown' }), ' South');
     await user.click(within(dlg()).getByRole('button', { name: 'Cancel' }));
@@ -1704,7 +1707,7 @@ describe('Recruiting · phone', () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING, w);
-    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
+    await user.click(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /^Mason Reilly/ }));
     await user.click(within(detail()!).getByRole('button', { name: 'Edit' }));
     const sheet = within(dlg());
     expect(sheet.getByRole('heading', { name: 'Prospect' })).toBeTruthy();
@@ -1788,7 +1791,7 @@ describe('Recruiting · phone', () => {
   it('CH-14802 sorted by next step every step shows its plate, an undated one after the dated; a past step is overdue', async () => {
     const w = { ...fakeWrites(), nextStepWrites: true };
     wrap(PREVIEW_RECRUITING_NEXT, w, { sort: 'next' });
-    const plate = (name: string) => within(screen.getByRole('list')).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
+    const plate = (name: string) => within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
     expect(names().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
     expect(plate('Jack Whitfield')?.className).toContain('is-late');
     expect(plate('Jack Whitfield')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');
@@ -1804,7 +1807,7 @@ describe('Recruiting · phone', () => {
     const w = { ...fakeWrites(), nextStepWrites: true };
     for (const sort of ['updated', 'name', 'class'] as const) {
       const r = wrap(PREVIEW_RECRUITING_NEXT, w, { sort });
-      const plate = (name: string) => within(screen.getByRole('list')).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
+      const plate = (name: string) => within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
       expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
       expect(plate('Owen Park')?.className).toContain('is-quiet');
       expect(plate('Caleb Nguyen')?.className).toContain('is-quiet');
@@ -2008,7 +2011,7 @@ describe('Recruiting · Committed is a moment, once (B1)', () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING, w);
-    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
+    await user.click(within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: /^Mason Reilly/ }));
     const d = document.querySelector('section.ch-recm-screen') as HTMLElement;
     // P014 finding #8: Stage is the full-width row; Email and Call are the two actions under it.
     expect(within(d).getByRole('button', { name: /Stage\s*Offered/ })).toBeTruthy();
@@ -2037,7 +2040,7 @@ describe('Recruiting · the recruiting calendar (C2)', () => {
   it('CH-14808 with no division on the team, the coach picks one, kept on this device', async () => {
     const user = userEvent.setup();
     wrap(PREVIEW_RECRUITING_NO_DIVISION, fakeWrites(), null);
-    expect(code('CH-14808')?.textContent).toContain('Recruiting calendar');
+    expect(code('CH-14808')?.textContent).toContain('Choose your division to see today’s contact rules.');
     await user.click(screen.getByRole('button', { name: /Choose your division/ }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'NCAA Division III' }));
     expect(code('CH-14808')?.textContent).toContain('No recruiting calendar in Division III');

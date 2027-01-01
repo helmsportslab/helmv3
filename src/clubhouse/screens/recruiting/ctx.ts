@@ -1,4 +1,4 @@
-import type { ChCalendarLine, ChDivision } from '../../data/recruiting-calendar';
+import type { ChCalendarLine, ChDivision, ChProgramGender } from '../../data/recruiting-calendar';
 import type { ChDraftField, ChProspect, ChSort, ChStage } from '../../data/recruiting-shape';
 import type { ChRecruitingWrites } from './writes';
 
@@ -18,7 +18,7 @@ export interface RecCtx {
   /** "2 visits this month · 1 decision due", or null. */
   nextSummary: string | null;
   /** C2: the recruiting-calendar line for today, the division it reads, and whether the team set it or the coach picks it here. */
-  calendar: { line: ChCalendarLine | null; division: ChDivision | null; fromTeam: boolean; setDivision: (d: ChDivision) => void };
+  calendar: { line: ChCalendarLine | null; division: ChDivision | null; gender: ChProgramGender | null; fromTeam: boolean; setDivision: (d: ChDivision) => void };
   /** A non-blocking hint for Email and Call (Division I's June 15 start), or null. */
   contactHint: (p: ChProspect) => string | null;
   /** B1: the one Committed moment waiting to play, for this prospect, until `endCommitBeat` consumes it. */
@@ -34,6 +34,11 @@ export interface RecCtx {
   setQuery: (q: string) => void;
   stage: ChStage | null;
   setStage: (s: ChStage | null) => void;
+  /** One class year the list is narrowed to, from the Classes card; null shows every class. */
+  classYear: number | null;
+  setClassYear: (y: number | null) => void;
+  /** How many active players finish in each year; absent when the roster could not be read. */
+  leaving: Record<number, number> | undefined;
   /** Counts the stage changes the coach makes (not the kept stage coming back as the page opens): the list swaps on it (CH-14603). */
   stageTurn: number;
   sort: ChSort;
@@ -41,6 +46,10 @@ export interface RecCtx {
   /** The prospect whose panel (desktop) or detail (phone) is open. */
   open: ChProspect | null;
   select: (id: string) => void;
+  /** Opens a prospect from a card over the list: as `select`, and on the desk their panel comes into view. */
+  reveal: (id: string) => void;
+  /** Every next step: the whole list, soonest first. */
+  showSteps: () => void;
   /** Phone: closes the pushed detail. */
   closeDetail: () => void;
   now: Date;
