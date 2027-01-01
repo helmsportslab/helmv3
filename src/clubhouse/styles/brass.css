@@ -1,0 +1,310 @@
+/*
+ * Brass and widget parts, shared by every tab (Nick, 31 Dec 2026: "They need more brass. They need more widgets and
+ * detail"). Values: tokens.css, --ch-brass*. Components: ui/Brass.tsx. Everything here is opt-in: each selector names a
+ * .ch-br- class, so a screen that uses none (shot entry) is drawn exactly as before.
+ *
+ * Brass has five jobs, and only these:
+ *   1. Rank   .ch-br-frame  the one card that leads a screen: a double brass keyline
+ *             .ch-br-rim    the next rank: one brass hairline (everything else keeps the plain card)
+ *   2. Seat   BrassSeat, or Tile's `icon`: the icon that names a widget
+ *   3. Chosen .ch-br-chosen on a key or a day; .ch-br-seg around a Segmented, on paper or on green
+ *   4. Marks  .ch-br-pt (a chart point), .ch-br-pt--key (latest, best), .ch-br-ref (a Tour or par line),
+ *             Spark's end point, Meter's benchmark tick
+ *   5. Figure .ch-br-green on a green surface: its StatFigure's number turns brass
+ * Brass never says good or bad (gains are green, losses amber), and it is never a thick edge down one side of a card.
+ *
+ * Widgets: StatFigure (label, figure, what it is against, trend), Meter, Spark, .ch-br-empty around an EmptyState,
+ * .ch-br-press on the button or link that is itself the card.
+ */
+
+/* ── 1. Rank ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+[data-ui='clubhouse'] .ch-br-rim.ch-br-rim {
+  box-shadow: var(--ch-brass-elevation-rim);
+}
+[data-ui='clubhouse'] .ch-br-frame.ch-br-frame {
+  position: relative;
+  box-shadow: var(--ch-brass-elevation-frame);
+}
+/* The second keyline, 4px in: a scorecard's ruled border. It paints over nothing pressable. */
+[data-ui='clubhouse'] .ch-br-frame::before {
+  content: '';
+  position: absolute;
+  inset: var(--ch-space-1);
+  border: 1px solid var(--ch-brass-rim);
+  border-radius: var(--ch-radius-md);
+  pointer-events: none;
+}
+
+/* A card that opens something: the edge answers the pointer and the finger. */
+[data-ui='clubhouse'] .ch-br-press {
+  transition:
+    box-shadow var(--ch-dur-quick) var(--ch-ease-out),
+    translate var(--ch-dur-press) var(--ch-ease-out);
+}
+@media (hover: hover) {
+  [data-ui='clubhouse'] .ch-br-press.ch-br-press:hover {
+    box-shadow: var(--ch-brass-elevation-hover);
+  }
+}
+[data-ui='clubhouse'] .ch-br-press[data-ch-pressed] {
+  translate: 0 1px;
+}
+@media (hover: hover) {
+  [data-ui='clubhouse'] .ch-br-press:active {
+    translate: 0 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui='clubhouse'] .ch-br-press {
+    transition: none;
+  }
+}
+
+/* ── 2. Seat ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+[data-ui='clubhouse'] .ch-br-seat {
+  /* It grows with the words beside it at large text, to half again its size. */
+  --ch-br-seat-d: 30;
+  --ch-br-seat-i: 16;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: min(calc(var(--ch-br-seat-d) * var(--ch-type-k)), calc(var(--ch-br-seat-d) * 1.5px));
+  aspect-ratio: 1;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
+  color: var(--ch-brass-ink);
+}
+[data-ui='clubhouse'] .ch-br-seat > svg {
+  width: min(calc(var(--ch-br-seat-i) * var(--ch-type-k)), calc(var(--ch-br-seat-i) * 1.5px));
+  height: auto;
+}
+[data-ui='clubhouse'] .ch-br-seat--sm {
+  --ch-br-seat-d: 24;
+  --ch-br-seat-i: 14;
+}
+[data-ui='clubhouse'] .ch-br-seat--lg {
+  --ch-br-seat-d: 44;
+  --ch-br-seat-i: 22;
+  border-radius: var(--ch-radius-md);
+}
+[data-ui='clubhouse'] .ch-br-seat--foil {
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
+}
+[data-ui='clubhouse'] .ch-br-seat--green {
+  background: var(--ch-band-bg);
+  box-shadow: var(--ch-brass-ring-green);
+  color: var(--ch-brass-bright);
+}
+
+/* ── 3. Chosen ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+[data-ui='clubhouse'] .ch-br-chosen.ch-br-chosen {
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
+}
+/* A Segmented inside a .ch-br-seg takes the brass chip: controls.css, which alone draws the toggle. */
+
+/* ── 4. Marks ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* A chart point: 9px, a brass ring on the card's paper. The key one (latest, best) is solid, with a paper ring. */
+[data-ui='clubhouse'] .ch-br-pt {
+  display: block;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ch-brass-mark);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-card-bg);
+}
+[data-ui='clubhouse'] .ch-br-pt--key {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  background: var(--ch-brass-mark);
+  box-shadow: var(--ch-brass-halo);
+}
+/* A reference line in an SVG (Tour, par): dashed, one pixel at any scale. */
+[data-ui='clubhouse'] .ch-br-ref {
+  stroke: var(--ch-brass-mark);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+
+[data-ui='clubhouse'] .ch-br-spark {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin-block: var(--ch-space-2) 0;
+  padding-inline-end: var(--ch-space-2);
+}
+[data-ui='clubhouse'] .ch-br-spark__plot {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+[data-ui='clubhouse'] .ch-br-spark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-ui='clubhouse'] .ch-br-spark__line {
+  fill: none;
+  stroke: var(--ch-action);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+[data-ui='clubhouse'] .ch-br-spark__end {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+[data-ui='clubhouse'] .ch-br-meter {
+  position: relative;
+  display: block;
+  height: 8px;
+  margin-block: var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-sel);
+}
+[data-ui='clubhouse'] .ch-br-meter__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: var(--ch-action);
+}
+[data-ui='clubhouse'] .ch-br-meter__tick {
+  position: absolute;
+  inset-block: calc(-1 * var(--ch-space-1));
+  width: 3px;
+  translate: -50% 0;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-mark);
+  box-shadow: var(--ch-brass-halo);
+}
+
+/* ── 5. Figure ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+[data-ui='clubhouse'] .ch-br-fig {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-ui='clubhouse'] .ch-br-fig__label {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+[data-ui='clubhouse'] .ch-br-fig__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  margin-top: var(--ch-space-1);
+}
+[data-ui='clubhouse'] .ch-br-fig__v {
+  font: var(--ch-type-display);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
+}
+[data-ui='clubhouse'] .ch-br-fig--lg .ch-br-fig__v {
+  font: var(--ch-type-display-xl);
+  letter-spacing: var(--ch-track-20);
+}
+[data-ui='clubhouse'] .ch-br-fig__u {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+[data-ui='clubhouse'] .ch-br-fig__u--tight {
+  margin-inline-start: calc(-1 * var(--ch-space-2));
+}
+/* The chip's first thing is its glyph, so centred it sat its number 2px under the unit beside it. */
+[data-ui='clubhouse'] .ch-br-fig .ch-delta {
+  align-items: baseline;
+}
+[data-ui='clubhouse'] .ch-br-fig__ctx {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+[data-ui='clubhouse'] .ch-br-green {
+  /* The paper mark is 2:1 on green: points, reference lines and ticks take the fill there. */
+  --ch-brass-mark: var(--ch-brass);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-fig__v {
+  color: var(--ch-brass-bright);
+}
+/* A change and a missing figure keep their meaning on green, in the inks made for it. */
+[data-ui='clubhouse'] .ch-br-green .ch-delta {
+  color: var(--ch-on-green-2);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-delta--gain {
+  color: var(--ch-feature-gain);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-delta--loss {
+  color: var(--ch-feature-loss);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-nodata {
+  color: var(--ch-on-green-2);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-pt:not(.ch-br-pt--key) {
+  background: var(--ch-feature-solid);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-fig__label,
+[data-ui='clubhouse'] .ch-br-green .ch-br-fig__u {
+  color: var(--ch-on-green-ink);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-fig__ctx {
+  color: var(--ch-on-green-2);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-spark__line {
+  stroke: var(--ch-on-green-ink);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-meter {
+  background: var(--ch-on-green-rule);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-meter__fill {
+  background: var(--ch-on-green-ink);
+}
+[data-ui='clubhouse'] .ch-br-green .ch-br-meter__tick,
+[data-ui='clubhouse'] .ch-br-green .ch-br-pt--key {
+  background: var(--ch-brass);
+  box-shadow: none;
+}
+
+/* A drawn empty state: its icon sits in the brass seat, whichever of the three ways EmptyState draws it. */
+[data-ui='clubhouse'] .ch-br-empty :is(.ch-es__tile.ch-es__tile, .ch-es--section .ch-es__glyph, .ch-empty .ch-empty__icon) {
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
+  color: var(--ch-brass-ink);
+}
+
+/* A Tile's brass seat sits before its title and stays beside it: a long title wraps next to the seat, and what closes the
+   head (its meta, its key) drops to a line of its own only when the title would be left with less than nine ems. */
+[data-ui='clubhouse'] .ch-tile__head > .ch-br-seat {
+  margin-inline-end: var(--ch-space-1);
+}
+[data-ui='clubhouse'] .ch-tile__head.ch-tile__head:has(> .ch-br-seat) {
+  row-gap: var(--ch-space-2);
+  padding-block: var(--ch-space-2);
+}
+[data-ui='clubhouse'] main .ch-tile .ch-br-seat + .ch-tile__title.ch-tile__title {
+  flex: 1 1 9em;
+}
+
+@media (forced-colors: active) {
+  [data-ui='clubhouse'] .ch-br-meter,
+  [data-ui='clubhouse'] .ch-br-seat {
+    border: 1px solid CanvasText;
+  }
+  [data-ui='clubhouse'] .ch-br-meter__fill,
+  [data-ui='clubhouse'] .ch-br-meter__tick,
+  [data-ui='clubhouse'] .ch-br-pt--key {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
