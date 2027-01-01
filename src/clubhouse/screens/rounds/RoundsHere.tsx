@@ -14,10 +14,12 @@ import { haptic } from '../../lib/haptics';
 import { chFade, chTween } from '../../lib/motion';
 import { plural } from '../../lib/plural';
 import { useChMotionMode } from '../../lib/reduced-motion';
+import { useChPhone } from '../../lib/use-phone';
 import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { NoData } from '../../ui/NoData';
 import { ScorePlate } from './frame/ScorePlate';
 import { TYPE_LABEL } from './labels';
 import { PieceCard } from './PieceCard';
@@ -29,26 +31,46 @@ import { flowGeometry } from './RoundZones';
  */
 
 /** "Tournament" over "Blue tees, 34 putts": what the round was, then what it was played on, and "Not counted" when no figure reads it. */
-function wordsOf(r: ChLibraryRound): { first: string; rest: string } {
+function wordsOf(r: ChLibraryRound, desk: boolean): { first: string; rest: string } {
   const facts = [
     r.type ? TYPE_LABEL[r.type] : null,
     r.tee,
     r.holes === 18 && (r.type || r.tee) ? null : `${r.holes} holes`,
-    r.putts == null ? null : plural(r.putts, 'putt'),
+    // On a desk the putts have a column of their own.
+    desk || r.putts == null ? null : plural(r.putts, 'putt'),
     // Practice counts in this page's average, so only a round left out of every figure says so.
     r.countable ? null : 'Not counted',
   ].filter((x): x is string => !!x);
   return { first: facts[0]!, rest: facts.slice(1).join(', ') };
 }
 
-function RowFace({ r }: { r: ChLibraryRound }) {
-  const { first, rest } = wordsOf(r);
+/** The desk's own columns: each a heading, and what a round has under it. */
+const COLUMNS: ReadonlyArray<{ key: string; label: string; of: (r: ChLibraryRound) => string | null }> = [
+  { key: 'nines', label: 'Out, in', of: (r) => (r.holes === 18 && r.out != null && r.inn != null ? `${r.out}, ${r.inn}` : null) },
+  { key: 'fairways', label: 'Fairways', of: (r) => (r.fairways ? `${r.fairways.hit} of ${r.fairways.of}` : null) },
+  { key: 'greens', label: 'Greens', of: (r) => (r.greens ? `${r.greens.hit} of ${r.greens.of}` : null) },
+  { key: 'putts', label: 'Putts', of: (r) => (r.putts == null ? null : String(r.putts)) },
+];
+
+function RowFace({ r, desk, best }: { r: ChLibraryRound; desk: boolean; best: boolean }) {
+  const { first, rest } = wordsOf(r, desk);
   return (
     <>
       <span className="ch-ch-row__d ch-num">{shortDate(r.date)}</span>{' '}
       <span className="ch-ch-row__w">
-        <b>{first}</b> {rest && <span className="ch-num">{rest}</span>}
+        <b>
+          {first}{' '}
+          {best && <em className="ch-ch-row__best">Best</em>}
+        </b>{' '}
+        {rest && <span className="ch-num">{rest}</span>}
       </span>{' '}
+      {desk &&
+        COLUMNS.map((c) => (
+          <span key={c.key} className={`ch-ch-row__c ch-num is-${c.key}`}>
+            <span className="ch-sr-only">{c.label}</span>{' '}
+            {c.of(r) ?? <NoData label="not recorded" />}{' '}
+          </span>
+        ))}
       <b className="ch-ch-row__s ch-num">{r.score}</b> {r.toPar != null && <ScorePlate toPar={r.toPar} text={formatToPar(r.toPar)} label={toParWords(r.toPar)} />}
     </>
   );
@@ -59,6 +81,10 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
   const [picked, setPicked] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const mode = useChMotionMode();
+  const desk = !useChPhone();
+  const full = rounds.filter((r) => r.holes === 18 && r.countable);
+  // Two rounds or more: an only round is not a best.
+  const bestId = full.length >= 2 ? full.reduce((a, r) => (r.score < a.score ? r : a)).id : null;
   const press = usePressPrefetch();
   const canCompare = Object.keys(cards).length >= 2;
   const toggle = (id: string) => {
@@ -88,6 +114,18 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
           ) : undefined
         }
       >
+        {desk && (
+          <div className={`ch-ch-row ch-ch-rowhead${comparing ? ' is-comparing' : ''}`} aria-hidden="true">
+            <span className="ch-ch-row__d">Date</span>
+            <span className="ch-ch-row__w">Round</span>
+            {COLUMNS.map((c) => (
+              <span key={c.key} className={`ch-ch-row__c is-${c.key}`}>
+                {c.label}
+              </span>
+            ))}
+            <span className="ch-ch-row__e">Score</span>
+          </div>
+        )}
         <ul className="ch-ch-rows">
           {rounds.map((r) => {
             if (!comparing) {
@@ -95,7 +133,7 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
               return (
                 <li key={r.id}>
                   <Link data-ctl="CTL-P011-047" data-rf-row="" prefetch={false} className="ch-ch-row" href={href} {...press(href)}>
-                    <RowFace r={r} />
+                    <RowFace r={r} desk={desk} best={r.id === bestId} />
                   </Link>
                 </li>
               );
@@ -118,7 +156,7 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
                   <span className="ch-cmp-row__c" aria-hidden="true">
                     {on && <Icon icon={Check} size={14} />}
                   </span>
-                  <RowFace r={r} />
+                  <RowFace r={r} desk={desk} best={r.id === bestId} />
                   {why && <span className="ch-cmp-row__y">Can’t compare: {why}</span>}
                 </button>
               </li>

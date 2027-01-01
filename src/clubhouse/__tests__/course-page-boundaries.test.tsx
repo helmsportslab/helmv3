@@ -38,7 +38,9 @@ const row = (id: string, total: number, date: string): ChCourseListRow => ({
   holes_played: 18, total_score: total, score_to_par: total - 72, front_nine: 36, back_nine: total - 36, total_putts: 31, total_gir: null, total_gir_possible: null, total_fairways_hit: null, total_fairways: null, notes: null,
 });
 const history = () => {
-  const res = toCourseHistory({ rawKey: '0b3c6a1e-1111-4222-8333-944455556666', list: [row('a', 76, '2026-10-03'), row('b', 70, '2026-03-14')], holes: new Map(), library: { name: 'Finley', city: 'Chapel Hill', state: 'NC' }, coachNote: null, window: 'all', seasonStart: '2026-08-01', who: null });
+  const res = toCourseHistory({ rawKey: '0b3c6a1e-1111-4222-8333-944455556666', list: [row('a', 76, '2026-10-03'), row('b', 70, '2026-03-14'),
+    // A round elsewhere, so How it plays has something to say and the page draws it.
+    { ...row('c', 74, '2026-04-02'), course_id: null, course_name: 'Hope Valley' }], holes: new Map(), library: { name: 'Finley', city: 'Chapel Hill', state: 'NC' }, coachNote: null, window: 'all', seasonStart: '2026-08-01', who: null });
   if (res.kind !== 'ok') throw new Error('fixture');
   return res.data;
 };

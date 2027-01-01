@@ -12,6 +12,8 @@ import { useChPhone } from '../../lib/use-phone';
 import { Icon } from '../../ui/Icon';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Segmented } from '../../ui/Segmented';
+import { scoreMix } from '../../data/course-insights';
+import { MixBar, mixWords } from './CourseCosts';
 import { FadeNum, SwapFade, Travel } from './course-motion';
 import { PieceCard } from './PieceCard';
 
@@ -54,7 +56,8 @@ export function holeFacts(h: ChCourseHole): { label: string; value: string }[] {
   return out;
 }
 
-const PILLS_MAX = 8;
+/** Past scores shown before "All": one row on the phone, two on a desk. */
+const PILLS = { phone: 8, desk: 16 } as const;
 
 /** A nine-hole course: holes 10 to 18 have no par and no play here, so only the front nine is drawn. */
 export function shownHoles(holes: readonly ChCourseHole[]): readonly ChCourseHole[] {
@@ -137,7 +140,8 @@ export function HoleMap({ holes, selected, onSelect, coverage, sample, who = nul
 
 function HoleDetail({ hole, steady, all, onAll }: { hole: ChCourseHole; /** Some hole here has its facts, so every hole keeps their room. */ steady: boolean; all: boolean; onAll: () => void }) {
   const { stats: s } = hole;
-  const plays = all ? hole.plays : hole.plays.slice(0, PILLS_MAX);
+  const most = useChPhone() ? PILLS.phone : PILLS.desk;
+  const plays = all ? hole.plays : hole.plays.slice(0, most);
   const facts = holeFacts(hole);
   return (
     <div className={`ch-hmap-d${steady ? ' is-steady' : ''}`}>
@@ -152,6 +156,12 @@ function HoleDetail({ hole, steady, all, onAll }: { hole: ChCourseHole; /** Some
           </b>{' '}
           <span>{s.n === 1 ? 'played once' : s.state === 'early' ? `early read, ${s.n} times` : `average to par, ${s.n} times`}</span>
         </p>
+      )}
+      {s.n >= 2 && (
+        <div className="ch-hmap-d__mix">
+          <MixBar mix={scoreMix(hole.plays)} />
+          <span className="ch-num" aria-hidden="true">{mixWords(scoreMix(hole.plays))}</span>
+        </div>
       )}
       {facts.length > 0 && (
         <dl className="ch-hmap-d__f">
@@ -176,7 +186,7 @@ function HoleDetail({ hole, steady, all, onAll }: { hole: ChCourseHole; /** Some
                 </span>
               </Link>
             ))}
-            {!all && hole.plays.length > PILLS_MAX && (
+            {!all && hole.plays.length > most && (
               <button data-ctl="CTL-P011-031" type="button" className="ch-hmap-d__all" onClick={onAll}>
                 All {hole.plays.length}
               </button>

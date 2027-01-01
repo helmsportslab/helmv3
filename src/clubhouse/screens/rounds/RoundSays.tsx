@@ -97,6 +97,11 @@ const commas = (s: string) => s.replaceAll(' · ', ', ');
 function SaysTile({ f }: { f: ChSaysFigure }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  // The player's usual stands on its own line, by the brass mark that means it on a round.
+  const facts = f.caption.split(' · ');
+  const from = facts.findIndex((x) => /^usually\b/i.test(x));
+  const said = from < 0 ? facts : facts.slice(0, from);
+  const usual = from < 0 ? null : facts.slice(from).join(', ');
   return (
     <figure className="ch-says__tile">
       <figcaption>
@@ -104,7 +109,13 @@ function SaysTile({ f }: { f: ChSaysFigure }) {
         <span className="ch-says__value">
           <span className="ch-num">{f.value ?? <NoData label={f.missing ?? 'None'} />}</span>
         </span>
-        <span className="ch-says__cap">{commas(f.caption)}</span>
+        {said.length > 0 && <span className="ch-says__cap">{commas(said.join(' · '))}</span>}
+        {usual && (
+          <span className="ch-says__usual ch-num">
+            <i aria-hidden="true" />{' '}
+            {usual.charAt(0).toUpperCase() + usual.slice(1)}
+          </span>
+        )}
       </figcaption>
       <button data-ctl="CTL-P011-043" type="button" className="ch-says__info" aria-label={`About ${lowerFirst(f.label)}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
         <Icon icon={Info} size={18} />

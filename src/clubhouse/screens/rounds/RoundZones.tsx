@@ -6,7 +6,8 @@ import type { ChReviewHole } from '../../data/round-review-shape';
 import { NoData } from '../../ui/NoData';
 import { plural, pluralWord } from '../../lib/plural';
 import { HoleDrawing } from './HoleDrawing';
-import { puttBands, puttSplit, trail } from './round-insights';
+import { FeetLane, GreenMissMap } from './RoundMarks';
+import { firstPutts, greenMisses, puttBands, puttSplit, teeMisses, trail } from './round-insights';
 
 export { flowGeometry, flowKeyStep, flowValueText } from './flow-math';
 export { ScoreFlow, type FlowTurning } from './RoundLine';
@@ -57,6 +58,7 @@ export function TeeToGreen({ holes }: { holes: ChReviewHole[] }) {
           Doesn’t apply
         </span>
       </p>
+      <GreenMissMap tee={teeMisses(holes)} green={greenMisses(holes)} />
     </div>
   );
 }
@@ -101,6 +103,12 @@ export function PuttingViz({ holes }: { holes: ChReviewHole[] }) {
         <section className="ch-rzb">
           <h3>First putts by length</h3>
           <p>Putts holed out of the putts hit first on each green.</p>
+          <FeetLane
+            marks={firstPutts(holes).map((p) => {
+              const three = (holes.find((h) => h.n === p.hole)?.putts ?? 0) >= 3;
+              return { hole: p.hole, feet: p.feet, kind: p.made ? ('made' as const) : three ? ('three' as const) : ('missed' as const), words: `${p.feet} ft, ${p.made ? 'holed' : three ? 'three putts' : 'missed'}` };
+            })}
+          />
           <div className="ch-rzrows">
             {bands.map((b) => (
               <div key={b.label} className="ch-rzrow">
