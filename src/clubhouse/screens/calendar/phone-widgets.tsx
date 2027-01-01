@@ -117,18 +117,18 @@ export function FreeNext({ at, known, of, today, onNew }: { at: { date: string; 
   const clock = useChClock();
   const day = at && (at.date === addDays(today, 1) ? 'Tomorrow' : shortDay(at.date));
   return (
-    <section className="ch-pw ch-pw--free" aria-label="When everyone is free">
+    <section className="ch-pw ch-pw--free" aria-label="Next open time">
       <span className="ch-pw__seat" aria-hidden="true">
         <Icon icon={UsersRound} size={19} />
       </span>
       <div>
-        <h3>{at ? 'Everyone is free' : 'No free two hours in the next 7 days'}</h3>
+        <h3>{at ? 'Next open time' : 'No open two hours in the next 7 days'}</h3>
         {at && (
           <p className="ch-pw__fig ch-num">
             <b>{day}</b> {fmtHour(at.from, false, clock)} to {fmtHour(at.to, true, clock)}
           </p>
         )}
-        <p className="ch-pw__sub ch-num">{known >= of ? `Checked against all ${of} players’ classes` : `Classes are saved for ${known} of ${of} players`}</p>
+        <p className="ch-pw__sub ch-num">{known >= of ? `Nobody has a class or an event, all ${of} players checked` : known ? `Nobody is busy. Classes are saved for ${known} of ${of} players` : 'No team events. No class schedules saved yet'}</p>
       </div>
       {at && (
         <button type="button" data-ctl="CTL-P006-241" className="ch-pw__go" aria-label={`New event, ${day}, ${fmtHour(at.from, true, clock)}`} onClick={() => onNew(at.date, [at.from, at.to])}>

@@ -16,7 +16,7 @@ import { WeekStrip, type WeekStripDay } from '../../ui/WeekStrip';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
-import { useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
+import { chMotionModeNow, useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
 import { claimTouch } from '../../lib/touch-claim';
 import type { PeekLift } from '../../ui/Peek';
 import { DayTimeline, flipFrom, holdCardStill, rectsOf, usePhoneDayDrag } from './day-timeline';
@@ -248,9 +248,17 @@ export function CalendarPhone({
   // Everyone on the team, whatever players the page shows.
   const free = useMemo(() => (canFree ? nextFree(data.events, data.people.map((p) => p.id), now.date, light) : null), [canFree, data.events, data.people, now.date, light]);
   const compCard = comp && <NextComp next={comp} coach={coach} onOpen={onOpen} />;
+  // A bar turns the page to its day, and the day stands at the top: bring it into view.
+  const toDay = (d: string) => {
+    if (d !== anchor) {
+      haptic('select');
+      onView('day', d);
+    }
+    window.scrollTo({ top: 0, behavior: chMotionModeNow() === 'full' ? 'smooth' : 'instant' });
+  };
   const under = (
     <div className="ch-calm-under">
-      {week && (week.now.n > 0 || week.now.classes > 0) && <WeekHours week={week.now} last={week.last} chosen={anchor} now={now} coach={coach} onDay={(d) => d !== anchor && (haptic('select'), onView('day', d))} />}
+      {week && (week.now.n > 0 || week.now.classes > 0) && <WeekHours week={week.now} last={week.last} chosen={anchor} now={now} coach={coach} onDay={toDay} />}
       {compCard}
       {canFree && data.classTerms && <FreeNext at={free} known={data.people.filter((p) => !noScheduleOn(data.classTerms![p.id], free?.date ?? now.date)).length} of={data.people.length} today={now.date} onNew={onNew} />}
     </div>

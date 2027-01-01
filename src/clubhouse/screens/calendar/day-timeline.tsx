@@ -208,6 +208,8 @@ export function usePhoneDayDrag(opts: {
   /** Adjust time, waiting for its peek to leave. */
   const waiting = useRef(0);
   /** Block rects taken just before the fold (M11), for the list rows to spring from; and the FLIPs in flight. */
+  /** Where the page stood when the list unfolded into hours. */
+  const liftY = useRef<number | null>(null);
   const foldFrom = useRef<Map<string, DOMRect> | null>(null);
   const flips = useRef<Animation[]>([]);
   /** Adjust time on its way in: where the event's row and the day's other rows stood in the list. */
@@ -459,6 +461,7 @@ export function usePhoneDayDrag(opts: {
     const rows = live.current.reduced ? null : rectsOf(live.current.root.current, '.ch-calm-page:not(.is-side) li[data-ev-id]');
     const slot = el.getBoundingClientRect().top + (s.e.start! - boundsRef.current.from) * PHONE_HH;
     const want = s.y - s.grabPx;
+    liftY.current = window.scrollY;
     if (Math.abs(slot - want) > 0.5) window.scrollBy(0, slot - want);
     place();
     // M6: the day's other rows spring from their list rects to their blocks, the list fading out beneath (CSS). The
@@ -510,6 +513,14 @@ export function usePhoneDayDrag(opts: {
       if (row) chFocusQuietly(row);
     };
   }, [adjusting]);
+
+  // The hours scrolled the page to put the event under the finger. Folded, the list stands where it was picked up: with
+  // the cards under the day the page is long enough to stay down there, past the event just dropped.
+  useLayoutEffect(() => {
+    if (drag || liftY.current == null) return;
+    window.scrollTo(0, liftY.current);
+    liftY.current = null;
+  }, [drag]);
 
   // M11: after the fold, the list's rows spring from the blocks they were; a new hold stops it.
   useLayoutEffect(() => {
