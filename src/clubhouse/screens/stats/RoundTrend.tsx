@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { EmptyState } from '../../ui/States';
 import { gappedPath } from '../../lib/chart';
-import { formatSigned } from '../../lib/format';
+import { changeTone, formatSigned } from '../../lib/format';
 import { needsText } from '../../lib/stats-signal';
 import { sgBaseline, type ChSgTour } from '../../lib/sg';
 import { useChartPin } from '../../lib/use-chart-pin';
@@ -94,6 +94,9 @@ export function RoundTrend({
   const href = pin.pinned != null && openHref ? openHref(rounds[pin.pinned]!.id) : null;
   const last = known.length ? rounds.map((r, i) => (r.value == null ? -1 : i)).filter((i) => i >= 0).pop()! : -1;
 
+  // The best round of a strokes gained trend, marked in brass once there is a choice of rounds.
+  const best = kind === 'sg' ? rounds.findIndex((r) => r.value === Math.max(...values)) : -1;
+
   return (
     <div
       className="ch-sv-rt"
@@ -128,11 +131,13 @@ export function RoundTrend({
         {ref != null && (
           <g>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(ref)} y2={y(ref)} className="ch-sv-rt__ref" />
-            <text x={W - PAD.r} y={y(ref) - 4} textAnchor="end" className="ch-sv-rt__t">
-              {kind === 'score' ? `Par ${Math.round(ref)}` : sgBaseline(tour).zero}
-            </text>
           </g>
         )}
+        {/* Strokes gained hangs each round from the Tour line, so how far and which way reads before the scale does. */}
+        {kind === 'sg' &&
+          rounds.map((r, i) =>
+            r.value == null ? null : <line key={r.id} x1={x(i)} x2={x(i)} y1={y(0)} y2={y(r.value)} className={`ch-sv-rt__stem is-${changeTone(r.value, false, 1).replace('is-', '')}`} />,
+          )}
         {pin.active != null && <line x1={x(pin.active)} x2={x(pin.active)} y1={PAD.t - 4} y2={H - PAD.b} className="ch-sv-rt__guide" />}
         <path d={gappedPath(means, x, y)} className="ch-sv-rt__mean" fill="none" pathLength={1} data-ch-draw={firstView != null ? '' : undefined} />
         {rounds.map((r, i) =>
@@ -141,8 +146,8 @@ export function RoundTrend({
               key={r.id}
               cx={x(i)}
               cy={y(r.value)}
-              r={i === pin.active ? 5 : i === last ? 3.6 : 3}
-              className={'ch-sv-rt__dot' + (hollow ? ' is-hollow' : '') + (i === pin.active ? ' is-active' : '') + (i === pin.pinned ? ' is-pinned' : '')}
+              r={i === pin.active ? 5 : i === last || i === best ? 3.6 : 3}
+              className={'ch-sv-rt__dot' + (hollow ? ' is-hollow' : '') + (i === best ? ' is-best' : '') + (i === pin.active ? ' is-active' : '') + (i === pin.pinned ? ' is-pinned' : '')}
               data-ch-draw-at={firstView != null ? slots[i] : undefined}
             />
           ),
@@ -150,11 +155,11 @@ export function RoundTrend({
         <text x={PAD.l} y={H - 6} className="ch-sv-rt__t">
           {rounds[0]!.label}
         </text>
-        {kind === 'score' && (
-          <text x={PAD.l + plotW / 2} y={H - 6} textAnchor="middle" className="ch-sv-rt__t">
-            ↑ Lower is better
-          </text>
-        )}
+        {/* What the dashed line is, said between the dates: below the plot, where no round can ever be drawn over it. */}
+        <text x={PAD.l + plotW / 2} y={H - 6} textAnchor="middle" className="ch-sv-rt__t">
+          {ref != null && <tspan className="ch-sv-rt__key">- - </tspan>}
+          {kind === 'score' ? `${ref == null ? '' : `Par ${Math.round(ref)}  `}↑ Lower is better` : sgBaseline(tour).zero}
+        </text>
         <text x={W - PAD.r} y={H - 6} textAnchor="end" className="ch-sv-rt__t">
           {rounds[n - 1]!.label}
         </text>

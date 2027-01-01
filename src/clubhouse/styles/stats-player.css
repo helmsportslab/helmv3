@@ -308,13 +308,112 @@
   @container (min-width:440px) {
     & .ch-sv-rt__t { transform:scale(.72); transform-box:fill-box; transform-origin:center; }
   }
+  /* Strokes gained. The green card's second half: the parts behind the figure, ruled off in brass. */
+  & .ch-shs-d-sheet .ch-shs-d-hero { box-shadow:var(--ch-brass-elevation-green); }
+  & .ch-shp-hfacts {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:var(--ch-space-3);
+    flex:1 1 100%;
+    margin-top:var(--ch-space-3);
+    padding-top:var(--ch-space-3);
+    border-top:1px solid var(--ch-brass-rim-on-green);
+  }
+  & .ch-shp-rfacts {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:var(--ch-space-3);
+    margin-top:auto;
+    padding-top:var(--ch-space-3);
+    border-top:1px solid var(--ch-player-edge);
+  }
+  & .ch-shp-rfacts .ch-br-fig__ctx { color:var(--ch-player-text); }
+  & .ch-shs-ah .ch-br-seat--wash { --ch-panel-head-accent:var(--ch-brass-ink); }
+  & .ch-shs-card.ch-br-rim { box-shadow:var(--ch-brass-elevation-rim); }
+  & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shp-rfacts) { display:flex; flex-direction:column; }
+
+  /* By part: one thick bar a part from the brass Tour line. An early read stays untoned, a pale bar with an ink edge. */
+  & .ch-shs-drow .ch-shs-rail {
+    height:20px;
+    overflow:visible;
+    border-radius:var(--ch-radius-sample);
+    background:var(--ch-player-tint);
+  }
+  & .ch-shs-drow .ch-shs-rail > .ch-shs-bar { top:3px; bottom:3px; border-radius:var(--ch-radius-sample); -webkit-mask:none; mask:none; }
+  & .ch-shs-drow .ch-shs-rail > .ch-shs-bar.is-early { background:var(--ch-player-paper); box-shadow:inset 0 0 0 2px var(--ch-player-muted); }
+  & .ch-shs-drow .ch-shs-rail > .ch-shs-fill-loss { background:var(--ch-chart-loss); }
+  & .ch-shs-d-hero__fig .ch-nodata { color:var(--ch-player-soft); opacity:1; }
+  & .ch-shs-drow .ch-shs-zero { width:2px; background:var(--ch-brass-mark); }
+  & .ch-shs-drow .ch-shs-rail > .ch-shs-whisk { bottom:auto; -webkit-mask:none; mask:none; }
+  & .ch-shs-drow .ch-shp-team { position:absolute; inset-block:0; width:2px; translate:-50% 0; background:var(--ch-player-ink); -webkit-mask:none; mask:none; }
+  & .ch-shs-drow .ch-shp-was { bottom:auto; }
+  & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shp-legend) { display:flex; flex-direction:column; }
+  & .ch-shp-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:var(--ch-space-1) var(--ch-space-4);
+    list-style:none;
+    margin:auto 0 0;
+    padding:var(--ch-space-3) 0 var(--ch-space-1);
+    border-top:1px solid var(--ch-player-edge);
+    font:var(--ch-type-footnote);
+    color:var(--ch-player-text);
+  }
+  & .ch-shp-legend li { display:flex; align-items:center; gap:var(--ch-space-2); }
+  & .ch-shp-legend .is-zero { width:2px; height:14px; background:var(--ch-brass-mark); }
+  & .ch-shp-legend .is-team { width:2px; height:14px; background:var(--ch-player-ink); }
+
+  /* Open a part: what to look at inside it, under its own hairline. */
+  & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shs-rlist .ch-shs-rrow.is-part) { display:flex; flex-direction:column; }
+  & .ch-shs-rlist:has(.ch-shs-rrow.is-part) { flex:1; display:grid; }
+  & .ch-shs-rrow.is-part { height:100%; padding-block:var(--ch-space-3); row-gap:var(--ch-space-2); align-content:center; }
+  & .ch-shs-rrow.is-part .c em { margin-inline-start:var(--ch-space-2); font:var(--ch-type-footnote); font-weight:var(--ch-fw-600); color:var(--ch-brass-ink); }
+  & .ch-shp-ev {
+    grid-column:2 / -1;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 var(--ch-space-4);
+    padding-top:var(--ch-space-2);
+    border-top:1px dashed var(--ch-brass-rim);
+    font:var(--ch-type-subhead);
+    color:var(--ch-player-text);
+    text-align:start;
+  }
+  & .ch-shp-ev > span > span { white-space:nowrap; }
+  & .ch-shp-ev b { font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
+
+  /* By round: each round hangs from the Tour line; the best one is brass. */
+  & .ch-sv-rt__ref { stroke:var(--ch-brass-mark); }
+  & .ch-sv-rt__key { fill:var(--ch-brass-mark); }
+  & .ch-sv-rt__stem { stroke:var(--ch-player-muted); stroke-width:2; }
+  & .ch-sv-rt__stem.is-gain { stroke:var(--ch-player-action); }
+  & .ch-sv-rt__stem.is-loss { stroke:var(--ch-chart-loss); }
+  & .ch-sv-rt__mean { stroke:var(--ch-player-muted); }
+  & .ch-sv-rt__dot.is-best { fill:var(--ch-brass-mark); stroke:var(--ch-player-paper); }
+  & .ch-shp-how {
+    display:grid;
+    gap:var(--ch-space-4);
+    margin:0;
+    padding-top:var(--ch-space-1);
+  }
+  & .ch-shp-how dt { font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
+  & .ch-shp-how dd { margin:var(--ch-space-1) 0 0; font:var(--ch-type-subhead); color:var(--ch-player-text); text-wrap:pretty; }
+  & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shp-parts) { display:flex; flex-direction:column; }
   & .ch-shp-parts {
+    --ch-shp-seat-w:min(calc(28 * var(--ch-type-k)),42px);
+    flex:1;
+    display:grid;
+    grid-template-rows:repeat(4,1fr) auto;
     list-style:none;
     margin:0 0 var(--ch-space-2);
     padding:0;
   }
-  & .ch-shp-parts li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); align-items:center; gap:var(--ch-space-4); min-height:64px; padding-block:var(--ch-space-2); }
+  & .ch-shp-parts li { display:grid; grid-template-columns:var(--ch-shp-seat-w) minmax(0,1fr) minmax(0,1.4fr); align-items:center; gap:var(--ch-space-4); min-height:64px; padding-block:var(--ch-space-2); }
   & .ch-shp-parts li + li { border-top:1px solid var(--ch-player-edge); }
+  & .ch-shp-parts .is-key { min-height:0; font:var(--ch-type-footnote); color:var(--ch-player-text); }
+  & .ch-shp-parts .is-key > span { grid-column:3; grid-row:1; }
+  & .ch-shp-parts .is-key > :last-child { text-align:end; }
+  & .ch-shp-parts li + li.is-key { border-top:0; }
   & .ch-shp-parts b { display:block; font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
   & .ch-shp-parts small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-text); }
   & .ch-shp-parts .ch-shp-signed { min-height:48px; height:48px; background-image:linear-gradient(var(--ch-player-muted),var(--ch-player-muted)); }
@@ -342,7 +441,12 @@
     & .ch-shs-card.ch-shs-skel-card.ch-shs-feature { background-position:460px 0, 0 0; }
     & .ch-shs-card.ch-shs-feature.ch-shs-sum:has(.ch-shs-trend[open]) > .ch-shs-trend { grid-row:1 / span 6; }
     & .ch-shs-card.ch-shs-feature.ch-shs-sum:has(.ch-shs-trend[open]) > .ch-shp-facts { grid-column:1; }
-    & .ch-shs-dfull__body > .ch-shs-d-hero, & .ch-shs-dfull__body > .ch-shs-card:last-child:has(> .ch-shs-how-t) { grid-column:1 / -1; }
+    & .ch-shs-dfull__body > .ch-shs-d-hero, & .ch-shs-dfull__body > .ch-shs-card:last-child:has(> .ch-shp-how) { grid-column:1 / -1; }
+    & .ch-shs-rlist:has(.ch-shs-rrow.is-part) { grid-auto-rows:1fr; }
+    & .ch-shp-how { grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ch-space-6); }
+    & .ch-shs-dfull__body > .ch-shs-d-hero:has(> .ch-shp-hfacts) { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr); column-gap:var(--ch-space-4); }
+    & .ch-shs-d-hero:has(> .ch-shp-hfacts) > :is(.ch-shs-d-hero__gauge,.ch-shs-d-hero__chips) { grid-column:1 / 3; }
+    & .ch-shs-d-hero > .ch-shp-hfacts { grid-column:3; grid-row:1 / span 3; align-self:stretch; align-content:center; margin:0; padding:0 0 0 var(--ch-space-6); border-top:0; border-inline-start:1px solid var(--ch-brass-rim-on-green); }
     /* Two cards side by side end on one line. */
     & .ch-shs-dfull__body > .ch-shs-card:not(:has(.ch-shs-history)), & .ch-shs-dfull .ch-gm.is-detail :is(.ch-shs-card,.ch-gm-p) { align-self:stretch; }
     & .ch-shp-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -362,12 +466,23 @@
     & .ch-shp-par .ch-shp-axis { min-height:28px; }
     & .ch-shp-par .is-key { padding:0; }
     & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
-    & .ch-shp-parts li { grid-template-columns:minmax(0,1fr); }
+    & .ch-shp-parts li { grid-template-columns:var(--ch-shp-seat-w) minmax(0,1fr); }
+    & .ch-shp-parts .ch-shp-signed { grid-column:1 / -1; }
+    & .ch-shp-parts .is-key { grid-template-columns:minmax(0,1fr); }
+    & .ch-shs-drow { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shs-drow .ch-shs-rail { grid-column:1 / -1; grid-row:2; }
+    & .ch-shs-scale { grid-template-columns:minmax(0,1fr); }
+    & .ch-shs-scale > span:empty { display:none; }
+    & .ch-shp-parts .is-key > span { grid-column:1; }
+    & .ch-shp-ev { grid-template-columns:minmax(0,1fr); }
+    & :is(.ch-shp-hfacts,.ch-shp-rfacts) { grid-template-columns:minmax(0,1fr); }
     & .ch-shs-outcomes dl { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:var(--ch-space-2); }
     & .ch-shs-glance { grid-template-columns:minmax(0,1fr); }
     & .ch-shs-glance > * { grid-column:1; }
   }
   @media (max-width:650px) {
+    & .ch-shp-ev > span > span { display:block; }
+    & .ch-shp-parts li { grid-template-columns:var(--ch-shp-seat-w) minmax(0,1.55fr) minmax(0,1fr); gap:var(--ch-space-3); }
     & .ch-shp-holes li { grid-template-columns:auto minmax(0,1fr) auto; }
     & .ch-shp-holes .ch-shp-meter { display:none; }
     & .ch-shp-par li { grid-template-columns:5.5em minmax(0,1fr) 5em; gap:var(--ch-space-3); }

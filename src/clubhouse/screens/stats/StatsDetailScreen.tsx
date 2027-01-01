@@ -111,7 +111,7 @@ function DetailSkeleton() {
  * The first block of every detail, on the page, not in a card: the figure (500 40/1), its caption, then its chips.
  * A summary card and its hero read one value (one source per figure).
  */
-export function DetailHero({ figure, unit, caption, chips, gauge }: { figure: ReactNode; unit?: string; caption: ReactNode; chips?: ReactNode; /** The figure drawn against its reference (decorative; the figure says it). */ gauge?: ReactNode }) {
+export function DetailHero({ figure, unit, caption, chips, gauge, facts }: { figure: ReactNode; unit?: string; caption: ReactNode; chips?: ReactNode; /** The figure drawn against its reference (decorative; the figure says it). */ gauge?: ReactNode; /** What stands beside the figure on a desk and under it on a phone. */ facts?: ReactNode }) {
   return (
     <div className="ch-shs-d-hero">
       <span className="ch-shs-d-hero__fig">
@@ -121,6 +121,7 @@ export function DetailHero({ figure, unit, caption, chips, gauge }: { figure: Re
       <p className="ch-shs-d-hero__cap">{caption}</p>
       {gauge && <div className="ch-shs-d-hero__gauge" aria-hidden="true">{gauge}</div>}
       {chips && <div className="ch-shs-d-hero__chips">{chips}</div>}
+      {facts && <div className="ch-shp-hfacts ch-br-green">{facts}</div>}
     </div>
   );
 }
