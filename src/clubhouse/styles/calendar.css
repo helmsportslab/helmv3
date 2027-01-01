@@ -7312,6 +7312,11 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 
 /* ---- The List with its weeks, its dates and its replies (1 Jan 2027) ----
    Brass is the shared one (styles/brass.css): today's leaf, a competition's seat and its day in the week's strip. */
+/* Two small sizes that stay in step with a box of fixed size: the strip's letters and the leaf's month. */
+.ch-ag {
+  --ch-type-ag-strip: min(calc(12 * var(--ch-type-k)), 15px);
+  --ch-type-ag-month: calc(13 * var(--ch-type-k));
+}
 .ch-ag__seat {
   display: inline-grid;
   flex: none;
@@ -7360,7 +7365,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 .ch-ag__load i.is-none { background: var(--ch-border-hairline); }
 .ch-ag__load .is-past i:not(.is-none) { background: color-mix(in srgb, var(--ch-green-600) 62%, var(--ch-card-bg)); }
 .ch-ag__load .is-comp i { background: var(--ch-brass); border: 1px solid var(--ch-brass-mark); }
-.ch-ag__load small { font: var(--ch-type-caption); font-size: min(calc(12 * var(--ch-type-k)), 15px); letter-spacing: var(--ch-track-11); color: var(--ch-text-secondary); }
+.ch-ag__load small { font: var(--ch-type-caption); font-size: var(--ch-type-ag-strip); letter-spacing: var(--ch-track-11); color: var(--ch-text-secondary); }
 .ch-ag__load small.ch-br-chosen { min-width: 18px; border-radius: var(--ch-radius-sm); line-height: var(--ch-lead-label); text-align: center; }
 
 /* The day's leaf: month over number, as a desk calendar reads. */
@@ -7377,7 +7382,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   background: var(--ch-bg-inset);
 }
 .ch-ag .ch-ag__when > .ch-ag__leaf { color: var(--ch-text-primary); }
-.ch-ag__leaf small { font: var(--ch-type-footnote); font-size: calc(13 * var(--ch-type-k)); line-height: var(--ch-lead-tight); color: var(--ch-text-secondary); }
+.ch-ag__leaf small { font: var(--ch-type-footnote); font-size: var(--ch-type-ag-month); line-height: var(--ch-lead-tight); color: var(--ch-text-secondary); }
 .ch-ag__leaf strong { font: var(--ch-type-title); line-height: var(--ch-lead-tight); letter-spacing: var(--ch-track-22); }
 .ch-ag .ch-ag__when.is-today > .ch-ag__leaf { color: var(--ch-brass-on); }
 .ch-ag .ch-ag__leaf.ch-br-chosen small { color: inherit; }

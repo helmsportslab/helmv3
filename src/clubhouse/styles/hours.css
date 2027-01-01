@@ -476,7 +476,7 @@
   padding: var(--ch-space-1) 0;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-callout);
-  font-size: min(calc(15 * var(--ch-type-k)), 17px); /* seven figures on a phone: past this they run together */
+  font-size: var(--ch-type-hrs-figs); /* seven figures on a phone: past this they run together */
 }
 .ch-hrs-pc__days li.is-off {
   color: var(--ch-text-tertiary);
@@ -487,7 +487,7 @@
 }
 .ch-hrs-pc__dow {
   font: var(--ch-type-caption);
-  font-size: min(calc(13 * var(--ch-type-k)), 16px);
+  font-size: var(--ch-type-hrs-words);
   letter-spacing: var(--ch-track-11);
   color: var(--ch-text-tertiary);
 }
@@ -528,6 +528,9 @@
    Brass is the shared one (styles/brass.css): the widgets' seats, the figure on green, today and the week shown, the
    limit lines, and a competition. A warning keeps its own brown and its sign. */
 .ch-hrs {
+  /* Seven columns' figures and words: they grow with Text Size until the columns are full. */
+  --ch-type-hrs-figs: min(calc(15 * var(--ch-type-k)), 17px);
+  --ch-type-hrs-words: min(calc(13 * var(--ch-type-k)), 15px);
   --ch-hrs-plan: color-mix(in srgb, var(--ch-green-600) 24%, var(--ch-card-bg));
 }
 .ch-hrs-seat {
@@ -940,13 +943,13 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
 /* A chart's words grow with Text Size until seven columns are full: past that the table and the words under it carry it. */
 .ch-hrs-plot :is(.ch-hrs-day__d, .ch-hrs-day.is-off .ch-hrs-day__v),
 .ch-hrs-weeks .ch-hrs-wk__d {
-  font-size: min(calc(13 * var(--ch-type-k)), 16px);
+  font-size: var(--ch-type-hrs-words);
 }
 .ch-hrs-offs :is(i, li > span:last-child) {
-  font-size: min(calc(13 * var(--ch-type-k)), 15px);
+  font-size: var(--ch-type-hrs-words);
 }
 :is(.ch-hrs-day__v, .ch-hrs-wk__v, .ch-hrs-day__d b, .ch-hrs-wk__d b) {
-  font-size: min(calc(15 * var(--ch-type-k)), 17px);
+  font-size: var(--ch-type-hrs-figs);
 }
 
 /* A day's share of the limit, under its figure. */

@@ -11,6 +11,7 @@ import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
 import { Tile } from '../../../ui/Tile';
 import { haptic } from '../../../lib/haptics';
+import { firstName } from '../../../lib/names';
 import { plural, pluralWord } from '../../../lib/plural';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
 import { EventSeat } from '../event-seat';
@@ -27,7 +28,6 @@ import { fmtHours, type ChHoursSettings } from './rules';
  */
 
 const vars = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).map(([k, n]) => [`--ch-hrs-${k}`, Math.round(n * 1e4) / 1e4])) as CSSProperties;
-const firstName = (name: string) => name.split(' ')[0]!;
 /** Averages read to one decimal. */
 const fmt1 = (h: number) => fmtHours(Math.round(h * 10) / 10);
 
