@@ -204,9 +204,9 @@ describe('the cards on the page', () => {
 
   it('a finished focus area has its own place under Goals', async () => {
     await show({ ...SELF, focusAreas: [{ id: 'f9', title: 'Lag putting', baseline: 3, current: 2, target: 2, metric: null, status: 'completed' }] });
-    // The overview has room for it too, and still counts nothing as active.
+    // The overview has room for it too, and only the goal counts as active.
     expect(go('goals')!.textContent).toMatch(/Lag putting.*From/);
-    expect(go('goals')!.textContent).not.toContain('1 active');
+    expect(go('goals')!.textContent).toContain('1 active');
     fireEvent.click(within(go('goals')!).getAllByRole('button')[0]!);
     await waitFor(() => expect(screen.getByText('Lag putting')).toBeTruthy());
     expect(screen.getByRole('heading', { name: 'Finished focus areas' })).toBeTruthy();
