@@ -1,6 +1,6 @@
 'use client';
 
-import { Download } from 'lucide-react';
+import { Download, Target, TrendingUp } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
@@ -147,9 +147,15 @@ function PracticeWaiting({ rows }: { rows: number }) {
 /** Who's moving and Behind the score: the same heads and rows, with a bar for each name, track and figure. */
 function MovingWaiting({ rows }: { rows: number }) {
   return (
-    <Tile flush list className="ch-trl-card ch-trw-moving" title="Who’s moving">
+    <Tile flush list className="ch-trl-card ch-trw-moving" title="Who’s moving" icon={TrendingUp}>
       <div className="ch-trl-sub">
         <Line w={260} line={17} h={10} />
+      </div>
+      <div className="ch-trw-mv is-head" aria-hidden="true">
+        <span className="ch-trl-deskonly">Player</span>
+        <span className="ch-trw-mv__axis" />
+        <span className="ch-trl-deskonly">Now</span>
+        <span />
       </div>
       <div className="ch-trl-rows">
         {Array.from({ length: rows }, (_, i) => (
@@ -172,12 +178,15 @@ function MovingWaiting({ rows }: { rows: number }) {
 }
 function BehindWaiting() {
   return (
-    <Tile flush list className="ch-trl-card ch-trw-behind" title="Behind the score">
+    <Tile flush list className="ch-trl-card ch-trw-behind" title="Behind the score" icon={Target}>
       <div className="ch-trl-sub">
         <Line w={220} line={17} h={10} />
       </div>
+      <p className="ch-trw-mid" aria-hidden="true">
+        <span>Season</span>
+      </p>
       <div className="ch-trw-parts">
-        {['Greens hit', 'Fairways hit', 'Putts', 'Front nine', 'Back nine'].map((l) => (
+        {['Score to par', 'Greens hit', 'Fairways hit', 'Putts', 'Rounds under par'].map((l) => (
           <div key={l} className="ch-trw-part ch-trl-li">
             <span className="ch-trw-part__l">{l}</span>
             <span className="ch-trw-part__n">
@@ -256,8 +265,8 @@ export function TeamRoundsSkeleton() {
         {phone ? (
           <>
             <BoardWaiting rows={5} desk={false} />
-            <MovingWaiting rows={5} />
             <BehindWaiting />
+            <MovingWaiting rows={5} />
             <BoardWaiting rows={3} desk={false} />
             <PracticeWaiting rows={3} />
           </>
@@ -266,13 +275,13 @@ export function TeamRoundsSkeleton() {
             <div className="ch-trb-main">
               <div className="ch-trb-top">
                 <BoardWaiting rows={5} desk />
-                <PracticeWaiting rows={5} />
+                <BehindWaiting />
               </div>
             </div>
             <div className="ch-trb-main">
               <div className="ch-trw-pair">
                 <MovingWaiting rows={9} />
-                <BehindWaiting />
+                <PracticeWaiting rows={5} />
               </div>
             </div>
             <Tile flush list className="ch-trl-card" title="Earlier events">

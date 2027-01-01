@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Flag, ScrollText, Search, Trophy, UserPlus, Users, WifiOff, X, type LucideIcon } from 'lucide-react';
 import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { entryPosition, playerForm, TREND_SAME_BELOW } from '../../data/team-events';
-import { behindTheScore, courseScoring, lowestRounds, movers, scoringRounds, seasonLine, weeksOut, type ChSeasonPoint } from '../../data/team-rounds-insight';
+import { behindTheScore, courseNamed, courseScoring, lowestRounds, movers, scoringRounds, seasonLine, weeksOut, type ChSeasonPoint } from '../../data/team-rounds-insight';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
 import { formatFixed, formatSigned, formatToPar, printedDelta, toParWords } from '../../lib/format';
 import { formatClock } from '../../lib/dates';
@@ -17,6 +17,7 @@ import { NoData } from '../../ui/NoData';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
 import { CH_PHONE_QUERY } from '../../lib/phone-query';
+import { chFocusQuietly } from '../../lib/focus-quietly';
 import { canvasScrollNow } from '../../lib/smooth-scroll';
 import { useChPhone } from '../../lib/use-phone';
 import { firstName } from '../../lib/names';
@@ -748,9 +749,10 @@ export function TeamRounds({
   const [group] = useChSessionState<Group>('group', 'month');
   const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_DAYS);
   const [answering, setAnswering] = useState<NonNullable<typeof data.suggestion> | null>(null);
+  // A course opened from its row, by its key: the rounds the row counts, whatever name each was typed under. The search box shows its name.
+  const [course, setCourse] = useChSessionState<string | null>('course', null);
   // The pick is kept in the address too (?player=<id>) so a link opens on the same player. The player menu replaces it. A row
   // that turns the page to a player or a course pushes its step, so Back returns to the page as it was, at that row.
-  const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
   const [announces, setAnnounces] = useState(false);
@@ -759,58 +761,72 @@ export function TeamRounds({
   // A kept filter for a player who has left the team shows everyone rather than an empty list with no way to see why.
   const playerId = data.players.some((p) => p.id === player) ? player : ALL_PLAYERS;
   const picked = playerId === ALL_PLAYERS ? null : playerId;
-  // On load a player or a course named in the address wins over the one kept for the tab; an id that is not on the roster is
-  // ignored. After that only Back and Forward change the page from the address: its own steps are ahead of it.
-  const named = useRef<{ player: string | null; course: string | null } | null>(null);
-  const left = useRef<LeftAt | null>(null);
+  const readAddress = (params: { get: (k: string) => string | null } | null) => {
+    const id = params?.get('player');
+    const key = params?.get('course');
+    const named = key ? courseNamed(list, key) : null;
+    return { player: id && data.players.some((p) => p.id === id) ? id : null, course: named && key ? { key, name: named.name } : null };
+  };
+  // On load a player or a course named in the address wins over the one kept for the tab; one the team doesn't have is ignored.
+  // After that the page is ahead of its address, and only Back and Forward (below) read it again.
+  const shownAt = useRef<string | null>(null);
   useEffect(() => {
-    const fromUrl = search?.get('player');
-    const known = fromUrl && data.players.some((p) => p.id === fromUrl) ? fromUrl : null;
-    const course = search?.get('course') ?? null;
-    const was = named.current;
-    named.current = { player: known, course };
-    if (!was) {
-      if (known) setPlayer(known);
-      if (course) {
-        setQ(course);
-        setView('all');
-      }
-      return;
-    }
-    // The page's data can land again under the same address: only a step to another one counts.
-    if (!chReturning() || (was.player === known && was.course === course)) return;
-    setPlayer(known ?? ALL_PLAYERS);
-    const back = known || course ? null : left.current;
-    if (course) {
-      setQ(course);
+    if (shownAt.current != null) return;
+    shownAt.current = search?.toString() ?? '';
+    const named = readAddress(search);
+    if (named.player) setPlayer(named.player);
+    if (named.course) {
+      setCourse(named.course.key);
+      setQ(named.course.name);
       setView('all');
-    } else if (was.course) {
-      setQ(back?.q ?? '');
-      setView(back?.view ?? 'events');
     }
-    if (!back) return;
-    left.current = null;
-    // The canvas learns its new height a frame after the cards are back.
-    const until = performance.now() + RETURN_MS;
-    const settle = () => {
-      if (Math.abs((document.getElementById('ch-canvas')?.scrollTop ?? back.canvas) - back.canvas) > 2) canvasScrollNow(back.canvas);
-      if (Math.abs(window.scrollY - back.win) > 2) window.scrollTo({ top: back.win, behavior: 'instant' });
-      if (performance.now() < until) requestAnimationFrame(settle);
+  });
+  // Read straight from the browser, in the event itself: the router's own copy of the address arrives some frames later, so a
+  // quick Back left the page on the player it had already left. What a row was pressed from travels on that step of the history.
+  const onBack = useRef<(state: unknown) => void>(() => {});
+  useEffect(() => {
+    onBack.current = (state) => {
+      const left = (state as { chRounds?: LeftAt } | null)?.chRounds;
+      const now = new URLSearchParams(window.location.search).toString();
+      // A pop-up taking its own step off the same address leaves the page alone.
+      if (window.location.pathname !== pathname || (!left && now === shownAt.current)) return;
+      shownAt.current = now;
+      const named = readAddress(new URLSearchParams(now));
+      setPlayer(named.player ?? ALL_PLAYERS);
+      setCourse(named.course?.key ?? null);
+      setQ(left?.q ?? named.course?.name ?? '');
+      if (left) setView(left.view);
+      else if (named.course) setView('all');
+      if (!left) return;
+      // Used once: a pop-up opened and closed here later never moves the page.
+      window.history.replaceState({ ...window.history.state, chRounds: undefined }, '');
+      // The canvas learns its new height a frame after the cards are back.
+      const until = performance.now() + RETURN_MS;
+      const settle = () => {
+        if (Math.abs((document.getElementById('ch-canvas')?.scrollTop ?? left.canvas) - left.canvas) > 2) canvasScrollNow(left.canvas);
+        if (Math.abs(window.scrollY - left.win) > 2) window.scrollTo({ top: left.win, behavior: 'instant' });
+        if (performance.now() < until) requestAnimationFrame(settle);
+      };
+      requestAnimationFrame(() => {
+        settle();
+        const row = page.current?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(left.row)}"]`);
+        if (row) chFocusQuietly(row);
+      });
     };
-    requestAnimationFrame(() => {
-      settle();
-      page.current?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(back.row)}"]`)?.focus({ preventScroll: true });
-    });
-  }, [search, data.players, setPlayer, setQ, setView]);
-  const address = (change: (next: URLSearchParams) => void, how: 'replace' | 'push') => {
-    const next = new URLSearchParams(search?.toString() ?? '');
+  });
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => onBack.current(e.state);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  /** The page's own change to its address. Nothing is asked of the server: every round is here already, and Next follows the browser. */
+  const address = (change: (next: URLSearchParams) => void, how: 'replace' | 'push' = 'replace') => {
+    const next = new URLSearchParams(window.location.search);
     change(next);
     const qs = next.toString();
-    const url = `${pathname}${qs ? `?${qs}` : ''}`;
-    // A step is the browser's own (Next follows it): everything a row shows is on the page already, so nothing is asked of
-    // the server, and the page's place is kept under the address it was read at.
-    if (how === 'push') window.history.pushState(null, '', url);
-    else router.replace(url, { scroll: false });
+    if (how === 'replace' && qs === new URLSearchParams(window.location.search).toString()) return;
+    shownAt.current = qs;
+    window.history[how === 'push' ? 'pushState' : 'replaceState'](null, '', `${pathname}${qs ? `?${qs}` : ''}`);
   };
   /** Pick a player (null: everyone): the session value, the address and the polite announcement. */
   const pick = (id: string | null, how: 'replace' | 'push' = 'replace') => {
@@ -818,21 +834,25 @@ export function TeamRounds({
     address((next) => (id ? next.set('player', id) : next.delete('player')), how);
     setAnnounces(true);
   };
-  /** A row is about to turn the page: what Back puts back. */
+  /** A row is about to turn the page: the step it leaves keeps how the page stood, for Back. */
   const leave = (row: string) => {
-    left.current = { row, view, q, canvas: document.getElementById('ch-canvas')?.scrollTop ?? 0, win: window.scrollY };
+    const left: LeftAt = { row, view, q, canvas: document.getElementById('ch-canvas')?.scrollTop ?? 0, win: window.scrollY };
+    window.history.replaceState({ ...window.history.state, chRounds: left }, '');
   };
-  /** The coach's own search: a course named in the address no longer says what is shown. */
+  /** The coach's own search lets go of an opened course. */
   const find = (next: string) => {
     setQ(next);
-    if (search?.get('course')) address((a) => a.delete('course'), 'replace');
+    setCourse(null);
+    address((a) => a.delete('course'));
   };
   const pickedName = picked ? (data.players.find((p) => p.id === picked)?.name ?? null) : null;
   const needle = foldText(q.trim());
   const season = useMemo(() => list.filter((r) => r.date >= data.seasonStart), [list, data.seasonStart]);
   // Every round on All; on Events, a picked player's or a search's rounds of this season.
   const book = view === 'events' ? season : list;
-  const groups = useMemo(() => groupTeamRounds(book, group, q, playerId), [book, group, q, playerId]);
+  const atCourse = useMemo(() => (course ? (courseNamed(list, course)?.ids ?? null) : null), [list, course]);
+  const found = useCallback((r: ChTeamRound) => (atCourse ? atCourse.has(r.id) : roundMatches(r, needle)), [atCourse, needle]);
+  const groups = useMemo(() => (atCourse ? groupTeamRounds(book.filter((r) => atCourse.has(r.id)), group, '', playerId) : groupTeamRounds(book, group, q, playerId)), [book, group, q, playerId, atCourse]);
   // The ledger's rounds the search and the player filter leave, newest first whatever the grouping (F-02).
   const ledgerShown = useMemo(() => {
     const ids = new Set(groups.flatMap((g) => g.rounds.map((r) => r.id)));
@@ -853,8 +873,8 @@ export function TeamRounds({
 
   // This season's rounds, by where they go: practice, or counted with no event.
   const forPlayer = useMemo(() => (picked ? season.filter((r) => r.playerId === picked) : season), [season, picked]);
-  const practice = useMemo(() => forPlayer.filter((r) => !countsTowardAverage(r) && roundMatches(r, needle)), [forPlayer, needle]);
-  const other = useMemo(() => forPlayer.filter((r) => countsTowardAverage(r) && r.countable && !r.event && roundMatches(r, needle)), [forPlayer, needle]);
+  const practice = useMemo(() => forPlayer.filter((r) => !countsTowardAverage(r) && found(r)), [forPlayer, found]);
+  const other = useMemo(() => forPlayer.filter((r) => countsTowardAverage(r) && r.countable && !r.event && found(r)), [forPlayer, found]);
 
   // A live event takes the feature slot as the live card, so its board is not drawn; a picked player who is not on the course hides the card.
   // The page and the card read the same lanes against the same clock, so a lane gone quiet leaves both at once (RND-C38).
@@ -892,13 +912,12 @@ export function TeamRounds({
   /** "Clear all filters": the search and the picked player. */
   const clearFilters = (byKey = false) => {
     setQ('');
+    setCourse(null);
     setPlayer(ALL_PLAYERS);
-    if (search?.get('player') || search?.get('course')) {
-      address((next) => {
-        next.delete('player');
-        next.delete('course');
-      }, 'replace');
-    }
+    address((next) => {
+      next.delete('player');
+      next.delete('course');
+    });
     if (picked) setAnnounces(true);
     // The button goes with what it cleared: from a keyboard or VoiceOver, the focus goes back to the search.
     if (byKey) page.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
@@ -947,12 +966,14 @@ export function TeamRounds({
   // What the rounds already here say: the season event by event, who is moving and why (data/team-rounds-insight.ts).
   const line = useMemo(() => seasonLine(list, data.events, data.seasonStart), [list, data.events, data.seasonStart]);
   const moving = useMemo(() => movers(list, data.players, data.seasonStart), [list, data.players, data.seasonStart]);
+  const scored = useMemo(() => scoringRounds(list, data.seasonStart), [list, data.seasonStart]);
+  const counts = useMemo(() => new Set(scored.map((r) => r.id)), [scored]);
   const behind = useMemo(() => {
-    const team = scoringRounds(list, data.seasonStart);
+    const team = scored;
     if (picked) return behindTheScore(team.filter((r) => r.playerId === picked), team);
     const last = data.events.find((e) => e.key === line.points.at(-1)?.key);
-    return last ? behindTheScore(team.filter((r) => r.event?.id === last.id), team) : [];
-  }, [list, data.seasonStart, data.events, picked, line]);
+    return last ? behindTheScore(team.filter((r) => r.event?.id === last.id && r.event.kind === last.kind), team) : [];
+  }, [scored, data.events, picked, line]);
   const courses = useMemo(() => courseScoring(list, data.seasonStart, picked), [list, data.seasonStart, picked]);
   const lowest = useMemo(() => lowestRounds(picked ? list.filter((r) => r.playerId === picked) : list, data.seasonStart, phone ? 3 : 5), [list, data.seasonStart, picked, phone]);
   const today = liveNow != null ? localToday(new Date(liveNow)) : ticking ? localToday(ticking) : null;
@@ -1025,18 +1046,22 @@ export function TeamRounds({
   };
 
   /** A course's row: every round there, on the All tab. */
-  const openCourse = (course: string) => {
-    leave(course);
-    setQ(course);
-    address((next) => next.set('course', course), 'push');
+  const openCourse = (key: string) => {
+    leave(key);
+    setCourse(key);
+    setQ(courseNamed(list, key)?.name ?? '');
+    address((next) => next.set('course', key), 'push');
     openTab('all');
   };
   /** A player's row: the same page, theirs. The frame opens an address with another player from its top. */
   const openPlayer = (id: string) => {
     leave(id);
+    // The ring follows a keyboard here; after a tap the menu takes the focus without it.
+    const ring = !!document.activeElement?.matches(':focus-visible');
     pick(id, 'push');
     requestAnimationFrame(() => {
-      page.current?.querySelector<HTMLElement>('select')?.focus({ preventScroll: true });
+      const menu = page.current?.querySelector<HTMLElement>('select');
+      menu?.focus({ preventScroll: true, focusVisible: ring });
     });
   };
   const behindCard = (
@@ -1165,7 +1190,9 @@ export function TeamRounds({
 
   /** The Events tab: the latest event with Practice beside it (desktop) or after the second event (phone), the earlier events, Other counted rounds. */
   const eventsTab = () => {
-    const prac = practiceCard(phone ? PRACTICE_DAYS_EVENTS.phone : PRACTICE_DAYS_EVENTS.desk);
+    // Beside a taller card on desktop, a board and Practice show as many rows as the card has room for.
+    const beside = !phone && behind.length > 0;
+    const prac = practiceCard(phone ? PRACTICE_DAYS_EVENTS.phone : beside ? Math.max(PRACTICE_DAYS_EVENTS.desk, Math.min(7, moving.length)) : PRACTICE_DAYS_EVENTS.desk);
     if (data.eventsError)
       return (
         <div className="ch-tiles">
@@ -1174,11 +1201,13 @@ export function TeamRounds({
         </div>
       );
     const single = data.events.length === 1;
+    // One card leads: the event on the course now, or the latest one.
+    const leads = !liveInFeature;
     const [first, ...rest] = boards;
     const board = (event: ChTeamEvent, extra: Partial<Parameters<typeof EventBoard>[0]> = {}) => (
-      <EventBoard key={event.key} event={event} limit={BOARD_ROWS} desk={!phone} folded={Math.max(event.roundsPlanned ?? 0, event.roundsPlayed) >= 5} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
+      <EventBoard key={event.key} event={event} limit={BOARD_ROWS} desk={!phone} folded={Math.max(event.roundsPlanned ?? 0, event.roundsPlayed) >= 5} counted={counts} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
     );
-    const latest = first && (single ? board(first.event) : <div className="ch-trb-feat ch-trl-latest">{board(first.event, { as: 'latest' })}</div>);
+    const latest = first && (single ? board(first.event, { leads }) : <div className="ch-trb-feat ch-trl-latest">{board(first.event, { as: 'latest', leads, limit: beside ? 7 : BOARD_ROWS })}</div>);
     const firstLine = single && first && (
       <p className="ch-trl-line" data-ch-code="CH-11925">
         {season.length === 1 ? 'The first round of the season. Boards fill in as the team plays.' : 'The first event of the season. Boards fill in as the team plays.'}
@@ -1193,8 +1222,8 @@ export function TeamRounds({
           {latest}
           {firstLine}
           {none}
-          {movingCard}
           {behindCard}
+          {movingCard}
           {rest[0] && board(rest[0].event, { limit: LATER_ROWS })}
           {prac}
           {rest.slice(1).map((b) => board(b.event, { limit: LATER_ROWS }))}
@@ -1202,26 +1231,29 @@ export function TeamRounds({
           {other.length > 0 && otherCard()}
         </div>
       );
-    // Desktop: Practice stands beside the latest event; with no practice the event has the whole row, and with no event Practice does.
+    // Desktop: what made the score stands beside the latest event, and Practice beside who is moving. With nothing to say about the
+    // score, Practice stands beside the event; with no event it has the row.
+    const why = behind.length > 0 ? behindCard : prac;
     return (
       <div className="ch-tiles">
-        {latest && prac ? (
+        {latest && why ? (
           <div className="ch-trb-top">
             {latest}
-            {prac}
+            {why}
           </div>
         ) : (
           latest
         )}
         {firstLine}
         {none}
-        {!latest && prac}
+        {!latest && behind.length > 0 && behindCard}
         {!none && (
           <div className="ch-trw-pair">
             {movingCard}
-            {behindCard}
+            {why !== prac || !latest ? prac : null}
           </div>
         )}
+        {none && prac}
         {rest.length > 0 && (
           <Tile flush list className="ch-trl-card" title="Earlier events">
             <CardSub>
@@ -1289,7 +1321,7 @@ export function TeamRounds({
     return (
       <div className="ch-tiles">
         {phone && pickedName && form && !needle && <PlayerForm name={pickedName} form={form} />}
-        {!picked && !needle && today && <BeenOut {...weeksOut(list, data.players, today, phone ? 6 : 8)} phone={phone} onPick={openPlayer} />}
+        {!picked && !needle && today && <BeenOut {...weeksOut(list, data.players, today, phone ? 6 : 8)} since={data.seasonStart} phone={phone} onPick={openPlayer} />}
         {practiceCard(null)}
       </div>
     );
@@ -1301,10 +1333,17 @@ export function TeamRounds({
   // The masthead. The season's figures, or the picked player's: 18-hole counted rounds since August 1, practice left out.
   const since = 'since August 1';
   const title = phone ? (whole && pickedName ? pickedName : 'This season') : 'Rounds';
-  const low = s.best ? `${s.best.score} by ${firstName(s.best.player)}` : null;
   const counted = plural(s.scored, 'counted round');
   const avg = s.avg == null ? null : formatFixed(s.avg, 1);
   const statsHref = picked ? teamRoundsLinks.stats(picked) : null;
+  const lowRound = lowestRounds(list, data.seasonStart, 1)[0];
+  // Everyone who shares the season's low has a part in it.
+  const lowBy = [...new Set(lowestRounds(list, data.seasonStart, 50).filter((r) => r.score === s.best?.score && r.toPar === s.best.toPar).map((r) => firstName(r.player)))];
+  const lowNames = lowBy.length > 2 ? plural(lowBy.length, 'player') : lowBy.length === 2 ? lowBy.join(' and ') : s.best ? firstName(s.best.player) : '';
+  const lowHref = lowRound && s.best && lowRound.score === s.best.score && lowRound.toPar === s.best.toPar ? teamRoundsLinks.review(lowRound.id) : null;
+  const low = s.best ? `${s.best.score} by ${lowNames}` : null;
+  const underPct = (100 * s.underPar) / Math.max(1, s.scored);
+  const underShare = underPct > 0 && underPct < 1 ? 'under 1%' : `${Math.round(underPct)}%`;
   const lead = !whole
     ? undefined
     : avg == null
@@ -1322,10 +1361,8 @@ export function TeamRounds({
   const chart = !whole ? undefined : picked ? (
     !phone && form && form.plates.length > 0 ? <FormChart key={playerId} form={form} /> : undefined
   ) : line.points.length > 1 && line.avg != null ? (
-    <SeasonLine points={line.points} avg={line.avg} limit={phone ? 6 : 10} />
+    <SeasonLine points={line.points} avg={line.avg} limit={phone ? 6 : 10} phone={phone} />
   ) : undefined;
-  const lowRound = lowestRounds(list, data.seasonStart, 1)[0];
-  const lowHref = lowRound && s.best && lowRound.score === s.best.score && lowRound.toPar === s.best.toPar ? teamRoundsLinks.review(lowRound.id) : null;
   const masthead = (
     <RoundsHead
       headRef={head}
@@ -1352,8 +1389,8 @@ export function TeamRounds({
         whole && !phone && !picked && avg != null
           ? [
               { label: 'Counted rounds', value: s.scored },
-              { label: `Under par, ${Math.round((100 * s.underPar) / s.scored)}%`, value: s.underPar },
-              ...(s.best ? [{ label: `Low, ${firstName(s.best.player)}`, value: s.best.score, ...(lowHref && lowRound ? { href: lowHref, onPick: () => opened(lowRound.id, lowHref) } : null) }] : []),
+              { label: `Under par, ${underShare}`, value: s.underPar },
+              ...(s.best ? [{ label: `Low, ${lowNames}`, value: s.best.score, ...(lowHref && lowRound ? { href: lowHref, onPick: () => opened(lowRound.id, lowHref) } : null) }] : []),
             ]
           : undefined
       }

@@ -130,6 +130,7 @@ export function LiveEventCard({
     <Tile
       flush
       list
+      rank="lead"
       className={'ch-trl-card ch-trl-live' + (phone ? '' : ' is-desk')}
       title={
         <Link data-ctl="CTL-P011-242" prefetch={false} href={LIVE_ROUTE} className="ch-trl-name">

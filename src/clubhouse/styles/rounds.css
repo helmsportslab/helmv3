@@ -551,6 +551,7 @@ html[data-fw-theme='dark'] .ch-rv-card {
   /* The drawn gaps that stand between two steps of the spacing scale. */
   --ch-trl-10: calc(var(--ch-space-2) + var(--ch-space-0_5));
   --ch-trl-14: calc(var(--ch-space-3) + var(--ch-space-0_5));
+  --ch-trl-15: calc(var(--ch-space-4) - 1px);
   --ch-trl-18: calc(var(--ch-space-4) + var(--ch-space-0_5));
   --ch-trl-l17: calc(17 * var(--ch-type-k));
   --ch-trl-l20: calc(20 * var(--ch-type-k));
@@ -573,6 +574,11 @@ html[data-fw-theme='dark'] .ch-rv-card {
   align-items: flex-start;
   min-height: 0;
   padding: var(--ch-trl-18) var(--ch-space-5) 0;
+}
+/* A title beside its seat stands level with the title of the card next to it. */
+[data-ui='clubhouse'] .ch-trl-card.ch-tile > .ch-tile__head.ch-tile__head:has(> .ch-br-seat) {
+  align-items: center;
+  padding-block: var(--ch-trl-15) var(--ch-space-1);
 }
 [data-ui='clubhouse'] main .ch-trl-card.ch-tile .ch-tile__title {
   font: var(--ch-type-trl-20-strong);
@@ -1382,9 +1388,9 @@ span.ch-trl-lane__thru {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-4);
 }
-@container chtrl (min-width: 900px) {
+@container chtrl (min-width: 740px) {
   .ch-trb-top {
-    grid-template-columns: minmax(0, 1.7fr) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
   }
 }
 .ch-trb-top .ch-tile__body {
@@ -2146,6 +2152,12 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
     grid-row: 1;
   }
 }
+/* The switch, the picker and Export keep one line with a shorter search beside them. */
+@media (max-width: 1100px) {
+  .ch-trl-tools.is-desk .ch-trl-search {
+    width: calc(216 * var(--ch-type-k));
+  }
+}
 /* Below 1024 a select's words are 16px (the iPhone zoom guard), so the picker keeps a little more room. */
 @media (max-width: 1023px) {
   .ch-trl-tools.is-desk .ch-trl-pick__size {
@@ -2181,10 +2193,10 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 
 /* ----- Coach list: how the season is going, who is moving and why ----- */
-/* Brass is now: the latest event, a player's last five rounds, this week. Further up, or further right, is better golf. On white
-   it is the chart's darker brass, which a mark needs to be seen. */
+/* Brass (styles/brass.css) is now: the latest event, a player's last five rounds, this week; or it leads. Further up, or further
+   right, is better golf. */
 .ch-trl {
-  --ch-trw-now: var(--ch-chart-gilt);
+  --ch-trw-now: var(--ch-brass-mark);
 }
 .ch-trl .is-better {
   color: var(--ch-chart-gain);
@@ -2270,6 +2282,11 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   border-top: 1px solid color-mix(in srgb, var(--ch-on-green-ink) 30%, transparent);
   content: '';
 }
+/* Nothing was played for weeks between these two. */
+.ch-trw-line__plot path.is-break {
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
 /* Par is a tick on the scale, so a figure close to it has nothing drawn through it. */
 .ch-trw-line__ref.is-par:empty::before {
   display: none;
@@ -2277,6 +2294,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-trw-line__ref.is-par::before {
   right: auto;
   width: 10px;
+  border-color: var(--ch-on-green-ink-meta);
 }
 .ch-trw-line__ref.is-avg::before {
   border-top: 1px dashed var(--ch-on-green-ink-meta);
@@ -2311,12 +2329,9 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-trw-line__pt.is-under > b {
   transform: translate(-50%, 8px);
 }
-/* A day that doesn't fit its column keeps its month: the number drops to a second line, which isn't shown. */
 .ch-trw-line__pt > small {
   position: absolute;
   inset: auto 0 0;
-  height: calc(18 * var(--ch-type-k));
-  overflow: hidden;
   font: var(--ch-type-trl-13);
   letter-spacing: var(--ch-track-13);
   text-align: center;
@@ -2325,12 +2340,12 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-trw-line__pt.is-now > i {
   width: 13px;
   height: 13px;
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
 }
 .ch-trw-line__pt.is-now > b {
   font: var(--ch-type-trl-17-strong);
   letter-spacing: var(--ch-track-17);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 a.ch-trw-line__pt[data-ch-pressed] {
   background: var(--ch-on-green-wash-10);
@@ -2344,21 +2359,46 @@ a.ch-trw-line__pt:focus-visible {
   outline: 2px solid var(--ch-on-green-ink);
   outline-offset: -2px;
 }
+/* Each lands where it stands: a dot swells, its figure rises the last few pixels from it. */
+.ch-trw-line__pt > i {
+  --ch-arrive-t: translate(-50%, -50%) scale(0.5);
+}
+.ch-trw-line__pt > b {
+  --ch-arrive-t: translate(-50%, calc(-100% - 4px));
+}
+.ch-trw-line__pt.is-under > b {
+  --ch-arrive-t: translate(-50%, 4px);
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='off']) .ch-trw-line[data-grow] .ch-trw-line__pt > :is(i, b) {
     animation: ch-arrive var(--ch-dur-fade) var(--ch-ease-out) calc(var(--ch-trl-wait) + var(--ch-trl-i) * var(--ch-trl-step)) backwards;
   }
 }
 
-/* The newest round of a player's bars is brass on the phone's white card too, as it is on the masthead. */
+/* On the phone's white card the newest round keeps its color, which says better or worse than par, and takes a brass ring. */
 .ch-trl-bars:not(.is-green) .ch-trl-bar:last-child > i {
-  background: var(--ch-trw-now);
+  outline: 2px solid var(--ch-trw-now);
+  outline-offset: 2px;
 }
 
 @container chrf (max-width: 900px) {
   .ch-trl .ch-rf.is-side:has(.ch-trw-line) .ch-rf__body {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ch-space-4);
+  }
+}
+/* Where a day doesn't fit beside its month it stands under it, on every point alike. */
+@container chrf (max-width: 620px) {
+  .ch-trw-line__plot {
+    --ch-trw-foot: calc(60 * var(--ch-type-k));
+    height: calc(166 * var(--ch-type-k));
+  }
+  .ch-trw-line__ref {
+    top: calc(26 * var(--ch-type-k) + (100% - 86 * var(--ch-type-k)) * var(--ch-trw-at));
+  }
+  .ch-trw-line__pt > small > span {
+    display: block;
+    line-height: 1.2;
   }
 }
 
@@ -2384,7 +2424,7 @@ a.ch-trw-line__pt:focus-visible {
   inset-block: var(--ch-space-1);
   left: calc(var(--ch-trw-par, 0.5) * 100%);
   width: 1px;
-  background: var(--ch-border-strong);
+  background: var(--ch-text-tertiary);
   content: '';
 }
 .ch-trw-track__was,
@@ -2405,19 +2445,19 @@ a.ch-trw-line__pt:focus-visible {
   background: var(--ch-bg-surface);
 }
 .ch-trw-track__now {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--ch-bg-surface);
-  background: var(--ch-trw-now);
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--ch-text-primary);
+  background: var(--ch-brass);
 }
 .ch-trw-track__now.is-few {
-  border-color: var(--ch-trw-now);
+  border: 2px solid var(--ch-trw-now);
   background: var(--ch-bg-surface);
 }
 .ch-trw-track__mean {
   width: 4px;
   height: 18px;
-  background: var(--ch-chart-gain-fill);
+  background: var(--ch-text-primary);
 }
 .ch-trw-track__run {
   position: absolute;
@@ -2429,7 +2469,7 @@ a.ch-trw-line__pt:focus-visible {
   background: var(--ch-chart-track);
 }
 .ch-trw-track__run.is-range {
-  background: color-mix(in srgb, var(--ch-chart-gain) 34%, var(--ch-bg-surface));
+  background: color-mix(in srgb, var(--ch-text-tertiary) 84%, var(--ch-bg-surface));
 }
 .ch-trw-track__run.is-better {
   background: var(--ch-chart-gain-fill);
@@ -2510,6 +2550,10 @@ a.ch-trw-line__pt:focus-visible {
   text-align: end;
 }
 .ch-trw-mv.is-head > span:nth-child(3),
+.ch-trl .ch-trw-co.is-head :is(.ch-trw-span, .ch-trw-span > span) {
+  font: inherit;
+  color: inherit;
+}
 .ch-trw-co.is-head > span:nth-child(3) {
   text-align: end;
 }
@@ -2544,12 +2588,12 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trw-pair:empty {
   display: none;
 }
-@container chtrl (min-width: 900px) {
+@container chtrl (min-width: 740px) {
   .ch-trw-pair:has(> :nth-child(2)) {
-    grid-template-columns: minmax(0, 1.7fr) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
   }
   .ch-trw-pair.is-even:has(> :nth-child(2)) {
-    grid-template-columns: minmax(380px, 1fr) minmax(0, 1.7fr);
+    grid-template-columns: minmax(300px, 1fr) minmax(0, 1.7fr);
   }
 }
 .ch-trw-pair .ch-tile__body {
@@ -2569,6 +2613,7 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trw-pair .ch-trw-courses .ch-trl-rows:first-of-type > li {
   display: flex;
   flex: 1 1 auto;
+  max-height: 76px;
 }
 
 /* Behind the score: the figure, where it stands from the middle, and what it is against. */
@@ -2577,6 +2622,18 @@ a.ch-trw-line__pt:focus-visible {
   flex: 1 1 auto;
   flex-direction: column;
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+/* What the tick in the middle of every track is. */
+.ch-trw-mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(112 * var(--ch-type-k));
+  gap: var(--ch-space-5);
+  margin: 0;
+  padding: 0 var(--ch-space-5) var(--ch-space-1_5);
+  font: var(--ch-type-trl-13);
+  letter-spacing: var(--ch-track-13);
+  text-align: center;
+  color: var(--ch-text-tertiary);
 }
 .ch-trw-part {
   display: grid;
@@ -2636,7 +2693,7 @@ a.ch-trw-line__pt:focus-visible {
   text-align: end;
 }
 
-/* Who's been out: a week a column. */
+/* Who's been out: a week a column, this week's in one brass outline from its heading to the last row. */
 .ch-trw-wk {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) repeat(var(--ch-trw-weeks), minmax(0, 0.55fr)) calc(92 * var(--ch-type-k)) 0;
@@ -2664,6 +2721,42 @@ a.ch-trw-line__pt:focus-visible {
   background: var(--ch-bg-subtle);
   font: var(--ch-type-trl-13-strong);
 }
+.ch-trw-wk__w.is-now {
+  position: relative;
+}
+.ch-trw-wk__w.is-now::after,
+.ch-trw-wk.is-head > .is-now::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-3)) 0;
+  border: 0 solid var(--ch-trw-now);
+  border-inline-width: 2px;
+  content: '';
+  pointer-events: none;
+}
+.ch-trw-wk__w.is-now > .ch-trw-wk__c {
+  margin-inline: var(--ch-space-1_5);
+}
+.ch-trw-wk.is-head > .is-now {
+  position: relative;
+}
+.ch-trw-wk.is-head > .is-now::after {
+  inset-block: calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-trl-10));
+  border-top-width: 2px;
+  border-start-start-radius: var(--ch-radius-sm);
+  border-start-end-radius: var(--ch-radius-sm);
+}
+.ch-trw-out li:last-child .ch-trw-wk__w.is-now::after {
+  bottom: -6px;
+  border-bottom-width: 2px;
+  border-end-start-radius: var(--ch-radius-sm);
+  border-end-end-radius: var(--ch-radius-sm);
+}
+.ch-trw-out {
+  overflow: clip;
+}
+.ch-trw-out .ch-trl-rows {
+  padding-bottom: var(--ch-space-3);
+}
 .ch-trw-wk__c.is-1 {
   background: color-mix(in srgb, var(--ch-chart-gain) 16%, var(--ch-bg-surface));
 }
@@ -2673,9 +2766,6 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trw-wk__c.is-3 {
   background: var(--ch-chart-gain-fill);
   color: var(--ch-bg-surface);
-}
-.ch-trw-wk__c.is-now {
-  border: 2px solid var(--ch-trw-now);
 }
 
 /* Lowest rounds */
@@ -2707,7 +2797,15 @@ a.ch-trw-line__pt:focus-visible {
   flex: 1 0 100%;
 }
 .ch-trw-low__r.is-lead {
-  border-top: 2px solid var(--ch-trw-now);
+  position: relative;
+  background: var(--ch-brass-wash);
+}
+.ch-trw-low__r.is-lead::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--ch-trw-now);
+  content: '';
 }
 
 /* The team's line under a board, and its column on the earlier events. */
@@ -2718,13 +2816,16 @@ a.ch-trw-line__pt:focus-visible {
   color: var(--ch-text-secondary);
 }
 .ch-trl-board.is-desk .ch-trl-br.is-avg {
-  min-height: 40px;
+  min-height: 48px;
 }
 .ch-trl-board tfoot {
   display: block;
 }
 .ch-trl .ch-trl-br.is-avg th {
   font: inherit;
+}
+.ch-trl-narrow {
+  display: none;
 }
 .ch-trl-ev__lead {
   grid-column: span 3;
@@ -2735,10 +2836,15 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trl-ev__team > b {
   display: block;
   font: var(--ch-type-trl-15-strong);
+  font-variant-numeric: tabular-nums;
 }
 .ch-trl-ev__team > small {
   font: var(--ch-type-trl-13-medium);
   letter-spacing: var(--ch-track-13);
+  white-space: nowrap;
+}
+.ch-trl-ev__team > small:not([class]) {
+  color: var(--ch-text-tertiary);
 }
 .ch-trd-td--part {
   color: var(--ch-text-secondary);
@@ -2770,8 +2876,15 @@ a.ch-trw-line__pt:focus-visible {
     grid-row: 2;
     grid-column: 1 / -1;
   }
-  .ch-trw-mv.is-head > span:nth-child(3) {
-    grid-column: 2;
+  .ch-trl-deskonly {
+    display: none;
+  }
+  .ch-trw-mv.is-head {
+    min-height: 0;
+    padding-block: 0 var(--ch-space-1_5);
+  }
+  .ch-trw-mid {
+    padding-inline: var(--ch-space-4);
   }
   .ch-trw-co {
     grid-template-columns: minmax(0, 1fr) auto 16px;
@@ -2818,8 +2931,21 @@ a.ch-trw-line__pt:focus-visible {
   }
 }
 
-/* The narrowest phones keep the last four weeks. */
+/* The narrowest phones keep the last four weeks, and give a board's names the room its plates can spare. */
 @container chtrl (max-width: 300px) {
+  .ch-trl-wide {
+    display: none;
+  }
+  .ch-trl-narrow {
+    display: inline;
+  }
+  .ch-trl-board:not(.is-desk) .ch-trl-br {
+    grid-template-columns: calc(20px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 38px;
+    padding-inline: var(--ch-trl-10);
+  }
+  .ch-trl-board:not(.is-desk) .ch-trl-cells {
+    grid-template-columns: repeat(var(--ch-trl-n), 32px);
+  }
   .ch-trl .ch-trw-wk {
     grid-template-columns: minmax(calc(64 * var(--ch-type-k)), 1fr) repeat(4, minmax(0, calc(36 * var(--ch-type-k))));
   }

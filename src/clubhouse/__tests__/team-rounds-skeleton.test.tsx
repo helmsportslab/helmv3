@@ -21,7 +21,9 @@ describe('TeamRoundsSkeleton', () => {
     expect(container.querySelector('.ch-rf h1')!.textContent).toBe('Rounds');
     expect(container.querySelector('.ch-trb-main .ch-trb-top .ch-trl-board .ch-trl-br')).not.toBeNull();
     expect(container.querySelectorAll('.ch-trl-board .ch-trl-li')).toHaveLength(5);
-    expect(container.querySelector('.ch-trb-top')!.textContent).toContain('Practice');
+    // 1 Jan 2027: what made the score stands beside the latest event, and Practice beside who is moving.
+    expect(container.querySelector('.ch-trb-top')!.textContent).toContain('Behind the score');
+    expect(container.querySelector('.ch-trw-pair')!.textContent).toContain('Practice');
     expect(container.querySelectorAll('.ch-trl-day').length).toBeGreaterThan(0);
     // Nothing on a page that is still loading can be pressed.
     expect(container.querySelector('.ch-trl-tools')!.closest('[inert]')).not.toBeNull();

@@ -41,26 +41,34 @@ describe('the season line', () => {
     expect(line.points.map((p) => [p.key, p.avg, p.rounds])).toEqual([['t:early', 7, 2], ['t:late', 3, 2]]);
     expect(line.avg).toBe(4);
   });
+  it('calls nothing a trend on fewer than three earlier rounds', () => {
+    const list = Array.from({ length: 7 }, (_, i) => round({ toPar: i < 2 ? 9 : 1, date: `2026-09-${10 + i}` }));
+    expect(movers(list, [{ id: 'a', name: 'A' }], SINCE)[0]!.trend).toBeNull();
+  });
   it('has nothing to say with no rounds', () => expect(seasonLine([], [event('a', '2026-09-01')], SINCE)).toEqual({ points: [], avg: null }));
 });
 
 describe('who is moving', () => {
   const run = (id: string, pars: number[]) => pars.map((toPar, i) => round({ playerId: id, toPar, date: `2026-09-${String(10 + i)}` }));
-  it('sorts by improvement, then the players with too few rounds', () => {
-    const list = [...run('down', [1, 1, 1, 1, 1, 5, 5, 5, 5, 5]), ...run('up', [5, 5, 5, 5, 5, 1, 1, 1, 1, 1]), ...run('new', [3, 3])];
+  it('sorts by the biggest move, either way, then the players with too few rounds', () => {
+    const list = [...run('down', [1, 1, 1, 1, 1, 7, 7, 7, 7, 7]), ...run('up', [5, 5, 5, 5, 5, 1, 1, 1, 1, 1]), ...run('new', [3, 3])];
     const rows = movers(list, [{ id: 'new', name: 'N' }, { id: 'none', name: 'O' }, { id: 'down', name: 'D' }, { id: 'up', name: 'U' }], SINCE);
-    expect(rows.map((r) => [r.id, r.now, r.before, r.trend?.direction ?? null])).toEqual([['up', 1, 5, 'better'], ['down', 5, 1, 'worse'], ['new', 3, null, null], ['none', null, null, null]]);
+    expect(rows.map((r) => [r.id, r.now, r.before, r.trend?.direction ?? null])).toEqual([['down', 7, 1, 'worse'], ['up', 1, 5, 'better'], ['new', 3, null, null], ['none', null, null, null]]);
   });
 });
 
 describe('behind the score', () => {
+  it('has nothing to say of an event compared with itself', () => {
+    const own = [round(), round()];
+    expect(behindTheScore(own, own)).toEqual([]);
+  });
   it('reads more greens as better and more putts as worse, and drops what was not recorded', () => {
     const own = [round({ greens: { hit: 12, of: 18 }, putts: 34, fairways: null, out: null, inn: 36 })];
     const parts = behindTheScore(own, [round()]);
-    expect(parts.map((p) => p.key)).toEqual(['greens', 'putts', 'back']);
-    expect(parts[0]!.better).toBeCloseTo(100 / 6);
-    expect(parts[1]!.better).toBe(-2);
-    expect(parts[2]!.better).toBe(2);
+    expect(parts.map((p) => p.key)).toEqual(['score', 'greens', 'putts', 'under']);
+    expect(parts[1]!.better).toBeCloseTo(100 / 6);
+    expect(parts[2]!.better).toBe(-2);
+    expect(parts.map((p) => p.rounds)).toEqual([1, 1, 1, 1]);
   });
   it('leaves a total posted without its holes out of the putts', () => expect(behindTheScore([round({ totalOnly: true, putts: 0 })], [round()]).some((p) => p.key === 'putts')).toBe(false));
 });
