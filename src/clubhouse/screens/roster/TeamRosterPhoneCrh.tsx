@@ -95,7 +95,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
               </div>
             )}
             <SectionBoundary surface="roster.team" label="The roster" code="CH-3211">
-              <div ref={listRef} className="ch-rsx-sec is-tight">
+              <div ref={listRef} className="ch-rsx-sec is-tight is-roll">
                 <Surface
                   variant="card"
                   level={2}
@@ -126,7 +126,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
 function CoachesCard({ coaches, onRetry }: { coaches: ChPlayerRoster['coaches']; onRetry: () => void }) {
   if (coaches === null) {
     return (
-      <div className="ch-rsx-sec is-tight">
+      <div className="ch-rsx-sec is-tight is-roll">
         <Surface variant="card" level={2} title="Coaches">
           <InlineNotice title="Coaches didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />
         </Surface>
@@ -135,7 +135,7 @@ function CoachesCard({ coaches, onRetry }: { coaches: ChPlayerRoster['coaches'];
   }
   if (!coaches?.length) return null;
   return (
-    <div className="ch-rsx-sec is-tight">
+    <div className="ch-rsx-sec is-tight is-roll">
       <Surface variant="card" level={2} padded={false} title="Coaches" actions={<span className="ch-rsx-meta ch-num">{coaches.length}</span>}>
         <GroupList>
           {coaches.map((c) => {

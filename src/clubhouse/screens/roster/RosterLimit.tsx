@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleSlash, UserCheck, Users } from 'lucide-react';
+import { CircleSlash, Gauge, UserCheck, Users } from 'lucide-react';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { saveRosterLimit, setRosterExemption } from '@/app/golf/actions/roster-limit';
 import {
@@ -239,7 +239,7 @@ export function RosterLimitLine({ ctl }: { ctl: RosterLimitControl }) {
             {count.over} over
           </Badge>
         )}
-        <Button data-ctl="CTL-P003-025" variant="ghost" size="sm" onClick={ctl.openLimit}>
+        <Button data-ctl="CTL-P003-025" variant="secondary" size="sm" leftIcon={Gauge} onClick={ctl.openLimit}>
           {count.enabled ? 'Roster limit' : 'Set a roster limit'}
         </Button>
       </p>

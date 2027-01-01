@@ -23,7 +23,7 @@ describe('Roster · a phone row opens its name with the player it shows', () => 
     const row = screen.getByRole('button', { name: /^Dylan Brooks/ });
     expect(row).not.toHaveAttribute('aria-label');
     expectLabelInName(row, 'Dylan Brooks');
-    expect(accessibleName(row)).toMatch(sort === 'sg' ? /strokes gained \+0\.4 a round/ : /average 74\.1, handicap 3\.2/);
+    expect(accessibleName(row)).toMatch(sort === 'sg' ? /strokes gained \+0\.4 a round/ : /average 74\.1, 0\.1 over the team average, handicap 3\.2/);
     expect(accessibleName(row)).toMatch(/last five rounds: 76, 75, 74, 73, 72$/);
   });
 });
