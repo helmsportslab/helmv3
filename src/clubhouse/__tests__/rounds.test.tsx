@@ -110,7 +110,12 @@ describe('112401 Rounds library, on screen', () => {
     expect(screen.getByRole('link', { name: /New round/ }).getAttribute('href')).toBe('/golf/dashboard/rounds/new');
     expect(screen.getByRole('link', { name: /Continue on hole/ }).getAttribute('href')).toBe(`/golf/dashboard/rounds/continue/${PREVIEW_UNFINISHED.id}`);
     const reviews = screen.getAllByRole('link').filter((l) => /^\/golf\/dashboard\/rounds\/a0000000-/.test(l.getAttribute('href') ?? ''));
-    expect(reviews).toHaveLength(PREVIEW_ROUNDS.rounds.list.length);
+    const rows = reviews.filter((l) => l.closest('.ch-rd-book'));
+    expect(rows).toHaveLength(PREVIEW_ROUNDS.rounds.list.length);
+    // And the four counted rounds above the list, with the season's low once more.
+    expect(reviews.filter((l) => l.closest('.ch-rd-tix'))).toHaveLength(4);
+    expect(reviews.filter((l) => l.closest('.ch-rd-low'))).toHaveLength(1);
+    expect(reviews).toHaveLength(rows.length + 5);
   });
 
   it('110105 a round whose review can’t be opened is still there to read, as one named group', () => {
@@ -381,11 +386,11 @@ describe('112401 Rounds library, on screen', () => {
   it('CH-11803 the chart is one labelled image of the season, oldest to newest, with the average', () => {
     show(PREVIEW_ROUNDS_IDLE);
     // Every round of the season (approved I-16): the ones out of the average are drawn as outlines and said to be.
-    const chart = screen.getByRole('img', { name: /^Every round this season against par, oldest to newest: Aug 18 69, three under; Aug 24 77, five over, not counted; .*Sep 26 72, even par\. Average \+1\.3$/ });
+    const chart = screen.getByRole('img', { name: /^Every round this season against par, oldest to newest: Aug 18 69, three under, season low; Aug 24 77, five over, not counted; .*Sep 26 72, even par\. Average \+1\.3$/ });
     const bars = [...chart.querySelectorAll('.ch-rd-par__s')];
     expect(bars).toHaveLength(PREVIEW_ROUNDS_IDLE.rounds.list.length);
     expect(bars.filter((b) => !b.classList.contains('is-out'))).toHaveLength(PREVIEW_ROUNDS_IDLE.season.rounds);
-    expect(bars[0]!.getAttribute('title')).toBe('Aug 18 · 69 (−3) · Qualifier');
+    expect(bars[0]!.getAttribute('title')).toBe('Aug 18 · 69 (−3) · Qualifier · Season low');
     expect(bars[1]!.getAttribute('title')).toBe('Aug 24 · 77 (+5) · Practice · Not counted');
   });
 
@@ -406,7 +411,8 @@ describe('112401 Rounds library, on screen', () => {
     show({ ...PREVIEW_ROUNDS_IDLE, rounds: { list, error: false }, season: seasonFrom(list, '2026-08-01') });
     expect(document.querySelectorAll('.ch-rd-par__s')).toHaveLength(20);
     expect(screen.getByRole('img', { name: /against par/ }).getAttribute('aria-label')).not.toContain(' 66,');
-    expect(screen.getByText('Best').previousElementSibling!.textContent).toBe('66');
+    // The plaque under the masthead has it (1 Jan 2027).
+    expect(document.querySelector('.ch-rd-low__n b')!.textContent).toBe('66');
   });
 
   it('111902 a narrow chart draws the last ten rounds, on their own scale', () => {
@@ -420,7 +426,7 @@ describe('112401 Rounds library, on screen', () => {
     expect(css).toMatch(/\.ch-rd-par__s:nth-last-child\(n \+ 11\)[^}]*\{[^}]*display: none/);
   });
 
-  it('111811 the season figures: average, to par, best, putts and greens from countable 18-hole rounds', () => {
+  it('111811 the season figures: average, to par, fairways, greens, putts and the season’s low from countable 18-hole rounds', () => {
     show(PREVIEW_ROUNDS_IDLE);
     const figure = (label: string) => within(document.querySelector<HTMLElement>('.ch-rf__figs')!).getByText(label).previousElementSibling!.textContent;
     // 72, 76, 74 and 69: the qualifier and tournament rounds. The four practice rounds (71, 75, 73, 77) are listed and left out.
@@ -429,7 +435,9 @@ describe('112401 Rounds library, on screen', () => {
     const line = document.querySelector('.ch-rf__line')!.cloneNode(true) as HTMLElement;
     line.querySelectorAll('[aria-hidden]').forEach((x) => x.remove());
     expect(line.textContent).toBe('+1.3 a round');
-    expect(figure('Best')).toBe('69');
+    // 9, 7, 8 and 11 of 14. The season's low moved from these figures to its own plaque (1 Jan 2027).
+    expect(figure('Fairways')).toBe('63%');
+    expect(document.querySelector('.ch-rd-low__n b')!.textContent).toBe('69');
     // The approved pictures keep two decimals here: 30, 33, 31 and 27.
     expect(figure('Putts')).toBe('30.25');
     expect(figure('Greens')).toBe('65%');
