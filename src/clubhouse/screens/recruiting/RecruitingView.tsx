@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
+import { calendarLine, isDivision, localDay, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
 import {
   countByStage,
   fullName,
@@ -25,7 +25,9 @@ import {
   type ChSort,
   type ChStage,
 } from '../../data/recruiting-shape';
+import { chMotionModeNow } from '../../lib/reduced-motion';
 import { useChSessionState } from '../../lib/session-state';
+import { chScrollIntoView } from '../../lib/smooth-scroll';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -128,6 +130,7 @@ export function RecruitingView({
   // the men's list was applied to the women's. The sort stays with the browser: it is how this coach reads any list.
   const [query, setQuery] = useChSessionState('q', initial?.query ?? '');
   const [stage, setStageState] = useChSessionState<ChStage | null>('stage', initial?.stage ?? null);
+  const [classYear, setClassYearState] = useChSessionState<number | null>('class', null);
   const [stageTurn, setStageTurn] = useState(0);
   const [sortPicked, setSortState] = useState<ChSort>(initial?.sort ?? 'updated');
   // C1: the next-step columns exist only once their migration is applied. Until then every next-step surface is hidden,
@@ -162,6 +165,10 @@ export function RecruitingView({
     if (s !== stage) setStageTurn((n) => n + 1);
     setStageState(s);
   };
+  const setClassYear = (y: number | null) => {
+    if (y !== classYear) setStageTurn((n) => n + 1);
+    setClassYearState(y);
+  };
 
   const setDivision = (d: ChDivision) => {
     setDivisionPicked(d);
@@ -177,7 +184,7 @@ export function RecruitingView({
 
   const counts = useMemo(() => countByStage(prospects), [prospects]);
   const shares = useMemo(() => sharesOf(counts), [counts]);
-  const rows = useMemo(() => visibleProspects(prospects, { stage, query, sort }), [prospects, stage, query, sort]);
+  const rows = useMemo(() => visibleProspects(prospects, { stage, query, sort, classYear, today: localDay(now, tz).day }), [prospects, stage, query, sort, classYear, now, tz]);
 
   // Desktop: the open prospect stays open while a search or stage hides it, and the first one shows when nobody is picked.
   // Phone: the detail is a pushed screen and opens only when a prospect is tapped.
@@ -228,9 +235,10 @@ export function RecruitingView({
 
   /** A prospect the search or the stage would hide is never left out of sight after a save. */
   const reveal = (p: ChProspect) => {
-    if (!visibleProspects([p], { stage, query, sort }).length) {
+    if (!visibleProspects([p], { stage, query, sort, classYear }).length) {
       setQuery('');
       setStage(null);
+      setClassYear(null);
     }
   };
 
@@ -369,13 +377,28 @@ export function RecruitingView({
 
   const calendar = division ? calendarLine(division, gender, now, tz) : null;
 
+  const select = (id: string) => {
+    chTrail('recruiting open');
+    if (phone) setDetailId(id);
+    else setSelectedId(id);
+  };
+  // A card over the list opens something under it: the page goes there, and so does the keyboard.
+  const comeToSheet = (id?: string) =>
+    requestAnimationFrame(() => {
+      // Letting a filter go swaps the list: the copy on its way out is inert, and can't be gone to.
+      const sheet = [...document.querySelectorAll<HTMLElement>(phone ? '.ch-rec-only, .ch-recm-count' : '.ch-rec-body')].find((el) => !el.closest('[inert]'));
+      if (!sheet) return;
+      chScrollIntoView(sheet, chMotionModeNow() !== 'full');
+      (id ? sheet.querySelector<HTMLElement>('.ch-rec-panel') : sheet)?.focus({ preventScroll: true });
+    });
+
   const ctx: RecCtx = {
     writes,
     nextStep,
     nextStepEditable: nextStep && !!writes.nextStepWrites,
     sorts: sortsFor(nextStep),
-    nextSummary: nextStep ? nextStepSummary(prospects, now, tz) : null,
-    calendar: { line: calendar, division, fromTeam: !!teamDivision, setDivision },
+    nextSummary: nextStep ? nextStepSummary(prospects, now, tz, false) : null,
+    calendar: { line: calendar, division, gender, fromTeam: !!teamDivision, setDivision },
     contactHint: (p) => remoteContactHint(division, p.classYear, now, tz),
     commitBeat,
     endCommitBeat: (n) => setCommitBeat((b) => (b?.n === n ? null : b)),
@@ -388,14 +411,30 @@ export function RecruitingView({
     setQuery,
     stage,
     setStage,
+    classYear,
+    setClassYear,
+    showClass: (y) => {
+      setClassYear(y);
+      // On the phone the list is a screen further down, so the press goes to what it did.
+      if (phone && y) comeToSheet();
+    },
+    leaving: data.leaving,
     stageTurn,
     sort,
     setSort,
     open,
-    select: (id) => {
-      chTrail('recruiting open');
-      if (phone) setDetailId(id);
-      else setSelectedId(id);
+    select,
+    reveal: (id) => {
+      select(id);
+      if (!phone) comeToSheet(id);
+    },
+    showSteps: () => {
+      setQuery('');
+      setStage(null);
+      setClassYear(null);
+      // For this look only: the sort the coach picked is still theirs next time.
+      setSortState('next');
+      comeToSheet();
     },
     closeDetail: () => setDetailId(null),
     now,

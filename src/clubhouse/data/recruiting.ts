@@ -12,11 +12,12 @@ import { toProspect, type ChRecruiting } from './recruiting-shape';
  * adds no team logic of its own and a player's session has no path to the rows. A read that fails is flagged, never
  * thrown and never turned into an empty list; a coach with no resolvable team gets its own answer.
  *
- * Two quiet extras, both guarded so neither can fail the page:
+ * Three quiet extras, each guarded so none can fail the page:
  * - Whether golf_recruits has the next-step columns yet (P014 C1). A zero-row probe names one column; any error,
  *   42703 before the migration is applied included, reads as "not yet" and the page hides every next-step surface.
  *   The list itself stays on `select('*')`, so it never names a column that may not exist.
  * - The program the recruiting calendar reads (C2): the team's gender and its organization's free-text division.
+ * - How many active players finish in each year, which the Classes card sets beside the classes being recruited.
  */
 export type ChRecruitingLoad = { kind: 'ready'; data: ChRecruiting } | { kind: 'noTeam' };
 
@@ -28,17 +29,29 @@ async function hasNextStepColumns(supabase: Supabase): Promise<boolean> {
   return !(error?.code === '42703' || error?.code === 'PGRST204');
 }
 
-async function programOf(supabase: Supabase): Promise<NonNullable<ChRecruiting['program']> | null> {
+/** The team the page is for, answered from one look at who is signed in: its program, and who is graduating from it. */
+async function teamExtras(supabase: Supabase): Promise<Pick<ChRecruiting, 'program' | 'leaving'>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return {};
   const { data: coach, error: coachError } = await supabase.from('golf_coaches').select('id, organization_id').eq('user_id', user.id).maybeSingle();
   // "Program unknown" hides the calendar's program line, so a failed read is reported, not just read as no program.
   if (coachError) chLogServer('recruiting', 'program', coachError, 'recruiting');
-  if (coachError || !coach?.organization_id) return null;
+  if (coachError || !coach?.organization_id) return {};
   const teamId = await resolveCoachTeamIdWithCookie(supabase, coach.organization_id, coach.id);
-  if (!teamId) return null;
+  if (!teamId) return {};
+  const [program, leaving] = await Promise.all([
+    programOf(supabase, teamId),
+    leavingOf(supabase, teamId).catch((err: unknown) => {
+      chLogServer('recruiting', 'leaving', err, 'recruiting');
+      return null;
+    }),
+  ]);
+  return { ...(program ? { program } : {}), ...(leaving ? { leaving } : {}) };
+}
+
+async function programOf(supabase: Supabase, teamId: string): Promise<NonNullable<ChRecruiting['program']> | null> {
   const { data: team, error } = await supabase.from('golf_teams').select('gender, organization:organizations(division)').eq('id', teamId).maybeSingle();
   if (error) chLogServer('recruiting', 'program', error, 'recruiting');
   if (error || !team) return null;
@@ -46,8 +59,26 @@ async function programOf(supabase: Supabase): Promise<NonNullable<ChRecruiting['
   return { division: parseDivision(t.organization?.division), gender: isProgramGender(t.gender) ? t.gender : null };
 }
 
+/**
+ * How many of the team's active players finish in each year, for the Classes card: who is leaving, beside who is coming.
+ * Test accounts are left out, as Calendar leaves them out. Null when the read failed: the card then says nothing of the roster.
+ */
+async function leavingOf(supabase: Supabase, teamId: string): Promise<Record<number, number> | null> {
+  const { data, error } = await supabase.from('golf_team_members').select('player:golf_players(graduation_year, is_test)').eq('team_id', teamId).eq('status', 'active');
+  if (error) {
+    chLogServer('recruiting', 'leaving', error, 'recruiting');
+    return null;
+  }
+  const years: Record<number, number> = {};
+  for (const row of (data ?? []) as unknown as Array<{ player: { graduation_year: number | null; is_test?: boolean | null } | null }>) {
+    const year = row.player?.is_test === true ? null : row.player?.graduation_year;
+    if (year) years[year] = (years[year] ?? 0) + 1;
+  }
+  return years;
+}
+
 /** The extras, never thrown: a failure is "feature off" and "program unknown". */
-async function extras(): Promise<Pick<ChRecruiting, 'nextStep' | 'program'>> {
+async function extras(): Promise<Pick<ChRecruiting, 'nextStep' | 'program' | 'leaving'>> {
   let supabase: Supabase;
   try {
     supabase = await createClient();
@@ -55,17 +86,17 @@ async function extras(): Promise<Pick<ChRecruiting, 'nextStep' | 'program'>> {
     chLogServer('recruiting', 'extras', err, 'recruiting');
     return {};
   }
-  const [nextStep, program] = await Promise.all([
+  const [nextStep, team] = await Promise.all([
     hasNextStepColumns(supabase).catch((err: unknown) => {
       chLogServer('recruiting', 'nextStepColumns', err, 'recruiting');
       return false;
     }),
-    programOf(supabase).catch((err: unknown) => {
+    teamExtras(supabase).catch((err: unknown) => {
       chLogServer('recruiting', 'program', err, 'recruiting');
-      return null;
+      return {};
     }),
   ]);
-  return { ...(nextStep ? { nextStep: true } : {}), ...(program ? { program } : {}) };
+  return { ...(nextStep ? { nextStep: true } : {}), ...team };
 }
 
 export async function loadRecruiting(now: Date = new Date()): Promise<ChRecruitingLoad> {

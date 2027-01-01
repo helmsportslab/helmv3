@@ -18,14 +18,13 @@ const P = '.ch-rec[data-canopy] .ch-rec-panel';
  * them as rows on seams (its headings hidden), and keeps that.
  */
 describe('Recruiting, the desktop prospect pane: an empty part is one line', () => {
-  it('draws its glyph first, in the section’s small tinted tile (W19 B), not the old 40px tile', () => {
-    const ic = rule(`${P} .ch-rec-empty__ic`);
-    expect(ic).not.toContain('display: none');
-    expect(ic).toContain('width: 28px');
-    expect(ic).toContain('height: 28px');
-    const base = css.slice(css.indexOf('.ch-rec-empty__ic {'), css.indexOf('}', css.indexOf('.ch-rec-empty__ic {')));
-    expect(base).toContain('background: var(--ch-green-50)');
-    expect(base).toContain('color: var(--ch-green-700)');
+  it('draws its glyph first, in the shared brass seat (W19 B; the seat every tab shares since 1 Jan 2027), not the old 40px tile', () => {
+    const parts = readFileSync(join(process.cwd(), 'src/clubhouse/screens/recruiting/parts.tsx'), 'utf8');
+    const row = parts.slice(parts.indexOf('className="ch-rec-empty"'), parts.indexOf('className="ch-rec-empty__t"'));
+    expect(row).toContain('<BrassSeat icon={icon} />');
+    // The seat's size and colours are the shared ones: this page doesn't restyle or hide it.
+    expect(css).not.toMatch(/\.ch-br-seat[^{}]*\{[^}]*(display|width|height|background)/);
+    expect(css).not.toContain('ch-rec-empty__ic');
   });
 
   it('says what is missing in the regular secondary line, not a bold title', () => {

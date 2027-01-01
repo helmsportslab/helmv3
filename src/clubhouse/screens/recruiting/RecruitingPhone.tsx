@@ -8,6 +8,7 @@ import { haptic } from '../../lib/haptics';
 import { roving } from '../../ui/use-roving';
 import { PhoneScreen } from '../../shell/PhoneScreen';
 import { PhoneTop, usePhoneStackHistory } from '../../shell/phone-chrome';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
@@ -18,9 +19,10 @@ import { Swap } from '../../ui/Swap';
 import { EmptyState } from '../../ui/States';
 import type { RecCtx } from './ctx';
 import { Documents } from './Documents';
-import { CalendarLine, CommitRule, ContactHint, ContactSection, LogReached, MetaLine, NextStepPlate, NextStepSection, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
+import { CommitRule, ContactHint, ContactSection, LogReached, MetaLine, NextStepPlate, NextStepSection, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
 import { Pipeline } from './Pipeline';
-import { LoadFailed, NoMatch } from './RecruitingDesktop';
+import { ClassOnly, LoadFailed, NoMatch, showAll } from './RecruitingDesktop';
+import { Calendar, Classes, Glance, StagePath, UpNext } from './Widgets';
 import { RecPickSheet } from './RecSheet';
 import { plural } from '../../lib/plural';
 import { LargeTitle } from '../../ui/LargeTitle';
@@ -58,36 +60,54 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
             Recruiting
           </LargeTitle>
         </div>
-        {!c.error && !nothing && <CalendarLine c={c} phone />}
         {c.error ? (
           <LoadFailed />
         ) : nothing ? (
-          <EmptyState
-            size="page"
-            code="CH-14301"
-            shape="rows"
-            icon={UserSearch}
-            title="Your prospect list starts here"
-            body="Add the golfers you’re watching and move them through Watched, Recruiting, Offered and Committed."
-            action={
-              <Button data-ctl="CTL-P014-025" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
-                Add your first prospect
-              </Button>
-            }
-          />
+          <div className="ch-br-empty">
+            <EmptyState
+              size="page"
+              code="CH-14301"
+              shape="rows"
+              icon={UserSearch}
+              title="Your prospect list starts here"
+              body={
+                <>
+                  Add the golfers you’re watching and move them through Watched, Recruiting, Offered and Committed.
+                  <StagePath />
+                </>
+              }
+              action={
+                <Button data-ctl="CTL-P014-025" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
+                  Add your first prospect
+                </Button>
+              }
+            />
+          </div>
         ) : (
           <>
-            <SearchField className="ch-recm-search" value={c.query} onChange={c.setQuery} placeholder="Search prospects" label="Search prospects" />
+            {c.nextStep && (
+              <SectionBoundary surface="recruiting.cards" label="Up next" code="CH-14203">
+                <UpNext c={c} phone />
+              </SectionBoundary>
+            )}
+            <SectionBoundary surface="recruiting.cards" label="The cards" code="CH-14203">
+              <div className="ch-recm-pair">
+                <Classes c={c} />
+                <Calendar c={c} />
+              </div>
+            </SectionBoundary>
             <SectionBoundary surface="recruiting.pipeline" label="The pipeline" code="CH-14203">
               <Pipeline compact counts={c.counts} total={c.total} stage={c.stage} onPick={c.setStage} />
             </SectionBoundary>
+            <SearchField className="ch-recm-search" value={c.query} onChange={c.setQuery} placeholder="Search prospects" label="Search prospects" />
+            <ClassOnly c={c} />
             {/* CH-14603: a stage picked or let go settles the list in (base in, quick out); typing a search does not. */}
             <Swap swapKey={c.stageTurn}>
               {c.rows.length === 0 ? (
-                <NoMatch phone query={c.query} stage={c.stage} onClear={() => c.setQuery('')} onAll={() => c.setStage(null)} />
+                <NoMatch phone query={c.query} stage={c.stage} classYear={c.classYear} onClear={() => c.setQuery('')} onAll={() => showAll(c)} />
               ) : (
                 <>
-                  <div className="ch-recm-count">
+                  <div className="ch-recm-count" tabIndex={-1}>
                     <span className="ch-num">{c.rows.length === c.total ? `${plural(c.total, 'prospect')}` : `${c.rows.length} of ${c.total}`}{due > 0 && ` · ${plural(due, 'step')} due`}</span>
                     <Menu
                       label="Sort prospects"
@@ -102,9 +122,9 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
                     />
                   </div>
                   <SectionBoundary surface="recruiting.list" label="The prospect list" code="CH-14203">
-                    <ul className="ch-recm-list" data-ch-code="CH-14802">
+                    <ul className="ch-recm-list" aria-label="Prospects" data-ch-code="CH-14802">
                       {/* F3 / L1: a prospect deleted, or moved out of the stage in view, leaves in place and the rows close up; a filter, search or sort change is a cut. */}
-                      <ListPresence view={`${c.stage ?? ''}|${c.query}|${c.sort}`}>
+                      <ListPresence view={`${c.classYear ?? ''}|${c.stage ?? ''}|${c.query}|${c.sort}`}>
                       {c.rows.map((p) => (
                         <PresenceRow as="li" key={p.id}>
                           <button data-ctl="CTL-P014-027" type="button" className="ch-recm-row" onClick={() => c.select(p.id)}>
@@ -180,7 +200,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
           <div className="ch-recm-tiles">
             {p.email && (
               <a data-ctl="CTL-P014-030" className="ch-recm-tile" href={mailHref(p.email)} onClick={() => c.note.reach(p, 'email')}>
-                <Icon icon={Mail} size={18} />
+                <BrassSeat icon={Mail} />
                 <span className="ch-recm-tile__t">
                   Email{' '}
                   <span className="ch-recm-tile__v">{p.email}</span>
@@ -189,7 +209,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
             )}
             {p.phone && (
               <a data-ctl="CTL-P014-031" className="ch-recm-tile" href={telHref(p.phone)} onClick={() => c.note.reach(p, 'call')}>
-                <Icon icon={Phone} size={18} />
+                <BrassSeat icon={Phone} />
                 <span className="ch-recm-tile__t">
                   Call{' '}
                   <span className="ch-recm-tile__v ch-num">{p.phone}</span>
@@ -201,6 +221,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
         {hasContact && <ContactHint hint={c.contactHint(p)} />}
         {hasContact && <LogReached p={p} note={c.note} />}
       </div>
+      <Glance p={p} c={c} />
       {!hasContact && <ContactSection p={p} onAdd={() => c.startEdit(p, 'email')} level={2} />}
       {c.nextStep && <NextStepSection p={p} now={c.now} tz={c.tz} onEdit={c.nextStepEditable ? () => c.startEdit(p, 'nextLabel') : undefined} level={2} />}
       <NotesSection p={p} note={c.note} level={2} />

@@ -1,5 +1,30 @@
 # P014 — Recruiting: changelog
 
+## 2027-01-01 — More detail, more brass, a clear purpose
+
+```text
+Design package: none (the owner asked for more brass, widgets and detail)
+PR/commit:      see git log (claude/more-detail-recruiting)
+Contract IDs:   CH-14301, CH-14401, CH-14808
+Actions:        CTL-P014-044 to CTL-P014-048
+Data impact:    one new read (active players' graduation years); no write
+Held items:     none
+```
+
+- The page answers "who do I owe something to next, and is the class I need
+  filling up?". Up next leads on the green card, soonest first.
+- Classes sets who is coming beside who is graduating, and narrows the list.
+- The brass is the shared one (`ui/Brass`, `styles/brass.css`): Up next wears the
+  lead frame, Pipeline the rim, each card, contact row and empty row a brass
+  seat, and the chosen class and sort the brass chip.
+- Contact periods is a card: the season as a track, today in brass, the next
+  three changes, and the next visit with the period its day falls in.
+- The pipeline shows who is in each stage and who has gone quiet.
+- A prospect opens with three facts, and dated notes read as a log.
+- Sorted by next step, a committed prospect's finished step no longer sorts
+  above the steps still owed.
+- The first visit, the loading page and the iPhone follow the same layout.
+
 ## 2026-12-31 — Full check in the signed-in app
 
 ```text

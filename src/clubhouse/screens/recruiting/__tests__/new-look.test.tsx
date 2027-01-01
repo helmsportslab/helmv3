@@ -81,10 +81,9 @@ describe('loading is the finished page without its unknown words', () => {
   });
   it('draws the loaded page’s own parts', () => {
     const { container } = render(<RecruitingSkeleton />);
-    for (const part of ['.ch-rec-head .ch-rec-cal', '.ch-tile.ch-rec-pipe .ch-rec-pipe__stage', '.ch-rec-body .ch-rec-tb tbody tr', '.ch-rec-panel .ch-rec-panel__top', '.ch-recm-page .ch-rec-cal.is-phone', '.ch-rec-pipe.is-compact .ch-rec-pipe__stage', '.ch-recm-count', '.ch-recm-list .ch-recm-row']) {
+    for (const part of ['.ch-rec-top .ch-rec-up-next .ch-rec-un__row', '.ch-rec-top .ch-rec-cls .ch-rec-cl__row', '.ch-rec-top .ch-rec-season .ch-rec-cal', '.ch-tile.ch-rec-pipe .ch-rec-pipe__stage', '.ch-rec-body .ch-rec-tb tbody tr', '.ch-rec-panel .ch-rec-panel__top', '.ch-recm-page .ch-rec-up-next', '.ch-recm-pair .ch-rec-cls', '.ch-recm-pair .ch-rec-season', '.ch-rec-pipe.is-compact .ch-rec-pipe__stage', '.ch-recm-count', '.ch-recm-list .ch-recm-row']) {
       expect(container.querySelector(part), part).not.toBeNull();
     }
-    expect(bodies('.ch-rec-cal.is-phone')).toContain('min-height');
   });
   it('has nothing to press', () => {
     render(<RecruitingSkeleton />);

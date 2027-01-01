@@ -118,6 +118,8 @@ export interface ChRecruiting {
    * Absent when the read failed; a null division is the coach's to choose on this device.
    */
   program?: { division: ChDivision | null; gender: ChProgramGender | null };
+  /** How many active players on the roster finish in each year (golf_players.graduation_year). Absent when the read failed. */
+  leaving?: Record<number, number>;
   /** The signed-in coach's name, which heads a note they add. */
   coachName?: string | null;
 }
@@ -200,9 +202,13 @@ export function matchesQuery(p: ChProspect, query: string): boolean {
   return words.every((w) => text.includes(w) || (/^[\d()+.-]+$/.test(w) && phoneDigits(w).length >= 3 && digits.includes(phoneDigits(w))));
 }
 
-const nextSortKey = (p: ChProspect) => p.nextStepDate ?? (p.nextStepLabel?.trim() ? '9999-12-30' : '9999-12-31');
+/** With today known, a committed prospect's step whose day has passed is finished, so it sorts with those who have none. */
+const nextSortKey = (p: ChProspect, today?: string) => {
+  if (p.nextStepDate) return today && p.stage === 'committed' && p.nextStepDate < today ? '9999-12-31' : p.nextStepDate;
+  return p.nextStepLabel?.trim() ? '9999-12-30' : '9999-12-31';
+};
 
-export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChProspect[] {
+export function sortProspects(list: readonly ChProspect[], sort: ChSort, today?: string): ChProspect[] {
   return [...list].sort((a, b) => {
     // Last name first, as Roster lists people (REC-C18).
     if (sort === 'name') return byLastName(a, b);
@@ -211,19 +217,20 @@ export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChPros
     // The soonest next step first; a step with a label and no day after every dated one; a prospect with none goes
     // last; then most recently updated.
     if (sort === 'next') {
-      const x = nextSortKey(a);
-      const y = nextSortKey(b);
+      const x = nextSortKey(a, today);
+      const y = nextSortKey(b, today);
       if (x !== y) return x < y ? -1 : 1;
     }
     return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
   });
 }
 
-/** The rows the list shows: the stage filter, then the search, then the sort. The pipeline's counts ignore the search. */
-export function visibleProspects(list: readonly ChProspect[], opts: { stage: ChStage | null; query: string; sort: ChSort }): ChProspect[] {
+/** The rows the list shows: the stage and class filters, then the search, then the sort. The pipeline's counts ignore the search. */
+export function visibleProspects(list: readonly ChProspect[], opts: { stage: ChStage | null; query: string; sort: ChSort; classYear?: number | null; today?: string }): ChProspect[] {
   return sortProspects(
-    list.filter((p) => (!opts.stage || p.stage === opts.stage) && matchesQuery(p, opts.query)),
+    list.filter((p) => (!opts.stage || p.stage === opts.stage) && (!opts.classYear || p.classYear === opts.classYear) && matchesQuery(p, opts.query)),
     opts.sort,
+    opts.today,
   );
 }
 
@@ -525,9 +532,9 @@ export function isNextStepLate(p: Dated, now: Date, tz?: string): boolean {
 /**
  * The pipeline head's count: visits still to come this calendar month, decisions due by the end of it, and, apart from both,
  * every step whose day has passed (REC-C14). A committed prospect has decided and is never late. Null when there is nothing
- * to count, so the head says nothing rather than "0 visits".
+ * to count, so the head says nothing rather than "0 visits". `withLate` false leaves the overdue count to Up next.
  */
-export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: string): string | null {
+export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: string, withLate = true): string | null {
   const today = todayKey(now, tz);
   const month = today.slice(0, 7);
   let visits = 0;
@@ -543,7 +550,7 @@ export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: str
   const parts = [
     visits ? `${plural(visits, 'visit')} this month` : null,
     decisions ? `${plural(decisions, 'decision')} due` : null,
-    late ? `${late} overdue` : null,
+    withLate && late ? `${late} overdue` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
