@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The coach's Rounds (1 Jan 2027): the season line, who's moving, behind the score, courses, who's been out and the lowest rounds open what they say. */
@@ -21,8 +21,8 @@ import { ToastProvider } from '../ui/Toast';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 
 const NOW = Date.parse('2026-11-20T17:00:00Z');
-const show = (initial?: { player?: string; view?: 'events' | 'practice' | 'all'; q?: string }, data = previewTeamRounds('loaded')) =>
-  render(
+const loaded = previewTeamRounds('loaded');
+const page = (initial?: { player?: string; view?: 'events' | 'practice' | 'all'; q?: string }, data = loaded) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <CrumbProvider>
@@ -33,13 +33,21 @@ const show = (initial?: { player?: string; view?: 'events' | 'practice' | 'all';
           </PhoneChromeProvider>
         </CrumbProvider>
       </ToastProvider>
-    </LazyMotion>,
-  );
+    </LazyMotion>
+);
+const show = (...a: Parameters<typeof page>) => render(page(...a));
+/** The address moves on, by the page's own step or by Back, and the page draws again under it. */
+const land = (view: ReturnType<typeof render>, search: string, byBack = false) => {
+  if (byBack) window.dispatchEvent(new PopStateEvent('popstate'));
+  nav.search = search;
+  view.rerender(page());
+};
 const card = (title: string) => screen.queryByRole('region', { name: title });
 
 beforeEach(() => {
   sessionStorage.clear();
   nav.replace.mockClear();
+  window.history.replaceState(null, '', '/golf/dashboard/rounds');
   nav.search = '';
   nav.phone = false;
 });
@@ -62,10 +70,40 @@ describe.each([false, true])('the coach’s widgets (phone: %s)', (phone) => {
   it('picks the player a row of Who’s moving names', () => {
     show();
     fireEvent.click(within(card('Who’s moving')!).getByRole('button', { name: /^Theo Marchetti/ }));
-    expect(nav.replace).toHaveBeenCalledWith('/golf/dashboard/rounds?player=theo', { scroll: false });
+    expect(window.location.search).toBe('?player=theo');
     expect(card('Who’s moving')).toBeNull();
     expect(card('Theo’s courses')).not.toBeNull();
     expect(within(card('Behind the score')!).getByRole('link', { name: 'Theo’s stats' }).getAttribute('href')).toContain('player=theo');
+  });
+
+  it('goes back from a picked player to the team, with the focus on their row', async () => {
+    const view = show();
+    fireEvent.click(within(card('Who’s moving')!).getByRole('button', { name: /^Theo Marchetti/ }));
+    land(view, 'player=theo');
+    expect(card('Theo’s courses')).not.toBeNull();
+    land(view, '', true);
+    expect(card('Theo’s courses')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(within(card('Who’s moving')!).getByRole('button', { name: /^Theo Marchetti/ })));
+  });
+
+  it('goes back from a course to the tab and the search it was opened from, and typing lets go of the course', () => {
+    const view = show();
+    fireEvent.click(within(card('Courses')!).getByRole('button', { name: /^Old Town Club/ }));
+    expect(window.location.search).toBe('?course=Old+Town+Club');
+    land(view, 'course=Old+Town+Club');
+    land(view, '', true);
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
+    expect(card('Courses')).not.toBeNull();
+    fireEvent.click(within(card('Courses')!).getByRole('button', { name: /^Old Town Club/ }));
+    land(view, 'course=Old+Town+Club');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Old' } });
+    expect(nav.replace).toHaveBeenCalledWith('/golf/dashboard/rounds', { scroll: false });
+  });
+
+  it('opens on the course its address names', () => {
+    nav.search = 'course=Old+Town+Club';
+    show();
+    expect(card('Rounds for “Old Town Club”')).not.toBeNull();
   });
 
   it('opens every round at a course for the team, and a player’s history there when one is picked', () => {
@@ -84,7 +122,7 @@ describe.each([false, true])('the coach’s widgets (phone: %s)', (phone) => {
     const out = card('Who’s been out')!;
     expect(within(out).getAllByRole('button')).toHaveLength(9);
     fireEvent.click(within(out).getByRole('button', { name: /^Evan/ }));
-    expect(nav.replace).toHaveBeenCalledWith('/golf/dashboard/rounds?player=evan', { scroll: false });
+    expect(window.location.search).toBe('?player=evan');
   });
 
   it('opens the lowest rounds from All', () => {

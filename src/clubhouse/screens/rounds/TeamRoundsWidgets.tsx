@@ -82,7 +82,7 @@ export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSea
               return (
                 <li key={p.key}>
                   {p.href ? (
-                    <Link data-ctl="CTL-P011-300" prefetch={false} href={p.href} className={cls} style={style} {...show}>
+                    <Link data-ctl="CTL-P011-320" prefetch={false} href={p.href} className={cls} style={style} {...show}>
                       {face}
                     </Link>
                   ) : (
@@ -131,7 +131,7 @@ export function Moving({ rows, phone, onPick }: { rows: readonly ChMover[]; phon
         <span />
       </div>
       <CutRows
-        data-ctl="CTL-P011-301"
+        data-ctl="CTL-P011-321"
         name="moving"
         label="Players by how far their scoring has moved"
         limit={phone ? MOVERS : Infinity}
@@ -141,7 +141,7 @@ export function Moving({ rows, phone, onPick }: { rows: readonly ChMover[]; phon
           const was = r.before == null ? null : x(r.before);
           return (
             <li key={r.id} className="ch-trl-li">
-              <button data-ctl="CTL-P011-302" type="button" className="ch-trw-mv is-link" onClick={() => onPick(r.id)}>
+              <button data-ctl="CTL-P011-322" data-pick={r.id} type="button" className="ch-trw-mv is-link" onClick={() => onPick(r.id)}>
                 <span className="ch-trw-mv__who">
                   <Avatar name={r.name} id={r.id} size="sm" />
                   <span>
@@ -235,7 +235,7 @@ export function Behind({ parts, sub, against, href, hrefLabel }: { parts: readon
       </ul>
       {href && (
         <CardFoot>
-          <Link data-ctl="CTL-P011-303" prefetch={false} href={href} className="ch-trl-more">
+          <Link data-ctl="CTL-P011-323" prefetch={false} href={href} className="ch-trl-more">
             {hrefLabel}
             <Icon icon={ChevronRight} size={14} />
           </Link>
@@ -265,7 +265,7 @@ export function Courses({ rows, name, onCourse }: { rows: readonly ChCourseScori
         <span />
       </div>
       <CutRows
-        data-ctl="CTL-P011-304"
+        data-ctl="CTL-P011-324"
         name="courses"
         label="Courses, hardest first"
         limit={COURSES}
@@ -299,11 +299,11 @@ export function Courses({ rows, name, onCourse }: { rows: readonly ChCourseScori
           return (
             <li key={c.key} className="ch-trl-li">
               {c.href ? (
-                <Link data-ctl="CTL-P011-305" prefetch={false} href={c.href} className="ch-trw-co is-link">
+                <Link data-ctl="CTL-P011-325" prefetch={false} href={c.href} className="ch-trw-co is-link">
                   {face}
                 </Link>
               ) : (
-                <button data-ctl="CTL-P011-306" type="button" className="ch-trw-co is-link" onClick={() => onCourse(c.name)}>
+                <button data-ctl="CTL-P011-326" data-pick={c.name} type="button" className="ch-trw-co is-link" onClick={() => onCourse(c.name)}>
                   {face}
                 </button>
               )}
@@ -336,7 +336,7 @@ export function BeenOut({ weeks, players, phone, onPick }: { weeks: readonly str
       <ul className="ch-trl-rows" aria-label="Rounds a week by player, longest away first">
         {players.map((p) => (
           <li key={p.id} className="ch-trl-li">
-            <button data-ctl="CTL-P011-307" type="button" className="ch-trw-wk is-link" style={columns} onClick={() => onPick(p.id)}>
+            <button data-ctl="CTL-P011-327" data-pick={p.id} type="button" className="ch-trw-wk is-link" style={columns} onClick={() => onPick(p.id)}>
               <span className="ch-trw-mv__who">
                 {!phone && <Avatar name={p.name} id={p.id} size="sm" />}
                 <span>

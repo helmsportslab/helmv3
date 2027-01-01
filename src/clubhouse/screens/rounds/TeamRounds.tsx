@@ -17,6 +17,7 @@ import { NoData } from '../../ui/NoData';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
 import { CH_PHONE_QUERY } from '../../lib/phone-query';
+import { canvasScrollNow } from '../../lib/smooth-scroll';
 import { useChPhone } from '../../lib/use-phone';
 import { firstName } from '../../lib/names';
 import { useNow } from '../../lib/use-now';
@@ -165,7 +166,7 @@ function Score({ r }: { r: ChTeamRound }) {
 function LowLink({ r, className, children }: { r: ChTeamRound; className: string; children: ReactNode }) {
   const open = useOpenRound(r);
   return open.href ? (
-    <Link data-ctl="CTL-P011-308" prefetch={false} href={open.href} className={className + ' is-link'} {...roundIds([r.id])} {...open.press} onClick={open.onClick}>
+    <Link data-ctl="CTL-P011-328" prefetch={false} href={open.href} className={className + ' is-link'} {...roundIds([r.id])} {...open.press} onClick={open.onClick}>
       {children}
     </Link>
   ) : (
@@ -613,6 +614,11 @@ function useCardsArrive(page: RefObject<HTMLElement | null>) {
   }, [hydrating, page]);
 }
 
+/** How long a return to the team keeps its place while the cards come back: shorter than a person takes to scroll. */
+const RETURN_MS = 150;
+/** The page as it stood when a row turned it to a player or a course. */
+type LeftAt = { row: string; view: TeamView; q: string; canvas: number; win: number };
+
 /** How long the round a coach came back from stays marked, and how long the page looks for its row (I-24). */
 const BACK_MARK_MS = 1100;
 const BACK_LOOK_MS = 1000;
@@ -742,7 +748,8 @@ export function TeamRounds({
   const [group] = useChSessionState<Group>('group', 'month');
   const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_DAYS);
   const [answering, setAnswering] = useState<NonNullable<typeof data.suggestion> | null>(null);
-  // The pick is kept in the address too (?player=<id>, replaced, never pushed) so a link opens on the same player.
+  // The pick is kept in the address too (?player=<id>) so a link opens on the same player. The player menu replaces it. A row
+  // that turns the page to a player or a course pushes its step, so Back returns to the page as it was, at that row.
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
@@ -752,23 +759,73 @@ export function TeamRounds({
   // A kept filter for a player who has left the team shows everyone rather than an empty list with no way to see why.
   const playerId = data.players.some((p) => p.id === player) ? player : ALL_PLAYERS;
   const picked = playerId === ALL_PLAYERS ? null : playerId;
-  // On load a player named in the address wins over the one kept for the tab; an id that is not on the roster is ignored.
-  const urlRead = useRef(false);
+  // On load a player or a course named in the address wins over the one kept for the tab; an id that is not on the roster is
+  // ignored. After that only Back and Forward change the page from the address: its own steps are ahead of it.
+  const named = useRef<{ player: string | null; course: string | null } | null>(null);
+  const left = useRef<LeftAt | null>(null);
   useEffect(() => {
-    if (urlRead.current) return;
-    urlRead.current = true;
     const fromUrl = search?.get('player');
-    if (fromUrl && data.players.some((p) => p.id === fromUrl)) setPlayer(fromUrl);
-  }, [search, data.players, setPlayer]);
-  /** Pick a player (null: everyone): the session value, the address (replace) and the polite announcement. */
-  const pick = (id: string | null) => {
-    setPlayer(id ?? ALL_PLAYERS);
+    const known = fromUrl && data.players.some((p) => p.id === fromUrl) ? fromUrl : null;
+    const course = search?.get('course') ?? null;
+    const was = named.current;
+    named.current = { player: known, course };
+    if (!was) {
+      if (known) setPlayer(known);
+      if (course) {
+        setQ(course);
+        setView('all');
+      }
+      return;
+    }
+    // The page's data can land again under the same address: only a step to another one counts.
+    if (!chReturning() || (was.player === known && was.course === course)) return;
+    setPlayer(known ?? ALL_PLAYERS);
+    const back = known || course ? null : left.current;
+    if (course) {
+      setQ(course);
+      setView('all');
+    } else if (was.course) {
+      setQ(back?.q ?? '');
+      setView(back?.view ?? 'events');
+    }
+    if (!back) return;
+    left.current = null;
+    // The canvas learns its new height a frame after the cards are back.
+    const until = performance.now() + RETURN_MS;
+    const settle = () => {
+      if (Math.abs((document.getElementById('ch-canvas')?.scrollTop ?? back.canvas) - back.canvas) > 2) canvasScrollNow(back.canvas);
+      if (Math.abs(window.scrollY - back.win) > 2) window.scrollTo({ top: back.win, behavior: 'instant' });
+      if (performance.now() < until) requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(() => {
+      settle();
+      page.current?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(back.row)}"]`)?.focus({ preventScroll: true });
+    });
+  }, [search, data.players, setPlayer, setQ, setView]);
+  const address = (change: (next: URLSearchParams) => void, how: 'replace' | 'push') => {
     const next = new URLSearchParams(search?.toString() ?? '');
-    if (id) next.set('player', id);
-    else next.delete('player');
+    change(next);
     const qs = next.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
+    const url = `${pathname}${qs ? `?${qs}` : ''}`;
+    // A step is the browser's own (Next follows it): everything a row shows is on the page already, so nothing is asked of
+    // the server, and the page's place is kept under the address it was read at.
+    if (how === 'push') window.history.pushState(null, '', url);
+    else router.replace(url, { scroll: false });
+  };
+  /** Pick a player (null: everyone): the session value, the address and the polite announcement. */
+  const pick = (id: string | null, how: 'replace' | 'push' = 'replace') => {
+    setPlayer(id ?? ALL_PLAYERS);
+    address((next) => (id ? next.set('player', id) : next.delete('player')), how);
     setAnnounces(true);
+  };
+  /** A row is about to turn the page: what Back puts back. */
+  const leave = (row: string) => {
+    left.current = { row, view, q, canvas: document.getElementById('ch-canvas')?.scrollTop ?? 0, win: window.scrollY };
+  };
+  /** The coach's own search: a course named in the address no longer says what is shown. */
+  const find = (next: string) => {
+    setQ(next);
+    if (search?.get('course')) address((a) => a.delete('course'), 'replace');
   };
   const pickedName = picked ? (data.players.find((p) => p.id === picked)?.name ?? null) : null;
   const needle = foldText(q.trim());
@@ -835,7 +892,14 @@ export function TeamRounds({
   /** "Clear all filters": the search and the picked player. */
   const clearFilters = (byKey = false) => {
     setQ('');
-    if (picked) pick(null);
+    setPlayer(ALL_PLAYERS);
+    if (search?.get('player') || search?.get('course')) {
+      address((next) => {
+        next.delete('player');
+        next.delete('course');
+      }, 'replace');
+    }
+    if (picked) setAnnounces(true);
     // The button goes with what it cleared: from a keyboard or VoiceOver, the focus goes back to the search.
     if (byKey) page.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
   };
@@ -845,7 +909,7 @@ export function TeamRounds({
   const takesNone = exported.length === 0;
   // Desktop: with nothing to take, Export stays where it is, off, so the search box never moves under the caret.
   const exportKey = whole && (!takesNone || (!phone && list.length > 0)) && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} icon={phone} look={phone ? 'quiet' : 'key'} />;
-  const find = <FindRounds phone={phone} q={q} onQ={setQ} player={playerId} players={data.players} onPlayer={(id) => pick(id === ALL_PLAYERS ? null : id)} />;
+  const finder = <FindRounds phone={phone} q={q} onQ={find} player={playerId} players={data.players} onPlayer={(id) => pick(id === ALL_PLAYERS ? null : id)} />;
 
   /** Open a round from a board row: what the row shows goes ahead into the review's skeleton, as the ledger's rows do (E-1). */
   const rounds = useMemo(() => new Map(list.map((r) => [r.id, r])), [list]);
@@ -962,15 +1026,17 @@ export function TeamRounds({
 
   /** A course's row: every round there, on the All tab. */
   const openCourse = (course: string) => {
+    leave(course);
     setQ(course);
+    address((next) => next.set('course', course), 'push');
     openTab('all');
   };
-  /** A player's row: the same page, theirs, from its top. */
+  /** A player's row: the same page, theirs. The frame opens an address with another player from its top. */
   const openPlayer = (id: string) => {
-    pick(id);
+    leave(id);
+    pick(id, 'push');
     requestAnimationFrame(() => {
       page.current?.querySelector<HTMLElement>('select')?.focus({ preventScroll: true });
-      head.current?.scrollIntoView?.({ block: 'start' });
     });
   };
   const behindCard = (
@@ -1297,7 +1363,7 @@ export function TeamRounds({
       tools={
         whole ? (
           <div role="group" aria-label="Find and filter team rounds" className={'ch-trb-tools ch-trl-tools' + (phone ? '' : ' is-desk')}>
-            {find}
+            {finder}
             {!phone && <ViewSwitch view={view} onView={setView} />}
             {!phone && exportKey && <span className="ch-trl-export" inert={takesNone}>{exportKey}</span>}
           </div>
