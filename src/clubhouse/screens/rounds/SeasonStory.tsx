@@ -425,7 +425,7 @@ export function SeasonParts({ story, phone, onAll, onRetry, retrying }: { story:
   const parts: Part[] = ['holes', ...(story.kinds.length ? (['kinds'] as const) : []), ...(story.courses.length ? (['courses'] as const) : [])];
   const part = parts.includes(at) ? at : 'holes';
   const usualMeta = story.usual ? (story.usual.rounds === story.usual.of ? plural(story.usual.rounds, 'round') : `${story.usual.rounds} of ${plural(story.usual.of, 'round')}`) : undefined;
-  const meta: Record<Part, ReactNode> = { holes: usualMeta, kinds: 'Average to par', courses: 'To par, all seasons' };
+  const meta: Record<Part, ReactNode> = { holes: usualMeta, kinds: 'Average to par', courses: 'All seasons' };
   const body: Record<Part, ReactNode> = {
     holes: story.usual ? <Usual usual={story.usual} /> : <NoUsual failed={story.holesFailed} onRetry={onRetry} retrying={retrying} />,
     kinds: <Kinds kinds={story.kinds} />,
