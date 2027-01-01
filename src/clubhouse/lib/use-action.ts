@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { friendlyReason } from './friendly-reason';
 import { isOffline } from './connection';
 
@@ -31,8 +31,8 @@ export interface ActionCopy {
   /** Catalog number of the failure toast (docs/clubhouse/catalog). */
   code?: string;
   /**
-   * Whose thing this is, where neither the first argument nor the words say ("Couldn't save hole 3": whose?). Saving the
-   * same thing again, from a sheet opened anew, then takes down its old failure and that one's Try again.
+   * Whose thing this is, where neither the first argument nor the words say ("Couldn't save hole 3": whose?), so one
+   * player's failure and its Try again outlive another player's save. Saving the same thing again still takes them down.
    */
   about?: string;
   /**
@@ -74,18 +74,14 @@ const SLOW_SAVE_KEY = 'ch-slow-save';
  * today's behavior.
  */
 const failureNotices = new Map<string, AbortController>();
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /**
- * Which thing a run was for: its words, and its id where the action is given one first, or `about`. An action that names
- * neither keeps its notices to itself (`owner`, one mounted button or form): hole 3 saved for Eli left Ava's failed hole 3
- * with no notice and no Try again (31 Dec 2026).
+ * Which thing a run was for: its words, its id where the action is given one first, and `about`. Where none of them names it,
+ * the newest save wins: a Try again left from a form since closed would put an old score back over a newer one.
  */
-function noticeKey(name: string, c: ActionCopy, args: unknown[], owner: string): string {
+function noticeKey(name: string, c: ActionCopy, args: unknown[]): string {
   const first = args[0];
   const id = typeof first === 'object' && first !== null && 'id' in first ? first.id : first;
-  const known = typeof id === 'string' && UUID.test(id);
-  const part = known || typeof id === 'number' || (typeof id === 'string' && id.length <= 64) ? id : null;
-  return JSON.stringify([name, c.failed, part, c.about ?? (known ? null : owner)]);
+  return JSON.stringify([name, c.failed, typeof id === 'number' || (typeof id === 'string' && /^\S{1,64}$/.test(id)) ? id : null, c.about ?? null]);
 }
 function takeDownFailure(key: string): void {
   if (onShotEntryPage()) return;
@@ -129,7 +125,6 @@ export function useAction<A extends unknown[], T>(
   const toast = useToast();
   const delayedToast = useDelayedToast();
   const [pending, setPending] = useState(false);
-  const owner = useId();
   // The gate is a ref, not `pending`: a toast's Retry and a second quick tap both call a `run` made in an earlier render,
   // whose `pending` is stale (true after the action settled, false before it started).
   const inFlight = useRef(false);
@@ -148,7 +143,7 @@ export function useAction<A extends unknown[], T>(
         return { success: false, error: 'busy' };
       }
       let c = typeof copy === 'function' ? copy(...args) : copy;
-      const notice = noticeKey(name, c, args, owner);
+      const notice = noticeKey(name, c, args);
       takeDownFailure(notice);
       chTrail(`action ${name}`);
       if ((c.offline ?? isOffline)()) {
@@ -275,7 +270,7 @@ export function useAction<A extends unknown[], T>(
       inFlight.current = false;
       return tell(first);
     },
-    [action, copy, delayedToast, name, owner, refine, toast],
+    [action, copy, delayedToast, name, refine, toast],
   );
 
   return { run, pending };

@@ -20,6 +20,7 @@ import { ClubhouseMarker } from '../shell/context';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   query.value = '';
 });
 
@@ -40,6 +41,8 @@ describe('Calendar route skeleton reads ?view= (GAP-S-17)', () => {
   });
 
   it('draws the month grid, on both widths, for ?view=month', () => {
+    // October 2026 takes five rows; January 2027 takes six.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T15:00:00Z') });
     query.value = 'view=month';
     const { container } = render(<CalendarRouteSkeleton />);
     expect(container.querySelector('.ch-cal-body')?.getAttribute('data-view')).toBe('month');

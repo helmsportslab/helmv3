@@ -80,7 +80,8 @@ describe('F-0010 the announcement letterhead reuses its formatters', () => {
 
   it('says what it always said: the year only when it is not this one', () => {
     expect(letterDate('2019-03-05T15:00:00Z', ZONE)).toBe('Tuesday, March 5, 2019');
-    const thisYear = new Date().getUTCFullYear();
+    // This year where the letter is read: on New Year's Eve in New York it is already next year in UTC.
+    const thisYear = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric' }).format(new Date());
     expect(letterDate(`${thisYear}-06-17T15:00:00Z`, ZONE)).toMatch(/^\w+, June 17$/);
   });
 });

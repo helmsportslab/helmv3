@@ -89,6 +89,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   setOnline(true);
   tables.current = {};
   tables.gate = undefined;
@@ -283,6 +284,8 @@ describe('110803 the library loader reads golf_rounds for the signed-in player o
 
 describe('111201 a Start that fails keeps the setup as it was, until the round opens', () => {
   it('111201 the course and tees, the nine, the date and the holes as edited all stay; Start can be pressed again and sends the same setup', async () => {
+    // The field leaves the year off this year's dates.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T15:00:00Z') });
     const start = vi.fn().mockReturnValueOnce(fail('The server is busy')).mockReturnValue(ok({ roundId: 'r-2' }));
     const { user, onStarted } = showSetup({ start });
     await pickFinleyBlue(user);

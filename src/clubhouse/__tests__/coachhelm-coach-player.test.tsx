@@ -429,6 +429,9 @@ describe('every link in and out carries the player', () => {
 
 describe('the coach header', () => {
   const NOW = new Date('2026-10-21T15:00:00Z');
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('the class and the newest round: "Junior · Last round Oct 5, 16 days ago"', () => {
     expect(coachHeadLine('Junior', '2026-10-05', NOW)).toBe('Junior · Last round Oct 5, 16 days ago');
@@ -451,10 +454,11 @@ describe('the coach header', () => {
   });
 
   it('the route draws the header from the scope: name, class and the newest round', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     standingRead.load.mockResolvedValue(new Map(STANDING_ROWS.map((r) => [r.metric_id, { ...r, player_id: PID }])));
     render(wrap(await page({ view: 'standing', player: PID })));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jonah Okafor');
-    expect(document.querySelector('.ch-hl-h')!.textContent).toMatch(/Junior · Last round Oct 5, \d+ days ago/);
+    expect(document.querySelector('.ch-hl-h')!.textContent).toMatch(/Junior · Last round Oct 5, 16 days ago/);
   });
 });
 

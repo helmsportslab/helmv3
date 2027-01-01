@@ -93,19 +93,22 @@ describe('A failure notice leaves when the same thing is sent again (31 Dec 2026
   });
 
   // The same hole in two players' sheets: the words and the first argument are the same (Tournaments' score sheet).
-  it.each([['said with `about`', true], ['left unsaid', false]])('the same hole for another player keeps the first one’s failure and Try again, %s', async (_, named) => {
-    const save = vi.fn(async (who: string, _hole: number) => ({ success: who === 'Eli' }));
+  const sheets = (save: (who: string, hole: number) => Promise<{ success: boolean }>, named: boolean) => {
     function Sheet({ who }: { who: string }) {
       const a = useAction('test.hole', (hole: number) => save(who, hole), (hole: number) => ({ done: '', failed: `Couldn’t save hole ${hole}`, code: 'CH-8001', ...(named ? { about: who } : {}) }));
       return <button type="button" onClick={() => void a.run(3)}>{who}</button>;
     }
-    const at = (who: string) => (
+    return (who: string, visit = 1) => (
       <LazyMotion features={domAnimation}>
         <ToastProvider>
-          <Sheet key={who} who={who} />
+          <Sheet key={`${who} ${visit}`} who={who} />
         </ToastProvider>
       </LazyMotion>
     );
+  };
+  it('the same hole for another player keeps the first one’s failure and Try again, said with `about`', async () => {
+    const save = vi.fn(async (who: string, _hole: number) => ({ success: who === 'Eli' }));
+    const at = sheets(save, true);
     const { rerender } = render(at('Ava'));
     await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
     await waitFor(() => expect(code('CH-8001')).not.toBeNull());
@@ -114,10 +117,15 @@ describe('A failure notice leaves when the same thing is sent again (31 Dec 2026
     await waitFor(() => expect(save).toHaveBeenCalledWith('Eli', 3));
     await act(async () => new Promise((done) => setTimeout(done, 50)));
     expect(code('CH-8001')?.textContent).toMatch(/Couldn’t save hole 3/);
-    if (!named) return;
-    // Ava's sheet opened anew and her hole saved: the old failure and its old score go.
+  });
+  it.each([['said with `about`', true], ['left unsaid', false]])('the same thing saved from a form opened anew takes the old failure and its old score down, %s', async (_, named) => {
+    const save = vi.fn(async () => ({ success: false }));
+    const at = sheets(save, named);
+    const { rerender } = render(at('Ava'));
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    await waitFor(() => expect(code('CH-8001')).not.toBeNull());
     save.mockResolvedValue({ success: true });
-    rerender(at('Ava'));
+    rerender(at('Ava', 2));
     await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
     await waitFor(() => expect(code('CH-8001')).toBeNull());
   });
