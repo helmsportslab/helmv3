@@ -68,11 +68,7 @@ export function SkeletonSeason() {
   return (
     <section className="ch-tile ch-qf-w is-season" aria-hidden="true">
       <div className="ch-tile__head">
-        <h3 className="ch-tile__title">
-          <span className="ch-qf-w__t">
-            <span className="ch-qf-w__i" />
-            <Words>Squads made</Words>
-          </span>
+        <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" /><h3 className="ch-tile__title"><Words>Squads made</Words>
         </h3>
       </div>
       <div className="ch-tile__body">

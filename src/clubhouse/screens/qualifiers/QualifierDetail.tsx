@@ -502,12 +502,14 @@ function Leaderboard({
         {head}
         {/* The last good board was an empty one and the latest read failed: "awaiting first round" may no longer be true. */}
         {stale && <StaleStandings />}
-        <EmptyState
-          code="CH-09304"
-          icon={Flag}
-          title="Awaiting first round"
-          body={`${plural(data.entrants, 'player')} entered. Standings appear once a player submits a round.`}
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            code="CH-09304"
+            icon={Flag}
+            title="Awaiting first round"
+            body={`${plural(data.entrants, 'player')} entered. Standings appear once a player submits a round.`}
+          />
+        </div>
       </section>
     );
   }

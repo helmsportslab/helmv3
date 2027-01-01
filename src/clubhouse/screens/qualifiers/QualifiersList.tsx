@@ -136,7 +136,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
         />
       ) : (
         <>
-          <div className="ch-qf-tools">
+          <div className="ch-qf-tools ch-br-seg">
             {/* S6 (owner, 10 Dec 2026): the status filter is the app's one segmented control, a radio group, not a row of
                 pressed pills that drew their own selected state. CH-09601: a card or the hero still answers a press with a
                 deeper tint, never a scale. */}
@@ -178,7 +178,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                 ends; the list is one Tab stop. */}
             <RovingRows selector=".ch-qf-hero, .ch-qf-card" within=".ch-qf--list" />
             {!active.length && !concluded.length ? (
-              <div className="ch-qf-empty ch-sheet">
+              <div className="ch-qf-empty ch-br-empty ch-sheet">
                 <EmptyState
                   kind="filtered"
                   compact
@@ -233,7 +233,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                         ))}
                       </div>
                     ) : (
-                      <div className="ch-qf-empty ch-sheet">
+                      <div className="ch-qf-empty ch-br-empty ch-sheet">
                         <EmptyState compact code="CH-09303" icon={Flag} title={coach ? 'No finished qualifiers yet' : 'No past qualifiers yet'} body={coach ? 'Qualifiers move here once you close them.' : 'Qualifiers move here after their last day.'} />
                       </div>
                     )}

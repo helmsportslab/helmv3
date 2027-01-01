@@ -153,6 +153,7 @@ export function BoardV2Skeleton() {
           <ul className="ch-qv2-widgets" aria-hidden="true">
             {Array.from({ length: 3 }, (_, i) => (
               <li key={i} className="ch-qv2-widget">
+                <span className="ch-br-seat ch-br-seat--wash ch-br-seat--sm" />
                 <span className="ch-qv2-widget__k">
                   <Words>Leader</Words>
                 </span>

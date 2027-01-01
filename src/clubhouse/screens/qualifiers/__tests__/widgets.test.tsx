@@ -26,14 +26,14 @@ describe('the highlights, for a coach', () => {
   it('each opens the place its figure comes from', () => {
     render(<QualifierStrip item={item} brief={brief(true)} coach from="list" />);
     expect(within(card('The last spot')).getByRole('link', { name: 'Manage selections' }).getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1/selection');
-    expect(card('Still to come').textContent).toContain('6 roundsSam 3, Theo 1, Eli 1 and 1 more');
+    expect(card('Still to come').textContent).toContain('6roundsSam 3, Theo 1, Eli 1 and 1 more');
     expect(within(card('Still to come')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1');
     expect(card('Low round').textContent).toContain('Theo Marchetti · Round 2');
     expect(within(card('Low round')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/rounds/theo-2');
   });
   it('on the qualifier’s own page gives the margin as a figure', () => {
     render(<QualifierStrip item={item} brief={brief(true)} coach from="detail" />);
-    expect(card('The last spot').textContent).toContain('4 shots a roundEli Brandt ahead of Ava Lindqvist');
+    expect(card('The last spot').textContent).toContain('4shots a roundEli Brandt ahead of Ava Lindqvist');
   });
   it('names players level for the last spot, with no margin to give', () => {
     const level = [round('theo', 1, 0), round('eli', 1, 2), round('ava', 1, 2)];
@@ -45,8 +45,8 @@ describe('the highlights, for a coach', () => {
   });
   it('says when it starts, who is in and the seats to win before the first score', () => {
     render(<QualifierStrip item={{ ...item, status: 'upcoming', submitted: 0, owed: 12 }} brief={brief(true, null, [])} coach today="2026-09-18" from="list" />);
-    expect(card('Starts in').textContent).toContain('3 days');
-    expect(card('The field').textContent).toContain('4 players12 rounds to come in');
+    expect(card('Starts in').textContent).toContain('3days');
+    expect(card('The field').textContent).toContain('4players12 rounds to come in');
     expect(card('Seats to win').textContent).toContain('2 on score, 1 coach’s pick');
   });
 });
@@ -64,7 +64,7 @@ describe('the highlights, for a player', () => {
     render(<QualifierStrip item={item} brief={brief(false, 'theo')} coach={false} viewerId="theo" from="detail" field={{ gap: -1.7, rounds: 2 }} />);
     expect(card('Low round').textContent).toContain('Yours · Round 2');
     expect(screen.getByRole('link', { name: 'Open the round' }).getAttribute('href')).toBe('/golf/dashboard/rounds/theo-2');
-    expect(card('You and the field').textContent).toContain('1.7 shots a round betterAgainst the field’s average in your 2 rounds');
+    expect(card('You and the field').textContent).toContain('1.7shots a round betterAgainst the field’s average in your 2 rounds');
   });
   it('a round’s row opens only their own card', () => {
     render(<RoundSpreads spreads={roundSpreads(board(), 3, { coach: false, playerId: 'ava' })} coach={false} markName="You" />);

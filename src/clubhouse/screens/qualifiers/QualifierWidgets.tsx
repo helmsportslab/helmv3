@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { Armchair, ArrowRight, CalendarClock, ChartColumn, Crosshair, Hourglass, Medal, Scale, TrendingUp, ListOrdered, User, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import { Armchair, ArrowRight, CalendarClock, ChartColumn, Crosshair, Hourglass, Medal, Scale, TrendingUp, ListOrdered, User, UserPlus, Users } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
 import type { ChQList, ChQListItem } from '../../data/qualifiers';
 import { chTrail } from '../../lib/track';
 import { formatSigned, formatToPar, printedDelta } from '../../lib/format';
 import { chipNames, firstName } from '../../lib/names';
 import { Avatar } from '../../ui/Avatar';
+import { Meter, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
 import { holdingOf, owingText, placeNumber, resultText, squadPlaces, type ChQBrief, type ChQRoundSpread, hardestText } from './brief';
@@ -23,16 +24,6 @@ import { isPlainClick, noteOpenedFromList } from './return-state';
  */
 
 const LIST = '/golf/dashboard/qualifiers';
-
-/** A card's title beside its icon, in a brass-rimmed seat. */
-const Head = ({ icon, children }: { icon: LucideIcon; children: ReactNode }) => (
-  <span className="ch-qf-w__t">
-    <span className="ch-qf-w__i">
-      <Icon icon={icon} size={16} />
-    </span>
-    {children}
-  </span>
-);
 
 /** The widget's way on, at its foot. `note`: a link from the list to a qualifier leaves the note its Back steps back by. */
 function Go({ href, 'data-ctl': ctl, note, children }: { href: string; 'data-ctl': string; note?: string; children: ReactNode }) {
@@ -153,29 +144,21 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
     const due = item.owed ?? item.entrants * item.numRounds;
     if (until != null && until > 0) {
       widgets.push(
-        <Tile key="starts" level={3} className="ch-qf-w" title={<Head icon={CalendarClock}>Starts in</Head>}>
-          <p className="ch-qf-w__fig ch-num">
-            <b className="ch-num">{until}</b> {pluralWord(until, 'day')}
-          </p>
-          <p className="ch-qf-w__sub ch-num">
-            {shortRange(item.startDate, item.endDate)} · {plural(item.numRounds, 'round')} each
-          </p>
+        <Tile key="starts" level={3} className="ch-qf-w" icon={CalendarClock} title="Starts in">
+          <StatFigure size="lg" label={null} value={until} unit={pluralWord(until, 'day')} context={<>{shortRange(item.startDate, item.endDate)} · {plural(item.numRounds, 'round')} each</>} />
         </Tile>,
       );
     }
     widgets.push(
-      <Tile key="field" level={3} className="ch-qf-w" title={<Head icon={Users}>The field</Head>}>
-        <p className="ch-qf-w__fig ch-num">
-          <b className="ch-num">{item.entrants}</b> {pluralWord(item.entrants, 'player')}
-        </p>
-        <p className="ch-qf-w__sub ch-num">{due > 0 ? `${plural(due, 'round')} to come in` : 'No players entered yet'}</p>
+      <Tile key="field" level={3} className="ch-qf-w" icon={Users} title="The field">
+        <StatFigure size="lg" label={null} value={item.entrants} unit={pluralWord(item.entrants, 'player')} context={due > 0 ? `${plural(due, 'round')} to come in` : 'No players entered yet'} />
         {coach && (
           <Go href={`${page}/edit`} data-ctl="CTL-P009-089" note={note}>
             Edit the field
           </Go>
         )}
       </Tile>,
-      <Tile key="seats" level={3} className="ch-qf-w" title={<Head icon={Armchair}>Seats to win</Head>}>
+      <Tile key="seats" level={3} className="ch-qf-w" icon={Armchair} title="Seats to win">
         {item.squad <= 12 && <Seats squad={item.squad} picks={item.picks} />}
         <p className="ch-qf-w__sub ch-num">
           {item.picks ? `${item.squad - item.picks} on score, ${plural(item.picks, 'coach’s pick', 'coach’s picks')}` : `${item.squad} on score`}
@@ -187,19 +170,14 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
     if (!list) {
       if (coach && brief.edge) {
         widgets.push(
-          <Tile key="line" level={3} className="ch-qf-w is-lead" title={<Head icon={Crosshair}>The last spot</Head>}>
-            <p className="ch-qf-w__fig ch-num">
-              <b className="ch-num">{brief.edge.gap}</b> {brief.edge.unit}
-            </p>
-            <p className="ch-qf-w__sub">
-              {brief.edge.holder} ahead of {brief.edge.chaser}
-            </p>
+          <Tile key="line" level={3} rank="lead" className="ch-qf-w" icon={Crosshair} title="The last spot">
+            <StatFigure size="lg" label={null} value={brief.edge.gap} unit={brief.edge.unit} context={<>{brief.edge.holder} ahead of {brief.edge.chaser}</>} />
           </Tile>,
         );
       }
     } else if (brief.race && (brief.line || brief.mine)) {
       widgets.push(
-        <Tile key="line" level={3} className="ch-qf-w is-wide is-lead" title={<Head icon={Crosshair}>{coach || !brief.mine ? 'The last spot' : 'You and the line'}</Head>} meta="To par a round">
+        <Tile key="line" level={3} rank="rim" className="ch-qf-w is-wide" icon={Crosshair} title={coach || !brief.mine ? 'The last spot' : 'You and the line'} meta="To par a round">
           <p className="ch-qf-w__say ch-num">{!coach && brief.mine ? (
               brief.mine
             ) : brief.level ? (
@@ -221,11 +199,8 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
     }
     if (field) {
       widgets.push(
-        <Tile key="field" level={3} className="ch-qf-w" title={<Head icon={Scale}>You and the field</Head>}>
-          <p className="ch-qf-w__fig ch-num">
-            <b className="ch-num">{field.gap === 0 ? 'Level' : Math.abs(field.gap)}</b> {field.gap === 0 ? null : `${Math.abs(field.gap) === 1 ? 'shot' : 'shots'} a round ${field.gap < 0 ? 'better' : 'behind'}`}
-          </p>
-          <p className="ch-qf-w__sub ch-num">Against the field’s average in your {plural(field.rounds, 'round')}</p>
+        <Tile key="field" level={3} className="ch-qf-w" icon={Scale} title="You and the field">
+          <StatFigure size="lg" label={null} value={field.gap === 0 ? 'Level' : Math.abs(field.gap)} unit={field.gap === 0 ? null : `${Math.abs(field.gap) === 1 ? 'shot' : 'shots'} a round ${field.gap < 0 ? 'better' : 'behind'}`} context={<>Against the field’s average in your {plural(field.rounds, 'round')}</>} />
         </Tile>,
       );
     }
@@ -233,17 +208,15 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
       const owed = item.owed;
       const due = item.submitted + owed;
       widgets.push(
-        <Tile key="owed" level={3} className="ch-qf-w" title={<Head icon={Hourglass}>Still to come</Head>}>
-          <p className="ch-qf-w__fig ch-num">
-            <b className="ch-num">{owed}</b> {pluralWord(owed, 'round')}
-          </p>
-          {/* On the qualifier's own page the facts draw this bar. */}
-          {list && due > 0 && (
-            <span className="ch-qf-bar" aria-hidden="true">
-              <i style={{ width: `${Math.min(100, (item.submitted / due) * 100)}%` }} />
-            </span>
-          )}
-          <p className="ch-qf-w__sub ch-num">{owed === 0 ? 'Every round is in' : brief.owing.length ? owingText(brief.owing) : `${item.submitted} of ${due} in`}</p>
+        <Tile key="owed" level={3} className="ch-qf-w" icon={Hourglass} title="Still to come">
+          <StatFigure size="lg" label={null} value={owed} unit={pluralWord(owed, 'round')} context={owed === 0 ? 'Every round is in' : brief.owing.length ? owingText(brief.owing) : `${item.submitted} of ${due} in`}>
+            {/* On the qualifier's own page the facts draw this bar. */}
+            {list && due > 0 && (
+              <span aria-hidden="true">
+                <Meter value={item.submitted} max={due} label={`${item.submitted} of ${due} rounds in`} />
+              </span>
+            )}
+          </StatFigure>
           {list && coach && (
             <Go href={page} data-ctl="CTL-P009-091" note={note}>
               Leaderboard
@@ -255,11 +228,8 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
     if (brief.low) {
       const low = brief.low;
       widgets.push(
-        <Tile key="low" level={3} className="ch-qf-w" title={<Head icon={Medal}>Low round</Head>}>
-          <p className="ch-qf-w__fig ch-num">
-            <b className="ch-num">{low.strokes}</b> <ToParPlate value={low.toPar} size="card" />
-          </p>
-          <p className="ch-qf-w__sub ch-num">{[low.isYou ? 'Yours' : low.name, `Round ${low.round}`].filter(Boolean).join(' · ')}</p>
+        <Tile key="low" level={3} className="ch-qf-w" icon={Medal} title="Low round">
+          <StatFigure size="lg" label={null} value={low.strokes} delta={<ToParPlate value={low.toPar} size="card" />} context={[low.isYou ? 'Yours' : low.name, `Round ${low.round}`].filter(Boolean).join(' · ')} />
           {low.roundId && (
             <Go href={`/golf/dashboard/rounds/${low.roundId}`} data-ctl="CTL-P009-092">
               Open the round
@@ -272,11 +242,8 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
       const climb = brief.climb;
       const you = viewerId != null && climb.playerId === viewerId;
       widgets.push(
-        <Tile key="climb" level={3} className="ch-qf-w" title={<Head icon={TrendingUp}>Biggest climb</Head>}>
-          <p className="ch-qf-w__fig ch-num">
-            <b className="ch-num">{climb.places}</b> {pluralWord(climb.places, 'place')}
-          </p>
-          <p className="ch-qf-w__sub">{you ? 'You, since the round before' : `${climb.name}, since the round before`}</p>
+        <Tile key="climb" level={3} className="ch-qf-w" icon={TrendingUp} title="Biggest climb">
+          <StatFigure size="lg" label={null} value={climb.places} unit={pluralWord(climb.places, 'place')} context={you ? 'You, since the round before' : `${climb.name}, since the round before`} />
           {coach && (
             <Go href={`/golf/dashboard/stats?player=${encodeURIComponent(climb.playerId)}`} data-ctl="CTL-P009-093">
               {firstName(climb.name)}’s stats
@@ -359,9 +326,7 @@ export function RowNow({ item }: { item: ChQListItem }) {
         <small>
           {lead.position.startsWith('T') ? 'Level in front' : 'Leads'} · {item.submitted} of {due} rounds in
         </small>
-        <span className="ch-qf-bar" aria-hidden="true">
-          <i style={{ width: `${Math.min(100, (item.submitted / due) * 100)}%` }} />
-        </span>
+        <span aria-hidden="true"><Meter value={item.submitted} max={due} label={`${item.submitted} of ${due} rounds in`} /></span>
       </span>
       <ToParPlate value={lead.toPar} size="card" />
     </span>
@@ -374,16 +339,14 @@ export function SeasonWidget({ data }: { data: Pick<ChQList, 'role' | 'items'> }
     const { of, players } = squadPlaces(data.items);
     if (of < 2) return null;
     return (
-      <Tile level={3} className="ch-qf-w is-season" title={<Head icon={Users}>Squads made</Head>} meta={`${of} confirmed`}>
+      <Tile level={3} className="ch-qf-w is-season" icon={Users} title="Squads made" meta={`${of} confirmed`}>
         <ol className="ch-qf-sm">
           {players.slice(0, 8).map((p) => (
             <li key={p.playerId}>
               <Link data-ctl="CTL-P009-094" prefetch={false} href={`/golf/dashboard/stats?player=${encodeURIComponent(p.playerId)}`} className="ch-qf-sm__r">
                 <Avatar name={p.name} id={p.playerId} size="sm" />
                 <b>{p.name}</b>
-                <span className="ch-qf-bar" aria-hidden="true">
-                  <i data-all={p.made === of || undefined} style={{ width: `${(p.made / of) * 100}%` }} />
-                </span>
+                <span aria-hidden="true"><Meter value={p.made} max={of} label={`${p.made} of ${of} squads`} /></span>
                 <span className="ch-num">
                   {p.made}
                   <span className="ch-sr-only"> of {of} squads</span>
@@ -407,7 +370,7 @@ export function SeasonWidget({ data }: { data: Pick<ChQList, 'role' | 'items'> }
   if (finishes.length < 2) return null;
   const best = Math.min(...finishes.map((f) => f.place));
   return (
-    <Tile level={3} className="ch-qf-w is-season" title={<Head icon={ListOrdered}>Your finishes</Head>} meta="Oldest first">
+    <Tile level={3} className="ch-qf-w is-season" icon={ListOrdered} title="Your finishes" meta="Oldest first">
       <ol className="ch-qf-fin">
         {finishes.map(({ i, place, of }) => (
           <li key={i.id}>
@@ -447,7 +410,7 @@ export function RoundSpreads({ spreads, coach, markName }: { spreads: readonly C
   const marked = markName && spreads.some((s) => s.mark);
   const hard = hardestText(spreads);
   return (
-    <Tile className="ch-qf-w ch-qf-rs" title={<Head icon={ChartColumn}>How each round played</Head>} meta="To par">
+    <Tile className="ch-qf-w ch-qf-rs" icon={ChartColumn} title="How each round played" meta="To par">
       {hard && <p className="ch-qf-w__say ch-num">{hard}</p>}
       <ol className="ch-qf-rs__rows">
         {spreads.map((s) => {
@@ -531,7 +494,7 @@ export function SquadBoard({ onScore, picks, scoreSeats, pickSeats, confirmed }:
   const size = scoreSeats + pickSeats;
   if (size <= 0) return null;
   return (
-    <Tile className="ch-qf-w ch-qf-sb" title={<Head icon={Armchair}>{confirmed ? 'The squad' : 'The squad as it stands'}</Head>} meta={`${onScore.length + picks.length} of ${size} filled`}>
+    <Tile rank="lead" className="ch-qf-w ch-qf-sb" icon={Armchair} title={confirmed ? 'The squad' : 'The squad as it stands'} meta={`${onScore.length + picks.length} of ${size} filled`}>
       <SquadSeats short onScore={onScore} picks={picks} scoreSeats={scoreSeats} pickSeats={pickSeats} />
     </Tile>
   );

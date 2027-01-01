@@ -1,14 +1,6 @@
-/* Qualifiers' widgets (screens/qualifiers/QualifierWidgets.tsx): one fact each in the shared card (ui/Tile.tsx). Tokens only; the card, its
-   head and its shadow are the card's own. Brass is named once, here, and says one thing: what is being decided or was won (the last spot,
-   a coach's seat, first place, a best finish). --ch-qf-mark is a line on a card, -rim its hairline, -brass a fill and the ink on it;
-   --ch-qf-in is the green of a place held. */
-.ch-root {
-  --ch-qf-mark: var(--ch-chart-gilt);
-  --ch-qf-rim: color-mix(in srgb, var(--ch-qf-mark) 44%, transparent);
-  --ch-qf-brass: var(--ch-band-accent);
-  --ch-qf-on-brass: var(--ch-on-brass-ink);
-  --ch-qf-in: var(--ch-green-700);
-}
+/* Qualifiers' widgets (screens/qualifiers/QualifierWidgets.tsx): one fact each in the shared card (ui/Tile.tsx) with the shared brass parts
+   (ui/Brass.tsx). Brass says one thing here: what is being decided or was won (the last spot, a coach's seat, first place, a best finish).
+   A place held is green. */
 .ch-qf-ws {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -47,29 +39,9 @@
 .ch-qf-w > .ch-tile__head {
   margin-bottom: 0;
 }
-/* What the card is about, in a small seat with a brass rim. */
-.ch-qf-w__t {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ch-space-2);
-}
-.ch-qf-w__i {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--ch-qf-rim);
-  border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-qf-brass) 16%, transparent);
-  color: var(--ch-qf-in);
-}
-/* The card about the line, which both roles came to see: its seat is solid brass. */
-.ch-qf-w.is-lead .ch-qf-w__i,
-.ch-qf-sb .ch-qf-w__i {
-  border-color: transparent;
-  background: var(--ch-qf-brass);
-  color: var(--ch-qf-on-brass);
+/* These titles are two or three short words: they stay beside their seat at any width, wrapping there. */
+[data-ui='clubhouse'] main .ch-qf-ws > .ch-tile .ch-br-seat + .ch-tile__title.ch-tile__title {
+  flex: 1 1 0;
 }
 .ch-qf-w > .ch-tile__body {
   display: flex;
@@ -79,17 +51,8 @@
 .ch-qf-w p {
   margin: 0;
 }
-.ch-qf-w__fig {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ch-space-1) var(--ch-space-2);
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-}
-.ch-qf-w__fig > b {
-  font: var(--ch-type-display-xl);
-  color: var(--ch-text-primary);
+.ch-qf-w .ch-br-fig__ctx {
+  text-wrap: balance;
 }
 .ch-qf-w__sub {
   font: var(--ch-type-footnote);
@@ -103,9 +66,6 @@
 }
 .ch-qf-w__say > b {
   color: var(--ch-text-primary);
-}
-.ch-qf-w .ch-qf-bar {
-  max-width: none;
 }
 .ch-qf-w__go {
   display: inline-flex;
@@ -156,7 +116,7 @@
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: var(--ch-qf-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-qf-fl__dot {
   position: absolute;
@@ -168,15 +128,15 @@
   background: var(--ch-card-bg);
 }
 .ch-qf-fl__dot[data-zone='inside'] {
-  border-color: var(--ch-qf-in);
-  background: var(--ch-qf-in);
+  border-color: var(--ch-green-700);
+  background: var(--ch-green-700);
 }
 .ch-qf-fl__dot[data-zone='bubble'] {
-  border-color: var(--ch-qf-mark);
+  border-color: var(--ch-brass-mark);
 }
 .ch-qf-fl__dot[data-me] {
   z-index: 1;
-  outline: 2px solid var(--ch-qf-in);
+  outline: 2px solid var(--ch-green-700);
   outline-offset: 2px;
 }
 .ch-qf-fl__axis {
@@ -205,18 +165,18 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--ch-qf-in);
+  box-shadow: inset 0 0 0 2px var(--ch-green-700);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 .ch-qf-st__s[data-pick] {
-  box-shadow: inset 0 0 0 2px var(--ch-qf-mark);
+  box-shadow: inset 0 0 0 2px var(--ch-brass-mark);
 }
 .ch-qf-st__s[data-open] {
   background: var(--ch-bg-inset);
 }
 .ch-qf-st__s[data-pick][data-open] {
-  background: color-mix(in srgb, var(--ch-qf-brass) 16%, transparent);
+  background: var(--ch-brass-wash);
   color: var(--ch-text-primary);
 }
 
@@ -252,7 +212,7 @@
   .ch-qf-hero .ch-qf-st__s[data-pick][data-pick] {
     background: none;
     color: var(--ch-on-green-ink);
-    box-shadow: inset 0 0 0 2px var(--ch-band-accent);
+    box-shadow: inset 0 0 0 2px var(--ch-brass);
   }
 }
 
@@ -271,9 +231,10 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--ch-qf-brass);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
   font: var(--ch-type-callout);
-  color: var(--ch-qf-on-brass);
+  color: var(--ch-brass-on);
 }
 .ch-qf-res__t {
   display: grid;
@@ -289,10 +250,6 @@
 .ch-qf-res__t > small {
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
-}
-.ch-qf-res .ch-qf-bar {
-  max-width: none;
-  margin-top: var(--ch-space-1);
 }
 .ch-qf-res__sq {
   flex: 1 0 100%;
@@ -372,10 +329,10 @@
   height: 12px;
   margin-left: -6px;
   border-radius: 50%;
-  background: var(--ch-qf-in);
+  background: var(--ch-green-700);
 }
 .ch-qf-fin__p > i[data-best] {
-  outline: 2px solid var(--ch-qf-mark);
+  outline: 2px solid var(--ch-brass-mark);
   outline-offset: 2px;
 }
 
@@ -440,14 +397,14 @@ a.ch-qf-rs__r[data-ch-pressed] {
   height: 10px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-green-100);
-  box-shadow: inset 0 0 0 1px var(--ch-qf-in);
+  box-shadow: inset 0 0 0 1px var(--ch-green-700);
 }
 .ch-qf-rs__avg {
   top: 4px;
   bottom: 4px;
   width: 2px;
   margin-left: -1px;
-  background: var(--ch-qf-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-qf-rs__me {
   top: 9px;
@@ -456,7 +413,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   translate: -50% 0;
   border: 2px solid var(--ch-card-bg);
   border-radius: 50%;
-  background: var(--ch-qf-in);
+  background: var(--ch-green-700);
 }
 .ch-qf-rs__v {
   display: flex;
@@ -499,19 +456,19 @@ a.ch-qf-rs__r[data-ch-pressed] {
   height: 8px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-green-100);
-  box-shadow: inset 0 0 0 1px var(--ch-qf-in);
+  box-shadow: inset 0 0 0 1px var(--ch-green-700);
 }
 .ch-qf-rs__key > [data-k='avg']::before {
   width: 2px;
   height: 16px;
   border-radius: 0;
-  background: var(--ch-qf-mark);
+  background: var(--ch-brass-mark);
   box-shadow: none;
 }
 .ch-qf-rs__key > [data-k='me']::before {
   width: 10px;
   height: 10px;
-  background: var(--ch-qf-in);
+  background: var(--ch-green-700);
 }
 
 /* Manage selections' lead: a seat a player. */
@@ -540,17 +497,17 @@ a.ch-qf-rs__r[data-ch-pressed] {
   height: 52px;
   margin-bottom: var(--ch-space-1);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--ch-qf-in);
+  box-shadow: inset 0 0 0 2px var(--ch-green-700);
 }
 .ch-qf-sb__seats > [data-pick] > .ch-qf-sb__face {
-  box-shadow: inset 0 0 0 2px var(--ch-qf-mark);
+  box-shadow: inset 0 0 0 2px var(--ch-brass-mark);
 }
 .ch-qf-sb__seats > [data-open] > .ch-qf-sb__face {
   background: var(--ch-bg-inset);
   color: var(--ch-text-secondary);
 }
 .ch-qf-sb__seats > [data-pick][data-open] > .ch-qf-sb__face {
-  background: color-mix(in srgb, var(--ch-qf-brass) 16%, transparent);
+  background: var(--ch-brass-wash);
   color: var(--ch-text-primary);
 }
 .ch-qf-sb__seats > li > b {
@@ -633,11 +590,10 @@ a.ch-qf-rs__r[data-ch-pressed] {
     gap: var(--ch-space-4);
     align-items: start;
   }
-  /* The one being played: a brass rim, which nothing else on the list wears. */
-  .ch-qf--list[data-canopy] .ch-qf-sec.is-focus > .ch-qf-hero {
-    box-shadow:
-      0 0 0 1px var(--ch-qf-rim),
-      var(--ch-elevation-card);
+  /* The one being played: a full brass rim, which nothing else on the list wears. Drawn here,
+     not by .ch-br-frame: the card's ::before is already its lift. */
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list[data-canopy] .ch-qf-sec.is-focus > :is(.ch-qf-hero, .ch-qf-herobox) {
+    box-shadow: var(--ch-brass-elevation-frame);
   }
   .ch-qf--list[data-canopy] .ch-qf-sec .ch-qf-grid .ch-qf-card .ch-qf-card__h p {
     font: var(--ch-type-footnote);
@@ -786,8 +742,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   .ch-qf-fl__dot,
   .ch-qf-fl__cut,
   .ch-qf-rs__plot > i,
-  .ch-qf-fin__p > i,
-  .ch-qf-bar i {
+  .ch-qf-fin__p > i {
     forced-color-adjust: none;
   }
 }
@@ -864,10 +819,14 @@ a.ch-qf-rs__r[data-ch-pressed] {
 }
 /* The score line is brass wherever this page draws it: the leaderboard's plot and the coach's iPhone board as well. */
 .ch-qf-sp .ch-qf-sp__cut {
-  border-left: 2px solid var(--ch-qf-mark);
+  border-left: 2px solid var(--ch-brass-mark);
+}
+/* The coach's iPhone board leads with its pace card: the shared frame, over the card shadow every panel there takes. */
+:is([data-ui='clubhouse'], #ch-look) .ch-qv2-race.ch-br-frame {
+  box-shadow: var(--ch-brass-elevation-frame);
 }
 .ch-qv2-race .ch-qv2-race__line {
-  border-left-color: var(--ch-qf-mark);
+  border-left-color: var(--ch-brass-mark);
 }
 /* In the question that closes a qualifier: the places as they stand. */
 .ch-qf-cs {
@@ -893,10 +852,6 @@ a.ch-qf-rs__r[data-ch-pressed] {
     width: 35px;
   }
 }
-/* In every squad so far: the bar is brass. */
-.ch-qf-sm__r .ch-qf-bar > i[data-all] {
-  background: var(--ch-qf-mark);
-}
 /* First place on the board, as on the coach's iPhone and a finished row: its number on a brass disc. */
 .ch-qf-board .is-lead .ch-qf-pos__n.ch-qf-pos__n,
 .ch-qfm .ch-qf-board .ch-qfm-lb__row.is-lead .ch-qf-pos__n {
@@ -908,8 +863,9 @@ a.ch-qf-rs__r[data-ch-pressed] {
   height: 32px;
   margin-left: -4px;
   border-radius: 50%;
-  background: var(--ch-qf-brass);
-  color: var(--ch-qf-on-brass);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
 }
 /* A pick takes its seat: the face settles into the ring once. */
 @keyframes ch-qf-seat {

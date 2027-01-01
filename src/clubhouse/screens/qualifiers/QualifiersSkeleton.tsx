@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { TERMS } from '@/clubhouse/lib/glossary';
+import { StatFigure } from '../../ui/Brass';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
 import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonGo, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds, SkeletonSeason } from './SkeletonListParts';
@@ -7,6 +8,7 @@ import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
 import '../../styles/tile.css';
+import '../../styles/brass.css';
 import '../../styles/qualifiers.css';
 import '../../styles/qualifier-widgets.css';
 
@@ -40,13 +42,9 @@ function StripWords({ wide = false }: { wide?: boolean }) {
   return (
     <div className="ch-qf-ws" data-n={n} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
-        <section key={i} className={`ch-tile ch-qf-w${wide && i === 0 ? ' is-wide is-lead' : ''}`}>
+        <section key={i} className={`ch-tile ch-qf-w${wide && i === 0 ? ' is-wide ch-br-rim' : ''}`}>
           <div className="ch-tile__head">
-            <h3 className="ch-tile__title">
-              <span className="ch-qf-w__t">
-                <span className="ch-qf-w__i" />
-                <Words>Low round</Words>
-              </span>
+            <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" /><h3 className="ch-tile__title"><Words>Low round</Words>
             </h3>
           </div>
           <div className="ch-tile__body">
@@ -59,14 +57,7 @@ function StripWords({ wide = false }: { wide?: boolean }) {
               </>
             ) : (
               <>
-                <p className="ch-qf-w__fig">
-                  <b>
-                    <Words>70</Words>
-                  </b>
-                </p>
-                <p className="ch-qf-w__sub">
-                  <Words>Player name</Words>
-                </p>
+                <StatFigure size="lg" label={null} value={null} context={<Words>Player name</Words>} />
               </>
             )}
             {wide && <SkeletonGo />}
@@ -451,13 +442,9 @@ export function QualifierSelectionSkeleton() {
             <Words>{stageNoteText(0, { topN: 4, picks: 1 })}</Words>
           </p>
         </div>
-        <section className="ch-tile ch-qf-w ch-qf-sb" aria-hidden="true">
+        <section className="ch-tile ch-br-frame ch-qf-w ch-qf-sb" aria-hidden="true">
           <div className="ch-tile__head">
-            <h2 className="ch-tile__title">
-              <span className="ch-qf-w__t">
-                <span className="ch-qf-w__i" />
-                <Words>The squad as it stands</Words>
-              </span>
+            <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" /><h2 className="ch-tile__title"><Words>The squad as it stands</Words>
             </h2>
           </div>
           <div className="ch-tile__body">

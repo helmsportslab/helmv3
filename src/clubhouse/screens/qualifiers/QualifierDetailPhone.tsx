@@ -499,7 +499,7 @@ function Board({
       <section className="ch-qf-panel" aria-labelledby="ch-qfm-lb">
         {head}
         {stale && <StaleStandings />}
-        <EmptyState code="CH-09304" icon={Flag} title="Awaiting first round" body={`${plural(data.entrants, 'player')} entered. Standings appear once a player submits a round.`} />
+        <div className="ch-br-empty"><EmptyState code="CH-09304" icon={Flag} title="Awaiting first round" body={`${plural(data.entrants, 'player')} entered. Standings appear once a player submits a round.`} /></div>
       </section>
     );
   }
