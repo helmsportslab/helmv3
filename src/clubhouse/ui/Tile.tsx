@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import '../styles/tile.css';
 import { SkelRows } from './States';
+import { BrassSeat } from './Brass';
 
 /**
  * Coach Home's card for every other page (30 Dec 2026, "one style"): a white head with the title, one quiet meta or action
@@ -22,9 +24,15 @@ export function Tile({
   busy = false,
   code,
   className,
+  icon,
+  rank,
   children,
 }: {
   title: ReactNode;
+  /** The widget's icon, in a brass seat before the title. */
+  icon?: LucideIcon;
+  /** `lead` frames the one card that leads the screen; `rim` is the rank under it. Leave both off for the rest. */
+  rank?: 'lead' | 'rim';
   /** One quiet fact at the head's end: a count, a window. */
   meta?: ReactNode;
   /** One control at the head's end: a link, an icon key, a small switch. */
@@ -42,8 +50,9 @@ export function Tile({
   const id = useId();
   const H = level === 3 ? 'h3' : 'h2';
   return (
-    <section className={'ch-tile' + (flush ? ' ch-tile--flush' : '') + (list ? ' ch-tile--list' : '') + (className ? ` ${className}` : '')} aria-labelledby={id} aria-busy={busy || undefined} data-ch-code={code}>
+    <section className={'ch-tile' + (flush ? ' ch-tile--flush' : '') + (list ? ' ch-tile--list' : '') + (rank ? (rank === 'lead' ? ' ch-br-frame' : ' ch-br-rim') : '') + (className ? ` ${className}` : '')} aria-labelledby={id} aria-busy={busy || undefined} data-ch-code={code}>
       <header className="ch-tile__head" role="none">
+        {icon && <BrassSeat icon={icon} />}
         <H id={id} className="ch-tile__title">
           {title}
         </H>
@@ -72,9 +81,13 @@ export function TileLoading({
   list,
   code,
   className,
+  icon,
+  rank,
   children,
 }: {
   title: ReactNode;
+  icon?: LucideIcon;
+  rank?: 'lead' | 'rim';
   /** The loaded card's own: pass the same ones, so its head and its insets never move. */
   meta?: ReactNode;
   action?: ReactNode;
@@ -91,7 +104,7 @@ export function TileLoading({
   children?: ReactNode;
 }) {
   return (
-    <Tile title={title} meta={meta} action={action} level={level} flush={flush} list={list} code={code} className={className} busy>
+    <Tile title={title} meta={meta} action={action} level={level} flush={flush} list={list} code={code} className={className} icon={icon} rank={rank} busy>
       {children ?? <SkelRows rows={rows} lead={lead} trail={trail} />}
     </Tile>
   );
