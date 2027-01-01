@@ -43,7 +43,7 @@ export default async function CoachPendingPage() {
   // own golf_coaches and golf_players rows (user_id = auth.uid()), so this needs
   // no service role. The admin client stays for the team and program reads below.
   const [{ data: coach, error: coachError }, { data: player, error: playerError }] = await Promise.all([
-    supabase.from('golf_coaches').select('id, organization_id').eq('user_id', user.id).maybeSingle(),
+    supabase.from('golf_coaches').select('id, organization_id, created_at').eq('user_id', user.id).maybeSingle(),
     supabase.from('golf_players').select('id, onboarding_completed').eq('user_id', user.id).maybeSingle(),
   ]);
   // A failed read is not evidence of who this is: the page says it couldn't check, with Try again (CH-15292), rather
@@ -112,5 +112,5 @@ export default async function CoachPendingPage() {
   }
 
   // Every read and redirect above decides; this draws the answer.
-  return <ClubhouseCoachPendingRoute programName={programName} />;
+  return <ClubhouseCoachPendingRoute programName={programName} since={coach.created_at} />;
 }

@@ -3,15 +3,16 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Bell,
+  BookOpen,
+  CalendarDays,
   Camera,
   Check,
   ChevronLeft,
   ChevronRight,
+  Circle,
   CircleAlert,
   CircleCheck,
-  Circle,
   ClipboardList,
   Eye,
   EyeOff,
@@ -23,8 +24,9 @@ import {
   Minus,
   Plus,
   Send,
-  WifiOff,
   Smartphone,
+  Users,
+  WifiOff,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -38,6 +40,7 @@ import { Spinner } from '../../ui/Spinner';
 import { Tooltip } from '../../ui/Tooltip';
 import { formatHcp } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
+import { NextUp } from '../auth/Arrival';
 import { AuthNotice } from '../auth/AuthNotice';
 import { greetingWord } from '../auth/scene-sky';
 import { saveDraftNow, useFlowHold, type Draft } from './flow';
@@ -69,6 +72,7 @@ import {
   type OnboardPath,
   type OnboardStep,
   type RequestWho,
+  yearsToGo,
 } from './logic';
 import { useOnboardWrites } from './writes-context';
 import { codeFromEntry } from '../auth/join-state';
@@ -549,6 +553,7 @@ export function Grad({ d, up, next, path, back, dir, now }: StepProps) {
             >
               <b>{y}</b>
               <span>{classOf(y, now)}</span>
+              <em className="ch-ox-tile__more">{yearsToGo(y, now)}</em>
               <Tick />
             </button>
           ))}
@@ -1051,7 +1056,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
 
 // ── Finished ─────────────────────────────────────────────────────────────────
 
-type NextStep = [typeof Flag, string, string, string];
+export type NextStep = [typeof Flag, string, string, string];
 
 const NEXT_STEPS: NextStep[] = [
   [Flag, 'New round', 'Scores feed your stats and CoachHelm', '/golf/dashboard/rounds/new'],
@@ -1189,6 +1194,46 @@ function AskButton({ ask }: { ask: Ask }) {
   );
 }
 
+/** One way on from the last step: an icon, what it is, and why. */
+export function NextRow({ step: [ic, title, why, href], finish }: { step: NextStep; finish: (href: string) => void }) {
+  return (
+    <li>
+      <button data-ctl="CTL-P015-085" type="button" className="ch-ox-nextstep" onClick={() => finish(href)}>
+        <span className="ch-ox-list__ic">
+          <Icon icon={ic} size={15} />
+        </span>
+        <span className="ch-ox-nextstep__t">
+          <b>{title}</b>
+          <em>{why}</em>
+        </span>
+        <Icon icon={ChevronRight} size={15} />
+      </button>
+    </li>
+  );
+}
+
+/** The new team's next event, asked for once they are on it. Its place is held while it loads, and goes only if no team could be told. */
+function FirstUp({ finish }: { finish: (href: string) => void }) {
+  const { firstUp } = useOnboardWrites();
+  const [next, setNext] = useState<Awaited<ReturnType<typeof firstUp>> | 'loading'>('loading');
+  useEffect(() => {
+    let live = true;
+    firstUp()
+      .then((n) => live && setNext(n))
+      .catch(() => live && setNext({ status: 'failed' }));
+    return () => {
+      live = false;
+    };
+  }, [firstUp]);
+  if (next === null) return null;
+  return <div className="ch-ox-first">{next === 'loading' ? <span className="ch-au-wg" data-shape="" data-feature="" aria-hidden="true" /> : <NextUp next={next} role="player" go={finish} />}</div>;
+}
+
+const STAFF_STEPS: NextStep[] = [
+  [Users, 'Meet the roster', 'Every player, with their form and class', '/golf/dashboard/roster'],
+  [CalendarDays, 'See what’s coming up', 'Practices, qualifiers and travel', '/golf/dashboard/calendar'],
+];
+
 export function Done({ d, finish, dir }: StepProps) {
   const router = useRouter();
   useEffect(() => {
@@ -1297,21 +1342,11 @@ export function Done({ d, finish, dir }: StepProps) {
           Go to your dashboard
         </Button>
       </div>
+      {d.joinedTeam && <FirstUp finish={finish} />}
       <ul className="ch-ox-list" aria-label="Next steps">
         {(place === 'iphone' || place === 'computer') && <GetTheApp place={place} />}
-        {steps.map(([ic, t, m, href]) => (
-          <li key={t}>
-            <button data-ctl="CTL-P015-085" type="button" className="ch-ox-nextstep" onClick={() => finish(href)}>
-              <span className="ch-ox-list__ic">
-                <Icon icon={ic} size={15} />
-              </span>
-              <span className="ch-ox-nextstep__t">
-                <b>{t}</b>
-                <em>{m}</em>
-              </span>
-              <Icon icon={ChevronRight} size={15} />
-            </button>
-          </li>
+        {steps.map((step) => (
+          <NextRow key={step[1]} step={step} finish={finish} />
         ))}
       </ul>
     </Q>
@@ -1341,6 +1376,11 @@ export function StaffDone({ d, finish, dir }: StepProps) {
           Go to your dashboard
         </Button>
       </div>
+      <ul className="ch-ox-list" aria-label="Next steps">
+        {STAFF_STEPS.map((step) => (
+          <NextRow key={step[1]} step={step} finish={finish} />
+        ))}
+      </ul>
     </Q>
   );
 }

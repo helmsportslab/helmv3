@@ -927,8 +927,15 @@
 .ch-ox-tile[aria-checked='true'] b {
   color: #f7f3e8;
 }
-.ch-ox-tile[aria-checked='true'] span {
+.ch-ox-tile[aria-checked='true'] span,
+.ch-ox-tile[aria-checked='true'] .ch-ox-tile__more {
   color: var(--ch-ox-sage);
+}
+.ch-ox-tile__more {
+  margin-top: calc(var(--ch-space-1) * -1);
+  font: var(--ch-type-13);
+  font-style: normal;
+  color: var(--ch-text-secondary);
 }
 .ch-ox-tile .ch-ox-tick {
   top: 12px;
@@ -1481,6 +1488,43 @@
   background: var(--ch-print-paper);
   fill: var(--ch-print-ink);
   forced-color-adjust: none;
+}
+.ch-ox-qr {
+  width: 132px;
+  height: 132px;
+}
+/* On a phone the code is the thing being held up: it takes the card's width under its words, big enough to scan across a table. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-ox-getapp[data-hold] {
+    grid-template-columns: 34px minmax(0, 1fr);
+    row-gap: var(--ch-space-3);
+  }
+  .ch-ox-getapp[data-hold] .ch-ox-qr {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 208px;
+    height: 208px;
+  }
+}
+/* The team's first event sits between the way on and the rest, as wide as the list under it. */
+.ch-ox-first {
+  max-width: 440px;
+  margin-top: var(--ch-space-5);
+}
+.ch-ox-first + .ch-ox-list {
+  margin-top: var(--ch-space-3);
+}
+.ch-ox-first .ch-au-wg {
+  min-height: 104px;
+  padding: var(--ch-space-4);
+}
+/* The ".ch-ox a" ink is for words in a sentence; this link is the green card. */
+.ch-ox .ch-ox-first a.ch-au-wg {
+  color: var(--ch-on-green-ink);
+  text-decoration: none;
+}
+.ch-ox .ch-ox-first a.ch-au-wg[data-quiet] {
+  color: var(--ch-text-primary);
 }
 /* A 320 window: the code goes under its words, so they keep a readable line. */
 @media (max-width: 360px) {

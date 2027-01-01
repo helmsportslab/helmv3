@@ -6,10 +6,12 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { haptic } from '../../lib/haptics';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
 import { chReport } from '../../lib/track';
-import { Avatar } from '../../ui/Avatar';
+import { Check } from 'lucide-react';
+import { Icon } from '../../ui/Icon';
 import { AuthNotice } from './AuthNotice';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateKey } from './gate-fields';
+import { useLastHereLabel } from './use-hour';
 
 /** How often a waiting page looks again while it is in front of someone, and the least it waits between two looks. */
 export const PENDING_RECHECK_MS = 60_000;
@@ -34,7 +36,7 @@ async function toSignUp() {
  * again (the same read), and never the waiting copy: a coach who has been approved is not told to wait, and nobody is
  * told a request was sent that could not be read. It still looks again by itself, as the waiting page does.
  */
-export function CoachPending({ programName, failed = false, signOut = chSignOut, signUp = toSignUp, refresh, initial }: { programName: string | null; failed?: boolean; signOut?: () => Promise<boolean | void>; signUp?: () => Promise<void>; refresh?: () => void; initial?: { checked?: boolean; signOutFailed?: boolean } }) {
+export function CoachPending({ programName, since = null, failed = false, signOut = chSignOut, signUp = toSignUp, refresh, initial }: { programName: string | null; /** When their coach account was made; null when it isn't known. */ since?: string | null; failed?: boolean; signOut?: () => Promise<boolean | void>; signUp?: () => Promise<void>; refresh?: () => void; initial?: { checked?: boolean; signOutFailed?: boolean } }) {
   const router = useRouter();
   const { view, dir, stageRef } = useGateView('waiting');
   const [pending, start] = useTransition();
@@ -81,7 +83,7 @@ export function CoachPending({ programName, failed = false, signOut = chSignOut,
     }
   }
 
-  const program = programName ?? 'your program';
+  const madeOn = useLastHereLabel(since);
   return (
     <GateFrame
       label={failed ? 'We couldn’t check your approval' : 'Waiting for approval'}
@@ -127,24 +129,35 @@ export function CoachPending({ programName, failed = false, signOut = chSignOut,
                 'Your account is created and your request has been sent.'
               )}
             </p>
-            <div className="ch-au-plate">
-              <div className="ch-au-plate__row">
-                <Avatar name={program} size="lg" />
+            {/* Where the request stands, as the three steps it really has. Only the first has a date of its own: the account's. */}
+            <ol className="ch-au-steps" aria-label="Your request">
+              <li data-state="done">
+                <span className="ch-au-steps__mark" aria-hidden="true">
+                  <Icon icon={Check} size={14} />
+                </span>
                 <div>
-                  <span className="ch-au-plate__k">Who approves</span>
-                  <b>Your head coach</b>
-                  <span className="ch-au-plate__s">From the team’s settings in GolfHelm</span>
+                  <b>Your coach account is made</b>
+                  {madeOn && <span>{madeOn}</span>}
                 </div>
-              </div>
-              <div className="ch-au-plate__row">
-                <span className="ch-au-dot" aria-hidden="true" />
-                <div role="status" aria-live="polite">
-                  <span className="ch-au-plate__k">Status</span>
-                  <b>{pending ? 'Checking…' : 'Waiting'}</b>
-                  <span className="ch-au-plate__s">{checkedAt ? 'Checked just now. Nothing yet.' : 'Team data appears the moment they approve.'}</span>
+              </li>
+              <li data-state="now" aria-current="step">
+                <span className="ch-au-steps__mark" aria-hidden="true" />
+                <div>
+                  <b>Your head coach approves it</b>
+                  <span>From the team’s settings in GolfHelm</span>
+                  <span role="status" aria-live="polite">
+                    {pending ? 'Checking…' : checkedAt ? 'Checked just now. Nothing yet.' : 'Waiting for their answer'}
+                  </span>
                 </div>
-              </div>
-            </div>
+              </li>
+              <li data-state="next">
+                <span className="ch-au-steps__mark" aria-hidden="true" />
+                <div>
+                  <b>{programName ?? 'The team'} opens here</b>
+                  <span>The roster, calendar and stats, the moment they approve</span>
+                </div>
+              </li>
+            </ol>
             <p className="ch-au-body">Nothing else is needed from you. We check again when you come back to this page.</p>
           </>
         )}

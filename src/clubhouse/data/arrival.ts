@@ -65,27 +65,46 @@ async function readWeek(supabase: Supabase, teamId: string, day: Promise<string>
   }
 }
 
+/** The team the session works in, its clock on the way, and a client; null with no session or no team. */
+async function teamNow() {
+  const session = await getGolfSessionProfile();
+  const team = session && (await resolveClubhouseTeam(session));
+  if (!team) return null;
+  const supabase = await createClient();
+  const now = new Date();
+  const clock = homeClock(supabase, team.teamId, now);
+  const tz = clock.then((c) => c.tz);
+  const day = clock.then((c) => c.day);
+  // Each reader awaits these in its own try; a rejection before it does must not go unhandled.
+  for (const p of [clock, tz, day]) p.catch(() => {});
+  return { team, supabase, now, tz, day };
+}
+
+/** The next team event alone, for the end of sign-up. It never throws. */
+export async function loadNextUp(): Promise<ChArrivalNext | null> {
+  try {
+    const at = await teamNow();
+    return at && (await readNext(at.supabase, { teamId: at.team.teamId, ...(at.team.role === 'player' ? { playerId: at.team.playerId } : {}) }, at.tz, at.now));
+  } catch (error) {
+    log('firstUp', error);
+    return null;
+  }
+}
+
 /**
  * The welcome's two widgets, read beside the greeting and streamed in after it: nothing here may hold the name or Continue.
  * It never throws. Someone with no team yet, or whose team can't be told, gets the greeting alone (null).
  */
 export async function loadArrival(): Promise<ChArrival | null> {
   try {
-    const session = await getGolfSessionProfile();
-    const team = session && (await resolveClubhouseTeam(session));
-    if (!team) return null;
-    const supabase = await createClient();
-    const now = new Date();
-    const clock = homeClock(supabase, team.teamId, now);
-    // Both readers await it; a rejection between them must not go unhandled.
-    clock.catch(() => {});
-    const tz = clock.then((c) => c.tz);
-    tz.catch(() => {});
+    const at = await teamNow();
+    if (!at) return null;
+    const { team, supabase, now, tz, day } = at;
     if (team.role === 'player') {
       const [next, round] = await Promise.all([readNext(supabase, team, tz, now), readRound(supabase, team.playerId)]);
       return { role: 'player', next, round };
     }
-    const [next, week] = await Promise.all([readNext(supabase, { teamId: team.teamId }, tz, now), readWeek(supabase, team.teamId, clock.then((c) => c.day))]);
+    const [next, week] = await Promise.all([readNext(supabase, { teamId: team.teamId }, tz, now), readWeek(supabase, team.teamId, day)]);
     return { role: 'coach', next, week };
   } catch (error) {
     log('arrival', error);

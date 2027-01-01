@@ -3,7 +3,7 @@
 import { useIsPresent } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { haptic } from '../../lib/haptics';
 import { useRefresh } from '../../lib/use-refresh';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -14,7 +14,8 @@ import { OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateKey } from './gate-fields';
 import { gateWrites, type GateWrites } from './gate-writes';
-import { classLabel, joinFailure, LEAVE_TEAM_HREF, teamPlace } from './join-team-state';
+import { Pass } from './Pass';
+import { classLabel, joinFailure, LEAVE_TEAM_HREF } from './join-team-state';
 
 export interface JoinTeamData {
   code: string;
@@ -97,34 +98,24 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
       {view === 'confirm' ? (
         <div className="ch-au-form" data-ch-code="CH-15934">
           <h1>Join {team.name}</h1>
-          <p className="ch-au-sub">{teamPlace(team)}</p>
-          <div className="ch-au-plate">
-            <div className="ch-au-plate__row">
-              {team.organization?.logoUrl ? <img className="ch-au-plate__logo" src={team.organization.logoUrl} alt="" width={40} height={40} /> : <Avatar name={team.name} size="lg" />}
-              <div>
-                <span className="ch-au-plate__k">Team</span>
-                <b>{team.name}</b>
-                {team.organization && <span className="ch-au-plate__s">{team.organization.name}</span>}
-              </div>
+          <p className="ch-au-sub">Your coach’s code opens this team.</p>
+          <TeamPass team={team}>
+            <Avatar name={player.name} size="lg" />
+            <div>
+              <span>Joining as</span>
+              <b>{player.name}</b>
+              <span>{[classLabel(player.year), player.email].filter(Boolean).join(' · ')}</span>
             </div>
-            <div className="ch-au-plate__row">
-              <Avatar name={player.name} size="lg" />
-              <div>
-                <span className="ch-au-plate__k">Joining as</span>
-                <b>{player.name}</b>
-                <span className="ch-au-plate__s">{[classLabel(player.year), player.email].filter(Boolean).join(' · ')}</span>
-              </div>
-              <button data-ctl="CTL-P015-016"
-                type="button"
-                className="ch-au-plate__swap"
-                onClick={() => void writes.switchAccount(`/golf/join/${data.code}`)}
-                // CH-15938: the way out of the wrong account.
-                data-ch-code="CH-15938"
-              >
-                Not you?
-              </button>
-            </div>
-          </div>
+            <button data-ctl="CTL-P015-016"
+              type="button"
+              className="ch-au-plate__swap"
+              onClick={() => void writes.switchAccount(`/golf/join/${data.code}`)}
+              // CH-15938: the way out of the wrong account.
+              data-ch-code="CH-15938"
+            >
+              Not you?
+            </button>
+          </TeamPass>
           {data.currentTeam && (
             <p className="ch-au-body" data-ch-code="CH-15983">
               You’re on {data.currentTeam}, and players are on one team at a time. <Link data-ctl="CTL-P015-104" href={LEAVE_TEAM_HREF}>Leave it in Settings</Link> first, then join.
@@ -143,13 +134,32 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
           </p>
         </div>
       ) : (
-        <Joined name={team.name} already={view === 'already'} focusOnMount={moved} onContinue={leave} />
+        <Joined team={team} player={player.name} already={view === 'already'} focusOnMount={moved} onContinue={leave} />
       )}
     </GateFrame>
   );
 }
 
-function Joined({ name, already, focusOnMount, onContinue }: { name: string; already: boolean; focusOnMount: boolean; onContinue: () => void }) {
+/** The team as its pass: the program, then whatever is known of where it is and the season. */
+function TeamPass({ team, stamped, children }: { team: JoinTeamData['team']; stamped?: boolean; children: ReactNode }) {
+  const o = team.organization;
+  return (
+    <Pass
+      school={o?.name}
+      team={team.name}
+      logoUrl={o?.logoUrl}
+      stamped={stamped}
+      fields={[
+        ['Home', o?.city && o.state ? `${o.city}, ${o.state}` : null],
+        ['Season', team.season],
+      ]}
+    >
+      {children}
+    </Pass>
+  );
+}
+
+function Joined({ team, player, already, focusOnMount, onContinue }: { team: JoinTeamData['team']; player: string; already: boolean; focusOnMount: boolean; onContinue: () => void }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const present = useIsPresent();
   useEffect(() => {
@@ -158,9 +168,16 @@ function Joined({ name, already, focusOnMount, onContinue }: { name: string; alr
   return (
     <div className="ch-au-form ch-au-sent" role="status" data-ch-code={already ? 'CH-15936' : 'CH-15937'}>
       <h1 ref={titleRef} tabIndex={-1}>
-        {already ? `You’re already on ${name}` : `You’re on ${name}`}
+        {already ? `You’re already on ${team.name}` : `You’re on ${team.name}`}
       </h1>
       <p className="ch-au-sub">Team schedules, rounds and messages are in your dashboard.</p>
+      <TeamPass team={team} stamped>
+        <Avatar name={player} size="lg" />
+        <div>
+          <span>On the roster</span>
+          <b>{player}</b>
+        </div>
+      </TeamPass>
       <GateKey data-ctl="CTL-P015-019" idle="Go to your dashboard" working="Opening…" type="button" onClick={onContinue} />
     </div>
   );

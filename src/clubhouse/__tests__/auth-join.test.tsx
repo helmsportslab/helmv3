@@ -151,7 +151,9 @@ describe('/golf/join/[code]', () => {
   it('CH-15934 the team and the person are shown before anything is joined', () => {
     render(<JoinTeam data={DATA} playerId="p1" writes={gate()} />);
     expect(screen.getByRole('heading', { name: 'Join Varsity Golf' })).toBeInTheDocument();
-    expect(screen.getByText('Pine Needles University · Southern Pines, NC · 2026–27')).toBeInTheDocument();
+    const pass = within(document.querySelector<HTMLElement>('.ch-au-pass')!);
+    for (const words of ['Pine Needles University', 'Varsity Golf', 'Southern Pines, NC', '2026–27']) expect(pass.getByText(words)).toBeInTheDocument();
+    expect(document.querySelector('.ch-au-pass')).not.toHaveAttribute('data-stamped');
     expect(screen.getByText('Theo Marchetti')).toBeInTheDocument();
     expect(screen.getByText('Class of 2027 · theo@university.edu')).toBeInTheDocument();
     // Nobody is told to leave a team they aren't on (login-14).

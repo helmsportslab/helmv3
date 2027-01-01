@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { Draft } from '../screens/onboard/flow';
 import { PLAN, type OnboardStep } from '../screens/onboard/logic';
 import { Onboard } from '../screens/onboard/Onboard';
+import { PREVIEW_ARRIVAL_PLAYER } from './fixtures-auth';
 import { OnboardWritesContext, type OnboardWrites } from '../screens/onboard/writes-context';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -85,6 +86,11 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
       await wait(900);
       if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your details are still here. Try again.' };
       return { ok: true };
+    },
+    async firstUp() {
+      await wait(500);
+      if (sim === 'network') return { status: 'failed' };
+      return PREVIEW_ARRIVAL_PLAYER.next;
     },
     async askToJoin() {
       await wait(700);

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Check, CircleCheck, Copy, Link2, Share } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Check, CircleCheck, Copy, Link2, ScanLine, Share, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { zoneOptions } from '@/lib/golf/team-zone-options';
 import { Avatar } from '../../ui/Avatar';
@@ -9,7 +9,8 @@ import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
 import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { AuthNotice } from '../auth/AuthNotice';
-import { Act, Field, Q, focusField, type StepProps } from './Steps';
+import { InviteQr } from './InviteQr';
+import { Act, Field, NextRow, Q, focusField, type NextStep, type StepProps } from './Steps';
 import { COACH_INVITE_PATH, DIVISIONS, cleanCity, cleanState, coachNameProblem, deviceTeamZone, photoProblem, programProblem, slotCount, teamNameFor, type ProgramDetails } from './logic';
 import { useOnboardWrites } from './writes-context';
 import { Input } from '../../ui/Input';
@@ -326,6 +327,12 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
   );
 }
 
+/** What a new program needs after its players. */
+const COACH_STEPS: NextStep[] = [
+  [CalendarPlus, 'Put the first event on the calendar', 'Players see it the day they join', '/golf/dashboard/calendar?new=1'],
+  [UserPlus, 'Bring in your staff', 'An assistant coach gets their own code or link', '/golf/dashboard/settings?section=team'],
+];
+
 export function CDone({ d, finish, dir }: StepProps) {
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [failed, setFailed] = useState(false);
@@ -415,6 +422,23 @@ export function CDone({ d, finish, dir }: StepProps) {
           Go to your dashboard
         </Button>
       </div>
+      <ul className="ch-ox-list" aria-label="Next steps">
+        {code && (
+          <li className="ch-ox-getapp" data-hold="">
+            <span className="ch-ox-list__ic">
+              <Icon icon={ScanLine} size={15} />
+            </span>
+            <span className="ch-ox-nextstep__t">
+              <b>Hold this up at your next meeting</b>
+              <em>Players scan it with their phone’s camera and land on your team.</em>
+            </span>
+            <InviteQr url={`${window.location.origin}${COACH_INVITE_PATH(code)}`} label="Code that opens your team’s invite link" />
+          </li>
+        )}
+        {COACH_STEPS.map((step) => (
+          <NextRow key={step[1]} step={step} finish={finish} />
+        ))}
+      </ul>
     </Q>
   );
 }

@@ -46,6 +46,7 @@ function writes(over: Partial<OnboardWrites> = {}): OnboardWrites {
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(),
     askToJoin: vi.fn(async () => ({ ok: true as const })),
+    firstUp: vi.fn(async () => null),
     ...over,
   } as OnboardWrites;
 }
@@ -214,8 +215,18 @@ describe('the code to share', () => {
     expect(document.querySelector('[data-ch-code="CH-15951"]')).toBeTruthy();
   });
 
+  it('draws the invite link as a code to hold up, and says what a new program needs next', async () => {
+    done();
+    const code = screen.getByRole('img', { name: 'Code that opens your team’s invite link' });
+    await waitFor(() => expect(code).toHaveAttribute('data-ready'));
+    expect(code.querySelector('path')?.getAttribute('d')).toMatch(/^M0 0h1v1h-1z/);
+    fireEvent.click(screen.getByRole('button', { name: /Put the first event on the calendar/ }));
+    await waitFor(() => expect(router.prefetch).toHaveBeenCalledWith('/golf/dashboard/calendar?new=1'));
+  });
+
   it('with no code issued it does not invent one', () => {
     mount(writes(), 'cdone', { ...SEED, teamCode: null, prog: { ...EMPTY_PROGRAM, org: 'X' } });
+    expect(screen.queryByText(/Hold this up/)).toBeNull();
     expect(screen.queryByRole('img', { name: /Team code/ })).toBeNull();
   });
 });

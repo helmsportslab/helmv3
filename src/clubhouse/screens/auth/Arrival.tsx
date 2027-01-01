@@ -38,7 +38,7 @@ function Quiet({ k, title, body, failed, code, to, go, 'data-ctl': ctl }: { k: s
   );
 }
 
-function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArrival['role']; go: ArrivalGo }) {
+export function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArrival['role']; go: ArrivalGo }) {
   const clock = useChClockText();
   if (next.status === 'failed') return <Quiet data-ctl="CTL-P015-113" go={go} to="/golf/dashboard/calendar" k="Next up" failed code="CH-15202" title="The calendar didn’t load" body="Open Calendar to try again." />;
   if (next.status === 'none') return <Quiet data-ctl="CTL-P015-114" go={go} to={role === 'coach' ? '/golf/dashboard/calendar?new=1' : '/golf/dashboard/calendar'} k="Next up" code="CH-15304" title="Nothing on the calendar yet" body={role === 'coach' ? 'Add the first event and it shows here.' : 'The next event your coach adds shows here.'} />;

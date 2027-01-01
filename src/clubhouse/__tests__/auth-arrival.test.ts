@@ -91,6 +91,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 import { loadArrival } from '../data/arrival';
+import { getFirstUp } from '../data/first-up';
 
 describe('loadArrival', () => {
   beforeEach(() => {
@@ -120,6 +121,16 @@ describe('loadArrival', () => {
     src.week.mockRejectedValue(new Error('boom'));
     expect(await loadArrival()).toMatchObject({ next: { status: 'failed' }, round: { status: 'none' } });
     expect(src.log).toHaveBeenCalledTimes(2);
+  });
+  it('the end of sign-up asks for the next event alone: no rounds, nothing sent from the browser, null with no team, failed when it did not load', async () => {
+    expect(getFirstUp).toHaveLength(0);
+    expect(await getFirstUp()).toEqual({ status: 'none' });
+    expect(src.asked).toEqual([]);
+    expect(src.week).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ teamId: 't', viewer: 'player', playerId: 'p' }));
+    src.week.mockRejectedValue(new Error('boom'));
+    expect(await getFirstUp()).toEqual({ status: 'failed' });
+    src.session.mockResolvedValue(null);
+    expect(await getFirstUp()).toBeNull();
   });
   it('someone with no team, or whose team did not load, gets the greeting alone; it never throws', async () => {
     src.team.mockResolvedValue(null);

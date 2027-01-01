@@ -149,10 +149,10 @@ export function ClubhouseStaffInviteRoute({ token, preview }: { token: string; p
 }
 
 /** /golf/coach/pending in Clubhouse: the page has already read who is waiting and for whom (and redirected anyone who should not be here). */
-export function ClubhouseCoachPendingRoute({ programName, failed = false }: { programName: string | null; failed?: boolean }) {
+export function ClubhouseCoachPendingRoute({ programName, since = null, failed = false }: { programName: string | null; since?: string | null; failed?: boolean }) {
   return (
     <ChPhoneHintProvider phone={false}>
-      <CoachPending programName={programName} failed={failed} />
+      <CoachPending programName={programName} since={since} failed={failed} />
       <SplashHide />
     </ChPhoneHintProvider>
   );
