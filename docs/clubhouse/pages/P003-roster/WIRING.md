@@ -148,6 +148,7 @@ rebuilt for the role is not offered:
 | `screens/roster/RosterLimit.tsx` | The roster limit (F-05, NCAA D-I 17.2: 9 count): the header's count, the over-limit warning (CH-3981), the limit sheet and a row's "doesn't count" (CH-3082); the division default until its held migration is applied | CH-3981, CH-3082 |
 | `screens/roster/InviteByEmail.tsx` | Invite sheet › Or email them: address chips and one send | 30680, 30580, 31880, 30780 |
 | `screens/roster/useJoinRequests.ts` | The requests, optimistic; Approve and Decline; Approve all | 30302, 30602, 30603, 30607, 31301, 31401, 31403 |
+| `screens/roster/RosterPlace.tsx` | The place on a coin in the coach’s list (`PlacedCoin`), from `rosterPlaces` in `sort.ts`; never drawn for a player | — |
 | `screens/roster/RosterPhoneCrh.tsx` | The phone list (`RosterPhoneCrh`; was `RosterPhone.tsx`, renamed when the classes-roster-home flag was removed, 2026-11-11), the requests row and sheet (`RequestsRow`, `RequestsSheetCrh`; opened once by the bell's `?tab=requests`; on desktop `Roster.tsx` focuses the `RosterRequests` card for it instead) and ⋯ sheet | 30102, 30302, 30401, 30608 to 30610, 31901 |
 | `screens/roster/RosterProfileCrh.tsx` | The phone's pushed profile (was `RosterProfile.tsx`): This season, Scoring trend, Recent rounds, About, Availability, Coach's note, CoachHelm | 30405, 30609, 31203 |
 | `screens/roster/RosterSkeleton.tsx` | Route skeleton | 30201 |

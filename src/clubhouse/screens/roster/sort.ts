@@ -4,6 +4,7 @@ import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable, type 
 import { useMemo } from 'react';
 import type { ChRosterPlayer } from '../../data/roster';
 import { lastNameOf } from '../../lib/name-order';
+import { formatFixed } from '../../lib/format';
 import { isEarlyRead, roundsPlayed } from './format';
 
 export type PhoneSort = 'avg' | 'sg' | 'name';
@@ -55,6 +56,27 @@ export const ROSTER_SORT_DIRECTION: Record<RosterSort, 'ascending' | 'descending
 /** `list` in `sort` order (a copy); ties keep their order. */
 export function sortRoster(list: readonly ChRosterPlayer[], sort: RosterSort): ChRosterPlayer[] {
   return [...list].sort(COMPARE[sort]);
+}
+
+/**
+ * Where each player stands in a list ordered by scoring average or strokes gained: 1 is best, and players whose drawn
+ * figures match share a place (1, 2, 2, 4). Only active players past the early floor are placed, and the whole team is
+ * counted, so a search or a filter never moves anyone up. Any other order is not a standing, so it gives nobody a place.
+ */
+export function rosterPlaces(players: readonly ChRosterPlayer[], sort: RosterSort): ReadonlyMap<string, number> {
+  const places = new Map<string, number>();
+  if (sort !== 'avg' && sort !== 'sg') return places;
+  const figure = (p: ChRosterPlayer) => (sort === 'avg' ? p.avg : p.sgPerRound);
+  const ranked = sortRoster(players.filter((p) => p.status === 'active' && !isEarlyRead(p) && figure(p) != null), sort);
+  let place = 0;
+  let last: string | null = null;
+  ranked.forEach((p, i) => {
+    const drawn = formatFixed(figure(p));
+    if (drawn !== last) place = i + 1;
+    last = drawn;
+    places.set(p.id, place);
+  });
+  return places;
 }
 
 const byAvg: SortFn<F, ChRosterPlayer> = (a, b) => COMPARE.avg(a.original, b.original);

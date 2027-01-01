@@ -146,6 +146,10 @@ function RosterDeskSkeletonCrh() {
       <div className="ch-rs-body has-peek" aria-hidden="true">
         <div className="ch-rs-main">
         <div className="ch-rs-list">
+          <div className="ch-rs-headband">
+            <Skeleton width={56} height={13} />
+            <Skeleton width={180} height={13} />
+          </div>
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="ch-rs-sk-row">
               <Skeleton width={40} height={40} radius={20} />
@@ -218,10 +222,17 @@ function RosterPhoneSkeletonCrh({ title }: { title: string }) {
       <div className="ch-rsx-sort ch-rsx-sort--skel" aria-hidden="true">
         <Skeleton width="100%" height={44} radius={12} />
       </div>
-      <div className="ch-rsx-sec is-tight">
+      <div className="ch-rsx-sec is-tight is-roll">
         <div className="ch-surface ch-surface--card" aria-hidden="true">
           <div className="ch-surface__head">
-            <h2 className="ch-surface__title">{title}</h2>
+            <div>
+              <h2 className="ch-surface__title">{title}</h2>
+              {coach && (
+                <div className="ch-surface__sub">
+                  <Skeleton width={210} height={14} />
+                </div>
+              )}
+            </div>
           </div>
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="ch-group__row" data-two-line="">
