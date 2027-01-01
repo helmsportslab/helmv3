@@ -2635,6 +2635,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 .ch-rd-recent__in {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-5);
 }
 @container chrdr (min-width: 640px) {
@@ -2700,6 +2701,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-rd-tik.is-next,
 .ch-rd-tik__d,
 .ch-rd-tik__c {
+  text-align: center;
   font: var(--ch-type-12-medium);
   letter-spacing: var(--ch-track-12);
   color: var(--ch-text-secondary);
@@ -2718,51 +2720,74 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   overflow-wrap: break-word;
 }
 
+/* One flowing line for the head and every row, with the same widths, so all of them drop the change to a second line together
+   when the words are large or the phone is narrow. */
+.ch-rd-recent__r {
+  --ch-rd-mv-l: calc(76 * var(--ch-type-k));
+  --ch-rd-mv-v: calc(44 * var(--ch-type-k));
+  --ch-rd-mv-d: calc(92 * var(--ch-type-k));
+  --ch-rd-mv-seat: 28px;
+}
+.ch-rd-recent__r.is-two {
+  --ch-rd-mv-v: calc(50 * var(--ch-type-k));
+}
+@container chrdr (max-width: 300px) {
+  .ch-rd-recent__r {
+    --ch-rd-mv-seat: 0px;
+  }
+  .ch-rd-move > .ch-rd-seat {
+    display: none;
+  }
+}
 .ch-rd-moves__h {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 0 var(--ch-space-1_5);
   min-height: 24px;
 }
 .ch-rd-lib .ch-rd-moves__h h3 {
+  flex: 1 1 calc(var(--ch-rd-mv-seat) + var(--ch-rd-mv-l));
+  min-width: 0;
   margin: 0;
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
-.ch-rd-moves,
-.ch-rd-moves__cols {
-  --ch-rd-mv: calc(44 * var(--ch-type-k)) calc(44 * var(--ch-type-k)) calc(92 * var(--ch-type-k));
-}
-.ch-rd-moves__cols {
-  display: grid;
-  grid-template-columns: var(--ch-rd-mv);
-  column-gap: var(--ch-space-2);
+.ch-rd-moves__h > span {
+  flex: 0 0 var(--ch-rd-mv-v);
   font: var(--ch-type-12-medium);
   letter-spacing: var(--ch-track-12);
   color: var(--ch-text-secondary);
   text-align: end;
 }
+.ch-rd-moves__h > .ch-rd-moves__d {
+  flex-basis: var(--ch-rd-mv-d);
+}
 .ch-rd-move {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) var(--ch-rd-mv);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
-  column-gap: var(--ch-space-2);
+  gap: 0 var(--ch-space-1_5);
   box-sizing: border-box;
   min-height: var(--ch-target-min);
   margin-inline: calc(-1 * var(--ch-space-2));
   padding: var(--ch-space-1) var(--ch-space-2);
   border-radius: var(--ch-radius-sm);
 }
-.ch-rd-recent__r.is-two :is(.ch-rd-moves, .ch-rd-moves__cols) {
-  --ch-rd-mv: calc(48 * var(--ch-type-k)) calc(52 * var(--ch-type-k));
+.ch-rd-move > .ch-rd-seat {
+  flex: none;
 }
 .ch-rd-move__k {
+  flex: 1 1 var(--ch-rd-mv-l);
+  min-width: 0;
   font: var(--ch-type-15-medium);
   letter-spacing: var(--ch-track-15);
 }
 .ch-rd-move__v,
 .ch-rd-move__b {
+  flex: 0 0 var(--ch-rd-mv-v);
   text-align: end;
   white-space: nowrap;
 }
@@ -2777,6 +2802,8 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 .ch-rd-move__d {
   display: flex;
+  flex: 0 0 var(--ch-rd-mv-d);
+  margin-inline-start: auto;
   justify-content: flex-end;
 }
 /* Two lines of events, or three, fill the card as the marks beside them do. */
@@ -2797,6 +2824,10 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 .ch-rd-parts .ch-rd-usual {
   flex: 1;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.ch-rd-parts .ch-rd-nines {
+  align-self: end;
 }
 /* The seat of a small mark: a hairline of brass, the mark in ink. */
 .ch-rd-seat {
@@ -2900,6 +2931,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-rd-crs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
   column-gap: var(--ch-space-3);
   box-sizing: border-box;
@@ -3194,6 +3226,7 @@ a.ch-rd-low__go:focus-visible {
     border: 1px solid CanvasText;
   }
   .ch-rd-marks > i.is-birdie,
+  .ch-rd-marks > i.is-par::after,
   .ch-rd-marks > i.is-double::after,
   .ch-rd-kind__bar > i {
     forced-color-adjust: none;

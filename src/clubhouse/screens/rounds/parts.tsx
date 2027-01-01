@@ -447,7 +447,7 @@ export function RoundRow({ r, href, onOpen, bind, season = false, event, mark, '
               {kindOf(r)}
               {event && ', '}
             </span>
-            {event && (event.round == null ? event.name : `${event.name}, round ${event.round}`)}
+            {event && (event.round == null ? event.name : `${event.name}, round\u00a0${event.round}`)}
           </span>{' '}
           {mark} {season && !inSeasonFigures(r) && <Badge>Not counted</Badge>}
         </span>
