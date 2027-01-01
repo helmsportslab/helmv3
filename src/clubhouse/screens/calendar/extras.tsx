@@ -2,7 +2,7 @@
 
 import { ArrowRight, Bed, Bus, Check, Clock, FileText, GraduationCap, Lock, Paperclip, Pencil, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getItineraryForEvent, type EventItinerary } from '@/app/golf/actions/travel';
 import { addCoachBlockedTime, deleteCoachBlockedTime, updateCoachBlockedTime } from '@/app/golf/actions/calendar-blocked-time';
 import { attachDocumentToEvent, detachDocumentFromEvent, getEventDocuments } from '@/app/golf/actions/event-documents';
@@ -25,13 +25,17 @@ import { openPendingTab } from '../../lib/in-app-browser';
 import { newRequestId } from '../../data/recruiting-shape';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
-import { addDays, dayLabel, dayNum, dowOf, fmtHour, hhmmToHour, monthName, rangeLabel, type ChCalEvent } from './model';
+import { addDays, dayLabel, dayNum, dowOf, fmtHour, hhmmToHour, monthName, rangeLabel, weekDates, type ChCalEvent } from './model';
 import type { ChNow } from './views';
 import { BackLink } from '../../ui/Section';
 import { Input } from '../../ui/Input';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { SaveFailed, usePopupSave } from './save-failed';
 import { Settle } from './settle';
+import { loadOf } from './panel-model';
+import { OtherSteps, Soon, WeekLoad } from './panel-widgets';
+import { BrassSeat } from '../../ui/Brass';
+import type { ChInsp } from './inspector';
 
 const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 const fromHHMM = (v: string) => {
@@ -48,7 +52,7 @@ function fileSize(b: number | null) {
 
 /* The coach's own busy time */
 
-export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e: ChCalEvent; now: ChNow; zoneLabel: string; onBack: () => void; onEdit?: (e: ChCalEvent) => void; onDeleted: () => void }) {
+export function BusyDetail({ e, now, day, zoneLabel, onBack, onEdit, onDeleted }: { e: ChCalEvent; now: ChNow; /** The coach's day around it. */ day?: ReactNode; zoneLabel: string; onBack: () => void; onEdit?: (e: ChCalEvent) => void; onDeleted: () => void }) {
   const clock = useChClock();
   const [confirm, setConfirm] = useState(false);
   // Closing the question and leaving the block's panel follow a landed remove inside the action, so the toast's Retry does them too.
@@ -96,6 +100,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
             </div>
           </div>
         </div>
+        <Soon e={e} now={now} />
       </div>
       {(e.recurring || e.notes) && <div className="ch-in__facts">
         {e.recurring && (
@@ -111,6 +116,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
           </div>
         )}
       </div>}
+      {day}
       <div className="ch-in__sec">
         <p className="ch-in__quiet">Only you see this block. It keeps your own schedule honest when you plan practice.</p>
       </div>
@@ -158,8 +164,20 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
  * with the destination, to Team Hub's Travel with that trip scrolled to. Read when the event opens, for every viewer (RLS scopes it to the
  * team), with when it leaves, when it is back and the hotel for a coach and the players on the event's list (CAL-C14). Nothing is drawn while it reads, when there is no trip, or when the read fails (reported, never shown as a trip).
  */
-export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: boolean }) {
+export interface TripAway {
+  eventId: string;
+  from: string;
+  to: string;
+  leaves: number | null;
+  returns: number | null;
+}
+export function LinkedTrip({ eventId, preview, onAway, leavesSaid = false }: { eventId: string; preview?: boolean; /** The days the trip takes, once read, for the classes under them. */ onAway?: (a: TripAway | null) => void; /** The plate already says when it leaves. */ leavesSaid?: boolean }) {
   const trip = useLinkedTrip(eventId, preview);
+  // Before the paint, so the trip's facts and the classes under it land together.
+  useLayoutEffect(() => {
+    const d = trip?.details;
+    onAway?.(d?.leaves && d.returns ? { eventId, from: d.leaves.date, to: d.returns.date, leaves: hhmmToHour(d.leaves.time), returns: hhmmToHour(d.returns.time) } : null);
+  }, [trip, eventId, onAway]);
   const clock = useChClock();
   const { leaves, returns, hotel } = trip?.details ?? { leaves: null, returns: null, hotel: null };
   const at = (word: string, w: { date: string; time: string | null }) => {
@@ -168,11 +186,11 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
   };
   return (
     <>
-      {(leaves || returns) && (
+      {((leaves && !leavesSaid) || returns) && (
         <div className="ch-in__fact">
           <Icon icon={Bus} size={15} />
           <div className="ch-num">
-            {leaves && <div>{at('Leaves', leaves)}</div>}
+            {leaves && !leavesSaid && <div>{at('Leaves', leaves)}</div>}
             {returns && <div>{at('Back', returns)}</div>}
           </div>
         </div>
@@ -185,13 +203,13 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
       )}
       {trip && <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />}
       {/* Read after the panel is up: what is under it makes room rather than jumping. */}
-      <Settle on={trip?.id ?? ''} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" frame />
+      <Settle on={[trip?.id, trip?.details?.leaves?.date, trip?.details?.returns?.date].join()} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" frame />
     </>
   );
 }
 
 /** A prospect's dated next step (REC-C3), on a coach's calendar alone. It is written and changed in Recruiting. */
-export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void }) {
+export function ProspectDetail({ e, prospect, now, onBack, events, range, go }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void; events: ChCalEvent[]; range: { from: string; to: string }; go: (i: ChInsp) => void }) {
   return (
     <div className="ch-in">
       <BackLink data-ctl="CTL-P006-188" className="ch-in__up is-close" onClick={onBack}>
@@ -205,6 +223,7 @@ export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; pr
           </Badge>
         </div>
         <h2 className="ch-in__title" tabIndex={-1}>{prospect.name}</h2>
+        <Soon e={e} now={now} />
       </div>
       <div className="ch-in__facts">
         <div className="ch-in__fact">
@@ -225,6 +244,7 @@ export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; pr
           </div>
         </div>
       </div>
+      <OtherSteps e={e} events={events} range={range} go={go} />
       <p className="ch-in__quiet">Only coaches see this. Change the date or the step in Recruiting.</p>
     </div>
   );
@@ -294,7 +314,7 @@ function storedRepeat(busy: NonNullable<ChCalEvent['busy']>): { rule: Recurrence
 const busySig = (title: string, date: string, win: [number, number], allDay: boolean, repeat: 'none' | 'weekly', until: string) => JSON.stringify([title, date, win, allDay, repeat, until]);
 
 /** Adds the coach's own busy time, and edits one: `block` is the block it opens with (CAL-C52). Only what changed is sent. */
-export function BusySheet({ open, onClose, onSaved, today, block = null }: { open: boolean; onClose: () => void; onSaved: (date: string) => void; today: string; block?: ChCalEvent | null }) {
+export function BusySheet({ open, onClose, onSaved, today, block = null, events, range }: { /** The calendar's events and the days read, for the week's strip; without them the sheet has none. */ events?: ChCalEvent[]; range?: { from: string; to: string }; open: boolean; onClose: () => void; onSaved: (date: string) => void; today: string; block?: ChCalEvent | null }) {
   const stored = block?.busy ?? null;
   const own = !stored || storedRepeat(stored).own;
   const [title, setTitle] = useState('');
@@ -322,6 +342,10 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
     // The block as it was when the sheet opened: a background re-read never replaces what is being typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, today, block?.id]);
+  const week = useMemo(() => {
+    const days = weekDates(date);
+    return events && range && days[0]! >= range.from && days[6]! <= range.to ? loadOf(events, days, block?.id) : null;
+  }, [events, range, date, block?.id]);
   const bad = !title.trim() || (!allDay && win[1] <= win[0]);
   // One request id per set of contents until an add lands: the same block sends the same id, whether the toast's
   // Retry replays it, Add is pressed again, or the sheet was closed and opened again in between, so a reply that was
@@ -435,6 +459,7 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
           )}
         </label>
         <div className="ch-ed-grp">
+        {own && week && <WeekLoad days={week} chosen={date} onPick={(d) => (haptic('select'), setDate(d))} label="Days of that week" />}
         <div className="ch-ed__row">
           {own && <DateField label={block?.recurring ? 'First day' : 'Date'} row value={date} onChange={(v) => v && setDate(v)} />}
           <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([fromHHMM(v), Math.max(fromHHMM(v) + 0.25, win[1])])} />
@@ -472,7 +497,7 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
           )}
         </div>
         </div>
-        <Settle on={[allDay, repeat, touched && bad].join()} of=".ch-field, .ch-ed-grp, .ch-ed-grp > *, .ch-ed__opts > *" frame />
+        <Settle on={[allDay, repeat, touched && bad, !!week].join()} of=".ch-field, .ch-ed-grp, .ch-ed-grp > *, .ch-ed__opts > *" frame />
       </div>
     </Modal>
     <DiscardAsk guard={guard} />
@@ -610,6 +635,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
     {shown && (
     <div className="ch-in__sec">
       <div className="ch-in__sechead">
+        <BrassSeat icon={Paperclip} />
         <b>Files</b>
         {canEdit ? (
           <Button data-ctl="CTL-P006-099" size="sm" variant="ghost" leftIcon={Paperclip} onClick={() => setPicking(true)}>

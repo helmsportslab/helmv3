@@ -9,8 +9,9 @@ import { chReport, chTrail } from '../../lib/track';
 import { deliverAfterLeaving } from '../../lib/leave-write';
 import { haptic } from '../../lib/haptics';
 import { isOffline } from '../../lib/use-action';
+import { Share } from './panel-widgets';
 import { Settle } from './settle';
-import type { ChCalEvent } from './model';
+import { rsvpCounts, type ChCalEvent } from './model';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input } from '../../ui/Input';
 
@@ -224,6 +225,9 @@ export function CancelRoundDialog({ event, onClose, onConfirm }: { event: ChCalE
         </>
       }
     >
+      {event.rsvpRequired && event.people.length > 0 && (
+        <Share figure={`${rsvpCounts(event).accepted} of ${event.people.length}`} word={`have accepted R${r.roundNo}`} parts={[{ n: rsvpCounts(event).accepted, kind: 'yes' }, { n: event.people.length - rsvpCounts(event).accepted, kind: 'open' }]} />
+      )}
       <label className="ch-field">
         <span className="ch-field__label">Reason (optional)</span>
         <Input kind="text" enterKeyHint="done" className="ch-input" placeholder="Rain, frost, course closed" maxLength={120} value={reason} onChange={(ev) => setReason(ev.target.value)} />

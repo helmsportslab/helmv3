@@ -214,8 +214,7 @@ export function ChangeNote({ e, coach = false }: { e: Pick<ChCalEvent, 'change' 
           {(!cancel || message) && (
             <div className="ch-change-note__a">
               {message && (
-                <Button data-ctl="CTL-P006-033" variant="ghost" size="sm" feel={null} href={message} className="ch-change-note__msg" aria={{ label: 'Message players about this change' }}>
-                  <Icon icon={MessageSquare} size={14} />
+                <Button data-ctl="CTL-P006-033" variant="ghost" size="sm" feel={null} href={message} className="ch-change-note__msg" leftIcon={MessageSquare} aria={{ label: 'Message players about this change' }}>
                   Message players
                 </Button>
               )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { plural } from '../../lib/plural';
-import { CalendarPlus, Check, Copy, RotateCw, Info, Trash2, TriangleAlert } from 'lucide-react';
+import { CalendarPlus, Check, Copy, RotateCw, Info, Trash2, TriangleAlert, UserRound, Users } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
@@ -31,7 +31,7 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
-import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dayWindow, dowOf, fmtHour, isPastEvent, monthName, overlaps, listedCount, lastPracticeWindow, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dayWindow, dowOf, fmtHour, isPastEvent, monthName, overlaps, listedCount, lastPracticeWindow, openTimes, rangeLabel, rsvpCounts, seedWindow, weekDates, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
 import { freeCheck, freeWords, playerWord, seriesWords, splitDates, type ChClassTerms, type ChFreeWords } from './free-check';
 import { useFreeDates } from './use-free-dates';
 import type { checkFreeDates } from '../../data/free-dates';
@@ -44,6 +44,9 @@ import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, 
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input, Textarea } from '../../ui/Input';
 import { SaveFailed, usePopupSave, type ChSaveFailure } from './save-failed';
+import { loadOf } from './panel-model';
+import { Share, TimeKeys, WeekLoad } from './panel-widgets';
+import { BrassSeat } from '../../ui/Brass';
 import { Settle } from './settle';
 import { DraftKept, DraftOffer } from '../../ui/DraftOffer';
 import { useLocalDraft } from '../../lib/use-local-draft';
@@ -265,6 +268,34 @@ function FindTime({
         ))}
       </div>
       {rows.length > 6 && <p className="ch-in__quiet" style={{ marginTop: 8 }}>{rows.length - 6} more invitees checked in the line below</p>}
+    </div>
+  );
+}
+
+/** The three nearest the time in the form, in the day's order. */
+const nearTimes = (times: Array<[number, number]>, at: number) => [...times].sort((a, b) => Math.abs(a[0] - at) - Math.abs(b[0] - at)).slice(0, 3).sort((a, b) => a[0] - b[0]);
+
+/** The times that day nothing known stands in the way of, for everyone invited; pressing one sets it. */
+function OpenTimes({ events, terms, invited, date, ignoreId, after, win, setWin }: { events: ChCalEvent[]; /** Null when the classes didn't load. */ terms: ChClassTerms | null; invited: string[]; date: string; ignoreId?: string; /** Today: nothing that has gone by. */ after: number; win: [number, number]; setWin: (w: [number, number]) => void }) {
+  const len = win[1] - win[0];
+  const times = useMemo(
+    () => nearTimes(openTimes(events, invited, date, len, ignoreId, Math.max(win[0], Math.ceil(after * 4) / 4), 99).filter((t) => t[0] >= after), win[0]),
+    // Nearest the time it had when the day, the length or the list last changed: a press or a drag never moves the keys.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events, invited, date, len, ignoreId, after],
+  );
+  // What holds for the whole day whatever the hour: who is gone, and what could not be checked. "Everyone" only when neither.
+  const day = freeCheck({ events, terms, invited, date, win: times[0] ?? win, ignoreId });
+  const rest = invited.length - day.away.length;
+  const unsure = !terms || day.unscheduled.length > 0 || day.trips.length > 0;
+  if (!rest) return null;
+  const word = !times.length ? 'No open time this long that day.' : `${unsure ? 'No clash found' : 'Open'} for ${day.away.length ? `the other ${rest}` : 'everyone'}`;
+  return (
+    <div className="ch-pw-open">
+      <span>{unsure && times.length && !day.away.length ? 'Times with no clash found' : word}</span>
+      {times.length > 0 && (
+        <TimeKeys times={times} chosen={win} onPick={setWin} />
+      )}
     </div>
   );
 }
@@ -520,6 +551,10 @@ export function EventEditor({
   // The coach's own blocked time is part of the check too (only a coach's calendar carries it): it was left out, so an
   // event could be published over a block the coach had set with no word (calendar audit F13).
   const blockedAt = allDay || multiTimed ? [] : coachBlocksOn(events, date, base?.id).filter((b) => overlaps(win, [b.start!, b.end!]));
+  const week = useMemo(() => {
+    const days = weekDates(date);
+    return range && days[0]! >= range.from && days[6]! <= range.to ? loadOf(events, days, base?.id) : null;
+  }, [date, range, events, base?.id]);
   // P-5: the tournament section (4.1). Track off, or the flag off, leaves every field below as it was.
   const tourOn = tournamentsEnabled && type === 'tournament';
   const legacyTour = !!base && base.type === 'tournament';
@@ -542,7 +577,7 @@ export function EventEditor({
   const minutes = Math.round((win[1] - win[0]) * 60);
   const whenLabel = multiTimed
     ? `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)} ${fmtHour(win[1], true, clock)}`
-    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : noEnd ? fmtHour(win[0], true, clock) : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
+    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : noEnd ? fmtHour(win[0], true, clock) : rangeLabel({ allDay: false, start: win[0], end: win[1] }, clock)}`;
 
   // One request id per opening of the editor and set of contents: the same form with the same contents sends the
   // same id, whether the toast's Retry replays it or Publish is pressed again, so a reply that was lost after the
@@ -1126,6 +1161,8 @@ export function EventEditor({
           <div>
             <span className="ch-ed__lbl">When</span>
             <div className="ch-ed-grp">
+            {/* The week it lands in and what each day already holds: a day here is the Date field's. Only a week that was read. */}
+            {week && <WeekLoad days={week} chosen={date} onPick={(d) => (haptic('select'), setDate(d))} label="Days of that week" />}
             <div className="ch-ed__row">
               <DateField label="Date" row value={date} onChange={(v) => v && setDate(v)} />
               {/* A new start keeps the event's length, but never past the day's last minute (F4); an overnight event's end is
@@ -1261,7 +1298,7 @@ export function EventEditor({
           </label>
           <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you add it</DraftKept>
           {/* What a choice above opens or closes: a day, an end, a scope, the tournament's fields, a missing title, a longer line. */}
-          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" frame />
+          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp, !!week].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" frame />
         </div>
 
         <div className="ch-ed__col">
@@ -1324,7 +1361,12 @@ export function EventEditor({
               {allDay || multiTimed || !invited.length ? (
                 <p className="ch-cal-ftb__idle">{allDay ? 'An all-day event has no time to find.' : multiTimed ? 'An event over several days has no time to find.' : 'Invite players to compare their schedules here.'}</p>
               ) : (
-                <FindTime rows={invited} events={events} date={date} win={win} setWin={setWin} ignoreId={base?.id} people={byId} />
+                <>
+                  <FindTime rows={invited} events={events} date={date} win={win} setWin={setWin} ignoreId={base?.id} people={byId} />
+                  {(!range || (date >= range.from && date <= range.to)) && win[1] > win[0] && (
+                    <OpenTimes events={events} terms={classTerms ?? null} invited={invited} date={date} ignoreId={base?.id} after={date === today ? (nowHour ?? 0) : 0} win={win} setWin={(w) => (setWin(w), setEndPicked(true))} />
+                  )}
+                </>
               )}
             </div>
           )}
@@ -1465,8 +1507,11 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
           ]}
         />
       )}
+      {!gone && event?.rsvpRequired && event.people.length > 0 && !event.cancelled && (
+        <Share figure={`${rsvpCounts(event).accepted} of ${event.people.length}`} word="have accepted" parts={[{ n: rsvpCounts(event).accepted, kind: 'yes' }, { n: event.people.length - rsvpCounts(event).accepted, kind: 'open' }]} />
+      )}
       {gone && <p className="ch-ed-askmore">{`Dates already played stay, with their attendance.${plansGo}`}</p>}
-      <Settle on={String(gone)} of=".ch-ed-askmore" frame />
+      <Settle on={String(gone)} of=".ch-ed-askmore, .ch-pw-share" frame />
     </Modal>
   );
 }
@@ -1730,6 +1775,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
             const ask = f && asking?.type === r.type ? FEED_ASK[asking.kind] : null;
             return (
               <div key={r.type} className="ch-feed" data-feed={r.type}>
+                <BrassSeat icon={r.type === 'team' ? Users : UserRound} />
                 <div className="ch-feed__t" style={{ minWidth: 0 }}>
                   <b>{r.name}</b>
                   <span>{r.desc}</span>
