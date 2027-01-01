@@ -1,22 +1,95 @@
 'use client';
 
-import { ChevronDown, TriangleAlert } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Check, ChevronDown, TriangleAlert } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { EmptyState } from '../../ui/States';
 import { haptic } from '../../lib/haptics';
-import { pluralWord } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useMarkReader } from '../../lib/use-change-marks';
 import { useChClock } from '../../lib/use-clock';
 import { MarkBadge, MovedAwayRow, agendaSub, useRowMark } from './change-note';
 import type { ChMovedAway } from './change-view';
-import { TYPE_LABEL, addDays, dayNum, dowOf, fmtHour, monthName, playerReplyNeeded, repliesOut, rowTimes, type ChCalEvent, type ChCalPerson } from './model';
+import { durationLabel } from './drag-model';
+import { EventSeat } from './event-seat';
+import { TYPE_LABEL, addDays, dayNum, dowOf, fmtHour, monthName, playerReplyNeeded, repliesOut, replyLock, rowTimes, rsvpCounts, weekDates, weekStart, type ChCalEvent, type ChCalPerson } from './model';
 import { dot } from './month-dnd';
 import { roundLabel } from './round-label';
 import { byStart, eventTitle, type ChNow } from './views';
+
+const vars = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).map(([k, n]) => [`--ch-ag-${k}`, Math.round(n * 1e4) / 1e4])) as CSSProperties;
+const DOW_LONG: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+const dayName = (d: string) => DOW_LONG[dowOf(d)] ?? dowOf(d);
+
+/** An event on the schedule itself: not a class, a coach's own busy time, or a cancelled one. */
+const scheduled = (e: ChCalEvent) => !e.cancelled && e.type !== 'class' && e.type !== 'busy';
+/** The hours an event is known to run; 0 when it has no set times of its own on the day. */
+const hoursOf = (e: ChCalEvent) => (e.allDay || e.noEnd || e.span || e.start == null || e.end == null ? 0 : Math.max(0, e.end - e.start));
+
+/**
+ * One week's heading: what is in it, and how the days carry it. The counts are of the days listed under it, so a filter or
+ * the folded earlier days never leave it saying more than the List shows; the strip draws the whole week, its past days quiet.
+ */
+function WeekHead({ week, listed, all, today, title, owed, fromToday }: { week: string[]; listed: ChCalEvent[]; all: ChCalEvent[]; today: string; title: string; owed: string | null; fromToday: boolean }) {
+  const on = listed.filter(scheduled);
+  const every = all.filter(scheduled);
+  const hours = on.reduce((t, e) => t + hoursOf(e), 0);
+  const load = week.map((d) => {
+    const day = every.filter((e) => e.date === d);
+    return { date: d, hours: day.reduce((t, e) => t + hoursOf(e), 0), any: day.length > 0, comp: day.some((e) => e.type === 'tournament' || e.type === 'qualifier') };
+  });
+  const most = Math.max(4, ...load.map((l) => l.hours));
+  return (
+    <>
+      <div className="ch-ag__wk-t">
+        <h3>{title}</h3>
+        <p className="ch-num">
+          <span>{`${on.length ? plural(on.length, 'event') : 'No team events'}${fromToday ? ' from today' : ''}`}</span>
+          {hours > 0 && <span>{durationLabel(hours)}</span>}
+          {owed && <b>{owed}</b>}
+        </p>
+      </div>
+      <span className="ch-ag__load" aria-hidden="true">
+        {load.map((l) => (
+          <span key={l.date} className={(l.date === today ? 'is-today' : '') + (l.comp ? ' is-comp' : '') + (l.date < today ? ' is-past' : '')}>
+            <i className={l.any ? undefined : 'is-none'} style={vars({ v: l.any ? Math.max(0.14, l.hours / most) : 0 })} />
+            <small>{dowOf(l.date).slice(0, 1)}</small>
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
+/** How a coach's invites stand: the share who accepted as a bar, and the faces of who hasn't answered. */
+function Replies({ e, out, people, due }: { e: ChCalEvent; out: number; people: Map<string, ChCalPerson>; due: boolean }) {
+  const c = rsvpCounts(e);
+  const waiting = e.people.filter((p) => (e.rsvp[p] ?? 'pending') === 'pending');
+  const faces = waiting.map((id) => people.get(id)).filter((p): p is ChCalPerson => !!p).slice(0, 3);
+  return (
+    <span className="ch-ag__rsvp">
+      {out > 0 && faces.length > 0 && (
+        <span className="ch-ag__faces" aria-hidden="true">
+          {faces.map((p) => (
+            <Avatar key={p.id} name={p.name} id={p.id} size="sm" />
+          ))}
+        </span>
+      )}
+      <span className="ch-ag__rsvp-t">
+        <span className={'ch-ag__out ch-num' + (out === 0 ? ' is-all' : due ? ' is-due' : '')}>
+          {/* Owner, 2026-12-03: accept, not RSVP. "4 not accepted", no going, maybe or can't breakdown. */}
+          {out === 0 && <Icon icon={Check} size={13} />}
+          {out === 0 ? 'All accepted' : `${out} not accepted`}
+        </span>
+        {out > 0 && <i className="ch-ag__meter" aria-hidden="true" style={vars({ v: e.people.length ? c.accepted / e.people.length : 0 })} />}
+      </span>
+    </span>
+  );
+}
 
 export function AgendaView({
   events,
@@ -68,6 +141,16 @@ export function AgendaView({
   if (last.days !== list.join() || last.early !== early) setLast({ early, days: list.join(), cut: last.early === early || !list.length });
   const tomorrow = addDays(now.date, 1);
   const label = (d: string) => (d === now.date ? 'Today' : d === tomorrow ? 'Tomorrow' : `${dowOf(d)} ${dayNum(d)}`);
+  const thisWeek = weekStart(now.date);
+  const weekTitle = (w: string) => {
+    const end = addDays(w, 6);
+    if (w === thisWeek) return 'This week';
+    if (w === addDays(thisWeek, 7)) return 'Next week';
+    if (w === addDays(thisWeek, -7)) return 'Last week';
+    return `${monthName(w)} ${dayNum(w)} to ${monthName(end) === monthName(w) ? '' : `${monthName(end)} `}${dayNum(end)}`;
+  };
+  // What comes next today: the first event still to start.
+  const next = events.filter((e) => e.date === now.date && !e.allDay && !e.cancelled && e.start != null && e.start > now.hour && (e.type !== 'class' || e.owner === viewerId)).sort(byStart)[0]?.id;
   const inDays = (d: string) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${now.date}T12:00:00Z`)) / 86400000);
 
   return (
@@ -83,7 +166,9 @@ export function AgendaView({
       {/* Only earlier days, folded (F22): the control alone left the page blank under it (iPhone pass, 12 Dec 2026). */}
       {list.length === 0 && <EmptyState compact shape="week" title="No events coming up" body="New events show here as they’re scheduled." />}
       <ListPresence cut={last.cut}>
-        {list.map((d) => {
+        {list.flatMap((d, at) => {
+          const week = weekStart(d);
+          const opens = at === 0 || weekStart(list[at - 1]!) !== week;
           const evs = events.filter((e) => e.date === d).sort(byStart);
           const rows: React.ReactNode[] = [];
           // The day's rows in time order, with the rows of events that left this day among them (P-14).
@@ -104,6 +189,9 @@ export function AgendaView({
             const reply = playerReplyNeeded(e, viewerId ?? null, now);
             // CAL-6: the replies a coach is still waiting on, after every other badge.
             const out = countReplies ? repliesOut(e, now) : 0;
+            // Everyone in: said too, while an answer could still change.
+            const allIn = countReplies && !out && e.rsvpRequired && scheduled(e) && e.people.length > 0 && !replyLock(e, now) && rsvpCounts(e).accepted === e.people.length;
+            const lasts = scheduled(e) ? hoursOf(e) : 0;
             // CAL-10: the same two lines as the phone's Day row, each with its half.
             const times = rowTimes(e, true, clock);
             if (d === now.date && !e.allDay && e.start! > now.hour && (!prev || prev.allDay || prev.start! <= now.hour)) {
@@ -138,14 +226,17 @@ export function AgendaView({
                     </span>
                   )}
                 </span>
-                <span className={`ch-ag__dot ch-dot-${e.type}`} aria-hidden="true" />
+                <span className={'ch-ag__dot is-seat' + (next === e.id ? ' is-next' : '')} aria-hidden="true">
+                  <EventSeat base="ch-ag__seat" type={e.type} cancelled={e.cancelled} />
+                </span>
                 <span style={{ minWidth: 0 }}>
                   <span className="ch-ag__a" data-ch-sheet-title={e.id}>{dot(e.type === 'class' && e.owner && e.owner !== viewerId && people.get(e.owner) ? `${people.get(e.owner)!.name} · ${e.title}` : e.type === 'busy' ? e.title : eventTitle(e, people, viewerId))}</span>
                   <span className="ch-ag__b">
+                    {next === e.id && <b className="ch-ag__next ch-num">{`In ${durationLabel(e.start! - now.hour)}`}</b>}
                     {mk && !mk.change.partial && e.type !== 'busy' ? (
                       agendaSub(e.busyOnly ? null : e.location, mk.change, TYPE_LABEL[e.type], clock)
                     ) : (
-                      dot(`${e.prospect ? 'Prospect · only coaches see it' : e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}${e.location && !e.busyOnly ? ` · ${e.location}` : ''}`)
+                      dot(`${e.prospect ? 'Prospect · only coaches see it' : e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}${lasts ? ` · ${durationLabel(lasts).replaceAll(' ', '\u00a0')}` : ''}${e.location && !e.busyOnly ? ` · ${e.location}` : ''}`)
                     )}
                   </span>
                   {clashOf && flagged.has(e.id) && (
@@ -166,11 +257,8 @@ export function AgendaView({
                   <Badge tone="warning">Cancelled</Badge>
                 ) : mk ? (
                   <MarkBadge change={mk.change} />
-                ) : out ? (
-                  <span className={'ch-ag__out ch-num' + (d === now.date ? ' is-due' : '')}>
-                    {/* Owner, 2026-12-03: accept, not RSVP. "4 not accepted", no going, maybe or can't breakdown. */}
-                    {out} not accepted
-                  </span>
+                ) : out || allIn ? (
+                  <Replies e={e} out={out} people={people} due={d === now.date} />
                 ) : e.round ? (
                   // P-5 4.9: the title stays whole; the round is a trailing caption.
                   <span className="ch-ag__round ch-num">{roundLabel(e, e.title).caption}</span>
@@ -181,16 +269,42 @@ export function AgendaView({
             );
           });
           const n = inDays(d);
-          const sub = d === now.date || d === tomorrow ? `${dowOf(d)}, ${monthName(d)} ${dayNum(d)}` : n > 0 && n < 7 ? `In ${n} days` : `${monthName(d)} ${dayNum(d)}`;
-          return (
+          const on = evs.filter(scheduled);
+          const timed = on.filter((e) => hoursOf(e) > 0);
+          const from = Math.min(...timed.map((e) => e.start!));
+          const to = Math.max(...timed.map((e) => e.end!));
+          const sub = Math.abs(n) < 2 ? (n === -1 ? 'Yesterday' : dayName(d)) : n > 0 ? `In ${n} days` : `${-n} days ago`;
+          const day = (
             <PresenceRow as="section" key={d} className={'ch-ag__day' + (d === now.date ? ' is-today' : '')} aria-label={label(d)}>
               <div className={'ch-ag__when' + (d === now.date ? ' is-today' : '')}>
-                <b>{label(d)}</b>
-                <span>{sub}</span>
+                {/* The day's leaf: its number leads, and today's is brass. */}
+                <span className="ch-ag__leaf ch-num">
+                  <small>{monthName(d).slice(0, 3)}</small>
+                  <strong>{dayNum(d)}</strong>
+                </span>
+                <span className="ch-ag__name">
+                  <b>{d === now.date || d === tomorrow ? label(d) : dayName(d)}</b>
+                  <span>{sub}</span>
+                </span>
+                {on.length > 0 && (
+                  <span className="ch-ag__sum ch-num">
+                    <span>{plural(on.length, 'event')}</span>
+                    {timed.length > 0 && <span>{`${fmtHour(from, true, clock)} to ${fmtHour(to, true, clock)}`}</span>}
+                  </span>
+                )}
               </div>
               <div className="ch-ag__list ch-cal-surface">{rows}</div>
             </PresenceRow>
           );
+          if (!opens) return [day];
+          const under = events.filter((e) => weekStart(e.date) === week && list.includes(e.date));
+          const waits = countReplies ? under.reduce((t, e) => t + repliesOut(e, now), 0) : under.filter((e) => playerReplyNeeded(e, viewerId ?? null, now)).length;
+          return [
+            <PresenceRow as="div" key={`week-${week}`} className="ch-ag__wk">
+              <WeekHead week={weekDates(week)} listed={under} all={events} fromToday={week === thisWeek && !early && past.some((p) => weekStart(p) === week)} today={now.date} title={weekTitle(week)} owed={waits ? (countReplies ? `${waits} not accepted` : `${waits} to accept`) : null} />
+            </PresenceRow>,
+            day,
+          ];
         })}
       </ListPresence>
     </div>

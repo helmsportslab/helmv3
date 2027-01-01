@@ -1,6 +1,7 @@
 import type { ChHoursData } from '../data/hours';
 import type { ChHoursEventIn } from '../screens/calendar/hours/model';
 import { DEFAULT_HOURS_SETTINGS } from '../screens/calendar/hours/rules';
+import type { ChHoursWeekSum } from '../screens/calendar/hours/insights';
 
 /**
  * Practice hours (F-03) for the preview and the page's tests: a Division I week in season, Mon 9 to Sun 15 Nov 2026,
@@ -69,6 +70,17 @@ const EVENTS: ChHoursEventIn[] = [
   ),
 ];
 
+const wk = (from: string, to: string, hours: number, done: number, events: number, flagged = 0, unknown = false): ChHoursWeekSum => ({ from, to, hours, done, unknown, events, flagged, limit: 20 });
+const WEEKS: ChHoursWeekSum[] = [
+  wk('2026-10-12', '2026-10-18', 12.5, 12.5, 5),
+  wk('2026-10-19', '2026-10-25', 16, 16, 6),
+  wk('2026-10-26', '2026-11-01', 18.5, 18.5, 6),
+  wk('2026-11-02', '2026-11-08', 9, 9, 3),
+  wk('2026-11-09', '2026-11-15', 22.5, 9.5, 9, 2, true),
+  wk('2026-11-16', '2026-11-22', 14, 0, 4),
+  wk('2026-11-23', '2026-11-29', 0, 0, 0),
+];
+
 export const PREVIEW_HOURS: ChHoursData = {
   role: 'coach',
   teamId: '00000000-0000-4000-8000-000000000001',
@@ -91,6 +103,7 @@ export const PREVIEW_HOURS: ChHoursData = {
   eventsError: false,
   membersError: false,
   partial: false,
+  weeks: WEEKS,
 };
 
 /** Jonah's own week: the calendar holds only what he is on, and the people list is him alone. */
@@ -100,4 +113,5 @@ export const PREVIEW_HOURS_PLAYER: ChHoursData = {
   people: PEOPLE.filter((p) => p.id === 'jonah'),
   events: EVENTS.filter((e) => !e.invitedList || e.people.includes('jonah')).map((e) => ({ ...e, people: e.people.filter((p) => p === 'jonah') })),
   marks: {},
+  weeks: WEEKS.map((w) => (w.from === '2026-11-09' ? { ...w, hours: 11.5, done: 7.5, events: 4, flagged: 0 } : w)),
 };

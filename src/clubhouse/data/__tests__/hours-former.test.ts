@@ -67,6 +67,22 @@ describe('Practice hours for a past week', () => {
   });
 });
 
+describe('the weeks either side', () => {
+  it('are drafted like this one, from their own marks, with a player who left since counted in their own week only', async () => {
+    cal.mockResolvedValue({ ...(await cal()), events: [practice('before', '2026-09-08'), practice('mon', '2026-09-14'), practice('tue', '2026-09-15')] });
+    tables.golf_event_attendance = { data: [mark('before', 'ann', 'no_show'), mark('before', 'gone', 'present'), mark('mon', 'ann', 'present')], error: null };
+    tables.golf_team_members = { data: [], error: null };
+    const data = await load();
+    expect(data.weeks!.map((w) => [w.from, w.hours])).toEqual([['2026-08-17', 0], ['2026-08-24', 0], ['2026-08-31', 0], ['2026-09-07', 2], ['2026-09-14', 4], ['2026-09-21', 0], ['2026-09-28', 0]]);
+    expect(data.people.map((p) => p.id)).toEqual(['ann']);
+  });
+
+  it('are left out, not guessed, when the attendance read fails', async () => {
+    tables.golf_event_attendance = { data: null, error: { message: 'down' } };
+    expect((await load()).weeks).toBeNull();
+  });
+});
+
 describe('season dates to suggest', () => {
   const contest = (start_time: string, end_time: string | null, all_day = false) => ({ start_time, end_time, all_day });
   it('reads the season’s tournaments for the coach, on the team’s own days', async () => {

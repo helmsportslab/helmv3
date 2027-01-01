@@ -1,13 +1,15 @@
 'use client';
 
-import { CalendarCheck, ChevronLeft, ChevronRight, Clock, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, useMemo, useState, useTransition } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from 'react';
 import type { ChHoursData } from '../../../data/hours';
 import { Avatar } from '../../../ui/Avatar';
 import { Button, IconButton } from '../../../ui/Button';
 import { ExportButton } from '../../../ui/ExportButton';
 import { LargeTitle } from '../../../ui/LargeTitle';
+import { Icon } from '../../../ui/Icon';
 import { EMPTY_COPY, InlineNotice } from '../../../ui/Notices';
 import { BackLink, Section } from '../../../ui/Section';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
@@ -18,9 +20,13 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { useChPhone } from '../../../lib/use-phone';
 import { useChClock } from '../../../lib/use-clock';
 import { useRefresh } from '../../../lib/use-refresh';
+import { useChReducedMotion } from '../../../lib/reduced-motion';
+import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { addDays, dayNum, dowOf, rangeLabel } from '../model';
 import { useChangedWash } from '../../tournaments/use-changed-wash';
+import { EventSeat } from '../event-seat';
+import { DayByDay, DaysOff, eventHref, LeadFigure, MadeOf, PlayerWeek, SeasonLine, WeekByWeek } from './HoursBoard';
 import { draftHours, FORMER_LABEL, GAP_WORDS, hoursCell, hoursCsv, sharedWords, shortDay, usualPractice, weekTitle, type ChHoursFlag, type ChHoursLine, type ChHoursRow, type ChHoursWeek } from './model';
 import { fmtHours, HOURS_DIVISIONS, limitsFor, limitsLine, seasonDecides, SEGMENT_LABEL, type ChHoursLimits } from './rules';
 import { SeasonAsk } from './SeasonAsk';
@@ -57,14 +63,15 @@ function sourceLine(data: ChHoursData): string {
  */
 const noHoursLogged = (r: ChHoursRow) => r.total === 0 && r.days.every((d) => d.off && !d.unknown);
 
-function DayCell({ day, flags, none }: { day: ChHoursRow['days'][number]; flags: ChHoursFlag[]; none: boolean }) {
+function DayCell({ day, flags, none, scale, today }: { day: ChHoursRow['days'][number]; flags: ChHoursFlag[]; none: boolean; scale: number; today: boolean }) {
   const warn = flags.some((f) => f.date === day.date && DAY_FLAGS.has(f.kind));
   const text = day.off && !none ? 'Off' : hoursCell(day.hours, day.unknown);
   // MO-17 (motion 3 Dec 2026, CH-6607): a change that moves the day's figure or clears its warning lands on the cell with the wash.
   const washed = useChangedWash(`${text}:${warn}`);
   return (
-    <span role="cell" className={'r ch-num ch-hrs-td ch-hrs-wash' + (warn ? ' is-warn' : '') + (day.off ? ' is-off' : '') + (day.competition ? ' is-comp' : '')} data-changed={washed ? '' : undefined}>
+    <span role="cell" className={'r ch-num ch-hrs-td ch-hrs-wash' + (warn ? ' is-warn' : '') + (day.off ? ' is-off' : '') + (day.competition ? ' is-comp' : '') + (today ? ' is-today' : '')} data-changed={washed ? '' : undefined}>
       {text}
+      <i className="ch-hrs-td__bar" aria-hidden="true" style={{ '--ch-hrs-v': Math.min(1, day.hours / scale) } as CSSProperties} />
     </span>
   );
 }
@@ -106,8 +113,39 @@ function Flags({ flags }: { flags: ChHoursFlag[] }) {
   );
 }
 
+type OpenRow = { openId: string | null; onToggle: (id: string) => void };
+
+/** What a full bar in a day's cell stands for: the day's limit, or the week's longest day where that is more. */
+const dayScale = (week: ChHoursWeek) => Math.max(week.limits.day ?? 0, ...week.rows.flatMap((r) => r.days.map((d) => d.hours)), 1);
+
+/** A player's name opens what their week is made of, under their row. */
+function PlayerToggle({ r, open, onToggle }: { r: ChHoursRow; open: boolean; onToggle: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      data-ctl="CTL-P006-235"
+      className="ch-hrs-who"
+      data-hrs-who={r.id}
+      aria-expanded={open}
+      onClick={() => {
+        haptic('select');
+        onToggle(r.id);
+      }}
+    >
+      <Avatar name={r.name} id={r.id} size="sm" />
+      {/* L-070: the class under the name, so the name has the column's width and the class never wraps beside it. */}
+      <span className="ch-hrs-who__t">
+        <span className="ch-hrs-who__n">{r.name}</span>
+        {(r.former || r.year) && <span className="ch-hrs-who__y">{r.former ? FORMER_LABEL[r.former] : r.year}</span>}
+      </span>
+      <Icon icon={ChevronDown} size={16} className="ch-hrs-who__x" />
+    </button>
+  );
+}
+
 /** The desktop week: a row a player, a column a day, the week and the days off; a flagged player's warnings under the row. */
-function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
+function HoursTable({ week, title, today, openId, onToggle }: { week: ChHoursWeek; title: string; today: string } & OpenRow) {
+  const scale = dayScale(week);
   const cols = week.days.length + 3;
   return (
     <div className="ch-hrs-tbl" role="table" aria-label={`Practice hours, ${title}`} data-ch-code="CH-6880">
@@ -115,7 +153,7 @@ function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
         <div className="ch-hrs-tr ch-hrs-tr--head" role="row">
           <span role="columnheader">Player</span>
           {week.days.map((d) => (
-            <span key={d} role="columnheader" className="r">
+            <span key={d} role="columnheader" className={'r' + (d === today ? ' is-today' : '')} aria-current={d === today ? 'date' : undefined}>
               <span className="ch-hrs-dow">{dowOf(d)}</span> <span className="ch-num">{dayNum(d)}</span>
             </span>
           ))}
@@ -133,19 +171,14 @@ function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
         return (
           <div key={r.id} role="rowgroup" className={r.flags.length ? 'is-flagged' : undefined}>
             <div className="ch-hrs-tr" role="row">
-              <span role="rowheader" className="ch-hrs-who">
-                <Avatar name={r.name} id={r.id} size="sm" />
-                {/* L-070: the class under the name, so the name has the column's width and the class never wraps beside it. */}
-                <span className="ch-hrs-who__t">
-                  <span className="ch-hrs-who__n">{r.name}</span>
-                  {(r.former || r.year) && <span className="ch-hrs-who__y">{r.former ? FORMER_LABEL[r.former] : r.year}</span>}
-                </span>
+              <span role="rowheader" className="ch-hrs-whoc">
+                <PlayerToggle r={r} open={openId === r.id} onToggle={onToggle} />
               </span>
               {r.days.map((d) => (
-                <DayCell key={d.date} day={d} flags={r.flags} none={noHoursLogged(r)} />
+                <DayCell key={d.date} day={d} flags={r.flags} none={noHoursLogged(r)} scale={scale} today={d.date === today} />
               ))}
               <span role="cell" className={'r ch-num ch-hrs-td ch-hrs-td--wk' + (weekWarn ? ' is-warn' : '')}>
-                <WeekFigure key={week.days[0]} r={r} limits={week.limits} weekOf={week.days[0] ?? ''} />
+                <WeekFigure key={week.days[0]} r={r} limits={week.limits} weekOf={week.days[0] ?? ''} bar />
               </span>
               <span role="cell" className={'r ch-num ch-hrs-td' + (offWarn ? ' is-warn' : '')}>
                 {noHoursLogged(r) ? hoursCell(0) : r.off}
@@ -158,6 +191,15 @@ function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
                 <Flags key={week.days[0]} flags={r.flags} />
               </span>
             </div>
+            <ListPresence>
+              {openId === r.id && (
+                <PresenceRow as="div" key="made" className="ch-hrs-tr ch-hrs-open" role="row">
+                  <span role="cell" aria-colspan={cols}>
+                    <PlayerWeek row={r} />
+                  </span>
+                </PresenceRow>
+              )}
+            </ListPresence>
           </div>
         );
       })}
@@ -166,27 +208,31 @@ function HoursTable({ week, title }: { week: ChHoursWeek; title: string }) {
 }
 
 /** The phone week: a player a block, the week's figure beside the name, the seven days under it, then any warnings. */
-function HoursList({ week, self }: { week: ChHoursWeek; self: boolean }) {
+function HoursList({ week, openId, onToggle }: { week: ChHoursWeek } & OpenRow) {
+  const scale = dayScale(week);
   return (
     <ul className="ch-hrs-pl" aria-label="Players">
       {week.rows.map((r) => (
         <li key={r.id} className={'ch-hrs-pc' + (r.flags.length ? ' is-flagged' : '')}>
           <div className="ch-hrs-pc__h">
-            {!self && <Avatar name={r.name} id={r.id} size="sm" />}
-            <span className="ch-hrs-pc__n">
-              {self ? 'Your week' : r.name}
-              {r.former && <span className="ch-hrs-who__y ch-hrs-pc__f">{FORMER_LABEL[r.former]}</span>}
-            </span>
+            <PlayerToggle r={r} open={openId === r.id} onToggle={onToggle} />
             <span className={'ch-hrs-pc__wk ch-num' + (r.flags.some((f) => f.kind === 'week') ? ' is-warn' : '')}>
               <WeekFigure key={week.days[0]} r={r} limits={week.limits} weekOf={week.days[0] ?? ''} bar />
             </span>
           </div>
-          <ol className="ch-hrs-pc__days" aria-label={`${self ? 'Your' : `${r.name}’s`} days`}>
+          <ol className="ch-hrs-pc__days" aria-label={`${r.name}’s days`}>
             {r.days.map((d) => (
-              <PhoneDay key={d.date} day={d} warn={r.flags.some((f) => f.date === d.date && DAY_FLAGS.has(f.kind))} none={noHoursLogged(r)} />
+              <PhoneDay key={d.date} day={d} warn={r.flags.some((f) => f.date === d.date && DAY_FLAGS.has(f.kind))} none={noHoursLogged(r)} scale={scale} />
             ))}
           </ol>
           <Flags key={week.days[0]} flags={r.flags} />
+          <ListPresence>
+            {openId === r.id && (
+              <PresenceRow as="div" key="made">
+                <PlayerWeek row={r} />
+              </PresenceRow>
+            )}
+          </ListPresence>
         </li>
       ))}
     </ul>
@@ -194,7 +240,7 @@ function HoursList({ week, self }: { week: ChHoursWeek; self: boolean }) {
 }
 
 /** One day of a player's phone week; MO-17: washed when a change moves its figure or clears its warning. */
-function PhoneDay({ day: d, warn, none }: { day: ChHoursRow['days'][number]; warn: boolean; none: boolean }) {
+function PhoneDay({ day: d, warn, none, scale }: { day: ChHoursRow['days'][number]; warn: boolean; none: boolean; scale: number }) {
   const text = d.off && !none ? 'Off' : hoursCell(d.hours, d.unknown);
   const washed = useChangedWash(`${text}:${warn}`);
   return (
@@ -206,6 +252,7 @@ function PhoneDay({ day: d, warn, none }: { day: ChHoursRow['days'][number]; war
         <span className="ch-sr-only">{shortDay(d.date)}: </span>
         {text}
       </span>
+      <i className="ch-hrs-td__bar" aria-hidden="true" style={{ '--ch-hrs-v': Math.min(1, d.hours / scale) } as CSSProperties} />
     </li>
   );
 }
@@ -217,7 +264,7 @@ function EventLines({ week, coach, onChange }: { week: ChHoursWeek; coach: boole
   return (
     <div className="ch-hrs-ev">
       {byDay.map((g) => (
-        <section key={g.date} className="ch-hrs-ev__day" aria-labelledby={`ch-hrs-d-${g.date}`}>
+        <section key={g.date} className="ch-hrs-ev__day" aria-labelledby={`ch-hrs-d-${g.date}`} data-hrs-day={g.date} tabIndex={-1}>
           <h3 id={`ch-hrs-d-${g.date}`} className="ch-hrs-ev__dt">
             {shortDay(g.date)}
           </h3>
@@ -238,8 +285,11 @@ function EventLine({ l, coach, clock, onChange }: { l: ChHoursLine; coach: boole
   const shares = sharedWords(l);
   return (
     <li className={'ch-hrs-ln ch-hrs-wash' + (l.counted ? '' : ' is-out') + (l.adjustment ? ' is-changed' : '')} data-changed={washed ? '' : undefined}>
+      <EventSeat base="ch-hrs-seat" type={l.type} />
       <span className="ch-hrs-ln__main">
-        <span className="ch-hrs-ln__t">{l.title}</span>
+        <Link data-ctl="CTL-P006-236" className="ch-hrs-ln__t" href={eventHref(l.eventId, l.date)}>
+          {l.title}
+        </Link>
         <span className="ch-hrs-ln__m ch-num">
           {rangeLabel(l.when, clock)}
           {coach && l.counted && ` · ${plural(l.players, 'player')}`}
@@ -251,6 +301,9 @@ function EventLine({ l, coach, clock, onChange }: { l: ChHoursLine; coach: boole
         {l.counted && l.hours != null ? (
           <>
             {fmtHours(l.hours)}
+            <span aria-hidden="true" className="ch-hrs-ln__u">
+              h
+            </span>
             <span className="ch-sr-only"> hours</span>
           </>
         ) : (
@@ -284,6 +337,22 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   const [limitsOpen, setLimitsOpen] = useState(false);
   const [changing, setChanging] = useState<ChHoursLine | null>(null);
   const coach = data.role === 'coach';
+  const reduced = useChReducedMotion();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // What a widget opens is further down the page: it is brought into view and takes the focus, so the keyboard follows.
+  const [aimAt, setAimAt] = useState<{ q: string } | null>(null);
+  useEffect(() => {
+    if (!aimAt) return;
+    const el = body.current?.querySelector<HTMLElement>(aimAt.q);
+    el?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    el?.focus({ preventScroll: true });
+  }, [aimAt, reduced]);
+  const openPlayer = (id: string) => {
+    setOpenId(id);
+    setAimAt({ q: `[data-hrs-who="${CSS.escape(id)}"]` });
+  };
+  const openDay = (date: string) => setAimAt({ q: `[data-hrs-day="${date}"]` });
   // A failed read of the saved limits must not offer a save of the defaults over them (CH-6285).
   const canSave = coach && !data.storeMissing && !data.settingsError;
 
@@ -304,6 +373,9 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
     [data, limits],
   );
   const title = weekTitle(data.days, data.today);
+  // A player's page is their own week.
+  const me = coach ? undefined : week.rows[0];
+  const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
   const thisWeek = data.days.includes(data.today);
   const go = (date: string | null) => {
     setAim(date ?? data.today);
@@ -314,6 +386,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   // A player's own row comes from the roster read too, so a failed one is never an empty week (CH-6286).
   const blocked = data.eventsError || data.membersError;
   const busy = refreshing || moving;
+  const shown = !blocked && !noRoster;
 
   const kicker = [data.teamName, divisionLabel(limits.division), SEGMENT_LABEL[limits.segment]].filter(Boolean).join(' · ');
   // A week with nothing on it is within either limit.
@@ -364,24 +437,26 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
   );
 
   // Under a week they turn and make room with it; with no week to show they stand alone.
-  const shown = !blocked && !noRoster;
   const rules = (
     <Section id="ch-hrs-rules" title="The rules this week is read against" meta={limits.source}>
-      {limits.cites.length > 0 ? (
-        <ul className="ch-hrs-cites">
-          {limits.cites.map((c) => (
-            <li key={c.bylaw + c.rule}>
-              <span>{c.rule}</span>
-              <span className="ch-hrs-cites__by ch-num">Bylaw {c.bylaw}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="ch-hrs-draft">
-        {coach
-          ? 'A draft from the calendar and attendance for your compliance office, which keeps the official record. Check it against what happened before anyone signs.'
-          : 'A draft from the calendar and your attendance. Your coach and compliance office keep the official record.'}
-      </p>
+      <div className="ch-hrs-counted">
+        <SeasonLine settings={data.settings} week={week} />
+        {limits.cites.length > 0 ? (
+          <ul className="ch-hrs-cites">
+            {limits.cites.map((c) => (
+              <li key={c.bylaw + c.rule}>
+                <span>{c.rule}</span>
+                <span className="ch-hrs-cites__by ch-num">Bylaw {c.bylaw}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="ch-hrs-draft">
+          {coach
+            ? 'A draft from the calendar and attendance for your compliance office, which keeps the official record. Check it against what happened before anyone signs.'
+            : 'A draft from the calendar and your attendance. Your coach and compliance office keep the official record.'}
+        </p>
+      </div>
     </Section>
   );
 
@@ -407,6 +482,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
             </span>
           </p>
         </div>
+        {shown && <LeadFigure week={week} coach={coach} limitKnown={!unknownSeason} onOpen={openPlayer} />}
         <div className="ch-hrs-tools">
           {stepper}
           <span className="ch-hrs-tools__act">
@@ -503,10 +579,10 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
           {/* A step to another week turns the page the way it went. Within a week, an answered question or a cleared
               warning leaves in place and the week moves up into its room. */}
           <Swap swapKey={data.days[0]!} kind="slide" dir={turn.dir} className="ch-hrs-turn">
-            <div className="ch-hrs-body">
+            <div className="ch-hrs-body" ref={body}>
               <ListPresence>
                 {canSave && unknownSeason && (
-                  <PresenceRow as="div" key="season">
+                  <PresenceRow as="div" key="season" className="ch-hrs-q">
                     <SeasonAsk send={team.send} idea={data.seasonIdea} onSet={() => setLimitsOpen(true)} onSaved={refresh} />
                   </PresenceRow>
                 )}
@@ -520,7 +596,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                   </PresenceRow>
                 ))}
                 {week.noTimes.length > 0 && (
-                  <PresenceRow as="div" key="untimed" className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6381">
+                  <PresenceRow as="div" key="untimed" className="ch-hrs-note is-warn ch-hrs-q" role="note" data-ch-code="CH-6381">
                     <b>{gapWords}</b>
                     <span>
                       {canSave
@@ -533,11 +609,33 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                   </PresenceRow>
                 )}
 
-                <PresenceRow as="div" key="week">
-                  <SectionBoundary surface="calendar.hours.week" label="The week" code="CH-6284">
-                    {phone ? <HoursList week={week} self={!coach} /> : <HoursTable week={week} title={title} />}
+                <PresenceRow as="div" key="board">
+                  <SectionBoundary surface="calendar.hours.board" label="The week at a glance" code="CH-6284">
+                    <div className={'ch-hrs-board' + (week.lines.length ? '' : ' is-bare')}>
+                      {week.lines.length > 0 && (
+                        <DayByDay week={week} coach={coach} today={data.today} onDay={openDay} head={me && <WeekFigure key={data.days[0]} r={me} limits={limits} weekOf={data.days[0]!} />}>
+                          {me && <Flags key={data.days[0]} flags={me.flags} />}
+                        </DayByDay>
+                      )}
+                      {week.lines.length > 0 && week.rows.length > 0 && <DaysOff week={week} coach={coach} today={data.today} onOpen={openPlayer} />}
+                      {!data.partial && data.weeks !== undefined && (
+                        <WeekByWeek weeks={data.weeks} shown={data.days[0]!} today={data.today} coach={coach} onWeek={go} onRetry={refresh} retrying={refreshing} />
+                      )}
+                    </div>
                   </SectionBoundary>
                 </PresenceRow>
+
+                {coach && (
+                  <PresenceRow as="div" key="week">
+                    <SectionBoundary surface="calendar.hours.week" label="The week" code="CH-6284">
+                      {phone ? (
+                        <HoursList week={week} openId={openId} onToggle={toggle} />
+                      ) : (
+                        <HoursTable week={week} title={title} today={data.today} openId={openId} onToggle={toggle} />
+                      )}
+                    </SectionBoundary>
+                  </PresenceRow>
+                )}
 
                 <PresenceRow as="div" key="counted">
                   <Section id="ch-hrs-ev" title="What counted" meta={week.lines.length ? 'Every event on the calendar this week' : undefined}>
@@ -555,7 +653,10 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                         }
                       />
                     ) : (
-                      <EventLines week={week} coach={coach} onChange={canSave ? setChanging : null} />
+                      <div className="ch-hrs-counted">
+                        <MadeOf week={week} coach={coach} />
+                        <EventLines week={week} coach={coach} onChange={canSave ? setChanging : null} />
+                      </div>
                     )}
                   </Section>
                 </PresenceRow>

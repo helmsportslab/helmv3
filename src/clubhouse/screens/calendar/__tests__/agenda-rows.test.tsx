@@ -48,7 +48,7 @@ describe('a List row’s words', () => {
   it('the dot between two facts never starts a line', () => {
     const c = list({ events: [ev({ id: 'Course prep · 9 holes' })], flagged: new Set() });
     expect(c.querySelector('.ch-ag__a')!.textContent).toBe('Course prep\u00a0· 9 holes');
-    expect(c.querySelector('.ch-ag__b')!.textContent).toBe('Practice\u00a0· Practice green');
+    expect(c.querySelector('.ch-ag__b')!.textContent).toBe('In 3 hr 30 minPractice\u00a0· 1\u00a0hr\u00a030\u00a0min\u00a0· Practice green');
   });
 
   it('with its earlier days folded and nothing ahead, says no events are coming up', () => {
@@ -56,6 +56,41 @@ describe('a List row’s words', () => {
     fireEvent.click(c.querySelector('.ch-ag__earlier button')!);
     expect(c.textContent).toContain('No events coming up');
     expect(c.textContent).toContain('New events show here as they’re scheduled.');
+  });
+});
+
+describe('the List’s weeks and days (1 Jan 2027)', () => {
+  const asked = { rsvpRequired: true, people: ['a', 'b', 'c'] };
+  const people = new Map([['a', { id: 'a', name: 'Ann Lee' }], ['b', { id: 'b', name: 'Bo Ray' }], ['c', { id: 'c', name: 'Cy Fox' }]]) as unknown as Parameters<typeof AgendaView>[0]['people'];
+  const events = [
+    ev({ id: 'early', date: '2026-10-12', start: 8, end: 10 }),
+    ev({ id: 'now', ...asked, rsvp: { a: 'accepted' } }),
+    ev({ id: 'class', type: 'class', start: 9, end: 10 }),
+    ev({ id: 'off', start: 18, end: 19, cancelled: true }),
+    ev({ id: 'in', date: '2026-10-16', startIso: '2026-10-16T19:30:00Z', ...asked, rsvp: { a: 'accepted', b: 'accepted', c: 'accepted' } }),
+    ev({ id: 'later', type: 'tournament', date: '2026-10-20', start: 8, end: 12 }),
+  ];
+  const heads = (c: HTMLElement) => [...c.querySelectorAll('.ch-ag__wk')].map((w) => [w.querySelector('h3')!.textContent, ...[...w.querySelectorAll('p > *')].map((x) => x.textContent)]);
+
+  it('each week is headed with the events listed under it, never a class or a cancelled one', () => {
+    const c = list({ events, flagged: new Set(), people, countReplies: true });
+    expect(heads(c)).toEqual([['This week', '2 events from today', '3 hr', '2 not accepted'], ['Next week', '1 event', '4 hr']]);
+    fireEvent.click(c.querySelector('.ch-ag__earlier button')!);
+    expect(heads(c)[0]).toEqual(['This week', '3 events', '5 hr', '2 not accepted']);
+  });
+
+  it('a day says its count and its first start to last finish', () => {
+    const c = list({ events, flagged: new Set(), people });
+    expect(c.querySelector('.ch-ag__day.is-today .ch-ag__sum')!.textContent).toBe('1 event3:30 PM to 5:00 PM');
+    expect(c.querySelector('.ch-ag__day.is-today .ch-ag__leaf')!.textContent).toBe('Oct14');
+  });
+
+  it('a coach sees the faces of who hasn’t accepted, and that everyone has; a failed replies read says neither', () => {
+    const c = list({ events, flagged: new Set(), people, countReplies: true });
+    expect([...c.querySelectorAll('.ch-ag__out')].map((o) => o.textContent)).toEqual(['2 not accepted', 'All accepted']);
+    expect(c.querySelectorAll('.ch-ag__faces > *')).toHaveLength(2);
+    cleanup();
+    expect(list({ events, flagged: new Set(), people }).querySelector('.ch-ag__rsvp')).toBeNull();
   });
 });
 

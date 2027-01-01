@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChCsvFile } from '../lib/csv';
@@ -331,12 +331,87 @@ describe('Practice hours · a player’s own week', () => {
   it('60184 a player sees their own week and why each event counts, with no limits or changes', () => {
     page(PREVIEW_HOURS_PLAYER);
     expect(screen.getByRole('heading', { level: 1, name: 'Your practice hours' })).toBeTruthy();
-    expect(within(table()).getAllByRole('rowheader')).toHaveLength(1);
-    expect(cells('Jonah Reyes')).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off', '11.5+ of 20 7.5 done, 4 planned', '3']);
+    // Their one week is the first card, not a table of one row (1 Jan 2027): the same seven days, total and days off.
+    expect(screen.queryByRole('table')).toBeNull();
+    const week = screen.getByRole('region', { name: 'Your week' });
+    const days = within(week).getByRole('list', { name: 'Hours each day, against a limit of 4' });
+    expect(within(days).getAllByRole('listitem').map((d) => d.querySelector('.ch-hrs-day__v')!.textContent)).toEqual(['4', '3.5', '4', 'Off', 'Off', '0+', 'Off']);
+    expect(week.textContent).toContain('11.5+ of 20 7.5 done, 4 planned');
+    expect(screen.getByRole('region', { name: 'Your day off' }).textContent).toContain('3 days off this week, 1 needed');
+    expect(document.querySelectorAll('[data-hrs-who]')).toHaveLength(0);
+    expect(document.body.textContent).not.toMatch(/Ava|Theo|Mila|Nora/);
     expect(screen.queryByRole('button', { name: 'Limits' })).toBeNull();
     expect(screen.queryAllByRole('button', { name: /^Change how/ })).toHaveLength(0);
     expect(screen.queryByText('Practice round')).toBeNull();
     expect(screen.getByText(/Your coach and compliance office keep the official record/)).toBeTruthy();
+  });
+});
+
+describe('Practice hours · at a glance (1 Jan 2027)', () => {
+  const tile = (name: string) => screen.getByRole('region', { name });
+  it('the head leads with the player closest to the limit, and opens what their week is made of', () => {
+    page();
+    const lead = screen.getByRole('button', { name: /Over the limit.*Theo Marchetti.*22\.5.*of 20 hours.*2\.5 over · 9\.5 done, 13 planned/ });
+    const who = within(rowOf('Theo Marchetti')).getByRole('button');
+    expect(who.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(lead);
+    expect(who.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(who);
+    const made = document.querySelector('.ch-hrs-pw')!;
+    expect(made.textContent).toContain('Short game with Theo');
+    expect(made.querySelector('a')!.getAttribute('href')).toMatch(/^\/golf\/dashboard\/calendar\?date=2026-11-09&event=/);
+    fireEvent.click(who);
+    expect(who.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('a day opens on its events in What counted, and a day with none is not a button', () => {
+    page();
+    fireEvent.click(within(tile('Day by day')).getByRole('button', { name: /Mon, Nov 9: 6 hours at most, with a warning/ }));
+    expect((document.activeElement as HTMLElement).dataset.hrsDay).toBe('2026-11-09');
+    expect(within(tile('Day by day')).queryByRole('button', { name: /Nov 15/ })).toBeNull();
+  });
+
+  it('a week turns the page to it, and the week on the page goes nowhere', () => {
+    page();
+    const weeks = within(tile('Week by week'));
+    fireEvent.click(weeks.getByRole('button', { name: /^This week/ }));
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.click(weeks.getByRole('button', { name: /^Last week, Nov 2 to Nov 8: 9 hours of 20/ }));
+    expect(replace.mock.calls.at(-1)![0]).toContain('2026-11-02');
+    expect(tile('Week by week').textContent).toContain('Next week has 14 planned, 6 left');
+  });
+
+  it('a short player is named and opens on their row', () => {
+    page({ ...PREVIEW_HOURS, settings: { ...PREVIEW_HOURS.settings, division: 'custom', custom: { day: 4, week: 20, daysOff: 2 } } });
+    fireEvent.click(within(tile('Days off')).getByRole('button', { name: 'Ava and 2 more need 2' }));
+    expect(within(rowOf('Ava Lindqvist')).getByRole('button').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('says the other weeks didn’t load, and leaves them out of a week that is itself partial', () => {
+    page({ ...PREVIEW_HOURS, weeks: null });
+    expect(within(tile('Week by week')).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    cleanup();
+    page({ ...PREVIEW_HOURS, weeks: null, partial: true });
+    expect(screen.queryByRole('region', { name: 'Week by week' })).toBeNull();
+  });
+
+  it('with nothing countable there are no day or days-off cards, and the head says so', () => {
+    page({ ...PREVIEW_HOURS, events: [] });
+    expect(screen.queryByRole('region', { name: 'Day by day' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Days off' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Closest to the limit' }).textContent).toContain('Nothing countable is on the calendar');
+  });
+
+  it('a player’s head is the hours they have left', () => {
+    page({ ...PREVIEW_HOURS_PLAYER, settings: IN_SEASON });
+    const lead = screen.getByRole('group', { name: 'Hours left this week' });
+    expect(lead.textContent).toBe('Hours left this week8.5of 207.5 done, 4 planned · leaves out an event with no times');
+  });
+
+  it('with no season dates a player is not told hours left: the limit may be the lower one', () => {
+    page(PREVIEW_HOURS_PLAYER);
+    expect(screen.queryByRole('group', { name: 'Hours left this week' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Your hours this week' }).textContent).toContain('11.5+hours');
   });
 });
 

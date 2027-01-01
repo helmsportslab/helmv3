@@ -182,7 +182,7 @@
 .ch-hrs-tr {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(180px, 1.6fr) repeat(7, minmax(44px, 0.6fr)) minmax(72px, 0.9fr) 64px;
+  grid-template-columns: minmax(180px, 1.6fr) repeat(7, minmax(44px, 0.5fr)) minmax(calc(150 * var(--ch-type-k)), 0.9fr) 64px;
   column-gap: var(--ch-space-3);
   align-items: center;
   min-height: 52px;
@@ -213,11 +213,55 @@
   justify-self: end;
   text-align: right;
 }
+.ch-hrs-whoc {
+  min-width: 0;
+}
 .ch-hrs-who {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--ch-space-3);
   min-width: 0;
+}
+.ch-hrs-who:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-hrs-who__x,
+.ch-hrs-lead__who > svg {
+  flex: none;
+}
+.ch-hrs-who__x {
+  color: var(--ch-text-tertiary);
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-hrs-who[aria-expanded='true'] .ch-hrs-who__x {
+  transform: rotate(180deg);
+}
+.ch-hrs-tr--head .is-today {
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-hrs-brass);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-hrs-brass-rim);
+  color: var(--ch-hrs-brass-ink);
+}
+.ch-hrs-tr--head .is-today .ch-hrs-dow {
+  color: inherit;
+}
+.ch-hrs-open {
+  display: block;
+  min-height: 0;
+  padding-top: 0;
 }
 .ch-hrs-who__t {
   display: flex;
@@ -269,6 +313,16 @@
   .ch-hrs-td {
     min-width: 0;
   }
+}
+/* The week's figure, its share of the limit, and what is done and planned: one right edge. */
+.ch-hrs-td--wk {
+  display: inline-grid;
+  justify-items: end;
+  gap: var(--ch-space-0_5);
+  white-space: nowrap;
+}
+.ch-hrs-td--wk.is-warn .ch-hrs-fill > i {
+  background: var(--ch-warning-600);
 }
 /* A flagged player's warnings, under their row. */
 .ch-hrs-flags {
@@ -354,6 +408,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ch-space-1) var(--ch-space-3);
+}
+.ch-hrs-pc__h > .ch-hrs-who {
+  flex: 1 1 calc(150 * var(--ch-type-k));
+  width: auto;
 }
 .ch-hrs-pc__n {
   flex: 1 1 calc(110 * var(--ch-type-k));
@@ -441,6 +499,12 @@
 .ch-hrs-sk-phone {
   display: none;
 }
+.ch-hrs-sk-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
 /* The way back and the title are the top bar's on a phone. */
 .ch-hrs-sk-head {
   display: contents;
@@ -455,6 +519,672 @@
   .ch-hrs-sk-phone {
     display: contents;
   }
+}
+
+/* ---- At a glance (1 Jan 2027) ----
+   Brass has a job here: the figure the page is about, the limit, today, and a competition. It is a fill under dark ink or
+   a line with words beside it, never words on white. One block, so the shared values replace it in one place. */
+.ch-hrs {
+  --ch-hrs-brass: var(--ch-band-accent);
+  --ch-hrs-brass-ink: var(--ch-on-brass-ink);
+  --ch-hrs-brass-line: var(--ch-hn-brass);
+  --ch-hrs-brass-rim: color-mix(in srgb, var(--ch-hrs-brass-line) 62%, transparent);
+  --ch-hrs-plan: color-mix(in srgb, var(--ch-green-600) 24%, var(--ch-card-bg));
+}
+.ch-hrs-seat {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-inset);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-seat.is-green {
+  background: var(--ch-green-100);
+  color: var(--ch-green-700);
+}
+.ch-hrs-seat.is-brass {
+  background: var(--ch-hn-brass-bg);
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ch-hn-brass) 45%, transparent);
+  color: var(--ch-hn-brass);
+}
+
+/* The lead figure, on the green head. */
+.ch-hrs-lead {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--ch-space-1);
+  box-sizing: border-box;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: var(--ch-space-4) var(--ch-space-5);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-on-green-wash-10);
+  border: 1px solid color-mix(in srgb, var(--ch-hrs-brass) 42%, transparent);
+  color: var(--ch-on-green-ink);
+  text-align: left;
+}
+button.ch-hrs-lead {
+  cursor: pointer;
+}
+button.ch-hrs-lead:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-hrs-lead__k {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  font: var(--ch-type-callout);
+  color: var(--ch-hrs-brass);
+}
+.ch-hrs-lead__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-17);
+  overflow-wrap: anywhere;
+}
+.ch-hrs-lead__n {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  font: var(--ch-type-body);
+  letter-spacing: var(--ch-track-16);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-hrs-lead__n b {
+  font: var(--ch-type-hn-count-phone);
+  letter-spacing: -0.03em;
+  color: var(--ch-hrs-brass);
+}
+.ch-hrs-lead__bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-block: var(--ch-space-1);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-on-green-wash-10);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-on-green-ink-meta);
+}
+.ch-hrs-lead__bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+}
+.ch-hrs-lead__bar > .is-plan {
+  width: calc(var(--ch-hrs-all) * 100%);
+  background: color-mix(in srgb, var(--ch-hrs-brass) 48%, transparent);
+}
+.ch-hrs-lead__bar > .is-done {
+  width: calc(var(--ch-hrs-done) * 100%);
+  background: var(--ch-hrs-brass);
+}
+.ch-hrs-lead__bar > .is-cap {
+  top: calc(-1 * var(--ch-space-1));
+  bottom: calc(-1 * var(--ch-space-1));
+  left: calc(var(--ch-hrs-cap) * 100%);
+  transform: translateX(-50%);
+  width: 2px;
+  background: var(--ch-on-green-ink);
+}
+.ch-hrs-lead__f {
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-ink-meta);
+  text-wrap: pretty;
+}
+
+/* The widgets: the days lead, the days off and the weeks beside them. */
+.ch-hrs-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-3);
+}
+.ch-hrs-w {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-hrs-w .ch-tile__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+}
+.ch-hrs-plot {
+  position: relative;
+}
+.ch-hrs-days,
+.ch-hrs-weeks,
+.ch-hrs-offs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hrs-day,
+.ch-hrs-wk {
+  display: grid;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--ch-space-1) 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-primary);
+}
+button:is(.ch-hrs-day, .ch-hrs-wk) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button:is(.ch-hrs-day, .ch-hrs-wk):hover {
+    background: var(--ch-sel);
+  }
+}
+button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+/* A column: room for its figure over the tallest bar, the bars on one floor. */
+.ch-hrs-day__plot {
+  --ch-hrs-plot: calc(112 * 1px);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--ch-hrs-plot);
+  margin-top: calc(22 * var(--ch-type-k));
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-hrs-day__bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: block;
+  overflow: hidden;
+  width: min(34px, 72%);
+  height: calc(var(--ch-hrs-v) * 100%);
+  border-radius: var(--ch-radius-sm) var(--ch-radius-sm) 0 0;
+  background: var(--ch-hrs-plan);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-green-600);
+  transform: translateX(-50%);
+}
+.ch-hrs-day__bar > i {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--ch-hrs-d) * 100%);
+  background: var(--ch-green-600);
+}
+.ch-hrs-day__v {
+  position: absolute;
+  bottom: calc(var(--ch-hrs-v) * 100% + 3px);
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  padding-inline: var(--ch-space-0_5);
+  background: var(--ch-card-bg);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+  line-height: var(--ch-lead-tight);
+  transform: translateX(-50%);
+}
+.ch-hrs-day.is-off .ch-hrs-day__v {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+:is(.ch-hrs-day, .ch-hrs-wk).is-warn :is(.ch-hrs-day__v, .ch-hrs-wk__v) {
+  color: var(--ch-warning-600);
+}
+.ch-hrs-day__d,
+.ch-hrs-wk__d {
+  display: grid;
+  justify-items: center;
+  min-width: 34px;
+  margin-top: var(--ch-space-2);
+  padding: var(--ch-space-1);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+:is(.ch-hrs-day__d, .ch-hrs-wk__d) b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+/* Today, and this week: one brass plate, the same on both charts. */
+.ch-hrs-day.is-today .ch-hrs-day__d,
+.ch-hrs-wk.is-now .ch-hrs-wk__d {
+  background: var(--ch-hrs-brass);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-hrs-brass-rim);
+  color: var(--ch-hrs-brass-ink);
+}
+:is(.ch-hrs-day.is-today .ch-hrs-day__d, .ch-hrs-wk.is-now .ch-hrs-wk__d) b {
+  color: inherit;
+}
+.ch-hrs-day__c {
+  height: 14px;
+  color: var(--ch-hrs-brass-line);
+}
+/* The limit runs across the columns, its words at the end. */
+.ch-hrs-cap {
+  position: absolute;
+  top: calc(var(--ch-space-1) + 22 * var(--ch-type-k));
+  right: 0;
+  left: 0;
+  height: 112px;
+  pointer-events: none;
+}
+.ch-hrs-cap::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--ch-hrs-v) * 100%);
+  left: 0;
+  border-top: 1.5px dashed var(--ch-hrs-brass-line);
+  content: '';
+}
+.ch-hrs-cap > span {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--ch-hrs-v) * 100% + 2px);
+  padding-inline: var(--ch-space-1);
+  background: var(--ch-card-bg);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-key:empty {
+  display: none;
+}
+.ch-hrs-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-hrs-key > :is(.is-done, .is-plan)::before {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-green-600);
+  content: '';
+}
+.ch-hrs-key > .is-plan::before {
+  background: var(--ch-hrs-plan);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-green-600);
+}
+.ch-hrs-key svg {
+  color: var(--ch-hrs-brass-line);
+}
+
+/* Days off. */
+.ch-hrs-fig {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  margin: 0;
+  font: var(--ch-type-body);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-fig b {
+  font: var(--ch-type-large-title);
+  letter-spacing: var(--ch-track-34);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-fig__l {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  text-wrap: balance;
+}
+.ch-hrs-offs li {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-offs i {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(36 * var(--ch-type-k));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--ch-separator);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  font-style: normal;
+  color: var(--ch-text-tertiary);
+}
+.ch-hrs-offs .is-some i {
+  background: var(--ch-bg-inset);
+  box-shadow: none;
+  color: var(--ch-text-primary);
+}
+.ch-hrs-offs .is-all i {
+  background: var(--ch-hrs-brass);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-hrs-brass-rim);
+  color: var(--ch-hrs-brass-ink);
+}
+.ch-hrs-offs .is-today > span:last-child {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-w .ch-hrs-w__foot {
+  margin: auto 0 0;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-w__foot.is-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ch-space-1) var(--ch-space-4);
+}
+.ch-hrs-w__lim {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  font: var(--ch-type-footnote);
+}
+.ch-hrs-w__lim::before {
+  width: 14px;
+  border-top: 2px solid var(--ch-hrs-brass-line);
+  content: '';
+}
+.ch-hrs-w__go.ch-btn {
+  align-self: flex-start;
+  margin: auto 0 0 calc(-1 * var(--ch-space-3));
+}
+
+/* Week by week: each week fills a track as tall as its own limit. */
+.ch-hrs-wk__v {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: calc(34 * var(--ch-type-k));
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hrs-wk__plot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 112px;
+  margin-top: var(--ch-space-0_5);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-hrs-wk__cap {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(34px, 72%);
+  height: calc(var(--ch-hrs-cap) * 100%);
+  border-top: 2px solid var(--ch-hrs-brass-line);
+  background: var(--ch-bg-inset);
+  transform: translateX(-50%);
+}
+.ch-hrs-wk.is-shown {
+  background: var(--ch-selected-tint);
+}
+
+/* A chart's words grow with Text Size until seven columns are full: past that the table and the words under it carry it. */
+.ch-hrs-plot :is(.ch-hrs-day__d, .ch-hrs-day.is-off .ch-hrs-day__v, .ch-hrs-cap > span),
+.ch-hrs-weeks .ch-hrs-wk__d {
+  font-size: min(calc(13 * var(--ch-type-k)), 16px);
+}
+:is(.ch-hrs-day__v, .ch-hrs-wk__v, .ch-hrs-day__d b, .ch-hrs-wk__d b) {
+  font-size: min(calc(15 * var(--ch-type-k)), 17px);
+}
+
+/* A day's share of the limit, under its figure. */
+.ch-hrs-td__bar {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 3px;
+  margin-top: var(--ch-space-0_5);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-inset);
+}
+.ch-hrs-td__bar::after {
+  display: block;
+  width: calc(var(--ch-hrs-v) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ch-green-600);
+  content: '';
+}
+.is-off > .ch-hrs-td__bar {
+  visibility: hidden;
+}
+.is-comp > .ch-hrs-td__bar::after {
+  background: var(--ch-hrs-brass-line);
+}
+.is-warn > .ch-hrs-td__bar::after {
+  background: var(--ch-warning-600);
+}
+
+/* What one player's week is made of, under their row. */
+.ch-hrs-pw {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: var(--ch-space-2);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-inset);
+  list-style: none;
+}
+.ch-hrs-pw .ch-hrs-seat.is-plain {
+  background: var(--ch-card-bg);
+}
+/* With the room, the week reads down two columns, so an event and its hours stay close. */
+@container (min-width: 861px) {
+  .ch-hrs-pw {
+    display: block;
+    column-gap: var(--ch-space-6);
+    columns: 2;
+  }
+  .ch-hrs-pw > li {
+    break-inside: avoid;
+  }
+}
+.ch-hrs-pw > li {
+  display: grid;
+  grid-template-columns: calc(52 * var(--ch-type-k)) minmax(0, 1fr);
+  gap: var(--ch-space-2);
+  padding-inline: var(--ch-space-2);
+}
+.ch-hrs-pw ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hrs-pw ul > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-hrs-pw__d {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-pw__e {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  min-height: 44px;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ch-hrs-pw__h {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hrs-pw__none {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* What the hours are made of, over What counted. */
+.ch-hrs-made {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin-bottom: var(--ch-space-4);
+}
+.ch-hrs-made__t {
+  margin: 0;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-made__t b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-made__bar {
+  display: flex;
+  gap: var(--ch-space-0_5);
+  overflow: hidden;
+  height: 12px;
+  border-radius: var(--ch-radius-full);
+}
+.ch-hrs-made :is(.is-practice, .is-qualifier, .is-tournament, .is-meeting, .is-travel, .is-other) {
+  --ch-hrs-part: var(--ch-text-tertiary);
+}
+.ch-hrs-made .is-practice {
+  --ch-hrs-part: var(--ch-green-600);
+}
+.ch-hrs-made .is-qualifier {
+  --ch-hrs-part: var(--ch-hrs-brass-line);
+}
+.ch-hrs-made .is-tournament {
+  --ch-hrs-part: var(--ch-hrs-brass);
+}
+.ch-hrs-made__bar > .is-tournament,
+.ch-hrs-made__l .is-tournament::before {
+  box-sizing: border-box;
+  border: 1px solid var(--ch-hrs-brass-rim);
+}
+.ch-hrs-made__bar > i {
+  min-width: 4px;
+  background: var(--ch-hrs-part);
+}
+.ch-hrs-made__l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-made__l li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-hrs-made__l li::before {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-hrs-part);
+  content: '';
+}
+.ch-hrs-made__l b {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+
+/* The season along the year, over the rules. */
+.ch-hrs-season {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin-bottom: var(--ch-space-4);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-season__bar {
+  position: relative;
+  height: 12px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-inset);
+}
+.ch-hrs-season__bar > i {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--ch-hrs-x) * 100%);
+  width: calc(var(--ch-hrs-w) * 100%);
+  border-radius: inherit;
+  background: var(--ch-green-600);
+}
+.ch-hrs-season__bar > b {
+  position: absolute;
+  top: calc(-1 * var(--ch-space-1));
+  bottom: calc(-1 * var(--ch-space-1));
+  left: calc(var(--ch-hrs-x) * 100%);
+  transform: translateX(-50%);
+  width: 6px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-hrs-brass);
+  border: 1px solid var(--ch-hrs-brass-line);
+  outline: 2px solid var(--ch-card-bg);
+}
+.ch-hrs-season__m {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.ch-hrs-season__l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-4);
+}
+.ch-hrs-season__l b {
+  color: var(--ch-text-primary);
 }
 
 /* What counted: every event of the week by day. */
@@ -483,7 +1213,7 @@
 }
 .ch-hrs-ln {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 52px;
@@ -497,7 +1227,15 @@
   gap: 2px;
   min-width: 0;
 }
+.ch-hrs-ln__u {
+  margin-left: var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-hrs-ln__t {
+  justify-self: start;
+  color: var(--ch-text-primary);
+  text-decoration: none;
   font: var(--ch-type-callout);
   overflow-wrap: anywhere;
 }
@@ -540,7 +1278,7 @@
   font: var(--ch-type-footnote);
   color: var(--ch-text-tertiary);
 }
-.ch-hrs-draft {
+.ch-hrs-counted > .ch-hrs-draft {
   margin: var(--ch-space-3) 0 0;
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-caption);
@@ -752,15 +1490,19 @@
   .ch-hrs-tools__act .ch-btn:first-of-type {
     flex: 1;
   }
+  /* One block under the section's head, clear of its rule. */
+  .ch-hrs-counted {
+    padding-top: var(--ch-space-3);
+  }
   .ch-hrs-cites li {
     flex-direction: column;
     gap: 0;
   }
   .ch-hrs-ln {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .ch-hrs-ln__act {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
     justify-self: start;
   }
 }
@@ -768,6 +1510,52 @@
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-hrs-tools {
     gap: var(--ch-space-3);
+  }
+  /* The head: what the week is read against on the left, the figure the page is about on the right. */
+  .ch-hrs-h:has(.ch-hrs-lead) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    align-items: stretch;
+  }
+  .ch-hrs-lead {
+    grid-area: 1 / 2 / span 2;
+  }
+  .ch-hrs-h:has(.ch-hrs-lead) > .ch-hrs-tools {
+    align-self: end;
+  }
+  /* Two questions stand side by side; one takes the row. */
+  .ch-hrs-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-hrs-body > :not(.ch-hrs-q),
+  .ch-hrs-body > .ch-hrs-q:not(.ch-hrs-q + .ch-hrs-q):not(:has(+ .ch-hrs-q)) {
+    grid-column: 1 / -1;
+  }
+  .ch-hrs-q > .ch-hrs-note,
+  .ch-hrs-q.ch-hrs-note {
+    align-content: start;
+    box-sizing: border-box;
+    height: 100%;
+  }
+  .ch-hrs-board {
+    grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.8fr) minmax(0, 1.35fr);
+    gap: var(--ch-space-4);
+  }
+  /* With attendance missing the other weeks are left out: the two that stand take the row. */
+  .ch-hrs-board:not(:has(> .ch-hrs-w--weeks)) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.8fr);
+  }
+  .ch-hrs-board.is-bare > .ch-hrs-w--weeks {
+    grid-column: 1 / -1;
+  }
+  @container (max-width: 960px) {
+    .ch-hrs-board {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .ch-hrs-board > .ch-hrs-w--days {
+      grid-column: 1 / -1;
+    }
   }
   [data-ui='clubhouse'] main.ch-hrs[data-canopy] .ch-hrs-h[data-canopy-head] {
     padding: 18px 22px;
