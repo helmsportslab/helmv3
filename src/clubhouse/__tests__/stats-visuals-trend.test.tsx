@@ -198,6 +198,20 @@ describe('RoundTrend', () => {
     expect(document.querySelector('.ch-sv-rt__svg')).toBeNull();
   });
 
+  it.each([
+    ['gains', [1.2, 0.2, 0.8, 1.5, 0.3, 0.9, 0.2, 0.6]],
+    ['losses', [-8, -0.1, -4, -5, -3, -0.2, -3, -0.1]],
+    ['both', [0.1, -0.1, 0.1, -5, 0.1, -0.1, 0.2, -0.2]],
+  ])('no round can sit on the words for the Tour line: %s', (_, values) => {
+    show(scores(values), undefined, 'sg');
+    const words = [...plot().querySelectorAll('text')].find((t) => t.textContent!.includes('Zero is the Tour'))!;
+    const top = Number(words.getAttribute('y')) - 11;
+    const dates = [...plot().querySelectorAll('.is-start, .is-end')].map((t) => Number(t.getAttribute('y')));
+    expect(dates).toHaveLength(2);
+    for (const date of dates) expect(date).toBeLessThan(top + 4);
+    for (const c of plot().querySelectorAll('.ch-sv-rt__dot')) expect(Number(c.getAttribute('cy')) + 5).toBeLessThan(top);
+  });
+
   it('one scored round says so instead of drawing a line', () => {
     show([round(0, 74)]);
     expect(document.body.textContent).toContain('One round so far: 74 on Sep 1. The trend draws from the second.');

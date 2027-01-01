@@ -3,7 +3,7 @@
 import { ChartValues } from '../../ui/charts/ChartValues';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HeroCount } from '../../ui/HeroCount';
-import { ChevronRight, Flag, MessageSquare, Plus, Share } from 'lucide-react';
+import { ChartBar, ChartLine, ChevronRight, Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
@@ -41,7 +41,7 @@ import { devMetric, devProgress, devTitle, devValue, goalLine, progressOf } from
 import { FocusLoop } from './FocusLoop';
 import { ApproachBands, GameDetail, type ChReadsSource } from './GameDetail';
 import { GoalSetButton, GoalStatus, GoalSuggestions } from './Goals';
-import { legReadout, sgLegRows } from './leg-rows';
+import { legReadout, sgLegRows, type SgLegRow } from './leg-rows';
 import { teeSplit } from './tee-split';
 import { GoalBar, MiniDiverging, MiniRails, RoundStrip, RoundTicker, type MiniRailRow } from './MiniCharts';
 import { CACHE_ERROR, countWords, shotsWords } from './notes';
@@ -80,8 +80,8 @@ import { FilterEmpty, NineHint, StatsFilter } from './StatsFilter';
 import { DeskDetail, DeskOverview, scrollerOf, useDeskReturn } from './DeskPane';
 import { DetailHero, StatsDetailScreen } from './StatsDetailScreen';
 import { BrassSeat, StatFigure } from '../../ui/Brass';
-import { ByParCard, ChancesCard, KindsCard, NewestRounds, PartsByRound, RoundColumns, StartHereCard, ToughestCard } from './PlayerWidgets';
-import { glanceColumns, startHere } from './player-widgets';
+import { ByParCard, ChancesCard, HowSgWorks, KindsCard, NewestRounds, PartsByRound, RoundColumns, SgFacts, SgRoundFacts, StartHereCard, ToughestCard } from './PlayerWidgets';
+import { glanceColumns, partFacts, startHere } from './player-widgets';
 import { ShsCard, ShsChangeChip, ShsChevron, ShsIcon, ShsPill, SummaryCard, type ShsIconName } from './SummaryCard';
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
 import { useStuck, WindowCrossfade } from './shs-motion';
@@ -1320,11 +1320,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
   const label = windowLabel(data.filter);
   const ready = sgReady(data);
   const [pin, setPin] = useState<string | null>(null);
-  const how = (
-    <ShsCard title="How strokes gained works">
-      <p className="ch-shs-how-t is-open">Zero is the expected score for the reference model. Positive values mean fewer strokes than expected. Shot-tracked rounds use the starting and finishing positions. Scorecard estimates have less detail.</p>
-    </ShsCard>
-  );
+  const how = <HowSgWorks />;
   if (!ready)
     return (
       <>
@@ -1334,7 +1330,13 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
     );
   const all = sgLegRows(data, data.viewer === 'coach');
   const total = all.find((r) => r.total);
-  const scale = sgScale(all.map((r) => r.value));
+  const before = data.extra.sgCompare?.previous ?? null;
+  const ringed = before != null && all.some((r) => before[r.key] != null);
+  const teamed = all.some((r) => r.team != null);
+  const scale = sgScale(all.flatMap((r) => [r.value, r.team, before?.[r.key]]));
+  const said = strongestAndLeak(all.filter((r) => !r.total));
+  const leak = said?.early ? undefined : said?.leak?.label;
+  const was = (key: SgLegRow['key']) => (before?.[key] == null ? null : `${formatSigned(before[key])} over ${plural(before.rounds, 'earlier round')}`);
   const sgRounds = trendRounds(data.rounds, 'sg');
   const role = data.viewer === 'coach' ? 'coach' : 'player';
   const pinned = all.find((r) => r.key === pin);
@@ -1366,10 +1368,11 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
             {data.sgChange.delta != null && <SgChangeChip change={data.sgChange} subject="Change in SG a round" code="CH-5310" />}
           </>
         }
+        facts={<SgFacts data={data} />}
       />
-      <ShsCard title="By part of the game" meta="Per round">
+      <ShsCard seat={ChartBar} rim title="By part of the game" meta="Per round">
         <p className="ch-shs-readout" aria-live="polite">
-          {pinned ? legReadout(pinned) : 'Tap a part to see its likely range.'}
+          {pinned ? [legReadout(pinned), was(pinned.key)].filter(Boolean).join(' · ') : 'Tap a part to see its likely range.'}
         </p>
         {all.map((r) => {
           // An early read is muted and untoned, a leg under its floor says what it needs (as today's SgBars).
@@ -1378,12 +1381,14 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
           const bar = r.value == null ? null : divergeBar(r.value, scale);
           const on = pin === r.key;
           return (
-            <button data-ctl="CTL-P005-047" key={r.key} type="button" className={`ch-shs-drow${r.total ? ' is-total' : ''}${on ? ' is-pinned' : ''}`} data-ch="stats-sg-row" aria-pressed={on} aria-label={r.value == null && r.tag ? `${r.label}: ${r.tag}` : `${r.label}: ${formatSigned(r.value)} a round${early && r.tag ? `, ${r.tag}` : ''}`} onClick={() => setPin(on ? null : r.key)}>
+            <button data-ctl="CTL-P005-047" key={r.key} type="button" className={`ch-shs-drow${r.total ? ' is-total' : ''}${on ? ' is-pinned' : ''}`} data-ch="stats-sg-row" aria-pressed={on} aria-label={r.value == null && r.tag ? `${r.label}: ${r.tag}` : `${r.label}: ${formatSigned(r.value)} a round${early && r.tag ? `, ${r.tag}` : ''}${was(r.key) ? `, ${was(r.key)}` : ''}`} onClick={() => setPin(on ? null : r.key)}>
               <span className="lab">{r.label}</span>
               <span className="ch-shs-rail">
                 <span className="ch-shs-zero" />
                 {bar && <span className={`ch-shs-bar ch-shs-fill-${tone}${early ? ' is-early' : ''}`} style={{ left: `${bar.left}%`, width: `${bar.width}%`, transformOrigin: `${(r.value ?? 0) >= 0 ? '0' : '100%'} 50%` }} />}
                 {r.value == null && r.tag && <span className="ch-shs-needs">{r.tag}</span>}
+                {r.value != null && r.team != null && <i className="ch-shp-team" style={{ left: `${divergeAt(r.team, scale)}%` }} />}
+                {r.value != null && before?.[r.key] != null && <i className="ch-br-pt ch-shp-was" style={{ left: `${divergeAt(before[r.key]!, scale)}%` }} />}
                 {r.value != null && r.se != null && <span className="ch-shs-whisk" style={{ left: `${divergeAt(r.value - r.se, scale)}%`, width: `${divergeAt(r.value + r.se, scale) - divergeAt(r.value - r.se, scale)}%` }} />}
               </span>
               <span className={`val${tone === 'flat' ? '' : ` ch-shs-${tone}`}`}>{formatSigned(r.value)}</span>
@@ -1399,13 +1404,21 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
           </span>
           <span />
         </div>
+        <ul className="ch-shp-legend">
+          <li><i className="is-zero" />Zero, {baseline.noun}</li>
+          {ringed && <li><i className="ch-br-pt" />{plural(before.rounds, 'earlier round')} with shots</li>}
+          {teamed && <li><i className="is-team" />Team</li>}
+        </ul>
         {earlyLegsNote(all) && <p className="ch-shs-mini-cap">{earlyLegsNote(all)}</p>}
       </ShsCard>
-      <ShsCard title="Open a part" flush>
+      <ShsCard seat="flag" title="Open a part" flush>
         <ul className="ch-shs-rlist">
           {PARTS.map((p) => {
             const kf = keyFigure(data, p.id);
             const sg = legValue(data, p.leg);
+            const facts = partFacts(data, p.id);
+            const row = all.find((r) => r.key === p.leg);
+            const costs = leak != null && row?.label === leak;
             return (
               <li key={p.id}>
                 <button data-ctl="CTL-P005-048"
@@ -1417,15 +1430,28 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
                     onPart(p.id);
                   }}
                 >
-                  <ShsIcon name={p.icon} seat="wash" />
+                  <ShsIcon name={p.icon} seat={costs ? 'foil' : 'wash'} />
                   <span className="c">
-                    <b>{p.name}</b>
+                    <b>{p.name}{costs && <>{' '}<em>Costs most</em></>}</b>
                     <span>
                       {kf.label} {kf.value == null ? <NoData /> : `${kf.value}${kf.unit}`}
                     </span>
                   </span>
-                  <span className="r">{sg != null && <ShsPill tone={sgTone(sg)}>{formatSigned(sg)} SG</ShsPill>}</span>
+                  <span className="r">{sg != null && <ShsPill tone={sgTone(sg, row?.state === 'steady')}>{formatSigned(sg)} SG</ShsPill>}</span>
                   <ShsChevron />
+                  {facts.length > 0 && (
+                    <span className="ch-shp-ev">
+                      {facts.map((f) => (
+                        <span key={f.label}>
+                          {f.label}{' '}
+                          <span>
+                            <b>{f.value}</b>
+                            {f.tour && ` Tour ${f.tour}`}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -1433,8 +1459,9 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
         </ul>
       </ShsCard>
       {sgRounds.some((r) => r.value != null) && (
-        <ShsCard title="Strokes gained by round" meta="Per 18 holes">
+        <ShsCard seat={ChartLine} title="Strokes gained by round" meta="Per 18 holes">
           <RoundTrend firstView="stats-player-sg" rounds={sgRounds} kind="sg" tour={data.tour} openHref={(rid) => rebuiltHref(`/golf/dashboard/rounds/${rid}`, role)} label={`Strokes gained in each round of the window, against ${baseline.noun}.`} />
+          <SgRoundFacts data={data} />
         </ShsCard>
       )}
       <PartsByRound data={data} />

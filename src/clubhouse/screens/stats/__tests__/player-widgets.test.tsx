@@ -8,7 +8,7 @@ vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn(), acc
 
 import type { ChPlayerProfile } from '../../../data/stats-player';
 import { PREVIEW_PLAYER_SHS as COACH, PREVIEW_PLAYER_SHS_SELF as SELF, previewShsPlayer } from '../../../preview/fixtures-stats-redesign';
-import { byKind, byPar, chances, COLUMN_ROUNDS, glanceColumns, parScale, parSentence, partHistory, startHere, weakestSpot } from '../player-widgets';
+import { byKind, byPar, chances, COLUMN_ROUNDS, glanceColumns, parScale, parSentence, partFacts, partHistory, sgRoundFacts, startHere, weakestSpot } from '../player-widgets';
 import { asDesktop, resetAddress, showPlayer } from './_shs-harness';
 
 const withExtra = (extra: Partial<ChPlayerProfile['extra']>, base = SELF): ChPlayerProfile => ({ ...base, extra: { ...base.extra, ...extra } });
@@ -60,6 +60,28 @@ describe('partHistory', () => {
   });
   it('is not drawn from a single round with shots', () => {
     expect(partHistory({ ...SELF, rounds: rounds([[1, 1, 1, 1], [null, null, null, null]]) })).toEqual([]);
+  });
+});
+
+describe('the strokes gained page', () => {
+  const sgRounds = (...sg: Array<number | null>) => sg.map((v, i) => ({ ...SELF.rounds[0]!, id: `s${i}`, holes: 18, sg: v }));
+
+  it('names the two ends of the trend, and counts only rounds that print above zero', () => {
+    const f = sgRoundFacts(sgRounds(1.2, 0.04, null, -3, 0.3))!;
+    expect([f.best.value, f.worst.value, f.above, f.of]).toEqual([1.2, -3, 2, 4]);
+    expect(sgRoundFacts(sgRounds(1, null, 2))).toBeNull();
+  });
+
+  it('a nine-hole round counts per 18, as its dot is drawn', () => {
+    const rounds = sgRounds(-1, 0, 0.5).map((r, i) => (i === 0 ? { ...r, holes: 9 } : r));
+    expect(sgRoundFacts(rounds)!.worst.value).toBe(-2);
+  });
+
+  it('a part lists a rate only past its floor, and a Tour value only where one is loaded', () => {
+    const thin = withStats({ girPctFromFairway: 80, girCountFromFairway: 40, girPctFromRough: 50, girCountFromRough: 1 });
+    expect(partFacts(thin, 'approach')).toEqual([{ label: 'Greens from fairway', value: '80%', tour: null }]);
+    expect(partFacts({ ...SELF, statsError: true } as ChPlayerProfile, 'tee')).toEqual([]);
+    for (const f of partFacts(SELF, 'putting')) expect(f.label).toMatch(/^Made from /);
   });
 });
 

@@ -4,6 +4,8 @@ import { plural } from '../../lib/plural';
 import { FLOORS, sampleState } from '../../lib/stats-signal';
 import { sgLegRows, type SgLegRow } from './leg-rows';
 import { sgReady, strongestAndLeak } from './shs-figures';
+import { lieRate } from './sample-rows';
+import { trendRounds } from './round-trend';
 import { teeSplit } from './tee-split';
 
 /**
@@ -252,3 +254,43 @@ export function byKind(data: ChPlayerProfile): KindRow[] | null {
 const lostOrGained = (v: number): string => `${formatFixed(Math.abs(v))} ${v < 0 ? 'lost' : 'gained'}`;
 export const beforeWords = (b: { value: number; rounds: number }): string => `${lostOrGained(b.value)} a round in the ${b.rounds} earlier rounds with shots`;
 export const teamWords = (v: number): string => `The team ${v < 0 ? 'loses' : 'gains'} ${formatFixed(Math.abs(v))} a round`;
+
+export interface PartFact {
+  label: string;
+  value: string;
+  /** Only where a Tour value over the same shots is loaded. */
+  tour: string | null;
+}
+
+/** Two figures from inside a part, for the list that opens it. A rate under its floor is left out, never drawn thin. */
+export function partFacts(data: ChPlayerProfile, part: PartId): PartFact[] {
+  const s = data.stats;
+  if (!s || data.statsError) return [];
+  const rate = (label: string, kind: 'greens' | 'scramble' | 'make', value: number | null | undefined, n: number, tour: number | null = null): PartFact[] => {
+    const r = lieRate(kind, value, n);
+    return r.value == null || r.needs ? [] : [{ label, value: `${Math.round(r.value)}%`, tour: tour == null ? null : `${Math.round(tour)}%` }];
+  };
+  if (part === 'tee') {
+    if (!(s.fairwayOpportunities >= 10)) return [];
+    return teeSplit(s).flatMap((x): PartFact[] => (x.key === 'left' || x.key === 'right' ? [{ label: `Missed ${x.label.toLowerCase()}`, value: `${x.p}%`, tour: null }] : []));
+  }
+  if (part === 'approach') return [...rate('Greens from fairway', 'greens', s.girPctFromFairway, s.girCountFromFairway), ...rate('Greens from rough', 'greens', s.girPctFromRough, s.girCountFromRough)];
+  if (part === 'short')
+    return [...rate('Saved from sand', 'scramble', s.sandSavePercentage, s.sandSaveAttempts, data.bench.scrambling_pct_sand ?? null), ...rate('Saved inside 10 yds', 'scramble', s.scramblingPct0_10, s.scrambleCountByDistance['0_10'])];
+  return (data.puttBands ?? []).slice(0, 2).flatMap((b) => rate(`Made from ${b.label}`, 'make', b.attempts ? (b.made / b.attempts) * 100 : null, b.attempts, b.bench ?? null));
+}
+
+export interface SgRoundFact {
+  label: string;
+  course: string;
+  value: number;
+}
+
+/** The strokes gained trend's best and toughest rounds, and how many read above zero as printed; null under three rounds, as the trend is. */
+export function sgRoundFacts(rounds: ChProfileRound[]): { best: SgRoundFact; worst: SgRoundFact; above: number; of: number } | null {
+  const known = trendRounds(rounds, 'sg').flatMap((r): SgRoundFact[] => (r.value == null ? [] : [{ label: r.label, course: r.course ?? '', value: r.value }]));
+  if (known.length < 3) return null;
+  const best = known.reduce((a, b) => (b.value > a.value ? b : a));
+  const worst = known.reduce((a, b) => (b.value < a.value ? b : a));
+  return { best, worst, above: known.filter((r) => r.value >= 0.05).length, of: known.length };
+}

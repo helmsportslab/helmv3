@@ -6,6 +6,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import type { ShsChange } from './shs-figures';
 import { ArrowDown, ArrowUp, ChevronRight, Minus } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
+import { BrassSeat, type SeatIcon } from '../../ui/Brass';
 import { GolfGlyph, type GolfGlyphName } from '../../ui/golf-glyphs';
 
 /** The summary card's chevron: lucide's, through `Icon`, at the weight every other row chevron has (#2906). */
@@ -121,6 +122,8 @@ export function ShsCard({
   flush = false,
   feature = false,
   anchor,
+  seat,
+  rim = false,
   children,
 }: {
   title: string;
@@ -129,12 +132,19 @@ export function ShsCard({
   feature?: boolean;
   /** A place a push can land on. */
   anchor?: string;
+  /** The icon that names the card, in its brass seat. */
+  seat?: SeatIcon;
+  /** The card that ranks next after the one that leads (styles/brass.css). */
+  rim?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '')} suppressHydrationWarning aria-label={title} data-ch-anchor={anchor}>
+    <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '') + (rim ? ' ch-br-rim' : '')} suppressHydrationWarning aria-label={title} data-ch-anchor={anchor}>
       <div className="ch-shs-ah">
-        <h3>{title}</h3>
+        <h3>
+          {seat && <BrassSeat icon={seat} size={28} />}
+          {title}
+        </h3>
         {meta != null && <span className="ch-shs-ah__meta ch-num">{meta}</span>}
       </div>
       {children}

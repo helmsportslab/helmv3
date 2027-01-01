@@ -2,16 +2,18 @@
 
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
+import { BookOpen, ChartColumn } from 'lucide-react';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import { formatFixed, formatSigned, formatToPar } from '../../lib/format';
 import { TERMS } from '../../lib/glossary';
 import { plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
-import { Meter } from '../../ui/Brass';
+import { BrassSeat, Meter, StatFigure } from '../../ui/Brass';
 import { NoData } from '../../ui/NoData';
 import { ROUND_TYPE } from './detail';
-import { beforeWords, byKind, byPar, chances, parScale, parSentence, partHistory, startHere, teamWords, weakestSpot, type PartId, type RoundColumn } from './player-widgets';
-import { sgReady, sgWait, windowLabel } from './shs-figures';
+import { beforeWords, byKind, byPar, chances, parScale, parSentence, partHistory, sgRoundFacts, startHere, teamWords, weakestSpot, type PartId, type RoundColumn } from './player-widgets';
+import { sgLegRows } from './leg-rows';
+import { sgReady, sgWait, strongestAndLeak, windowLabel } from './shs-figures';
 import { ShsCard, ShsChevron, SummaryCard, type ShsIconName } from './SummaryCard';
 import '../../styles/stats-player.css';
 
@@ -280,11 +282,13 @@ export function PartsByRound({ data }: { data: ChPlayerProfile }) {
   if (!parts.length) return null;
   const scale = signedTop(parts.flatMap((p) => p.columns));
   const shown = parts[0]!.columns.length;
+  const drawn = data.rounds.slice(0, shown).reverse();
   return (
-    <ShsCard title="Each part, round by round" meta={shown < data.rounds.length ? `Newest ${shown}` : 'Oldest first'}>
+    <ShsCard seat={ChartColumn} title="Each part, round by round" meta={shown < data.rounds.length ? `Newest ${shown}` : 'Oldest first'}>
       <ul className="ch-shp-parts">
         {parts.map((p) => (
           <li key={p.part}>
+            <BrassSeat icon={PART_NAME[p.part].icon} size={28} />
             <span>
               <b>{PART_NAME[p.part].name}</b>
               <small className="ch-num">{p.lost.of ? `Lost strokes in ${p.lost.n} of ${p.lost.of}` : 'No rounds with shots'}</small>
@@ -292,8 +296,72 @@ export function PartsByRound({ data }: { data: ChPlayerProfile }) {
             <SignedColumns bars={p.columns} scale={scale} />
           </li>
         ))}
+        <li className="is-key" aria-hidden="true">
+          <span>{drawn[0]!.date}</span>
+          <span>{drawn[drawn.length - 1]!.date}</span>
+        </li>
       </ul>
       <p className="ch-shs-mini-cap">Above the line gains strokes on the Tour, below it loses them. All four share one scale, per 18 holes.{blankNote(parts.flatMap((p) => p.columns))}</p>
+    </ShsCard>
+  );
+}
+
+/** Beside the strokes gained figure: the two parts that make it, and where it stood before. */
+export function SgFacts({ data }: { data: ChPlayerProfile }) {
+  const rows = sgLegRows(data, false).filter((r) => !r.total);
+  const said = strongestAndLeak(rows);
+  const before = data.extra.sgCompare?.previous;
+  const named = (label: string) => {
+    const key = rows.find((r) => r.label === label)?.key;
+    // A part still under its floor has no figure in the rows below, so its name carries the caveat the overview's card does.
+    return (key === 'around' ? PART_NAME.short.name : label) + (said?.early ? ', early read' : '');
+  };
+  const top = rows.find((r) => r.label === said?.strongest);
+  return (
+    <>
+      {top && <StatFigure label="Strongest" value={formatSigned(top.value ?? top.raw ?? null)} context={named(top.label)} />}
+      {said?.leak && said.leak.label !== top?.label && <StatFigure label="Biggest leak" value={formatSigned(said.leak.value)} context={named(said.leak.label)} />}
+      {before?.total != null ? (
+        <StatFigure label="Window before" value={formatSigned(before.total)} context={`${plural(before.rounds, 'round')} with shots`} />
+      ) : (
+        <StatFigure label="Rounds with shots" value={data.win.sgRounds} context={`Of ${data.win.rounds} in this window`} />
+      )}
+    </>
+  );
+}
+
+/** Under the strokes gained trend: its two ends, and how often a round beat the Tour line. */
+export function SgRoundFacts({ data }: { data: ChPlayerProfile }) {
+  const f = sgRoundFacts(data.rounds);
+  if (!f) return null;
+  const end = (r: typeof f.best) => `${r.label}${r.course ? `, ${r.course}` : ''}`;
+  return (
+    <div className="ch-shp-rfacts">
+      <StatFigure label={<><i className="ch-br-pt ch-br-pt--key" aria-hidden="true" />Best round</>} value={formatSigned(f.best.value)} context={end(f.best)} />
+      <StatFigure label="Toughest round" value={formatSigned(f.worst.value)} context={end(f.worst)} />
+      <StatFigure label="Above zero" value={f.above} unit={`of ${f.of}`} context="Rounds that gained strokes" />
+    </div>
+  );
+}
+
+/** What the figures mean, in three parts. */
+export function HowSgWorks() {
+  return (
+    <ShsCard seat={BookOpen} title="How strokes gained works">
+      <dl className="ch-shp-how">
+        <div>
+          <dt>Zero is the baseline</dt>
+          <dd>Zero is the expected score for the reference model.</dd>
+        </div>
+        <div>
+          <dt>Above zero is better</dt>
+          <dd>Positive values mean fewer strokes than expected.</dd>
+        </div>
+        <div>
+          <dt>Measured from shots</dt>
+          <dd>Shot-tracked rounds use the starting and finishing positions. Scorecard estimates have less detail.</dd>
+        </div>
+      </dl>
     </ShsCard>
   );
 }
