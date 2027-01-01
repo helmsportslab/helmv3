@@ -43,7 +43,7 @@ const LEG: Record<string, ChLeg> = { tee: 'Off the tee', approach: 'Approach', a
 const figure = (v: number, digits: number, unit: string) => `${formatFixed(v, digits)}${unit}`;
 const person = (kind: 'gains' | 'loses', p: { ids: string[]; names: string[]; value: number } | null): GamePerson | null => {
   if (!p || !p.ids[0] || !p.names[0]) return null;
-  const said = sgExtremeWords(kind, p.value, p.ids.length > 1);
+  const said = sgExtremeWords(kind, p.value, false);
   const words = said.words.replace(/^(?:is|are) /, '');
   return { id: p.ids[0], name: p.names[0], more: p.ids.length - 1, value: p.value, words: words.charAt(0).toUpperCase() + words.slice(1), figure: said.figure };
 };

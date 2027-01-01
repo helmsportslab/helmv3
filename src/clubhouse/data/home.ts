@@ -917,13 +917,17 @@ export async function loadHomeWeek(
   const runsOn = (e: WeekRow, date: string) => e.localDate <= date && e.lastDate >= date;
   const notOver = (e: WeekRow) => e.all_day ? e.lastDate >= today : new Date(e.end_time ?? e.start_time) > now;
   const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
-  // An event that ends at midnight is the evening before's: the day it ends on holds none of it.
+  // An evening that runs past midnight, or a late drive home, is the day before's: the day it ends on holds none of it.
   const midnightFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
-  const endsAtMidnight = (e: WeekRow, date: string) => !e.all_day && e.localDate < date && e.lastDate === date && !!e.end_time && midnightFmt.format(new Date(e.end_time)) === '00:00';
+  const runsOver = (e: WeekRow, date: string) => {
+    if (e.all_day || e.localDate >= date || e.lastDate !== date || !e.end_time) return false;
+    const end = midnightFmt.format(new Date(e.end_time));
+    return end === '00:00' || (end < '05:00' && Date.parse(e.end_time) - Date.parse(e.start_time) < 86_400_000);
+  };
   const days: ChHomeDay[] = WEEKDAYS.map((weekday, i) => {
     const date = addDays(weekStart, i);
     // A trip marks its days (Team Hub's week, linked to an event or not); it is not one of the day's events.
-    const dayEvents = events.filter((e) => !e.trip && runsOn(e, date) && !endsAtMidnight(e, date));
+    const dayEvents = events.filter((e) => !e.trip && runsOn(e, date) && !runsOver(e, date));
     const trip = weekTrips.find(({ row }) => runsOn(row, date));
     return {
       date,

@@ -20,6 +20,9 @@ const draw = (who: 'coach' | 'player') => {
 const BESIDE = '.ch-h-skrow, .ch-h-skwk, .ch-h-figs, .ch-h-rd__cards';
 const tallOf = (e: Element): number => {
   if (e.matches('.ch-skel')) return parseFloat((e as HTMLElement).style.height);
+  // A row, a chart or a round in waiting carries its loaded height itself; the blocks inside it only give it its shape.
+  const { height, minHeight } = (e as HTMLElement).style;
+  if (height || minHeight) return parseFloat(height || minHeight);
   const own = [...e.children].map(tallOf);
   return e.matches(BESIDE) ? Math.max(...own) : own.reduce((s, h) => s + h + 12, -12);
 };
@@ -49,19 +52,22 @@ describe('Home loading: the cards stand where the loaded ones will', () => {
 
   it('each card’s blocks add up to the loaded card’s height, for a coach and for a player', () => {
     // Measured beside the loaded cards at 402 and 1440 on 1 Jan 2027, when the board took its new order and cards: each card stands
-    // within 14 of its loaded height on the phone, and each row of cards within 15 of its own on the desk.
+    // within 14 of its loaded height on the phone, and each row of cards within 15 of its own on the desk. The desk's seven days keep
+    // their height in the stylesheet, since an empty day is as tall as a full one.
+    expect(css).toMatch(/\.ch-h-board:not\(\.is-phone\) \.ch-h-skwk > span \{[^}]*min-height: 168px/);
+    expect(css).toMatch(/\[data-who='coach'\]:not\(\.is-phone\) \.ch-h-skwk > span \{[^}]*min-height: 202px/);
     const boards = (who: 'coach' | 'player') => {
       const root = draw(who);
       return [root.querySelector('.ch-h-board.is-phone')!, root.querySelector('.ch-h-board:not(.is-phone)')!].map(room);
     };
     expect(boards('coach')).toEqual([
-      { plan: 205, week: 289, queue: 341, scoring: 509, game: 704, players: 333, rounds: 320 },
-      { plan: 215, week: 206, queue: 341, scoring: 523, game: 340, players: 268, rounds: 208 },
+      { plan: 205, week: 289, queue: 341, scoring: 509, game: 676, players: 353, rounds: 320 },
+      { plan: 215, week: 122, queue: 341, scoring: 536, game: 428, players: 268, rounds: 208 },
     ]);
     cleanup();
     expect(boards('player')).toEqual([
-      { plan: 223, week: 289, queue: 264, scoring: 405, game: 388, rounds: 362 },
-      { plan: 201, week: 134, queue: 264, scoring: 483, game: 304, rounds: 329 },
+      { plan: 223, week: 289, queue: 264, scoring: 365, game: 412, rounds: 362 },
+      { plan: 201, week: 73, queue: 264, scoring: 443, game: 372, rounds: 329 },
     ]);
   });
 

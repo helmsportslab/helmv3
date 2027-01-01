@@ -49,11 +49,16 @@ function OutlinePlayers() {
  */
 export function PlayersTile({ rows, years, fail }: { rows: readonly ChLeaderRow[]; years?: Record<string, ChYearKey>; fail: Fail }) {
   const base = { tile: 'players', title: 'Players' } as const;
-  if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.players.what} reassure={TILE_FAILED.players.reassure} quiet={fail === 'quiet'} />;
+  if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.players.what} reassure={TILE_FAILED.players.reassure} quiet={fail === 'quiet'} visual={<OutlinePlayers />} />;
   if (!rows.length) return <HomeTile {...base} mode="empty" visual={<OutlinePlayers />} line="No season averages yet" sentence="Players take their place here once they post an 18-hole round this season." />;
   const places = leaderPlaces([...rows]);
   const shown = rows.slice(0, SHOWN);
   const more = rows.length - shown.length;
+  // Amber is for the one to look at: with half the card quiet it would say nothing, so then only the longest keeps it.
+  const quiet = shown.filter((p) => lastPlayed(p).quiet);
+  const longest = Math.max(...quiet.map((p) => p.quietDays ?? 0));
+  const flagged = (p: ChLeaderRow) => lastPlayed(p).quiet && (quiet.length * 2 < shown.length || p.quietDays === longest);
+  const drawn = Math.max(...shown.map((p) => p.trend.length));
   return (
     <HomeTile {...base} data-ctl="CTL-P002-110" meta="Season average" href={rebuiltHref(statsHref('/golf/dashboard/stats', filterFor('season')))} linkLabel="Open every player in Team stats">
       <FormRange trends={shown.map((p) => p.trend)}>
@@ -68,7 +73,7 @@ export function PlayersTile({ rows, years, fail }: { rows: readonly ChLeaderRow[
                 <Avatar name={p.name} id={p.playerId} size="sm" year={years?.[p.playerId] ?? null} />
                 <span className="ch-h-pl__b">
                   <b>{p.name}</b>
-                  <span className={'ch-num' + (last.quiet ? ' is-quiet' : '')}>{last.text}</span>
+                  <span className={'ch-num' + (flagged(p) ? ' is-quiet' : '')}>{last.text}</span>
                 </span>
                 <span className="ch-h-pl__form">
                   <FormLine bare data={p.trend} width={88} height={30} label={p.trend.length > 1 ? `Last ${p.trend.length} rounds: ${p.trend.join(', ')}` : 'Early read'} />
@@ -79,7 +84,7 @@ export function PlayersTile({ rows, years, fail }: { rows: readonly ChLeaderRow[
             return (
               <li key={p.playerId}>
                 {href ? (
-                  <Link data-ctl="CTL-P002-111" prefetch={false} href={href} className="ch-h-pl__row" onClick={() => chTrail('home open player')}>
+                  <Link data-ctl="CTL-P002-111" prefetch={false} href={href} className="ch-h-pl__row" data-ch-press="" onClick={() => chTrail('home open player')}>
                     {body}
                   </Link>
                 ) : (
@@ -90,7 +95,9 @@ export function PlayersTile({ rows, years, fail }: { rows: readonly ChLeaderRow[
           })}
         </ol>
       </FormRange>
-      {more > 0 && <p className="ch-h-pl__more ch-num">{`${more} more in Team stats`}</p>}
+      {(drawn > 1 || more > 0) && (
+        <p className="ch-h-pl__more ch-num">{[drawn > 1 && `Last ${drawn} rounds drawn, up is better.`, more > 0 && `${more} more in Team stats.`].filter(Boolean).join(' ')}</p>
+      )}
     </HomeTile>
   );
 }

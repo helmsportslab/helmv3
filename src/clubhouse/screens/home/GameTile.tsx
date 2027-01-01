@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { ChTeamLegs } from '../../data/home';
 import type { ChPlayerHome } from '../../data/player-home';
 import { filterFor } from '../../data/stats-filter';
 import { formatFixed, formatSG } from '../../lib/format';
+import { chMotionModeNow } from '../../lib/reduced-motion';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref } from '../../shell/nav';
 import { GolfGlyph } from '../../ui/golf-glyphs';
@@ -50,12 +51,12 @@ function Who({ p, row }: { p: GamePerson; row: GameRow }) {
       {p.figure && <em className="ch-num">{formatSG(p.value)}</em>}
       <b>
         {p.name}
-        {p.more > 0 && ` and ${p.more}`}
+        {p.more > 0 && <span className="ch-num">{` +${p.more} more`}</span>}
       </b>
     </>
   );
   return href ? (
-    <Link data-ctl="CTL-P002-109" prefetch={false} href={href} className="ch-h-gm__who" onClick={() => chTrail('home open part of a player')}>
+    <Link data-ctl="CTL-P002-109" prefetch={false} href={href} className="ch-h-gm__who" data-ch-press="" onClick={() => chTrail('home open part of a player')}>
       {body}
     </Link>
   ) : (
@@ -63,15 +64,48 @@ function Who({ p, row }: { p: GamePerson; row: GameRow }) {
   );
 }
 
+/**
+ * The bars leave the Tour's line when the card first comes into view, so which side each part falls is seen as it happens. Once:
+ * a card on screen when the page opens keeps its bars as they are, and so does everyone with reduced motion.
+ */
+function useBarsArrive() {
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = list.current;
+    if (!el || typeof IntersectionObserver === 'undefined' || chMotionModeNow() !== 'full' || el.getBoundingClientRect().top < window.innerHeight) return;
+    el.dataset.bars = 'wait';
+    const watch = new IntersectionObserver(
+      ([seen]) => {
+        if (!seen?.isIntersecting) return;
+        el.dataset.bars = 'grow';
+        watch.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      delete el.dataset.bars;
+    };
+  }, []);
+  return list;
+}
+
 function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
   const reach = sgReach(rows);
+  const list = useBarsArrive();
   const measured = rows.some((r) => r.sg != null);
   const people = rows.some((r) => r.gains || r.loses);
   return (
     <>
-      <ul className={'ch-h-gm' + (people ? ' has-people' : '') + (measured ? '' : ' is-unmeasured')}>
-        {rows.map((r) => (
-          <li key={r.key}>
+      {measured && (
+        <p className={'ch-h-gm__top' + (people ? ' has-people' : '')} aria-hidden="true">
+          <span>Tour</span>
+        </p>
+      )}
+      <ul ref={list} className={'ch-h-gm' + (people ? ' has-people' : '') + (measured ? '' : ' is-unmeasured')}>
+        {rows.map((r, i) => (
+          <li key={r.key} style={{ '--ch-h-gm-i': i } as CSSProperties}>
             <span className="ch-h-seat" aria-hidden="true">
               <GolfGlyph name={r.glyph} size={18} />
             </span>
@@ -84,7 +118,7 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
             </span>
             {measured && <Bar sg={r.sg} reach={reach} />}
             {measured && (
-              <span className={'ch-h-gm__sg ch-num' + (r.sg != null && r.sg > 0 && formatFixed(r.sg) !== '0.0' ? ' is-ahead' : '')}>
+              <span className={'ch-h-gm__sg ch-num' + (r.sg == null || formatFixed(Math.abs(r.sg)) === '0.0' ? '' : r.sg > 0 ? ' is-ahead' : ' is-behind')}>
                 <span className="ch-sr-only">Strokes gained a round: </span>
                 {r.sg == null ? <span className="ch-h-gm__none">Not yet</span> : formatSG(r.sg)}
               </span>
@@ -99,10 +133,7 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
         ))}
       </ul>
       {measured && (
-        <p className="ch-h-gm__key">
-          <i aria-hidden="true" />
-          The line is the Tour. Bars are strokes gained or lost a round.
-        </p>
+        <p className="ch-h-gm__key">Bars are strokes gained or lost a round against the Tour.</p>
       )}
       {note && <p className="ch-h-gm__note">{note}</p>}
     </>
@@ -114,7 +145,7 @@ const missing = (stats: boolean, tour: boolean) => [stats && 'Fairways, greens, 
 /** The team's game (coach): each part against the Tour over every player's last ten, and who gains and loses most in it. */
 export function TeamGameTile({ legs, fail }: { legs: ChTeamLegs | null | undefined; fail: Fail }) {
   const base = { tile: 'game', title: 'The team’s game' } as const;
-  if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.game.what} reassure={TILE_FAILED.game.reassure} quiet={fail === 'quiet'} />;
+  if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.game.what} reassure={TILE_FAILED.game.reassure} quiet={fail === 'quiet'} visual={<OutlineGame />} />;
   if (gameIsEmpty(legs))
     return <HomeTile {...base} mode="empty" visual={<OutlineGame />} line="No parts to compare yet" sentence="Tee, approach, short game and putting fill in from rounds scored hole by hole." />;
   const rows = teamGame(legs);
@@ -130,7 +161,7 @@ export function TeamGameTile({ legs, fail }: { legs: ChTeamLegs | null | undefin
 /** Your game (player): the same four parts, the player's own figures only. */
 export function PlayerGameTile({ legs, fail }: { legs: ChPlayerHome['legs'] | undefined; fail: Fail }) {
   const base = { tile: 'game', title: 'Your game' } as const;
-  if (fail) return <HomeTile {...base} mode="failed" what="Your game" reassure={TILE_FAILED.game.reassure} quiet={fail === 'quiet'} />;
+  if (fail) return <HomeTile {...base} mode="failed" what="Your game" reassure={TILE_FAILED.game.reassure} quiet={fail === 'quiet'} visual={<OutlineGame />} />;
   if (gameIsEmpty(legs))
     return <HomeTile {...base} mode="empty" visual={<OutlineGame />} line="No parts to compare yet" sentence="Tee, approach, short game and putting fill in from rounds you score hole by hole." />;
   const rows = playerGame(legs);

@@ -235,12 +235,12 @@ describe('the week names its events, the same ones each day counts', () => {
     expect(wk.week.days[2]!.events![0]).toMatchObject({ type: 'other', endIso: null });
   });
 
-  it('an evening that ends at midnight is on its own day only; one past midnight says until when on the next', async () => {
+  it('an evening that runs to midnight or past it is on its own day only; one that runs into the morning says until when on the next', async () => {
     const late = (id: string, end: string) => event(id, { start_time: '2026-11-12T23:00:00Z', end_time: end });
-    tables.current = { golf_events: eventsAnswer([late('midnight', '2026-11-13T05:00:00Z'), late('past', '2026-11-13T06:00:00Z')]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [] } };
+    tables.current = { golf_events: eventsAnswer([late('midnight', '2026-11-13T05:00:00Z'), late('past', '2026-11-13T06:00:00Z'), late('allnight', '2026-11-13T12:00:00Z')]), golf_event_attendance: { data: [] }, golf_travel_itineraries: { data: [] } };
     const wk = await load();
-    expect(names(wk)[3]).toEqual(['midnight', 'past']);
-    expect(wk.week.days[4]!.events!.map((e) => [e.title, e.timeLabel.replace(/\s/g, ' ')])).toEqual([['past', 'Until 1:00 AM']]);
+    expect(names(wk)[3]).toEqual(['midnight', 'past', 'allnight']);
+    expect(wk.week.days[4]!.events!.map((e) => [e.title, e.timeLabel.replace(/\s/g, ' ')])).toEqual([['allnight', 'Until 7:00 AM']]);
     expect(wk.week.days[4]!.eventCount).toBe(1);
   });
 

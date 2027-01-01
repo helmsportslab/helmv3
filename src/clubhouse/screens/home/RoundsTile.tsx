@@ -58,10 +58,11 @@ function FullRound({ r, who, years, holesError }: { r: ChLatestRound; who: Who; 
   const [course, ...rest] = where.split(' · ');
   const head = (
     <>
-      <Avatar name={r.playerName} id={r.playerId} size="md" year={years?.[r.playerId] ?? null} />
+      {/* Every round on a player's card is their own: the course leads, with no name or face to say so. */}
+      {who === 'coach' && <Avatar name={r.playerName} id={r.playerId} size="md" year={years?.[r.playerId] ?? null} />}
       <span className="ch-h-rd__b">
-        <b>{r.playerName}</b>
-        <span>{course}</span>
+        <b>{who === 'coach' ? r.playerName : course}</b>
+        {who === 'coach' && <span>{course}</span>}
         {rest.length > 0 && <span className="ch-h-rd__when ch-num">{rest.join(' · ')}</span>}
       </span>
       <span className={'ch-h-rd__score ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>
@@ -73,7 +74,7 @@ function FullRound({ r, who, years, holesError }: { r: ChLatestRound; who: Who; 
   return (
     <div className="ch-h-rd is-newest" data-ch-share-scope="">
       {recap ? (
-        <Link data-ctl="CTL-P002-006" href={recap} className="ch-h-rd__row" onClick={() => chTrail('home open newest round')} aria-label={recapName([r.playerName, where, r.score, said])}>
+        <Link data-ctl="CTL-P002-006" href={recap} className="ch-h-rd__row" data-ch-press="" onClick={() => chTrail('home open newest round')} aria-label={recapName([who === 'coach' ? r.playerName : null, where, r.score, said])}>
           {head}
         </Link>
       ) : (
@@ -100,13 +101,13 @@ function Compact({ r, name, who, years }: { r: ChLatestRound; /** The player's s
   const said = scoreNote(r);
   const where = [who === 'coach' ? r.day : r.meta, kindWord(r)].filter(Boolean).join(' · ');
   const line = figureLine(r);
+  const [course, ...rest] = where.split(' · ');
   const body = (
     <>
-      {/* Every row on a player's card is their own, so their face is on the newest round only. */}
       {who === 'coach' && <Avatar name={r.playerName} id={r.playerId} size="sm" year={years?.[r.playerId] ?? null} />}
       <span className="ch-h-rd__b">
-        <b>{who === 'coach' ? name : where}</b>
-        {who === 'coach' && where && <span className="ch-num">{where}</span>}
+        <b>{who === 'coach' ? name : course}</b>
+        {who === 'coach' ? where && <span className="ch-num">{where}</span> : rest.length > 0 && <span className="ch-h-rd__when ch-num">{rest.join(' · ')}</span>}
         {line && <span className="ch-h-rd__when ch-num">{line}</span>}
       </span>
       <b className="ch-h-rd__n ch-num">{r.score}</b>
@@ -114,7 +115,7 @@ function Compact({ r, name, who, years }: { r: ChLatestRound; /** The player's s
     </>
   );
   return recap ? (
-    <Link data-ctl="CTL-P002-098" href={recap} className="ch-h-rd__row is-compact" onClick={() => chTrail('home open round')} aria-label={recapName([who === 'coach' ? name : null, where, line, r.score, said])}>
+    <Link data-ctl="CTL-P002-098" href={recap} className="ch-h-rd__row is-compact" data-ch-press="" onClick={() => chTrail('home open round')} aria-label={recapName([who === 'coach' ? name : null, where, line, r.score, said])}>
       {body}
     </Link>
   ) : (
@@ -153,7 +154,7 @@ export function RoundsTile({
 }) {
   const title = who === 'coach' ? 'Recent rounds' : 'Your rounds';
   const base = { tile: 'rounds', title, className } as const;
-  if (fail) return <HomeTile {...base} mode="failed" what={who === 'coach' ? TILE_FAILED.rounds.what : 'Your rounds'} reassure={TILE_FAILED.rounds.reassure} quiet={fail === 'quiet'} />;
+  if (fail) return <HomeTile {...base} mode="failed" what={who === 'coach' ? TILE_FAILED.rounds.what : 'Your rounds'} reassure={TILE_FAILED.rounds.reassure} quiet={fail === 'quiet'} visual={<ScorecardStrip empty />} />;
   const m = roundsTile(rounds, newestDay);
   if (!m.newest)
     return (

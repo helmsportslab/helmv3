@@ -76,12 +76,12 @@ describe('PlayerScoringTile', () => {
     // Better than the ten before it, said with its signed change.
     expect(t.querySelector('.ch-h-verdict')!.textContent).toMatch(/^−\d+\.\d · Better than previous 10$/);
     // The line against par: its end value is labelled, and the par line carries its own label.
-    expect(t.querySelector('.ch-h-line__end')!.textContent).toBe('71.0');
+    expect(t.querySelector('.ch-h-line__end')!.textContent).toBe('71');
     expect(t.querySelector('.ch-h-line__parlabel')!.textContent).toBe('Par 72');
     // Par 72 is the axis's own label where par meets the top tick, so 72 is said once.
-    expect([...t.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent)).toEqual(['71.0', '70.0']);
+    expect([...t.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent)).toEqual(['70']);
     expect(t.querySelector('.ch-h-line__par')).not.toBeNull();
-    expect(screen.getByRole('figure', { name: /^Your scoring over your last 10 rounds, from 71\.0 to 71\.0\.$/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /^Your scoring over your last 10 rounds, from 71 to 71\.$/ })).toBeTruthy();
     // Its title row opens the player's own stats (never a coach's team page).
     expect(within(t).getByRole('link', { name: 'Open your stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
   });
@@ -205,7 +205,8 @@ describe('RoundsTile as the player’s Your rounds', () => {
     expect(t.querySelector('.ch-h-rd.is-newest')!.textContent).toContain('Course 1');
     const compact = [...t.querySelectorAll('.ch-h-rd__row.is-compact')];
     // A player's rows are their own: the course and day, not a first name.
-    expect(compact.map((r) => r.querySelector('.ch-h-rd__b b')!.textContent)).toEqual(['Course 2 · Mon, Oct 2 · Member tees', 'Course 3 · Mon, Oct 3 · Member tees']);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__b b')!.textContent)).toEqual(['Course 2', 'Course 3']);
+    expect(compact[0]!.querySelector('.ch-h-rd__when')!.textContent).toBe('Mon, Oct 2 · Member tees');
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['72', '73']);
     expect(t.querySelectorAll('.ch-h-strip')).toHaveLength(1);
     expect(within(t).getByRole('link', { name: 'Open your rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');

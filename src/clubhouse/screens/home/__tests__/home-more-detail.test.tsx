@@ -7,12 +7,14 @@ vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTa
 
 import type { ChHomeDay, ChHomeDayEvent } from '../../../data/home';
 import { PREVIEW_HOME, PREVIEW_HOME_NOW } from '../../../preview/fixtures';
+import { previewHomePractice, previewPlayerHomePractice } from '../../../preview/fixtures-home-practice';
 import { PREVIEW_PLAYER_HOME } from '../../../preview/fixtures-player-home';
 import { CoachHome } from '../CoachHome';
 import { PlayerGameTile, TeamGameTile } from '../GameTile';
 import { PlayerHome } from '../PlayerHome';
 import { PlayersTile, lastPlayed } from '../PlayersTile';
 import { roundMix } from '../RoundSheet';
+import { TodaysPlan } from '../TodaysPlan';
 import { WeekTile } from '../WeekTile';
 import { coachQueueRows, eventOver, weekAhead, weekRange } from '../board-model';
 import { gameLine, playerGame, sgReach, teamGame, type GameRow } from '../game-model';
@@ -54,7 +56,7 @@ describe('the game: each part against the Tour', () => {
     legs.rows[1] = { ...legs.rows[1]!, gains: { ids: ['a', 'b'], names: ['Ava L.', 'Eli B.'], value: 1.1 }, loses: { ids: ['c'], names: ['Theo M.'], value: 0.3 } };
     legs.rows[2] = { ...legs.rows[2]!, gains: { ids: ['a'], names: ['Ava L.'], value: 0.02 }, loses: null };
     const said = teamGame(legs).slice(0, 3).map((r) => [r.gains, r.loses].map((p) => p && [p.words, p.figure]));
-    expect(said).toEqual([[['Least behind', true], ['Loses most', true]], [['Gain most', true], ['Gains least', true]], [['Breaks even', false], null]]);
+    expect(said).toEqual([[['Least behind', true], ['Loses most', true]], [['Gains most', true], ['Gains least', true]], [['Breaks even', false], null]]);
     render(<TeamGameTile legs={legs} fail={false} />);
     expect(screen.getByText('Breaks even').parentElement!.textContent).toBe('Breaks evenAva L.');
   });
@@ -174,5 +176,62 @@ describe('a round’s pop-up', () => {
   it('counts birdies, pars, bogeys and worse from the holes with a score and a par', () => {
     const holes = [[3, 4], [4, 4], [5, 4], [5, 4], [7, 4], [null, 4]].map(([score, par], i) => ({ n: i + 1, score, par }));
     expect(roundMix(holes as never).map((m) => m.text)).toEqual(['1 birdie or better', '1 par', '2 bogeys', '1 double or worse']);
+  });
+});
+
+describe('Today’s plan with no practice today', () => {
+  const day = (over: Partial<ChHomeDay>): ChHomeDay => ({ date: '2026-10-16', weekday: 'Friday', dayOfMonth: 16, isToday: false, eventCount: 0, hasCompetition: false, competitionType: null, trip: null, tripId: null, events: [], ...over });
+  const at = (id: string, type: ChHomeDayEvent['type'], title: string): ChHomeDayEvent => ({ id, title, type, timeLabel: '2:30 PM', startIso: '2026-10-16T18:30:00Z', endIso: null });
+  const days = [day({ date: '2026-10-14', isToday: true, events: [at('ran', 'practice', 'This morning')] }), day({ events: [at('q', 'qualifier', 'Qualifier'), at('p', 'practice', 'Team practice')] })];
+  const now = Date.parse('2026-10-14T16:00:00Z');
+
+  it('names the week’s next practice and opens it; a coach can still write a plan, a player can’t', () => {
+    render(<TodaysPlan who="coach" practice={previewHomePractice('none')} serverNow={now} days={days} />);
+    expect(tile('plan').textContent).toContain('No practice today');
+    expect(tile('plan').textContent).toContain('Team practice');
+    expect(within(tile('plan')).getByRole('link', { name: 'Open the next practice, Team practice' }).getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-10-16&event=p');
+    expect(within(tile('plan')).getByRole('link', { name: 'New plan' })).toBeTruthy();
+    cleanup();
+    render(<TodaysPlan who="player" practice={previewPlayerHomePractice('none')} serverNow={now} days={days} />);
+    expect(tile('plan').textContent).toContain('Team practice');
+    expect(within(tile('plan')).queryByRole('link', { name: 'New plan' })).toBeNull();
+  });
+
+  it('with none ahead this week, or a week that didn’t load, it is the plain empty card', () => {
+    for (const d of [[days[0]!], undefined]) {
+      render(<TodaysPlan who="coach" practice={previewHomePractice('none')} serverNow={now} days={d} />);
+      expect(tile('plan').getAttribute('data-ch-mode')).toBe('empty');
+      cleanup();
+    }
+  });
+});
+
+describe('what the cards point at', () => {
+  it('amber marks the player to look at: each quiet one while they are few, only the longest once half the card is quiet', () => {
+    const rows = PREVIEW_HOME.leaderboard.rows.slice(0, 5).map((r, i) => ({ ...r, availability: null, quietDays: i }));
+    const amber = (quiet: number[]) => {
+      render(<PlayersTile rows={rows.map((r, i) => ({ ...r, quietDays: quiet[i]! }))} fail={false} />);
+      const n = [...tile('players').querySelectorAll('.is-quiet')].map((e) => e.textContent);
+      cleanup();
+      return n;
+    };
+    expect(amber([1, 40, 2, 50, 3])).toEqual(['Scored 40 days ago', 'Scored 50 days ago']);
+    expect(amber([51, 41, 83, 51, 51])).toEqual(['Scored 83 days ago']);
+  });
+
+  it('the bars wait for the card only when it is below the fold; on screen, or with no way to watch, they stand as they are', () => {
+    const list = () => document.querySelector<HTMLElement>('ul.ch-h-gm')!;
+    render(<TeamGameTile legs={PREVIEW_HOME.legs} fail={false} />);
+    expect(list().dataset.bars).toBeUndefined();
+    cleanup();
+    let seen: (e: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal('IntersectionObserver', class { constructor(cb: typeof seen, o?: { threshold?: number }) { if (o?.threshold === 0.3) seen = cb; } observe() {} unobserve() {} disconnect() {} });
+    const top = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: window.innerHeight + 200 } as DOMRect);
+    render(<TeamGameTile legs={PREVIEW_HOME.legs} fail={false} />);
+    expect(list().dataset.bars).toBe('wait');
+    seen([{ isIntersecting: true }]);
+    expect(list().dataset.bars).toBe('grow');
+    top.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

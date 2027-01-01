@@ -17,7 +17,7 @@ import { useArrive } from './use-arrive';
  *   loading  grey blocks where values go; the title stays, so the page keeps its shape (I-5)
  *   failed   one card failed: an icon, "<what> didn't load", a reassurance line and Try again (I-4)
  *            `quiet`: two or more cards failed, so the page's banner carries Try again and this card keeps its title and
- *            says "Didn't load" in tertiary text, with no icon and no button (call C-7)
+ *            says "Didn't load" in tertiary text, with no icon and no button (call C-7); on the desk its faint outline stands under it
  *   empty    this card has nothing yet: its own faint outline, a title line and one sentence, and for a coach one action (Empty states)
  *
  * When the card's answer changes in place (Try again worked, the last ask was answered) the new body fades in (use-arrive.ts).
@@ -28,7 +28,7 @@ import { useArrive } from './use-arrive';
 export type HomeTileBody =
   | { mode?: 'ready'; children: ReactNode }
   | { mode: 'loading'; children: ReactNode }
-  | { mode: 'failed'; /** "Today’s plan": the card's name in the failure line, "Today’s plan didn’t load". */ what: string; /** "Your plans are safe." */ reassure: string; quiet?: boolean }
+  | { mode: 'failed'; /** "Today’s plan": the card's name in the failure line, "Today’s plan didn’t load". */ what: string; /** "Your plans are safe." */ reassure: string; quiet?: boolean; /** The card's own faint outline, drawn behind a quiet failure on the desk so the board keeps its shapes. */ visual?: ReactNode }
   | { mode: 'empty'; /** The faint outline of the card's own visual. */ visual: ReactNode; /** The title line, "No practice today". */ line: string; /** One sentence, 36ch at most. */ sentence: string; /** A coach's one action (Button), under the sentence. */ action?: ReactNode };
 
 export type HomeTileProps = HomeTileBody & {
@@ -117,7 +117,14 @@ export function HomeTile(props: HomeTileProps) {
         (() => {
           const f = props as Extract<HomeTileBody, { mode: 'failed' }>;
           return f.quiet ? (
-            <p className="ch-h-tile__quiet">Didn’t load</p>
+            <>
+              <p className="ch-h-tile__quiet">Didn’t load</p>
+              {f.visual && (
+                <div className="ch-h-tile__outline is-behind" aria-hidden="true">
+                  {f.visual}
+                </div>
+              )}
+            </>
           ) : (
             <div className="ch-h-tile__body ch-h-tile__failed" role="status">
               <Icon icon={CircleAlert} size={24} className="ch-h-tile__failed-icon" />

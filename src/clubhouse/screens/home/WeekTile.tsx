@@ -31,19 +31,22 @@ const dayWords = (d: WeekDot, day: ChHomeDay, t: (text: string) => string) => {
 const OUTLINE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** The empty card's outline: the week's seven days with their dates, and nothing on them. */
-function OutlineWeek({ days }: { days: readonly ChHomeDay[] }) {
+function OutlineWeek({ days, desk }: { days: readonly ChHomeDay[]; desk: boolean }) {
   return (
-    <ol className="ch-h-wk is-outline" aria-hidden="true">
+    <ol className={'ch-h-wk is-outline' + (desk ? ' is-ribbon' : '')} aria-hidden="true">
       {OUTLINE_DAYS.map((l, i) => (
         <li key={l} className={days[i]?.isToday ? 'is-today' : undefined}>
-          <em className="ch-h-wk__wd">{l.slice(0, 1)}</em>
+          <em className="ch-h-wk__wd">{desk ? l : l.slice(0, 1)}</em>
           <b className="ch-h-wk__date ch-num">{days[i]?.dayOfMonth ?? ''}</b>
-          <i className="ch-h-wk__dot is-hollow" />
+          {!desk && <i className="ch-h-wk__dot is-hollow" />}
         </li>
       ))}
     </ol>
   );
 }
+
+/** "Winter qualifier · Round 1" as "Winter qualifier, Round 1": in a narrow column a dot is left alone at a line's edge, a comma isn't. */
+const unstranded = (title: string) => title.replace(/ · /g, ', ');
 
 /** A day on the desk: what is on, in time order, each with its time; a trip across it; and nothing said as nothing. */
 function DayEvents({ day, today, now }: { day: ChHomeDay; today: string | null; now: Date | null }) {
@@ -61,7 +64,7 @@ function DayEvents({ day, today, now }: { day: ChHomeDay; today: string | null; 
       {events.slice(0, DAY_EVENTS).map((e) => (
         <span key={e.id} className={'ch-h-wk__e is-' + e.type + (eventOver(e, day, today, now) ? ' is-over' : '')}>
           <span className="ch-num">{t(e.timeLabel)}</span>
-          <b>{e.title}</b>
+          <b>{unstranded(e.title)}</b>
         </span>
       ))}
       {more > 0 && <span className="ch-h-wk__more ch-num">{events.length ? `${more} more` : plural(more, 'event')}</span>}
@@ -84,7 +87,7 @@ function Ahead({ rows, calendar, who }: { rows: WeekUpcoming[]; calendar: string
               <b>{r.day}</b>
               <span>{t(r.time)}</span>
             </span>
-            <span className="ch-h-wkl__title">{r.title}</span>
+            <span className="ch-h-wkl__title">{unstranded(r.title)}</span>
             {mark && (
               <span className="ch-h-wkl__mark" aria-hidden="true">
                 <Icon icon={mark} size={16} />
@@ -95,7 +98,7 @@ function Ahead({ rows, calendar, who }: { rows: WeekUpcoming[]; calendar: string
         return (
           <li key={r.id}>
             {href ? (
-              <Link data-ctl="CTL-P002-113" prefetch={false} href={href} className="ch-h-wkl__row" onClick={() => chTrail('home open week event')}>
+              <Link data-ctl="CTL-P002-113" prefetch={false} href={href} className="ch-h-wkl__row" data-ch-press="" onClick={() => chTrail('home open week event')}>
                 {body}
               </Link>
             ) : (
@@ -139,13 +142,13 @@ export function WeekTile({
 }) {
   const t = useChClockText();
   const base = { tile: 'week', title: 'This week', className } as const;
-  if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.week.what} reassure={TILE_FAILED.week.reassure} quiet={fail === 'quiet'} />;
+  if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.week.what} reassure={TILE_FAILED.week.reassure} quiet={fail === 'quiet'} visual={<OutlineWeek days={days} desk={desk} />} />;
   if (weekIsEmpty(days))
     return (
       <HomeTile
         {...base}
         mode="empty"
-        visual={<OutlineWeek days={days} />}
+        visual={<OutlineWeek days={days} desk={desk} />}
         line={EMPTY_COPY.noEvents('this week')}
         sentence={who === 'coach' ? 'Events you add show on their day.' : 'Your coach’s events show on their day.'}
         action={action}

@@ -3481,8 +3481,15 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 .ch-root[data-ch-crh='on'] .ch-hm-skel__hero:not(.is-player) .ch-skel {
   background: rgb(255 255 255 / 0.16);
 }
+/* Four figures, each as wide as its own words; the last drops under the rest on the smallest phone. */
 .ch-hm-sheet.is-crh .ch-hm-strip {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ch-space-3) var(--ch-space-4);
+}
+.ch-hm-sheet.is-crh .ch-hm-strip dd > span:not(.ch-nodata) {
+  display: block;
 }
 .ch-hm-sheet.is-crh .ch-hm-strip dd {
   font: var(--ch-type-20-strong); letter-spacing: var(--ch-track-20); }
@@ -4447,6 +4454,15 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   color: var(--ch-text-tertiary);
 }
 
+/* On the desk a card that didn't load stands beside full ones: its outline holds its place. */
+.ch-h-tile__outline.is-behind {
+  margin-block-start: var(--ch-space-4);
+  margin-block-end: 0;
+}
+.ch-h-board.is-phone .ch-h-tile__outline.is-behind {
+  display: none;
+}
+
 /* An empty card: the faint outline of its own visual, a title line, one sentence, and a coach's one action. Not pressable, no chevron. */
 .ch-h-tile__empty {
   flex: 1;
@@ -4615,6 +4631,12 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   border-block-end: var(--ch-hairline-w) solid var(--ch-border-hairline);
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
+}
+.ch-h-plan__next {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-4);
 }
 .ch-h-plan__names {
   margin: 0;
@@ -5069,7 +5091,7 @@ button.ch-h-tile__go {
 }
 /* "Par 72" is wider than a score, so a chart with it starts a little further in. */
 .ch-h-line:has(.ch-h-line__parlabel) :is(.ch-h-line__plot, .ch-h-line__axis) {
-  margin-inline-start: max(var(--ch-space-12), calc(46 * var(--ch-type-k-read)));
+  margin-inline-start: max(var(--ch-space-12), calc(60 * var(--ch-type-k-read)));
 }
 .ch-h-line__tick {
   position: absolute;
@@ -5175,8 +5197,17 @@ button.ch-h-tile__go {
   text-decoration: none;
 }
 .ch-h-rd__row.is-compact {
-  padding-block: var(--ch-space-1);
+  position: relative;
+  padding-block: var(--ch-space-2);
+}
+.ch-h-rd__row.is-compact::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
   border-block-start: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+a.ch-h-rd__row.is-compact::before {
+  inset-inline: var(--ch-space-2);
 }
 .ch-h-rd__b {
   display: flex;
@@ -5278,11 +5309,28 @@ button.ch-h-tile__go {
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
 }
-.ch-h-line__dot.is-best {
-  width: 12px;
-  height: 12px;
-  background: var(--ch-card-bg);
-  border: 2.5px solid var(--ch-green-500);
+/* Over the shared chart rules (ui.css, "Charts in the low-sun look"): the newest round is brass in a darker rim, which carries its 3:1
+   on the card; the lowest is solid, told from it and from the rings by its shape. */
+:is([data-ui='clubhouse'], #ch-look) .ch-h-board .ch-h-line__dot.is-end {
+  box-sizing: border-box;
+  border: 2px solid var(--ch-h-brass-mark);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-h-board .ch-h-line__dot.is-best {
+  width: 15px;
+  height: 15px;
+  background: var(--ch-green-500);
+  background-clip: content-box;
+  padding: var(--ch-space-0_5);
+}
+.ch-h-line__low {
+  position: absolute;
+  translate: -50% var(--ch-space-2);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-primary);
+}
+.ch-h-line:has(.ch-h-line__low) .ch-h-line__axis {
+  margin-block-start: calc(18 * var(--ch-type-k));
 }
 .ch-h-figs {
   display: grid;
@@ -5321,6 +5369,27 @@ button.ch-h-tile__go {
 }
 .ch-h-figs .is-loss {
   color: var(--ch-chart-loss);
+}
+/* A player's three stand as a short list, the figure at its end, so none is left alone on a second row. */
+.ch-h-score > .ch-h-figs.is-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-h-figs.is-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ch-space-3);
+}
+.ch-h-figs.is-list dd {
+  display: contents;
+}
+.ch-h-figs.is-list dd b {
+  grid-area: 1 / 2 / span 2;
+}
+.ch-h-figs.is-list dd > span {
+  grid-area: 2 / 1;
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
 }
 .ch-h-tile[data-tile='scoring'] > .ch-h-tile__body {
   container: score-body / inline-size;
@@ -5366,10 +5435,32 @@ button.ch-h-tile__go {
 .ch-h-gm > li {
   display: grid;
   flex: 1 0 auto;
-  grid-template-columns: auto minmax(0, 1fr) minmax(72px, 30%) calc(44 * var(--ch-type-k));
   align-items: center;
-  column-gap: var(--ch-space-3);
   border-block-start: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-h-gm > li,
+.ch-h-gm__top {
+  grid-template-columns: var(--ch-h-seat-w) minmax(0, 1fr) minmax(72px, 30%) calc(44 * var(--ch-type-k));
+  column-gap: var(--ch-space-3);
+}
+/* The line's own name, over it, so the first bar is read against the right thing. */
+.ch-h-gm__top {
+  display: grid;
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-h-brass-mark);
+}
+.ch-h-gm__top > span {
+  grid-column: 3;
+  justify-self: center;
+}
+.ch-h-gm__top + .ch-h-gm {
+  margin-block-start: calc(var(--ch-space-2) * -1);
+}
+/* The line is the card's one brass thing: the seats beside it keep a quiet rim. */
+.ch-h-gm .ch-h-seat {
+  --ch-h-seat-rim: var(--ch-border-hairline);
 }
 .ch-h-gm.is-unmeasured > li {
   grid-template-columns: auto minmax(0, 1fr);
@@ -5407,13 +5498,16 @@ button.ch-h-tile__go {
 }
 .ch-h-gm__track > i {
   position: absolute;
-  inset-block-start: calc(50% - 6px);
-  height: 12px;
+  inset-block-start: calc(50% - 8px);
+  height: 16px;
 }
 /* A bar leaves the Tour's line, so the first thing seen is which side of it the part is on. */
 @media (prefers-reduced-motion: no-preference) {
-  .ch-h-gm__track > i {
-    animation: ch-h-gm-grow var(--ch-dur-base) var(--ch-ease-out) backwards;
+  .ch-h-gm[data-bars='wait'] .ch-h-gm__track > i {
+    transform: scaleX(0);
+  }
+  .ch-h-gm[data-bars='grow'] .ch-h-gm__track > i {
+    animation: ch-h-gm-grow var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-dur-press) * var(--ch-h-gm-i, 0) / 4) backwards;
   }
 }
 @keyframes ch-h-gm-grow {
@@ -5423,15 +5517,15 @@ button.ch-h-tile__go {
 }
 .ch-h-gm__track > i.is-ahead {
   transform-origin: left;
-  inset-inline-start: calc(50% + 1px);
+  inset-inline-start: calc(50% + 3px);
   border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
   background: var(--ch-green-500);
 }
 .ch-h-gm__track > i.is-behind {
   transform-origin: right;
-  inset-inline-end: calc(50% + 1px);
+  inset-inline-end: calc(50% + 3px);
   border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
-  background: var(--ch-text-tertiary);
+  background: var(--ch-chart-loss-fill);
 }
 .ch-h-gm__sg {
   text-align: end;
@@ -5440,7 +5534,10 @@ button.ch-h-tile__go {
   color: var(--ch-text-primary);
 }
 .ch-h-gm__sg.is-ahead {
-  color: var(--ch-gain);
+  color: var(--ch-chart-gain);
+}
+.ch-h-gm__sg.is-behind {
+  color: var(--ch-chart-loss);
 }
 .ch-h-gm__none {
   font: var(--ch-type-13);
@@ -5479,13 +5576,18 @@ button.ch-h-tile__go {
   }
 }
 @container game-body (min-width: 560px) {
-  .ch-h-gm.has-people > li {
-    grid-template-columns: auto minmax(0, 11fr) minmax(0, 8fr) calc(40 * var(--ch-type-k)) minmax(0, 23fr);
+  .ch-h-gm.has-people {
+    display: grid;
+    grid-auto-rows: 1fr;
+  }
+  .ch-h-gm.has-people > li,
+  .ch-h-gm__top.has-people {
+    grid-template-columns: var(--ch-h-seat-w) minmax(0, 11fr) minmax(0, 9fr) calc(40 * var(--ch-type-k)) minmax(0, 22fr);
   }
   .ch-h-gm__people {
     grid-column: auto;
-    column-gap: var(--ch-space-3);
-    padding-inline-start: var(--ch-space-3);
+    column-gap: var(--ch-space-2);
+    padding-inline-start: var(--ch-space-2);
   }
 }
 /* A narrow card, or the largest text on a small phone: the part's words keep their width and the seat gives way. */
@@ -5493,7 +5595,8 @@ button.ch-h-tile__go {
   .ch-h-gm > li {
     grid-template-columns: minmax(min-content, 1fr) minmax(48px, 1fr) auto;
   }
-  .ch-h-gm .ch-h-seat {
+  .ch-h-gm .ch-h-seat,
+  .ch-h-gm__top {
     display: none;
   }
   .ch-h-gm__people {
@@ -5505,14 +5608,6 @@ button.ch-h-tile__go {
   margin: 0;
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
-}
-.ch-h-gm__key > i {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-inline-end: var(--ch-space-2);
-  vertical-align: -0.15em;
-  background: var(--ch-h-brass-mark);
 }
 .ch-h-gm__outline {
   display: flex;
@@ -5530,6 +5625,9 @@ button.ch-h-tile__go {
 }
 
 /* ── Players: the season's order ── */
+.ch-h-tile[data-tile='players'] > .ch-h-tile__body {
+  container: players-body / inline-size;
+}
 .ch-h-pl {
   display: flex;
   flex: 1;
@@ -5581,7 +5679,7 @@ button.ch-h-tile__go {
   font: var(--ch-type-17-medium);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ch-h-pl__b .is-quiet {
   color: var(--ch-loss);
@@ -5637,6 +5735,42 @@ button.ch-h-tile__go {
 }
 .is-phone .ch-h-pl__form {
   width: 56px;
+}
+/* The largest text on a small phone: the place, the name and the average on one row, when they last scored under it. */
+@container players-body (max-width: 270px) {
+  .ch-h-board .ch-h-pl__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 var(--ch-space-2);
+  }
+  .ch-h-pl__row > :is(.ch-avatar, .ch-h-pl__form) {
+    display: none;
+  }
+  .ch-h-board .ch-h-pl__pos {
+    padding-inline: var(--ch-space-1);
+  }
+  .ch-h-pl__b {
+    display: contents;
+  }
+  .ch-h-pl__b > span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* A row that opens something answers the pointer and the finger itself, wash and all; the card under it stays still. */
+a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row) {
+  margin-inline: calc(var(--ch-space-2) * -1);
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+}
+@media (hover: hover) {
+  a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row):hover {
+    background: var(--ch-bg-hover);
+  }
+}
+a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row)[data-ch-pressed] {
+  background: var(--ch-press-well, var(--ch-bg-hover));
 }
 
 /* ── A round's own figures, and the desk's three cards side by side ── */
@@ -5777,6 +5911,9 @@ button.ch-h-tile__go {
 .ch-h-wk.is-ribbon {
   margin: calc(var(--ch-space-2) * -1) calc(var(--ch-home-inset) * -1) calc(var(--ch-home-inset) * -1);
 }
+.ch-h-wk.is-ribbon.is-outline {
+  margin-block-end: 0;
+}
 .ch-h-wk.is-ribbon > li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -5786,6 +5923,10 @@ button.ch-h-tile__go {
   min-height: 148px;
   padding: var(--ch-space-3) var(--ch-space-3) var(--ch-space-4) var(--ch-space-4);
   font: var(--ch-type-subhead);
+}
+/* The first day lines up with the card's own title. */
+.ch-h-wk.is-ribbon > li:first-child {
+  padding-inline-start: var(--ch-home-inset);
 }
 .ch-h-wk.is-ribbon > li + li {
   border-inline-start: var(--ch-hairline-w) solid var(--ch-border-hairline);
@@ -5797,7 +5938,7 @@ button.ch-h-tile__go {
   grid-area: 1 / 1;
   justify-self: start;
   justify-items: start;
-  min-width: calc(26 * var(--ch-type-k));
+  min-width: 0;
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-22);
 }
@@ -5917,17 +6058,17 @@ button.ch-h-tile__go {
   height: var(--ch-h-seat-w);
   border-radius: var(--ch-radius-sm);
   background: var(--ch-bg-selected);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-h-brass-mark);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-h-seat-rim, var(--ch-h-brass-mark));
   color: var(--ch-number-ink);
 }
 .ch-h-seat.is-rest {
+  --ch-h-seat-rim: var(--ch-border-hairline);
   background: none;
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
   color: var(--ch-text-secondary);
 }
 .ch-h-seat.is-outline {
+  --ch-h-seat-rim: var(--ch-border-hairline);
   background: none;
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
   color: var(--ch-text-tertiary);
 }
 
@@ -5983,7 +6124,7 @@ button.ch-h-tile__go {
   font: var(--ch-type-17-medium);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ch-h-q > li.is-rest .ch-h-q__b b {
   font: var(--ch-type-17);
@@ -5992,6 +6133,15 @@ button.ch-h-tile__go {
 }
 .ch-h-q__b .is-late {
   color: var(--ch-loss);
+}
+.ch-h-tile[data-tile='queue'] > .ch-h-tile__body {
+  container: queue-body / inline-size;
+}
+/* A small phone: the words need the seat's width more than the row needs its picture. */
+@container queue-body (max-width: 270px) {
+  .ch-h-q .ch-h-seat {
+    display: none;
+  }
 }
 .ch-h-q__n {
   display: grid;
@@ -6163,13 +6313,45 @@ button.ch-h-tile__go {
 }
 .ch-h-board:not(.is-phone) .ch-h-skwk > span {
   align-items: flex-start;
-  min-height: 130px;
+  min-height: 168px;
+}
+.ch-h-board[data-who='coach']:not(.is-phone) .ch-h-skwk > span {
+  min-height: 202px;
 }
 .ch-h-skrow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
   gap: var(--ch-space-3);
+}
+.ch-h-sklines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-1_5);
+}
+.ch-h-skchart {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-block: var(--ch-space-4);
+}
+.ch-h-skchart > i {
+  border-block-end: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-h-skround {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+}
+.ch-h-skround > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-h-skround > i {
+  flex: 1;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-bg-subtle);
 }
 
 /* The loading board: Up next's blocks on the green at white 12%, same grid as the loaded page. */
@@ -6273,12 +6455,10 @@ button.ch-h-tile__go {
   }
   .ch-h-board .ch-span .ch-seg__b { min-height: 44px; }
   .ch-h-board .ch-h-wk { grid-template-columns: repeat(auto-fit, minmax(34px, 1fr)); row-gap: var(--ch-space-3); margin-inline: 0; }
-  .ch-h-board :is(.ch-h-wkl__row, .ch-h-pl__row) { grid-template-columns: minmax(0, 1fr); gap: var(--ch-space-1); }
-  .ch-h-board .ch-h-pl__pos { justify-self: start; padding-inline: var(--ch-space-2); }
-  .ch-h-board :is(.ch-h-pl__form, .ch-h-pl__avg) { justify-items: start; text-align: start; }
+  .ch-h-board .ch-h-wkl__row { grid-template-columns: minmax(0, 1fr); gap: var(--ch-space-1); }
   .ch-h-board .ch-h-q__row { flex-wrap: wrap; }
   .ch-h-board .ch-h-gm > li { grid-template-columns: minmax(0, 1fr) auto; }
-  .ch-h-board .ch-h-gm .ch-h-seat { display: none; }
+  .ch-h-board :is(.ch-h-gm .ch-h-seat, .ch-h-gm__top) { display: none; }
   .ch-h-board .ch-h-gm__track { grid-column: 1 / -1; order: 3; }
   .ch-h-board .ch-h-gm__people { grid-column: 1 / -1; order: 4; }
   .ch-h-board .ch-h-line__axis { flex-wrap: wrap; gap: var(--ch-space-1); }
@@ -6293,14 +6473,16 @@ button.ch-h-tile__go {
 @container plan-strip (width > 240px) {
   .ch-h-plan__names.is-repeated { display: none; }
 }
+/* Three times don't fit under a strip this narrow at the largest text: the first and the last stay. */
+@container plan-strip (max-width: 260px) {
+  .ch-h-plan__ends .is-mid { display: none; }
+}
 @container plan-strip (max-width: 240px) {
   .ch-h-plan__bar { min-height: var(--ch-space-4); flex: none; }
   .ch-h-plan__seg { padding: 0; }
   .ch-h-plan__seg > :is(span, small) { display: none; }
   .ch-h-plan__ends { flex-wrap: wrap; gap: var(--ch-space-1); }
-  .ch-h-plan__ends .is-mid { position: static; }
   .ch-h-plan__names { overflow-wrap: anywhere; }
-
 }
 
 /* Home: the briefing sits on the canvas, for both roles. The page colour, cards and corners are the shared tokens'
@@ -6414,6 +6596,12 @@ button.ch-h-tile__go {
   letter-spacing: var(--ch-track-28);
   margin-block: var(--ch-space-2);
 }
+/* With nobody to count, the time left takes the card's foot and its size. */
+[data-ch-role='coach'] .ch-h-board:not(.is-phone) .ch-h-up:not(:has(.ch-h-up__f)) .ch-h-cd {
+  margin-block: auto 0;
+  font: var(--ch-type-figure-hero);
+  letter-spacing: var(--ch-track-figure-hero);
+}
 [data-ch-role='coach'] .ch-h-up .ch-h-cd[data-lead]::before {
   content: attr(data-lead);
   font: var(--ch-type-subhead);
@@ -6472,8 +6660,7 @@ button.ch-h-tile__go {
 /* High contrast replaces every fill: the marks that say something keep a system colour of their own. */
 @media (forced-colors: active) {
   .ch-h-gm__track::before,
-  .ch-h-gm__key > i,
-  .ch-h-line__dot.is-end,
+  .ch-h-line__dot:is(.is-end, .is-best),
   .ch-h-strip__m:is([data-mark='par'], [data-mark='birdie'], [data-mark='eagle'])::before,
   .ch-h-wk__dot {
     forced-color-adjust: none;

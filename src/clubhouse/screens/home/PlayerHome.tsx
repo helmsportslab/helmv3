@@ -132,7 +132,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
           </SectionBoundary>
           {practiceOn && (
             <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
-              <TodaysPlan who="player" practice={practice} serverNow={serverNow} quiet={count > 1} />
+              <TodaysPlan who="player" practice={practice} serverNow={serverNow} quiet={count > 1} days={data.week.error ? undefined : data.week.days} />
             </SectionBoundary>
           )}
           <SectionBoundary surface="home.week" label="This week" code="CH-2205">

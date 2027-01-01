@@ -39,7 +39,7 @@ function KindRows({ rows }: { rows: readonly QueueRow[] }) {
         return (
           <li key={r.key} className={waits ? undefined : 'is-rest'}>
             {waits && r.href ? (
-              <Link data-ctl="CTL-P002-112" prefetch={false} href={r.href} className="ch-h-q__row" onClick={() => chTrail('home open waiting kind')}>
+              <Link data-ctl="CTL-P002-112" prefetch={false} href={r.href} className="ch-h-q__row" data-ch-press="" onClick={() => chTrail('home open waiting kind')}>
                 {body}
               </Link>
             ) : (
@@ -153,7 +153,7 @@ export function QueueTile({
     <>
       {failed ? (
         // A coach with nothing loaded is a failed read; the board counts it with the page's others.
-        <HomeTile {...base} mode="failed" what={who === 'coach' ? TILE_FAILED.waiting.what : 'From your coach'} reassure={TILE_FAILED.waiting.reassure} quiet={fail === 'quiet'} />
+        <HomeTile {...base} mode="failed" what={who === 'coach' ? TILE_FAILED.waiting.what : 'From your coach'} reassure={TILE_FAILED.waiting.reassure} quiet={fail === 'quiet'} visual={<OutlineSeats who={who} />} />
       ) : model.total === 0 && !model.partial && who === 'coach' && !phone && rows.length > 0 ? (
         // On the desk the card is as tall as Team scoring beside it: clear, it still shows the kinds it watches, each one clear.
         <HomeTile {...base}>

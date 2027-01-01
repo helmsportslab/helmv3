@@ -4,12 +4,12 @@ import { ArrowRight, ChartColumn, MessageSquare } from 'lucide-react';
 import type { ChCoachHome, ChLatestRound } from '../../data/home';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
-import { Abbr } from '../../ui/Abbr';
 import { NoData } from '../../ui/NoData';
 import { coachHelmPlayerHref, type ChPlayerPeek } from '../../ui/PlayerPeek';
-import { changeInk, formatSigned, formatToPar } from '../../lib/format';
+import { changeInk, formatSigned } from '../../lib/format';
 import { rebuiltHref } from '../../shell/nav';
 import { leaderPeek } from './Leaderboard';
+import { scoreNote } from './board-model';
 import { noCardNote } from './latest-round-model';
 import { roundHref } from './player-links';
 
@@ -147,19 +147,19 @@ export function RoundSheet({ round, holesError, onClose }: { round: ChLatestRoun
             <div>
               <dt>Score</dt>
               <dd className="ch-num">
-                {round.score} <span className={(round.toPar ?? 0) < 0 ? 'is-under' : undefined}>{formatToPar(round.toPar)}</span>
+                {round.score} <span className={(round.toPar ?? 0) < 0 ? 'is-under' : undefined}>{scoreNote(round)}</span>
               </dd>
             </div>
             <div>
-              <dt><Abbr k="GIR" /></dt>
-              <dd className="ch-num">{round.gir ?? <NoData />}</dd>
+              <dt>Greens</dt>
+              <dd className="ch-num">{round.gir?.replace('/', ' of ') ?? <NoData />}</dd>
             </div>
             <div>
               <dt>Putts</dt>
               <dd className="ch-num">{round.putts ?? <NoData />}</dd>
             </div>
             <div>
-              <dt><Abbr k="SG" /></dt>
+              <dt>Strokes gained</dt>
               <dd className={'ch-num' + (round.sg != null ? ` ${changeInk(round.sg)}` : '')}>{round.sg != null ? formatSigned(round.sg) : <NoData />}</dd>
             </div>
           </dl>
