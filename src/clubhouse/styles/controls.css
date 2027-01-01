@@ -2665,3 +2665,10 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
     outline-offset: -1px;
   }
 }
+
+/* The brass chip (ui/Brass's chosen state, 31 Dec 2026): opt-in, by a .ch-br-seg around the control, on paper or green. */
+[data-ui='clubhouse'] .ch-br-seg .ch-seg.ch-seg {
+  --ch-seg-on-bg: var(--ch-brass-foil);
+  --ch-seg-on-ink: var(--ch-brass-on);
+  --ch-seg-on-shadow: var(--ch-brass-chosen-edge);
+}

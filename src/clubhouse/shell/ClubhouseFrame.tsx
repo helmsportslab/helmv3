@@ -67,6 +67,7 @@ import '../styles/section-menu.css';
 import '../styles/bell-focus.css';
 import '../styles/top-bar.css';
 import '../styles/glass.css';
+import '../styles/brass.css';
 import { usePrintLight } from './use-print-light';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
