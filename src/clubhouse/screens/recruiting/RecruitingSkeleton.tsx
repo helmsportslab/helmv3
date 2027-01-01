@@ -38,6 +38,10 @@ function ClassesLoading() {
               <span className="ch-rec-cl__b">
                 <SkelLine line={18} bar={11} width={64 - i * 8} />
                 <SkelLine line={18} bar={10} width={84} />
+                {/* The phone breaks the facts over two lines. */}
+                <span className="ch-rec-cl__third">
+                  <SkelLine line={18} bar={10} width={76} />
+                </span>
               </span>
             </div>
           </li>
@@ -55,7 +59,7 @@ function ClassesLoading() {
 }
 function CalendarLoading() {
   return (
-    <TileLoading className="ch-rec-w ch-rec-season" title="Recruiting calendar">
+    <TileLoading className="ch-rec-w ch-rec-season" title="Contact periods">
       <div className="ch-rec-cal" aria-hidden="true">
         <span className="ch-rec-cal__t">
           <SkelLine line={20} bar={12} width="88%" />
@@ -205,6 +209,14 @@ export function RecruitingSkeleton() {
               <Skeleton width="100%" height={36} radius={18} />
             </div>
             <div className="ch-rec-panel__body">
+              <div className="ch-rec-gl" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <div key={i}>
+                    <SkelLine line={18} bar={10} width={56} />
+                    <SkelLine line={22} bar={12} width={64} />
+                  </div>
+                ))}
+              </div>
               {(['Contact', 'Next step', 'Notes', 'Documents'] as const).map((name, i) => (
                 <div key={name} className="ch-rec-sec">
                   <SecHeading>{name}</SecHeading>

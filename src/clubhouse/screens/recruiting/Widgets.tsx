@@ -3,7 +3,7 @@
 import { CalendarPlus, ChevronRight, CircleHelp } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { CH_STAGES, dayLabelOf, isNextStepLate, stageMeta } from '../../data/recruiting-shape';
-import { classLines, dayAway, daysSince, daysUntil, noteLog, plateOf, seasonTrack, upNext, type ChClassLine, type ChUpNext } from '../../data/recruiting-widgets';
+import { classLines, dayAway, daysSince, daysUntil, noteLog, plateOf, seasonTrack, upNext, visitAhead, type ChClassLine, type ChUpNext } from '../../data/recruiting-widgets';
 import { localDay, type ChPeriodKind } from '../../data/recruiting-calendar';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
@@ -161,7 +161,7 @@ function ClassRow({ l, c }: { l: ChClassLine; c: RecCtx }) {
         </span>
         <span className="ch-rec-cl__f ch-num">
           {l.total > 0 && <span className="ch-sr-only">{plural(l.total, 'prospect')}, </span>}
-          <span>{l.total ? `${l.committed} committed` : 'Nobody yet'}</span>
+          {l.committed ? <b>{l.committed} committed</b> : <span>{l.total ? '0 committed' : 'Nobody yet'}</span>}
           {!!l.leaving && (
             <>
               <span className="ch-rec-cl__dot"> · </span>
@@ -199,9 +199,10 @@ export const hasCalendar = (c: RecCtx) => !!c.calendar.line || !c.calendar.fromT
 export function Calendar({ c }: { c: RecCtx }) {
   const { division, gender } = c.calendar;
   const track = seasonTrack(division, gender, c.now, c.tz);
+  const visit = c.nextStep ? visitAhead(c.prospects, division, gender, c.now, c.tz) : null;
   if (!hasCalendar(c)) return null;
   return (
-    <Tile className="ch-rec-w ch-rec-season" title="Recruiting calendar">
+    <Tile className="ch-rec-w ch-rec-season" title="Contact periods">
       <CalendarLine c={c} />
       {track && (
         <>
@@ -237,6 +238,19 @@ export function Calendar({ c }: { c: RecCtx }) {
           )}
         </>
       )}
+      {visit && (
+        <button data-ctl="CTL-P014-048" type="button" className={'ch-rec-visit' + (visit.period === 'dead' ? ' is-dead' : '')} onClick={() => c.reveal(visit.p.id)}>
+          <span>
+            <b>
+              {visit.label} <span className="ch-num">{dayLabelOf(visit.day, c.now, c.tz).replace(' ', '\u00a0')}</span>
+            </b>{' '}
+            <span>
+              {visit.p.name}, {visit.period === 'dead' ? 'in a dead period' : `in the ${visit.period} period`}
+            </span>
+          </span>
+          <Icon icon={ChevronRight} size={16} />
+        </button>
+      )}
     </Tile>
   );
 }
@@ -262,14 +276,16 @@ export function Glance({ p, c }: { p: NonNullable<RecCtx['open']>; c: RecCtx }) 
   const today = localDay(c.now, c.tz).day;
   const day = p.nextStepDate;
   // A committed prospect's step whose day has passed is over, not owed: it gives its day.
-  const step = day ? (p.stage === 'committed' && day < today ? dayLabelOf(day, c.now, c.tz) : dayAway(daysUntil(day, c.now, c.tz))) : p.nextStepLabel?.trim() ? 'No day set' : 'None set';
+  const step = day ? (p.stage === 'committed' && day < today ? dayLabelOf(day, c.now, c.tz) : dayAway(daysUntil(day, c.now, c.tz))) : p.nextStepLabel?.trim() ? 'No day set' : null;
   const note = noteLog(p.notes).find((n) => n.day);
   const since = daysSince(p.createdAt, c.now, c.tz);
+  // Only what there is to say: a prospect with nothing yet has sections below that ask for it.
   const facts: Array<{ k: string; v: string; late?: boolean }> = [
-    ...(c.nextStep ? [{ k: 'Next step', v: step, late: isNextStepLate(p, c.now, c.tz) }] : []),
-    { k: 'Last note', v: note ? note.day!.replace(`, ${today.slice(0, 4)}`, '') : p.notes ? 'Not dated' : 'None yet' },
-    { k: 'On your list', v: since === 0 ? 'Since today' : since < 60 ? plural(since, 'day') : plural(Math.round(since / 30.4), 'month') },
+    ...(c.nextStep && step ? [{ k: 'Next step', v: step, late: isNextStepLate(p, c.now, c.tz) }] : []),
+    ...(note ? [{ k: 'Last note', v: note.day!.replace(`, ${today.slice(0, 4)}`, '') }] : []),
+    ...(since > 0 ? [{ k: 'On your list', v: since < 60 ? plural(since, 'day') : plural(Math.round(since / 30.4), 'month') }] : []),
   ];
+  if (!facts.length) return null;
   return (
     <dl className="ch-rec-gl">
       {facts.map((f) => (

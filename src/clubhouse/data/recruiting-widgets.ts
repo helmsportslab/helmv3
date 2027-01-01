@@ -1,5 +1,5 @@
 import { calendarFor, localDay, periodAt, RECRUITING_SEASON, type ChDivision, type ChPeriodKind, type ChProgramGender } from './recruiting-calendar';
-import { CH_STAGES, isNextStepLate, isPastClass, type ChProspect, type ChStage } from './recruiting-shape';
+import { CH_STAGES, isNextStepLate, isPastClass, nextStepKind, type ChProspect, type ChStage } from './recruiting-shape';
 import { plural } from '../lib/plural';
 
 /**
@@ -139,6 +139,18 @@ export function seasonTrack(division: ChDivision | null, gender: ChProgramGender
     months: SEASON_MONTHS.map((day) => ({ label: plateOf(day).month, at: at(day) })),
     coming: coming.map((p) => ({ kind: p.kind, from: p.from, days: daysBetween(today.day, p.from) })),
   };
+}
+
+/** The soonest visit still to come, and the period its day falls in: a visit planned inside a dead period is the one to move. */
+export function visitAhead(list: readonly ChProspect[], division: ChDivision | null, gender: ChProgramGender | null, now: Date, tz?: string): { p: ChProspect; label: string; day: string; period: ChPeriodKind } | null {
+  const cal = division && gender && calendarFor(division, gender);
+  if (!cal || cal.calendar === 'none') return null;
+  for (const x of upNext(list, now, tz)) {
+    if (x.kind !== 'dated' || x.days < 0 || nextStepKind(x.label) !== 'visit') continue;
+    const period = periodAt(cal.periods, { day: x.day, minutes: 720 });
+    return period && { p: x.p, label: x.label, day: x.day, period: period.kind };
+  }
+  return null;
 }
 
 /** How many calendar days off a yyyy-mm-dd day is; negative once it has passed. */

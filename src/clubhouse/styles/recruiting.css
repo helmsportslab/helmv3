@@ -1792,21 +1792,25 @@
   transition: background-color var(--ch-dur-press) var(--ch-ease-out);
 }
 .ch-rec-un__row:focus-visible,
-.ch-rec-cl__row:focus-visible {
+.ch-rec-cl__row:focus-visible,
+.ch-rec-visit:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
 .ch-rec-un__row[data-ch-pressed],
-button.ch-rec-cl__row[data-ch-pressed] {
+button.ch-rec-cl__row[data-ch-pressed],
+.ch-rec-visit[data-ch-pressed] {
   background: var(--ch-sel);
 }
 @media (hover: hover) {
   .ch-rec-un__row:hover,
-  button.ch-rec-cl__row:hover {
+  button.ch-rec-cl__row[aria-pressed='false']:hover,
+  .ch-rec-visit:hover {
     background: var(--ch-bg-hover);
   }
   .ch-rec-un__row:active,
-  button.ch-rec-cl__row:active {
+  button.ch-rec-cl__row:active,
+  .ch-rec-visit:active {
     background: var(--ch-sel);
   }
 }
@@ -1885,8 +1889,8 @@ button.ch-rec-cl__row[data-ch-pressed] {
   display: inline-block;
   flex: none;
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
+  width: calc(14 * var(--ch-type-k));
+  height: calc(14 * var(--ch-type-k));
   border-radius: 50%;
   border: 1.5px solid var(--ch-ink-500);
 }
@@ -1930,7 +1934,7 @@ button.ch-rec-cl__row {
 }
 .ch-rec-cl__row[aria-pressed='true'] {
   background: var(--ch-bg-selected);
-  box-shadow: var(--ch-rec-rim);
+  box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
 }
 .ch-rec-cl__y {
   flex: none;
@@ -1954,6 +1958,13 @@ button.ch-rec-cl__row {
   font: var(--ch-type-caption);
   color: var(--ch-text-secondary);
 }
+.ch-rec-cl__f b {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-rec-cls:not(.ch-recm-pair *) .ch-rec-cl__third {
+  display: none;
+}
 .ch-rec-cl__gap {
   width: 32px;
   border-top: 1.5px dashed var(--ch-rec-brass);
@@ -1967,7 +1978,7 @@ button.ch-rec-cl__row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ch-space-1) var(--ch-space-3);
-  margin: var(--ch-space-2) 0 0;
+  margin: auto 0 0;
   padding-top: var(--ch-space-3);
   box-shadow: var(--ch-rec-seam);
   font: var(--ch-type-caption);
@@ -1980,8 +1991,8 @@ button.ch-rec-cl__row {
   gap: var(--ch-space-1);
 }
 .ch-rec-cl__key .ch-rec-mark {
-  width: 10px;
-  height: 10px;
+  width: calc(10 * var(--ch-type-k));
+  height: calc(10 * var(--ch-type-k));
 }
 
 /* The season as a track: where contact is open, where it is not, and a brass mark at today. */
@@ -2001,7 +2012,7 @@ button.ch-rec-cl__row {
 }
 .ch-rec-tr {
   position: relative;
-  margin-top: var(--ch-space-4);
+  margin-top: var(--ch-space-6);
 }
 .ch-rec-tr__bar {
   position: relative;
@@ -2028,13 +2039,25 @@ button.ch-rec-cl__row {
 }
 .ch-rec-tr__now {
   position: absolute;
-  top: -4px;
-  width: 6px;
+  top: -6px;
+  width: 2px;
   height: 18px;
   transform: translateX(-50%);
-  border-radius: var(--ch-radius-xs);
+  background: var(--ch-rec-brass-ink);
+}
+/* A brass pin over the bar, its stem through it, so the period under today stays in sight. */
+.ch-rec-tr__now::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%);
+  border: 1.5px solid var(--ch-rec-brass-ink);
+  border-radius: 50%;
   background: var(--ch-rec-brass);
-  box-shadow: var(--ch-rec-cut);
 }
 .ch-rec-tr__x {
   position: relative;
@@ -2046,6 +2069,10 @@ button.ch-rec-cl__row {
 }
 .ch-rec-tr__x > span {
   position: absolute;
+}
+/* Set off from the bar, which is as light as the card's ink is in the dark. */
+.ch-rec-tr__bar > i.is-dead {
+  box-shadow: 0 0 0 1px var(--ch-card-bg);
 }
 /* What changes next, each with its mark from the season. */
 .ch-rec-coming {
@@ -2075,6 +2102,48 @@ button.ch-rec-cl__row {
   margin-left: auto;
   color: var(--ch-text-secondary);
   white-space: nowrap;
+}
+
+/* The visit the periods matter to, at the card's foot. */
+.ch-rec-visit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  min-height: 52px;
+  margin: auto calc(-1 * var(--ch-space-2)) 0;
+  padding: var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-rec-visit > span {
+  display: grid;
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+}
+.ch-rec-visit b {
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-rec-visit.is-dead > span > span {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-warning-600);
+}
+/* The last thing in these two cards sits on the foot, so three cards of one height end together. */
+.ch-rec-season > .ch-tile__body,
+.ch-rec-cls > .ch-tile__body {
+  display: flex;
+  flex-direction: column;
 }
 
 /* The people in each stage, and who has gone quiet. */
@@ -2222,13 +2291,14 @@ button.ch-rec-cl__row {
   }
   .ch-recm-pair .ch-rec-cl__row {
     gap: var(--ch-space-3);
+    padding-block: var(--ch-space-2);
   }
   .ch-recm-pair .ch-rec-cl__b {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
   }
-  .ch-recm-pair .ch-rec-cl__f > span:not(.ch-sr-only) {
+  .ch-recm-pair .ch-rec-cl__f > :is(span, b):not(.ch-sr-only) {
     display: block;
   }
   .ch-recm-pair .ch-rec-cl__f > span.ch-rec-cl__dot:not(.ch-sr-only) {
@@ -2274,6 +2344,8 @@ button.ch-rec-cl__row {
   --ch-text-primary: var(--ch-feature-ink);
   --ch-text-secondary: var(--ch-feature-ink-2);
   --ch-skel-base: var(--ch-feature-icon-bg);
+  /* Under a pointer or a finger the green deepens: a lighter wash took the brass and amber words under 4.5:1. */
+  --ch-rec-shade: color-mix(in srgb, var(--ch-on-brass-ink) 20%, transparent);
   --ch-rec-rim: inset 0 0 0 1.5px var(--ch-band-accent);
   --ch-rec-seam: inset 0 var(--ch-hairline-w) 0 var(--ch-feature-sep);
   background: var(--ch-feature-bg);
@@ -2310,12 +2382,12 @@ button.ch-rec-cl__row {
   color: var(--ch-feature-loss);
 }
 .ch-rec-up-next .ch-rec-un__row[data-ch-pressed] {
-  background: var(--ch-feature-icon-bg);
+  background: var(--ch-rec-shade);
 }
 @media (hover: hover) {
   .ch-rec-up-next .ch-rec-un__row:hover,
   .ch-rec-up-next .ch-btn:hover {
-    background: var(--ch-feature-icon-bg);
+    background: var(--ch-rec-shade);
   }
 }
 
@@ -2346,4 +2418,9 @@ button.ch-rec-cl__row {
 .ch-rec-path .ch-rec-mark {
   width: 28px;
   height: 28px;
+}
+
+/* See all ends where the rows do. */
+.ch-rec-up-next .ch-tile__act {
+  margin-right: calc(-1 * var(--ch-space-3));
 }

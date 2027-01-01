@@ -14,7 +14,7 @@ vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => phone.on }));
 import '../../../__tests__/dialog-polyfill';
 import { calendarLine } from '../../../data/recruiting-calendar';
 import { notedLine, visibleProspects, withNote, type ChProspect, type ChRecruiting } from '../../../data/recruiting-shape';
-import { classLines, dayAway, daysSince, noteLog, quietIn, seasonTrack, upNext } from '../../../data/recruiting-widgets';
+import { classLines, dayAway, daysSince, noteLog, quietIn, seasonTrack, upNext, visitAhead } from '../../../data/recruiting-widgets';
 import { PREVIEW_RECRUITING, PREVIEW_RECRUITING_NEXT, PREVIEW_RECRUITING_NOW } from '../../../preview/fixtures-recruiting';
 import { ClubhouseMarker } from '../../../shell/context';
 import { PhoneChromeProvider } from '../../../shell/phone-chrome';
@@ -104,6 +104,17 @@ describe('Recruiting · what the cards say', () => {
     expect(seasonTrack('ncaa-d1', 'mens', new Date('2027-08-02T12:00:00Z'), 'UTC')).toBeNull();
   });
 
+  it('the next visit says which period its day is in, and a dead one is told', () => {
+    const on = (day: string) => visitAhead(list.map((p) => (p.id === 'p-mason' ? { ...p, nextStepDate: day } : p)), 'ncaa-d1', 'mens', now, 'UTC');
+    expect(on('2026-09-30')).toMatchObject({ label: 'Official visit', period: 'contact', p: { id: 'p-mason' } });
+    expect(on('2026-11-10')).toMatchObject({ period: 'dead' });
+    // Past, outside the season, or no periods to speak of: nothing is said.
+    expect(on('2026-09-01')).toBeNull();
+    expect(on('2027-09-01')).toBeNull();
+    expect(visitAhead(list, 'ncaa-d3', 'mens', now, 'UTC')).toBeNull();
+    expect(visitAhead(list, 'ncaa-d1', null, now, 'UTC')).toBeNull();
+  });
+
   it('the log takes apart what the page writes, and puts undated words in nobody’s name', () => {
     const notes = withNote(withNote('Saw him in July.', notedLine('Called: spoke to his dad.\n\nWants a visit.', 'Sam Reed', now, 'UTC')), notedLine('Emailed.', null, now, 'UTC'));
     expect(noteLog(notes)).toEqual([
@@ -124,6 +135,19 @@ describe('Recruiting · where the cards go', () => {
     await user.click(card('Up next').getByRole('button', { name: /Maya Castillo/ }));
     const form = await screen.findByRole('dialog');
     await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole('combobox', { name: /Next step/ })));
+  });
+
+  it('the visit on the periods card opens its prospect', async () => {
+    const user = userEvent.setup();
+    page();
+    await user.click(card('Contact periods').getByRole('button', { name: /Official visit Sep.30 Mason Reilly, in the contact period/ }));
+    expect(screen.getByRole('complementary', { name: 'Mason Reilly' })).toBeTruthy();
+  });
+
+  it('a prospect with nothing to say yet has no plate of empty facts', () => {
+    const p = { ...list[0]!, nextStepDate: null, nextStepLabel: null, notes: null, createdAt: PREVIEW_RECRUITING_NOW, updatedAt: PREVIEW_RECRUITING_NOW };
+    page({ ...PREVIEW_RECRUITING_NEXT, prospects: [p] });
+    expect(document.querySelector('.ch-rec-gl')).toBeNull();
   });
 
   it('See all puts the whole list in the order things are owed', async () => {

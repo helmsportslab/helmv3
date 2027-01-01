@@ -532,9 +532,9 @@ export function isNextStepLate(p: Dated, now: Date, tz?: string): boolean {
 /**
  * The pipeline head's count: visits still to come this calendar month, decisions due by the end of it, and, apart from both,
  * every step whose day has passed (REC-C14). A committed prospect has decided and is never late. Null when there is nothing
- * to count, so the head says nothing rather than "0 visits".
+ * to count, so the head says nothing rather than "0 visits". `withLate` false leaves the overdue count to Up next.
  */
-export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: string): string | null {
+export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: string, withLate = true): string | null {
   const today = todayKey(now, tz);
   const month = today.slice(0, 7);
   let visits = 0;
@@ -550,7 +550,7 @@ export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: str
   const parts = [
     visits ? `${plural(visits, 'visit')} this month` : null,
     decisions ? `${plural(decisions, 'decision')} due` : null,
-    late ? `${late} overdue` : null,
+    withLate && late ? `${late} overdue` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }

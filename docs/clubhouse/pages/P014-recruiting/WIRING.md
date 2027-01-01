@@ -50,9 +50,9 @@ Every figure is counted from what the page already holds, in
 | --- | --- | --- |
 | Up next | `next_step_label`, `next_step_date`, `status` of each prospect. Dated steps first, then steps with no day, then Recruiting and Offered prospects with no step. Hidden while the next-step columns are absent | A row opens the prospect; one with nothing planned opens the form on Next step (CTL-P014-045). See all sorts the list by next step (CTL-P014-044) |
 | Classes | `hs_class` and `status` of each prospect; `golf_players.graduation_year` of the team's active players, test accounts left out | A class narrows the list (CTL-P014-046). Show every class lets go (CTL-P014-047) |
-| Recruiting calendar | The team's gender and division, `data/recruiting-calendar.ts` | The division menu, when the team names none |
+| Contact periods | The team's gender and division, `data/recruiting-calendar.ts`; the soonest visit still to come among the next steps | The division menu, when the team names none; the visit opens its prospect (CTL-P014-048) |
 | Pipeline | Stage counts, the people in each, and who has had no change for 30 days (`updated_at`) | A stage narrows the list |
-| At a glance (a prospect) | Next step, the newest dated note, `created_at` | Nothing: facts beside the controls |
+| At a glance (a prospect) | Next step, the newest dated note, `created_at`; a fact with nothing to say is left out | Nothing: facts beside the controls |
 | Notes | `notes`, split at the dated lines the page writes | Add note, Edit |
 
 The picked class is kept for the visit, per team, as the stage is.

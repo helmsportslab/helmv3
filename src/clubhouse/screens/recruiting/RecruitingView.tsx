@@ -397,7 +397,7 @@ export function RecruitingView({
     nextStep,
     nextStepEditable: nextStep && !!writes.nextStepWrites,
     sorts: sortsFor(nextStep),
-    nextSummary: nextStep ? nextStepSummary(prospects, now, tz) : null,
+    nextSummary: nextStep ? nextStepSummary(prospects, now, tz, false) : null,
     calendar: { line: calendar, division, gender, fromTeam: !!teamDivision, setDivision },
     contactHint: (p) => remoteContactHint(division, p.classYear, now, tz),
     commitBeat,

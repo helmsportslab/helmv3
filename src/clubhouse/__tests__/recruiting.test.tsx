@@ -1891,7 +1891,9 @@ describe('Recruiting · next step (C1)', () => {
     const masonRow = within(screen.getByRole('table')).getByRole('button', { name: /^Mason Reilly/ }).closest('tr')!;
     expect(within(masonRow).getByText('Official visit · Sep 30')).toBeTruthy();
     // Lila's decision is past, but she has committed: the head counts nothing for her. Jack's call is late.
-    expect(screen.getByText(/1 visit this month · 1 overdue$/)).toBeTruthy();
+    expect(screen.getByText(/1 visit this month$/)).toBeTruthy();
+    // What is overdue is Up next's to say, once.
+    expect(within(screen.getByRole('region', { name: 'Up next' })).getByText('1 overdue')).toBeTruthy();
     expect(screen.queryByText(/decisions? due/)).toBeNull();
     expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit\u00a0· Sep 30');
     // Sorted by the soonest step: Lila (past), Jack (late), Mason, Caleb, then Owen (a step with no day), then everyone without a
