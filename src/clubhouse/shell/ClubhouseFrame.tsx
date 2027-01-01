@@ -67,6 +67,7 @@ import '../styles/section-menu.css';
 import '../styles/bell-focus.css';
 import '../styles/top-bar.css';
 import '../styles/glass.css';
+import '../styles/shot-entry.css';
 import { usePrintLight } from './use-print-light';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
@@ -236,7 +237,7 @@ export function ClubhouseFrame({
                         <div className="ch-canvas" id="ch-canvas">
                           <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} loaded={userData} />
                           {/* A new team is a new page: the route remounts, so nothing the old team's screen held (a search, an open panel, a live feed) carries over. */}
-                          <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`}>
+                          <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`} ownTokens={shotEntry(pathname)}>
                             {rebuilt || !known || dynamicChild ? children : (
                               <>
                                 {/* An old address on its way somewhere draws where it is going (its skeleton, GAP-S-19), not "not rebuilt" (A30). */}

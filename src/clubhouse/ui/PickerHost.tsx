@@ -60,9 +60,12 @@ export interface PickerFieldProps {
   extra?: Record<string, string | undefined>;
 }
 
-/** Where a portaled picker mounts: inside the open dialog it came from (else it would be inert), or the app root. */
-function hostFor(from: HTMLElement | null): HTMLElement {
-  return (from?.closest('dialog[open]') as HTMLElement | null) ?? document.querySelector<HTMLElement>('.ch-root') ?? document.body;
+/** Where a portaled picker mounts: inside the open dialog it came from (else it would be inert), or the app root. On a phone
+ *  a shot entry page's sheet mounts in the page's frame, whose look it takes (styles/shot-entry.css). */
+function hostFor(from: HTMLElement | null, sheet = false): HTMLElement {
+  const dialog = from?.closest('dialog[open]') as HTMLElement | null;
+  const entry = sheet ? from?.closest<HTMLElement>(".ch-root[data-ch-entry] .ch-frame-route[data-ui='clubhouse']") : null;
+  return dialog ?? entry ?? document.querySelector<HTMLElement>('.ch-root') ?? document.body;
 }
 
 /**
@@ -106,9 +109,9 @@ export function PickerField(p: PickerFieldProps) {
     if (p.disabled) return;
     grab.current = !byPointer;
     p.onOpen?.();
-    host.current = hostFor(wrap.current);
+    host.current = hostFor(wrap.current, phone);
     setOpen(true);
-  }, [p]);
+  }, [p, phone]);
   const closePicker = useCallback((focus = true) => {
     setOpen(false);
     if (focus && !phone) input.current?.focus({ preventScroll: true });

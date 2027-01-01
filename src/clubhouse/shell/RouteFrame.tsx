@@ -214,7 +214,18 @@ function useHeadingFocus(frame: RefObject<HTMLDivElement | null>, routeKey: stri
  * page and a player's are one route). Back from a player returned the team page to its top (Simulator, 2026-10-14).
  * Defaults to `routeKey`; it never remounts the route.
  */
-export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { routeKey: string; scrollKey?: string; children: ReactNode }) {
+export function RouteFrame({
+  routeKey,
+  scrollKey = routeKey,
+  ownTokens = false,
+  children,
+}: {
+  routeKey: string;
+  scrollKey?: string;
+  /** The page resolves the design tokens itself: shot entry pins its own set there (styles/shot-entry.css). */
+  ownTokens?: boolean;
+  children: ReactNode;
+}) {
   const reduced = useChReducedMotion();
   const mode = useChMotionMode();
   useChPress(!reduced);
@@ -337,7 +348,7 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
   }, [routeKey]);
 
   const page = (
-    <div key={routeKey} ref={frame} id="ch-content" tabIndex={-1} className="ch-frame-route">
+    <div key={routeKey} ref={frame} id="ch-content" tabIndex={-1} className="ch-frame-route" data-ui={ownTokens ? 'clubhouse' : undefined}>
       <RouteScope value={routeKey}>{children}</RouteScope>
       <StallLine frame={frame} routeKey={routeKey} />
     </div>
