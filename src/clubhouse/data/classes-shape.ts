@@ -979,5 +979,7 @@ export interface ChClassesPage {
   /** The terms the coach has saved: a class ends with its own (classes-02). None saved, or not read: the usual dates. */
   teamTerms?: TeamTermDates[];
   /** The team's zone and day, so a page left open reads again at the team's midnight. Used behind the lane's flag. */
-  clock?: { tz: string; day: string };
+  clock?: { tz: string; day: string; /** Minutes after midnight there when this was read, so the server and the first paint name the same next class. */ minute?: number };
+  /** The trips, tournaments and qualifiers from today to the term's last day. Absent in a page built without the read. */
+  ahead?: import('./classes-week').ChAhead;
 }

@@ -206,9 +206,22 @@ function SheetBody({ day, status, now, opts, onRetry, onEditTerm, onBreaks, onCl
   return (
     <div className="ch-ca-body">
       {offline && updated && <p className="ch-ca-updated" data-ch-code="CH-2970">Updated {updated}</p>}
+      {model.answer && (
+        <div className="ch-ca-answer" data-on-green="">
+          <div className="ch-ca-answer__w">
+            <span>{model.answer.lead}</span> {model.answer.time && <b className="ch-num">{model.answer.time}</b>}
+          </div>
+          <dl>
+            {model.answer.counts.map((c) => (
+              <div key={c.key}>
+                <dt>{c.label}</dt>
+                <dd className="ch-num">{c.n}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
       {model.strip && <TodayStrip strip={model.strip} />}
-      {/* The strip is a drawing, and the rows below don't hold its one answer: when everyone is free (RD-024 I-27). */}
-      {model.strip?.free && <p className="ch-sr-only">{model.strip.free.label}</p>}
       {model.empty && (
         <p className="ch-ca-empty" data-ch-code="CH-2370">
           No one has a class today.

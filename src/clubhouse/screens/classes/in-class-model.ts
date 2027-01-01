@@ -2,6 +2,8 @@ import type { ChClassBlock, ChClassDay, ChClassDayPlayer } from '@/lib/golf/clas
 import {
   classLabel,
   classStatusFor,
+  HOME_LINE_UNTIL_HOUR,
+  instantAt,
   mergeIslands,
   minutesOfDay,
   statusClock,
@@ -47,6 +49,9 @@ export type SheetStrip = {
   free: { left: number; width: number; label: string } | null;
 };
 
+/** The sheet's one answer, when the players with a schedule are all out of class: words, the time, and what the counts under it add up to. */
+export type SheetAnswer = { lead: string; time: string | null; counts: Array<{ key: string; n: number; label: string }> };
+
 export type SheetModel = {
   title: string;
   sub: string;
@@ -56,6 +61,8 @@ export type SheetModel = {
   /** Players with no class status (untracked), names only. */
   none: string[];
   strip: SheetStrip | null;
+  /** Null on a day with no class. */
+  answer: SheetAnswer | null;
   /** Nobody on the team has a block today. */
   empty: boolean;
 };
@@ -135,7 +142,33 @@ export function sheetModel(day: ChClassDay, now: number, o: ChStatusTextOptions)
     travelling,
     none,
     strip,
+    answer: hasBlocks ? answerOf(day, now, o, tn, { inBlock: inClass.length, away: travelling.length, none: none.length }) : null,
     empty: !hasBlocks,
+  };
+}
+
+function answerOf(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: ReturnType<typeof teamNow>, n: { inBlock: number; away: number; none: number }): SheetAnswer {
+  const who = tn.tracked < day.players.length ? 'Everyone with a schedule' : 'Everyone';
+  const fw = tn.freeWindow;
+  const said =
+    fw === 'none_before_cutoff'
+      ? { lead: `${who} is never out at once before`, time: statusClock(instantAt(day.on, HOME_LINE_UNTIL_HOUR * HOUR, day.classTimeZone) ?? now, o) }
+      : fw == null
+        ? { lead: `${who} is done with class today`, time: null }
+        : fw.from <= now
+          ? { lead: fw.to != null ? `${who} is out of class until` : `${who} is out of class for the day`, time: fw.to != null ? statusClock(fw.to, o) : null }
+          : { lead: `${who} is out of class ${fw.to != null ? '' : 'from'}`.trim(), time: fw.to != null ? windowRange(fw.from, fw.to, o) : statusClock(fw.from, o) };
+  const onCourse = day.players.filter((p) => p.tracked && p.onCourse && !p.away?.confirmed).length;
+  const out = day.players.length - n.inBlock - n.away - n.none - onCourse;
+  return {
+    ...said,
+    counts: [
+      { key: 'in', n: n.inBlock, label: 'In class' },
+      { key: 'out', n: Math.max(0, out), label: 'Out of class' },
+      ...(onCourse ? [{ key: 'course', n: onCourse, label: 'On the course' }] : []),
+      ...(n.away ? [{ key: 'away', n: n.away, label: 'Travelling' }] : []),
+      ...(n.none ? [{ key: 'none', n: n.none, label: 'No schedule' }] : []),
+    ],
   };
 }
 

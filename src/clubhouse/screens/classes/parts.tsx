@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Eye, MapPin, RotateCw, TriangleAlert } from 'lucide-react';
 import {
   CH_DAYS,
@@ -59,7 +60,10 @@ export function ClassCard({
   onOpen,
   days = CH_WEEKDAYS,
   teamDays,
+  left,
 }: {
+  /** What is left of it this term, under the week. */
+  left?: ReactNode;
   c: ChClass;
   todayIso: string;
   term: ChTerm;
@@ -126,6 +130,7 @@ export function ClassCard({
           })}
         </span>
       )}
+      <span className="ch-cl-card__l">{left}</span>{' '}
       <span className="ch-cl-card__f">
         {c.location && (
           <span className="ch-cl-card__loc">

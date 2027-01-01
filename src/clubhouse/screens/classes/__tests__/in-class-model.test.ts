@@ -54,6 +54,25 @@ describe('In class now sheet model (P-10)', () => {
     expect(m.empty).toBe(false);
   });
 
+  it('leads with when everyone is out, and its counts add up to the team', () => {
+    const answer = (list: ChClassDayPlayer[], now: string) => sheetModel(day(list), at(now), o).answer;
+    const a = answer(players, '14:30')!;
+    // Theo and Avery are in until 12:15 PM, Jordan from 1:00: no whole hour is shared before 2:15 PM.
+    expect(a).toMatchObject({ lead: 'Everyone with a schedule is out of class from', time: '2:15 PM' });
+    expect(a.counts).toEqual([
+      { key: 'in', n: 2, label: 'In class' },
+      { key: 'out', n: 1, label: 'Out of class' },
+      { key: 'away', n: 1, label: 'Travelling' },
+      { key: 'none', n: 2, label: 'No schedule' },
+    ]);
+    expect(a.counts.reduce((n, c) => n + c.n, 0)).toBe(players.length);
+    const pair = [player('a', 'A', { blocks: [block('13:30', '14:00'), block('17:00', '18:00')] }), player('b', 'B', { onCourse: true })];
+    expect(answer(pair, '14:30')).toMatchObject({ lead: 'Everyone is out of class until', time: '1:00 PM', counts: [{ key: 'in', n: 0 }, { key: 'out', n: 1 }, { key: 'course', n: 1 }] });
+    expect(answer(pair, '13:45')).toMatchObject({ lead: 'Everyone is out of class', time: '10:00 AM to 1:00 PM' });
+    expect(answer(pair, '18:30')).toMatchObject({ lead: 'Everyone is done with class today', time: null });
+    expect(answer([player('a', 'A')], '14:30')).toBeNull();
+  });
+
   it('reads each row as one sentence for assistive tech', () => {
     const m = sheetModel(day(players), at('14:30'), o);
     expect(m.inClass[0]!.label).toBe('Theo Test, in class until 11:50 AM, STAT 201');

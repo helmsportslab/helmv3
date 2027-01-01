@@ -5,7 +5,7 @@ import '../../styles/class-awareness.css';
 /**
  * P-10 class awareness: the today strip at the top of the In class now sheet. One lane per tracked player with a block
  * (fills, with an exam told by a ring: shape, not colour), or one density bar above 12 lanes (the height carries the
- * count, never opacity). The shared free window is a band behind the lanes with its label; the now line moves once a
+ * count, never opacity). The shared free window is a band behind the lanes, said in words over the strip; the now line moves once a
  * minute. The list below carries all the same information, so the strip is hidden from assistive tech.
  */
 export function TodayStrip({ strip }: { strip: SheetStrip }) {
@@ -48,7 +48,6 @@ export function TodayStrip({ strip }: { strip: SheetStrip }) {
           <span className="ch-num">0 to {strip.density.teamSize}</span>
         </div>
       )}
-      {strip.free && <div className="ch-ca-strip__label">{strip.free.label}</div>}
     </div>
   );
 }

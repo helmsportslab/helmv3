@@ -14,12 +14,14 @@ import {
   tabParts,
   termWindow,
   timeRange,
+  toMinutes,
   type ChClass,
   type ChClassesPage,
   type ChTeamEvent,
   type ChTerm,
   type ChWeek,
 } from '../../data/classes-shape';
+import { meetingsLeft, type ChTripClasses } from '../../data/classes-week';
 import { useChClock } from '../../lib/use-clock';
 import { Button } from '../../ui/Button';
 import { refetchMyClassDay, useMyClassDay } from '../../lib/use-class-day';
@@ -58,7 +60,16 @@ export function ClassDetail({
   statusWrites,
   onStatusEnabled,
   returnTo,
+  trips = [],
+  minute = 0,
+  onExams,
 }: {
+  /** The stretches the team is away this term, with the classes that meet then. */
+  trips?: readonly ChTripClasses[];
+  /** Now, in minutes after midnight on the team's clock. */
+  minute?: number;
+  /** An exam was added or removed here: the page's own list reads again. */
+  onExams?: () => void;
   c: ChClass | null;
   /** All the player's classes: an exam goes to the one its name fits best. */
   classes?: readonly ChClass[];
@@ -99,6 +110,8 @@ export function ClassDetail({
     hint: 'Nothing was changed. Try again.',
     code: 'CH-12075',
   });
+  const left = c ? meetingsLeft(c, term, todayIso, minute) : null;
+  const missed = c ? trips.flatMap((t) => t.hits.filter((h) => h.c.id === c.id).map((h) => ({ t, dates: h.dates }))) : [];
   const mine2 = c ? examsOfClass(exams, c, classes) : [];
   const meets = (x: ChClass, day: string) => meetsOn(x, day, term, teamTerms);
   const mine = c && !week.error ? conflictsOf([c], week.events, week.dates, meets) : [];
@@ -150,6 +163,35 @@ export function ClassDetail({
               </Button>
             </div>
           )}
+          <div className={`ch-cl-dhero ch-cl-t-${c.tone}`}>
+              <span className="ch-cl-card__code">
+                <b>{tabParts(c).top}</b>
+                {tabParts(c).bottom}
+              </span>
+              <b className="ch-cl-dhero__n">{c.name}</b>
+              {c.instructor && <em>{c.instructor}</em>}
+            </div>
+          <dl className={'ch-cl-facts' + ' is-grid'}>
+            {(([
+                  ['Meets', daysLabel(c.days) || '—'],
+                  ['Time', timeRange(c.start, c.end, hours) ?? '—'],
+                  ['Room', c.location ?? '—'],
+                  ['Credits', c.credits != null ? String(c.credits) : '—'],
+                  ...(left?.next ? [['Meetings left', String(left.left)], ['Next', left.next === todayIso ? ((toMinutes(c.start) ?? 1440) <= minute ? 'On now' : 'Today') : longDay(left.next)]] : []),
+                ] as Array<[string, string]>)
+            ).map(([k, val]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{val}</dd>
+              </div>
+            ))}
+            {c.notes && (
+              <div className="is-wide">
+                <dt>Notes</dt>
+                <dd>{c.notes}</dd>
+              </div>
+            )}
+          </dl>
           {aware && c && (
             <ClassStatusDetail
               enabled={enabledOverride ?? c.statusEnabled !== false}
@@ -172,34 +214,6 @@ export function ClassDetail({
               onRemoveExam={setRemoving}
             />
           )}
-          <div className={`ch-cl-dhero ch-cl-t-${c.tone}`}>
-              <span className="ch-cl-card__code">
-                <b>{tabParts(c).top}</b>
-                {tabParts(c).bottom}
-              </span>
-              <b className="ch-cl-dhero__n">{c.name}</b>
-              {c.instructor && <em>{c.instructor}</em>}
-            </div>
-          <dl className={'ch-cl-facts' + ' is-grid'}>
-            {(([
-                  ['Meets', daysLabel(c.days) || '—'],
-                  ['Time', timeRange(c.start, c.end, hours) ?? '—'],
-                  ['Room', c.location ?? '—'],
-                  ['Credits', c.credits != null ? String(c.credits) : '—'],
-                ] as Array<[string, string]>)
-            ).map(([k, val]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{val}</dd>
-              </div>
-            ))}
-            {c.notes && (
-              <div className="is-wide">
-                <dt>Notes</dt>
-                <dd>{c.notes}</dd>
-              </div>
-            )}
-          </dl>
           <Tile level={3} title="This week" meta={plural(thisWeek.length, 'meeting')} flush>
             {thisWeek.length > 0 ? (
               <GroupList inset="var(--ch-tile-inset)">
@@ -221,6 +235,20 @@ export function ClassDetail({
             )}
             {week.error && <p className="ch-cl-tilefoot">Practice and travel didn’t load, so overlaps can’t be shown.</p>}
           </Tile>
+          {missed.length > 0 && (
+            <Tile level={3} title="Meets during golf" meta={plural(missed.reduce((n, m) => n + m.dates.length, 0), 'meeting')} flush>
+              <GroupList inset="var(--ch-tile-inset)">
+                {missed.map(({ t, dates }) => (
+                  <GroupRow key={t.key} className="ch-cl-wk">
+                    <span>
+                      <b>{eventLabel(t.trip)}</b>
+                      <span className="ch-num">{dates.map(longDay).join(' · ')}</span>
+                    </span>
+                  </GroupRow>
+                ))}
+              </GroupList>
+            </Tile>
+          )}
         </div>
       )}
     </Modal>
@@ -237,6 +265,7 @@ export function ClassDetail({
             void addExam.run(v).then(async (r) => {
               if (!r.success) return;
               setAdding(false);
+              onExams?.();
               await reloadExams();
               await refetchMyClassDay();
             });
@@ -247,6 +276,7 @@ export function ClassDetail({
           writes={statusWrites!}
           onClose={() => setRemoving(null)}
           onRemoved={async () => {
+            onExams?.();
             await reloadExams();
             await refetchMyClassDay();
           }}

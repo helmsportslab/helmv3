@@ -1,4 +1,5 @@
 import '../../styles/classes.css';
+import type { CSSProperties } from 'react';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { PageLoading } from '../../ui/PageLoading';
 import { Skeleton, SkelLine, SkelRows } from '../../ui/States';
@@ -17,6 +18,19 @@ function GreenBar({ line, bar, width }: { line: number; bar: number; width: numb
 function TermWaiting({ desk }: { desk: boolean }) {
   return (
     <div className={'ch-cl-term' + (desk ? ' is-desk' : '')}>
+      <div className="ch-cl-term__lead">
+        <span className="ch-cl-up">
+          <span className="ch-cl-up__k">
+            <GreenBar line={20} bar={12} width={64} />
+          </span>
+          <GreenBar line={desk ? 56 : 43} bar={34} width={desk ? 150 : 124} />
+          <span className="ch-cl-up__n">
+            <GreenBar line={28} bar={18} width={180} />
+            <GreenBar line={20} bar={12} width={120} />
+          </span>
+        </span>
+      </div>
+      <div className="ch-cl-term__main">
       <div className="ch-cl-term__top">
         <span className="ch-cl-term__wk" />
         <span className="ch-cl-term__h">
@@ -39,7 +53,35 @@ function TermWaiting({ desk }: { desk: boolean }) {
           </div>
         ))}
       </dl>
+      </div>
     </div>
+  );
+}
+
+/** The timetable in waiting: its own columns and hours, with a few blocks where classes fall. */
+function WeekWaiting() {
+  return (
+    <TileLoading title="Your week" flush className="ch-cl-week">
+      <div className="ch-cl-tt" style={{ '--n': 5, '--hrs': 10 } as CSSProperties}>
+        <div className="ch-cl-tt__rail" />
+        {[0, 1, 2, 3, 4].map((d) => (
+          <div key={d} className="ch-cl-tt__day">
+            <span className="ch-cl-tt__h">
+              <SkelLine line={16} bar={10} width={24} />
+              <SkelLine line={26} bar={16} width={18} />
+            </span>
+            <div className="ch-cl-tt__col">
+              {(d % 2 ? [1] : [2, 5.5]).map((a) => (
+                <span key={a} className="ch-cl-tt__b ch-cl-sk__blk" style={{ '--a': a, '--d': 1.25 } as CSSProperties} />
+              ))}
+            </div>
+            <span className="ch-cl-tt__f">
+              <SkelLine line={16} bar={10} width={32} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </TileLoading>
   );
 }
 
@@ -59,6 +101,9 @@ function CardWaiting() {
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} />
         ))}
+      </span>
+      <span className="ch-cl-card__l">
+        <SkelLine line={20} bar={12} width={130} />
       </span>
       <span className="ch-cl-card__f">
         <SkelLine line={20} bar={11} width={120} />
@@ -123,6 +168,17 @@ export function ClassesSkeleton() {
     >
       <div className="ch-cl-sk is-desk" data-ch-crh="on" aria-hidden="true">
         <TermWaiting desk />
+        <div className="ch-cl-dgrid is-week">
+          <WeekWaiting />
+          <div className="ch-cl-dgrid__side">
+            <TileLoading title="Today" rows={3} lead flush className="ch-cl-today" />
+            <TileLoading title="Open time" rows={2} lead flush />
+          </div>
+        </div>
+        <div className="ch-cl-dgrid is-ahead">
+          <TileLoading title="Golf during class" rows={2} lead flush />
+          <TileLoading title="Exams" rows={2} lead flush />
+        </div>
         <div className="ch-cl-dgrid">
           <Deck cards={5} />
           <div className="ch-cl-dgrid__side">
@@ -142,6 +198,7 @@ export function ClassesSkeleton() {
           </div>
           <SkelRows rows={3} lead />
         </TileLoading>
+        <WeekWaiting />
         <Deck cards={3} />
       </div>
     </PageLoading>

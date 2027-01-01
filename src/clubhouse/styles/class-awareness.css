@@ -330,14 +330,14 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--ch-green-50);
+  background: color-mix(in srgb, var(--ch-green-600) 16%, transparent);
 }
 .ch-ca-strip__now {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: var(--ch-hairline-w);
-  background: var(--ch-green-600);
+  width: 2px;
+  background: var(--ch-chart-gilt);
 }
 .ch-ca-strip__axis {
   position: relative;
@@ -372,11 +372,45 @@
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-11);
 }
-.ch-ca-strip__label {
-  margin-top: var(--ch-space-1);
-  color: var(--ch-green-600);
-  font: var(--ch-type-caption);
-  letter-spacing: var(--ch-track-11);
+
+/* The sheet's answer: when everyone is out, on the page's green, with the time in brass. */
+.ch-ca-answer {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-feature-bg);
+  color: var(--ch-on-green-plate);
+}
+.ch-ca-answer__w {
+  display: grid;
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+}
+.ch-ca-answer__w b {
+  font: var(--ch-type-display);
+  letter-spacing: var(--ch-track-28);
+  color: var(--ch-band-accent);
+}
+.ch-ca-answer dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-5);
+  margin: 0;
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+}
+.ch-ca-answer dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.ch-ca-answer dt {
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-2);
+}
+.ch-ca-answer dd {
+  margin: 0;
+  font: var(--ch-type-headline);
 }
 
 /* The Term and no-class-day sheets. */

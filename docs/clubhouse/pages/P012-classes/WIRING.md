@@ -91,6 +91,7 @@ failure toast carries Retry, which runs the whole action again (121401).
 | `screens/classes/own-changes.ts` | What this page has just saved or removed, kept over a server list read before it: a calendar write answers with the page as it was read while that write ran | — |
 | `screens/classes/sheet-focus.ts` | Where focus goes when a save is refused, when a sheet's opener has closed, and when a key goes with its own answer | — |
 | `screens/classes/ClassesCrh.tsx` | The term card, This week and its day card, Next up, the class list and Overlaps | CH-12202, CH-12207 |
+| `screens/classes/ClassesWeek.tsx`, `data/classes-week.ts` | Next up, Your week (the timetable), Golf during class, Exams, Open time and a class's meetings left; the model is pure and every figure is counted from rows the page read | CH-12207, CH-12210 |
 | `screens/classes/exams.tsx` | The player's exams: the read, the list and the remove question, in a class's sheet and in the status card | CH-12210, CH-12570, CH-12076 |
 | `screens/classes/Classes.tsx` | The live wrapper: server data and the live writes | — |
 | `screens/classes/ClassesView.tsx` | The container: header, first run, the failed-read notice, overview, deck, Delete all classes, side column, every sheet, the calendar flags and every action | CH-12201, CH-12208, CH-12209, CH-12301, CH-12203, CH-12501, CH-12503, CH-12005, CH-12006, 120407 |
@@ -152,6 +153,16 @@ Read path:  the loader, on the server, in one pass (122101); both lists are limi
             when that read fails or comes back full, no class is named as missing
 Write path: the browser client to golf_player_classes, and the server actions above, through writes.ts
 ```
+
+### DATA-CLASSES-AHEAD
+
+- `loadAhead` in `data/classes.ts` reads the team's trips, tournaments and
+  qualifiers from today to the term's last day (`golf_events`) and Team Hub's
+  own trips (`golf_travel_itineraries`, the columns Home reads). Both are under
+  the player's own policies; no new table, column or function.
+- A trip linked to an event is that event, widened to when the team leaves and
+  is back. A trip whose event the player can't see is left out.
+- If either read fails, Golf during class says so and is never "no trips".
 
 ## Held dependencies
 

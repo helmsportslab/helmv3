@@ -1,6 +1,7 @@
 'use client';
 
-import { useId } from 'react';
+import Link from 'next/link';
+import { useId, type ReactNode } from 'react';
 import { AlertTriangle, CalendarDays, ChevronRight } from 'lucide-react';
 import { formatWith } from '../../lib/dates';
 import { useChClock } from '../../lib/use-clock';
@@ -36,6 +37,7 @@ import { RefreshNotice } from '../../ui/RefreshNotice';
 import { Tile } from '../../ui/Tile';
 import { plural } from '../../lib/plural';
 import { TYPE_ICON } from '../calendar/type-icon';
+import { eventHref, type ChTermWeek, type ChTrip } from '../../data/classes-week';
 import { termFigures } from './parts';
 
 /** The hours the day bar runs, in minutes: 7 AM to 5 PM, opened to the hour that holds a class before or after them. */
@@ -75,7 +77,7 @@ export function soonItems(term: ChTerm, week: ChWeek, todayIso: string): Array<{
 }
 
 /** The view's one feature card (06 §4.2): week, weeks left, credits by class, how far through the term today is, and Soon. */
-export function TermCard({ term, classes, week, todayIso, overlaps, overlapsError, onOverlaps, desk = false }: { desk?: boolean; term: ChTerm; classes: readonly ChClass[]; week: ChWeek; todayIso: string; overlaps: number; overlapsError: boolean; onOverlaps: () => void }) {
+export function TermCard({ term, classes, week, todayIso, overlaps, overlapsError, onOverlaps, desk = false, lead, weeks }: { /** Next up, over the term. */ lead?: ReactNode; /** The term a bar a week, with what is marked on each. */ weeks?: readonly ChTermWeek[]; desk?: boolean; term: ChTerm; classes: readonly ChClass[]; week: ChWeek; todayIso: string; overlaps: number; overlapsError: boolean; onOverlaps: () => void }) {
   const mine = classes.filter((c) => inTerm(c, term));
   const fig = termFigures(mine);
   // The bar is each class's share of the credits, so it needs every class's: short of that the classes share it evenly and no total is claimed.
@@ -89,6 +91,8 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
   const pct = `${Math.max(0, Math.min(1, term.progress)) * 100}%`;
   return (
     <section className={'ch-cl-term' + (desk ? ' is-desk' : '')} aria-labelledby={headingId} data-on-green="">
+      {lead && <div className="ch-cl-term__lead">{lead}</div>}
+      <div className="ch-cl-term__main">
       <div className="ch-cl-term__top">
         {term.week != null && (
           <span className="ch-cl-term__wk" aria-hidden="true">
@@ -110,7 +114,7 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
           </button>
         )}
       </div>
-      {mine.length > 0 && (
+      {mine.length > 0 && (credited || !weeks || !desk) && (
         <div className="ch-cl-term__credits">
           {!desk && (
             <span className="ch-cl-term__cl">
@@ -118,17 +122,23 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
               {credited && <b className="ch-num">{plural(fig.credits, 'credit')}</b>}
             </span>
           )}
+          {(credited || !weeks) && (
           <span className="ch-cl-term__bar" aria-hidden="true">
             {mine.map((c) => (
               <i key={c.id} className={`ch-cl-t-${c.tone}`} style={{ flexGrow: credited ? (c.credits ?? 0) : 1 }} />
             ))}
           </span>
+          )}
         </div>
       )}
-      <span className="ch-cl-term__line" aria-hidden="true">
-        <i className="ch-cl-term__fill" style={{ width: pct }} />
-        <i className="ch-cl-term__now" style={{ left: pct }} />
-      </span>
+      {weeks ? (
+        <TermWeeks weeks={weeks} pct={pct} />
+      ) : (
+        <span className="ch-cl-term__line" aria-hidden="true">
+          <i className="ch-cl-term__fill" style={{ width: pct }} />
+          <i className="ch-cl-term__now" style={{ left: pct }} />
+        </span>
+      )}
       <dl className="ch-cl-term__soon">
         {soonItems(term, week, todayIso).map((s) => (
           <div key={`${s.when}${s.what}`}>
@@ -137,7 +147,45 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
           </div>
         ))}
       </dl>
+      </div>
     </section>
+  );
+}
+
+/** The term, a bar a week: gone ones filled, no-class weeks hollow, and a mark over each week with a trip or an exam. The key names only the marks that are there. */
+function TermWeeks({ weeks, pct }: { weeks: readonly ChTermWeek[]; pct: string }) {
+  const list = (pick: (w: ChTermWeek) => boolean) => weeks.filter(pick).map((w) => w.n);
+  const keys = [
+    { k: 'is-trip', name: 'Trip', on: list((w) => w.trip) },
+    { k: 'is-exam', name: 'Exam', on: list((w) => w.exam) },
+    { k: 'is-off', name: 'No classes', on: list((w) => w.off) },
+  ].filter((x) => x.on.length > 0);
+  return (
+    <div className="ch-cl-weeks">
+      <span className="ch-cl-weeks__bar" aria-hidden="true">
+        {weeks.map((w) => (
+          <i key={w.n} className={`is-${w.state}${w.off ? ' is-off' : ''}`}>
+            {w.trip && <em className="is-trip" />}
+            {w.exam && <em className="is-exam" />}
+          </i>
+        ))}
+        <i className="ch-cl-term__now" style={{ left: pct }} />
+      </span>
+      {keys.length > 0 && (
+        <ul className="ch-cl-weeks__key">
+          {keys.map((x) => (
+            <li key={x.k}>
+              <em className={x.k} aria-hidden="true" />
+              {x.name}
+              <span className="ch-sr-only">
+                {' '}
+                in {x.on.length === 1 ? 'week' : 'weeks'} {x.on.join(', ')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -171,7 +219,7 @@ function RowTime({ start, end, words }: { start?: string | null; end?: string | 
   );
 }
 
-function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?: (c: ChClass) => void }) {
+function ClassRow({ c, sub, on, onOpen }: { /** Against now, on today's rows. */ on?: 'over' | 'now'; c: ChClass; sub: string | null; onOpen?: (c: ChClass) => void }) {
   const body = (
     <>
       <RowTime start={c.start} end={c.end} />
@@ -182,10 +230,15 @@ function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?:
           {sub && <span>{sub}</span>}
         </span>
       </span>
+      {on === 'now' && (
+        <span className="ch-cl-tr__now">
+          <span className="ch-sr-only">, on </span>Now
+        </span>
+      )}
     </>
   );
   return (
-    <GroupRow twoLine className="ch-cl-tr">
+    <GroupRow twoLine className={'ch-cl-tr' + (on === 'over' ? ' is-over' : '')}>
       {onOpen ? (
         <button data-ctl="CTL-P012-020" type="button" className="ch-cl-tr__btn" data-ch-class-row="" onClick={() => onOpen(c)}>
           {body}
@@ -203,7 +256,7 @@ function EventRow({ e, date }: { e: ChTeamEvent; date: string }) {
   const allDay = !!w && w[0] === 0 && w[1] === 1440;
   return (
     <GroupRow twoLine className="ch-cl-tr">
-      <span className="ch-cl-tr__btn">
+      <Link data-ctl="CTL-P012-084" href={'href' in e ? (e as ChTrip).href : eventHref(e)} className="ch-cl-tr__btn">
         {/* A trip that carries on past midnight has no end today, so none is given. */}
         <RowTime words={allDay ? 'All day' : undefined} start={w ? hhmm(w[0]) : null} end={w && w[1] < 1440 ? hhmm(w[1]) : null} />
         <span className="ch-cl-tr__what">
@@ -213,7 +266,8 @@ function EventRow({ e, date }: { e: ChTeamEvent; date: string }) {
             {e.where && <span>{e.where}</span>}
           </span>
         </span>
-      </span>
+        <Icon icon={ChevronRight} size={16} />
+      </Link>
     </GroupRow>
   );
 }
@@ -226,7 +280,7 @@ const ribbonBox = (hours: { from: number; to: number }, from: number, to: number
 };
 
 /** A class day at a glance (06 §4.3), 7 AM to 5 PM or as far as its classes run: classes in their tone, team events in green. An event past the ends clamps to them. */
-function DayRibbon({ iso, classes, events }: { iso: string; classes: readonly ChClass[]; events: readonly ChTeamEvent[] }) {
+function DayRibbon({ iso, classes, events, minute }: { /** Now, on today's own bar. */ minute?: number | null; iso: string; classes: readonly ChClass[]; events: readonly ChTeamEvent[] }) {
   const longName = DAY_LONG[dayToken(iso)];
   const range = ribbonHours(classes);
   // Two labels between the ends, on the hour: 10 and 1 PM on the ordinary day.
@@ -243,6 +297,7 @@ function DayRibbon({ iso, classes, events }: { iso: string; classes: readonly Ch
           const w = eventWindowOn(e, iso);
           return w ? <i key={e.id} className={'is-team' + (w[1] <= range.from || w[0] >= range.to ? ' is-out' : '')} style={ribbonBox(range, w[0], w[1])} /> : null;
         })}
+        {minute != null && minute > range.from && minute < range.to && <b className="ch-cl-ribbon__now" style={{ left: ribbonBox(range, minute, minute).left }} />}
       </div>
       <span className="ch-cl-ribbon__axis ch-num" aria-hidden="true">
         <span>{hourWords(range.from)}</span>
@@ -256,6 +311,13 @@ function DayRibbon({ iso, classes, events }: { iso: string; classes: readonly Ch
     </div>
   );
 }
+
+/** Where a class of today stands against now. */
+const whenOf = (c: ChClass, minute: number): 'over' | 'now' | undefined => {
+  const from = toMinutes(c.start);
+  const to = toMinutes(c.end);
+  return from == null || to == null || minute < from ? undefined : minute < to ? 'now' : 'over';
+};
 
 const dayWords = (iso: string) => `${DAY_LONG[dayToken(iso)]}, ${shortDay(iso)}`;
 
@@ -282,7 +344,7 @@ function nextClassDay(classes: readonly ChClass[], term: ChTerm, todayIso: strin
  * Today (06 §4.3): today's classes and the team's events today, over the day's strip. On a day with no class it says why when the term or
  * a break is the reason, keeps today's events, and gives the next class day its own heading (RD-024 I-20).
  */
-export function TodayCard({ classes, term, todayIso, week, covered = false, onOpen }: { classes: readonly ChClass[]; term: ChTerm; todayIso: string; week: ChWeek; /** The page's own notice carries the Try again. */ covered?: boolean; onOpen: (c: ChClass) => void }) {
+export function TodayCard({ classes, term, todayIso, week, covered = false, minute = null, onOpen }: { classes: readonly ChClass[]; term: ChTerm; todayIso: string; week: ChWeek; /** The page's own notice carries the Try again. */ covered?: boolean; /** Now on the team's clock, for the mark on the bar and the row that is on. */ minute?: number | null; onOpen: (c: ChClass) => void }) {
   const hours = useChClock();
   const today = meetingsOn(classes, term, todayIso);
   const next = today.length ? null : nextClassDay(classes, term, todayIso);
@@ -295,7 +357,7 @@ export function TodayCard({ classes, term, todayIso, week, covered = false, onOp
     (list.length > 0 || team.length > 0) && (
       <GroupList inset="var(--ch-tile-inset)">
         {list.map((c) => (
-          <ClassRow key={c.id} c={c} sub={c.location} onOpen={onOpen} />
+          <ClassRow key={c.id} c={c} sub={c.location} onOpen={onOpen} on={iso === todayIso && minute != null ? whenOf(c, minute) : undefined} />
         ))}
         {team.map((e) => <EventRow key={e.id} e={e} date={iso} />)}
       </GroupList>
@@ -313,7 +375,7 @@ export function TodayCard({ classes, term, todayIso, week, covered = false, onOp
               {first.start ? `, first at ${timeLabel(first.start, hours)}` : ''}
             </span>
           </div>
-          <DayRibbon iso={todayIso} classes={today} events={events} />
+          <DayRibbon iso={todayIso} classes={today} events={events} minute={minute} />
         </div>
       ) : (
         <div className="ch-cl-today2" data-ch-code="CH-12308">

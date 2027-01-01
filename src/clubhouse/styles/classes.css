@@ -886,13 +886,16 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 }
 /* The term card: the view's one feature card, flat on the frame's green. */
 [data-ch-crh='on'] .ch-cl-term {
-  display: grid;
-  gap: 16px;
-  padding: 16px;
+  padding: var(--ch-space-4);
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
   box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-on-green-plate);
+}
+[data-ch-crh='on'] .ch-cl-term__main {
+  display: grid;
+  gap: var(--ch-space-4);
+  min-width: 0;
 }
 [data-ch-crh='on'] .ch-cl-term__top {
   display: flex;
@@ -1383,12 +1386,21 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font: var(--ch-type-footnote);
 }
 [data-ch-crh='on'] .ch-cl-term.is-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--ch-space-5);
+}
+/* Next up takes the left, the term the right, with a hairline between. */
+[data-ch-crh='on'] .ch-cl-term.is-desk:has(> .ch-cl-term__lead) {
+  grid-template-columns: minmax(280px, 5fr) minmax(0, 8fr);
+  gap: var(--ch-space-5);
+}
+[data-ch-crh='on'] .ch-cl-term.is-desk .ch-cl-term__main {
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'wk head over' 'wk bar over' 'wk line over' 'soon soon soon';
+  grid-template-areas: 'wk head over' 'wk bar bar' 'wk line line' 'soon soon soon';
   align-items: center;
   /* The space between columns belongs to the week tile and the overlap button, so a term with neither has no gap at its sides. */
   gap: 12px 0;
-  padding: 20px;
 }
 .ch-cl-term.is-desk .ch-cl-term__top {
   display: contents;
@@ -1529,6 +1541,8 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   min-width: 0;
 }
 [data-ch-crh='on'] .ch-cl-term__soon dd {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   margin: 4px 0 0;
   font: var(--ch-type-callout);
   letter-spacing: var(--ch-track-15);
@@ -1739,12 +1753,9 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   font-weight: var(--ch-fw-600);
 }
 .ch-cl {
-  --ch-cl-ring-today: var(--ch-green-600);
+  --ch-cl-ring-today: var(--ch-chart-gilt);
 }
-html[data-fw-theme='dark'] .ch-cl {
-  --ch-cl-ring-today: var(--ch-hero-mint-strong);
-}
-/* Desktop: three binders to a row. Each binder takes its four rows from the deck, so the week strips and the room
+/* Desktop: three binders to a row. Each binder takes its five rows from the deck, so the week strips and the room
    lines sit on one line across a row whatever the names and flags do. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-cl-deck {
@@ -1753,7 +1764,7 @@ html[data-fw-theme='dark'] .ch-cl {
   }
   .ch-cl-card {
     padding: var(--ch-space-5);
-    grid-row: span 4;
+    grid-row: span 5;
     grid-template-rows: subgrid;
   }
   .ch-cl-card__f {
@@ -1776,6 +1787,886 @@ html[data-fw-theme='dark'] .ch-cl {
     .ch-cl-deck {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+}
+/* ── More detail (1 Jan 2027): next up, the timetable, golf during class, exams, open time ─────────────────
+   Brass says one thing on this page: time. The next time, this week of the term, and now. */
+.ch-cl {
+  --ch-cl-brass: var(--ch-band-accent);
+  --ch-cl-brass-ink: var(--ch-on-brass-ink);
+}
+
+/* Next up, on the green. */
+.ch-cl-term__lead {
+  min-width: 0;
+}
+.ch-cl-term:not(.is-desk) > .ch-cl-term__lead {
+  margin-bottom: var(--ch-space-4);
+  padding-bottom: var(--ch-space-2);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+}
+.ch-cl-term.is-desk > .ch-cl-term__lead {
+  display: grid;
+  padding-right: var(--ch-space-5);
+  border-right: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+}
+.ch-cl-up {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  align-content: start;
+  align-items: baseline;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  width: 100%;
+  padding: 0 0 var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-on-green-plate);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--ch-dur-release) var(--ch-ease-ios);
+}
+.ch-cl-up[data-ch-pressed] {
+  transform: scale(0.98);
+  transition-duration: var(--ch-dur-press);
+}
+.ch-cl-up:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: var(--ch-space-1);
+}
+.ch-cl-up__k {
+  grid-column: 1 / 3;
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+}
+.ch-cl-up__t {
+  font: var(--ch-type-figure-lead);
+  letter-spacing: var(--ch-track-34);
+  color: var(--ch-cl-brass);
+  white-space: nowrap;
+}
+.ch-cl-up__t em {
+  font: var(--ch-type-headline);
+  font-style: normal;
+  letter-spacing: 0;
+}
+.ch-cl-up__in {
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-plate);
+}
+.ch-cl-up__go {
+  align-self: center;
+  justify-self: end;
+  color: var(--ch-on-green-3);
+}
+/* What follows it: a time and a name, each its own way in. */
+.ch-cl-then {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-self: end;
+  margin: var(--ch-space-2) 0 0;
+  padding: var(--ch-space-2) 0 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+  list-style: none;
+}
+.ch-cl-then li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.ch-cl-then__r {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  align-content: center;
+  gap: 0 var(--ch-space-3);
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-cl-then__r > span {
+  color: var(--ch-cl-brass);
+}
+.ch-cl-then__r em {
+  font-style: normal;
+  color: var(--ch-on-green-2);
+}
+.ch-cl-then__r b {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-on-green-plate);
+}
+.ch-cl-then__r:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+}
+.ch-cl-up__n {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+}
+.ch-cl-up__n > b {
+  overflow-wrap: anywhere;
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-22);
+}
+.ch-cl-up__n > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-3);
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+}
+.ch-cl-up__w {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-cl-up__w svg {
+  flex: none;
+}
+
+/* The term, a bar a week. */
+.ch-cl-weeks {
+  display: grid;
+  gap: var(--ch-space-2);
+  padding-top: var(--ch-space-3);
+}
+.ch-cl-term.is-desk .ch-cl-weeks {
+  grid-area: line;
+}
+.ch-cl-weeks__bar {
+  position: relative;
+  display: flex;
+  gap: var(--ch-space-0_5);
+}
+.ch-cl-weeks__bar > i:not(.ch-cl-term__now) {
+  position: relative;
+  flex: 1 1 0;
+  height: 10px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-on-green-wash-16);
+}
+.ch-cl-weeks__bar > i.is-past {
+  background: var(--ch-hero-mint-strong);
+}
+.ch-cl-weeks__bar > i.is-now {
+  background: var(--ch-cl-brass);
+}
+.ch-cl-weeks__bar > i.is-off {
+  background: none;
+  border: 1.5px solid var(--ch-on-green-mark);
+}
+.ch-cl-weeks__bar > i > em {
+  position: absolute;
+  bottom: calc(100% + var(--ch-space-1));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ch-cl-weeks__bar > i > em + em {
+  bottom: calc(100% + var(--ch-space-3));
+}
+.ch-cl-weeks :is(em.is-trip, em.is-exam, em.is-off) {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+}
+.ch-cl-weeks em.is-trip {
+  border-radius: 50%;
+  background: var(--ch-hero-mint);
+}
+/* A diamond beside a dot: the two marks differ in shape, not only in color. */
+.ch-cl-weeks em.is-exam {
+  background: var(--ch-on-green-plate);
+  rotate: 45deg;
+}
+.ch-cl-weeks em.is-off {
+  width: 14px;
+  border-radius: var(--ch-radius-full);
+  border: 1.5px solid var(--ch-on-green-mark);
+}
+.ch-cl-weeks__bar > .ch-cl-term__now {
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 3px solid var(--ch-cl-brass);
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+.ch-cl-weeks__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-2);
+}
+.ch-cl-weeks__key li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+
+/* Your week. One hour is one `--h`; every block sits at its own minute. */
+.ch-cl-tt {
+  --h: calc(48 * var(--ch-type-k));
+  display: grid;
+  grid-template: calc(52 * var(--ch-type-k)) minmax(0, 1fr) auto / calc(40 * var(--ch-type-k)) repeat(var(--n), minmax(calc(42 * var(--ch-type-k)), 1fr));
+  /* Large text on a narrow phone: the days keep their width and the card scrolls sideways under its hours. */
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 var(--ch-tile-inset) 0 var(--ch-space-3);
+  container-type: inline-size;
+}
+.ch-cl-tt.has-all {
+  grid-template-rows: calc(52 * var(--ch-type-k)) calc(32 * var(--ch-type-k)) minmax(0, 1fr) auto;
+}
+.ch-cl-tt > * {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+.ch-cl-tt > .ch-cl-tt__rail {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--ch-card-bg);
+}
+.ch-cl-tt__hrs {
+  position: relative;
+  grid-row: -3 / -2;
+}
+.ch-cl-tt__hrs > * {
+  position: absolute;
+  top: calc(var(--a) / var(--hrs) * 100%);
+  right: var(--ch-space-2);
+  font: var(--ch-type-11);
+  white-space: nowrap;
+  color: var(--ch-text-tertiary);
+  transform: translateY(-50%);
+}
+.ch-cl-tt__hrs > .ch-cl-tt__pill {
+  right: 0;
+  z-index: 2;
+  padding: var(--ch-space-0_5) var(--ch-space-1);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-cl-brass);
+  font: var(--ch-type-12-strong);
+  color: var(--ch-cl-brass-ink);
+}
+.ch-cl-tt__h {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  font: var(--ch-type-12);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-tt__h b {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-cl-tt__day.is-today .ch-cl-tt__h b {
+  background: var(--ch-cl-brass);
+  color: var(--ch-cl-brass-ink);
+}
+.ch-cl-tt__day.is-past .ch-cl-tt__h b {
+  color: var(--ch-text-secondary);
+}
+.ch-cl-tt__all {
+  display: grid;
+  align-content: start;
+  padding-inline: 1px;
+}
+.ch-cl-tt__trip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  height: 26px;
+  min-width: 0;
+  padding-inline: var(--ch-space-1);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-cl-team-mark);
+  color: var(--ch-card-bg);
+  font: var(--ch-type-12-medium);
+  text-decoration: none;
+}
+.ch-cl-tt__trip::after {
+  position: absolute;
+  inset: -10px 0 -8px;
+  content: '';
+}
+.ch-cl-tt__trip + .ch-cl-tt__trip {
+  display: none;
+}
+.ch-cl-tt__trip svg {
+  flex: none;
+}
+.ch-cl-tt__trip span:not(.ch-sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-cl-tt__col {
+  position: relative;
+  min-height: calc(var(--hrs) * var(--h));
+  border-left: var(--ch-hairline-w) solid var(--ch-separator);
+  background: repeating-linear-gradient(to bottom, var(--ch-separator) 0 var(--ch-hairline-w), transparent var(--ch-hairline-w) calc(100% / var(--hrs)));
+}
+.ch-cl-tt__day.is-today .ch-cl-tt__col {
+  background-color: color-mix(in srgb, var(--ch-cl-brass) 9%, transparent);
+}
+.ch-cl-tt__b {
+  position: absolute;
+  top: calc(var(--a) / var(--hrs) * 100% + 1px);
+  right: 2px;
+  left: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: calc(var(--d) / var(--hrs) * 100% - 2px);
+  min-height: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: var(--ch-space-0_5) var(--ch-space-1);
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-12);
+  text-align: start;
+  text-decoration: none;
+  transition: transform var(--ch-dur-release) var(--ch-ease-ios);
+}
+.ch-cl-tt__b > * {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-cl-tt__b b {
+  font: var(--ch-type-12-strong);
+  font-variation-settings: var(--ch-wdth-dense);
+}
+.ch-cl-tt__b b i {
+  display: block;
+  font-style: normal;
+}
+.ch-cl-tt__b.is-class[data-size='m'] .ch-cl-tt__w {
+  display: none;
+}
+.ch-cl-tt__b[data-ch-pressed] {
+  transform: scale(0.96);
+  transition-duration: var(--ch-dur-press);
+}
+.ch-cl-tt__b:focus-visible,
+.ch-cl-tt__trip:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 1px;
+}
+.ch-cl-tt__b.is-team {
+  background: var(--ch-cl-team-mark);
+  color: var(--ch-card-bg);
+}
+.ch-cl-tt__b.is-team b {
+  white-space: normal;
+}
+/* The last line gives way, never cut through. */
+.ch-cl-tt__b.is-team b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+/* A class lies over its start, so its name reads from the foot. */
+.ch-cl-tt__b.is-team[data-under] {
+  justify-content: flex-end;
+}
+.ch-cl-tt__b.is-team:is([data-under], [data-size='s']) b {
+  -webkit-line-clamp: 1;
+}
+.ch-cl-tt__b.is-team[data-size='m'] b {
+  -webkit-line-clamp: 2;
+}
+.ch-cl-tt__b.is-team:is([data-size='s'], [data-size='m']) b ~ .ch-num {
+  display: none;
+}
+.ch-cl-tt__b.is-class {
+  z-index: 1;
+  right: auto;
+  left: calc(2px + (100% - 4px) / var(--ls) * var(--l));
+  width: calc((100% - 4px) / var(--ls));
+  background: var(--ch-cl-t);
+  border: 1px solid var(--ch-cl-tf);
+  color: var(--ch-cl-tf);
+  cursor: pointer;
+}
+/* Over a team event: pulled in from the event's edge, so the green shows round it, and ringed in amber as its card is. */
+.ch-cl-tt__b.is-class.is-clash {
+  left: calc(6px + (100% - 12px) / var(--ls) * var(--l));
+  width: calc((100% - 12px) / var(--ls));
+  border: 2px solid var(--ch-warn-icon);
+}
+.ch-cl-tt__b.is-exam {
+  z-index: 1;
+  background: var(--ch-card-bg);
+  border: 2px solid var(--ch-text-primary);
+}
+/* The class that is on wears the brass of now, so the line can pass behind its words. */
+.ch-cl-tt__b.is-class[data-on] {
+  border: 2px solid var(--ch-chart-gilt);
+}
+.ch-cl-tt__hrs > [data-near] {
+  visibility: hidden;
+}
+.ch-cl-tt__n {
+  display: none;
+}
+/* Brass is time and amber is a clash: the sign keeps the two rings apart. */
+.ch-cl-tt__b > .ch-cl-tt__warn {
+  position: absolute;
+  right: var(--ch-space-0_5);
+  bottom: var(--ch-space-0_5);
+  color: var(--ch-warn-icon);
+}
+.ch-cl-tt__b.is-class[data-size='s'] {
+  padding-block: 2px;
+}
+.ch-cl-tt__b.is-class[data-size='s'] .ch-cl-tt__w {
+  display: none;
+}
+.ch-cl-tt__now {
+  position: absolute;
+  top: calc(var(--a) / var(--hrs) * 100%);
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 1.5px;
+  background: color-mix(in srgb, var(--ch-chart-gilt) 45%, transparent);
+  pointer-events: none;
+}
+.ch-cl-tt__now.is-here {
+  height: 2px;
+  background: var(--ch-chart-gilt);
+}
+.ch-cl-tt__now.is-here::before {
+  position: absolute;
+  top: -4px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ch-cl-brass);
+  border: 2px solid var(--ch-card-bg);
+  content: '';
+}
+.ch-cl-tt__f {
+  padding: var(--ch-space-3) 0 var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  font: var(--ch-type-12-strong);
+  font-variation-settings: var(--ch-wdth-dense);
+  text-align: center;
+  color: var(--ch-text-primary);
+}
+.ch-cl-tt__f > span:not(.ch-sr-only) {
+  display: block;
+}
+.ch-cl-tt__free {
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+@container chcl (min-width: 761px) {
+  .ch-cl-tt {
+    --h: calc(52 * var(--ch-type-k));
+    grid-template-columns: calc(48 * var(--ch-type-k)) repeat(var(--n), minmax(0, 1fr));
+  }
+  .ch-cl-tt__b {
+    right: 3px;
+    left: 3px;
+    padding: var(--ch-space-1) var(--ch-space-2);
+  }
+  .ch-cl-tt__n {
+    display: block;
+  }
+  .ch-cl-tt__b b i,
+  .ch-cl-tt__f > span:not(.ch-sr-only) {
+    display: inline;
+  }
+  .ch-cl-tt__b.is-class[data-size='m'] .ch-cl-tt__n {
+    display: none;
+  }
+  .ch-cl-tt__b[data-size='m'] > .ch-num.ch-num {
+    display: block;
+  }
+  .ch-cl-tt__b.is-class[data-size='m'] {
+    padding-block: var(--ch-space-0_5);
+  }
+}
+
+/* Today: now on the bar, and the class that is on. */
+[data-ch-crh='on'] .ch-cl-ribbon .ch-cl-ribbon__now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-cl-brass);
+  outline: 1.5px solid var(--ch-cl-brass-ink);
+  transform: translateX(-50%);
+}
+.ch-cl-tr__now {
+  flex: none;
+  align-self: center;
+  padding: var(--ch-space-0_5) var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-cl-brass);
+  font: var(--ch-type-12-strong);
+  color: var(--ch-cl-brass-ink);
+}
+@container chcl (max-width: 330px) {
+  .ch-cl-tr__now ~ svg {
+    display: none;
+  }
+}
+.ch-cl-tr.is-over b {
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-secondary);
+}
+
+/* The rows of the cards of what is ahead. */
+.ch-cl-wr {
+  padding: 0;
+}
+.ch-cl-wr__btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: var(--ch-space-3) var(--ch-tile-inset);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+.ch-cl-wr__btn:is(a, button) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ch-cl-wr__btn:is(a, button):hover,
+  .ch-cl-ol__r:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-cl-wr__btn:focus-visible,
+.ch-cl-ol__r:focus-visible,
+.ch-cl-more:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-md);
+}
+.ch-cl-wr__btn:has(> svg) {
+  position: relative;
+  padding-right: calc(var(--ch-tile-inset) + var(--ch-space-6));
+}
+.ch-cl-wr__btn > svg {
+  position: absolute;
+  top: calc(50% - 8px);
+  right: var(--ch-tile-inset);
+  color: var(--ch-text-tertiary);
+}
+.ch-cl-wr__b {
+  display: grid;
+  flex: 1 1 9em;
+  justify-items: start;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+}
+.ch-cl-wr__b > b {
+  overflow-wrap: anywhere;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+}
+.ch-cl-wr__b > span {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-wr__b > .ch-cl-chip.is-warn {
+  margin-top: var(--ch-space-1);
+  color: var(--ch-warn-ink);
+}
+.ch-cl-plate {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-content: center;
+  width: calc(44 * var(--ch-type-k-read));
+  min-height: calc(46 * var(--ch-type-k-read));
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-well-bg-flat);
+  border: var(--ch-hairline-w) solid var(--ch-cl-brass);
+}
+.ch-cl-plate em {
+  font: var(--ch-type-caption);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-cl-plate b {
+  font: var(--ch-type-headline);
+}
+.ch-cl-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1);
+  margin-top: var(--ch-space-1);
+}
+.ch-cl-hit {
+  padding: var(--ch-space-0_5) var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-cl-t);
+  color: var(--ch-cl-tf);
+}
+.ch-cl-hit b {
+  font-weight: var(--ch-fw-600);
+}
+.ch-cl-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--ch-tile-inset);
+  border: 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  background: none;
+  font: var(--ch-type-callout);
+  color: var(--ch-green-700);
+  cursor: pointer;
+}
+.ch-cl-more + .ch-cl-tilefoot {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-cl-count {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: calc(44 * var(--ch-type-k-read));
+}
+.ch-cl-count b {
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-22);
+}
+.ch-cl-count b:only-child {
+  font: var(--ch-type-callout);
+}
+.ch-cl-count em {
+  font: var(--ch-type-caption);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-cl-exnone {
+  display: grid;
+  gap: var(--ch-space-2);
+  padding: 0 var(--ch-tile-inset) var(--ch-tile-inset);
+}
+:is(.ch-cl-week, .ch-cl-exams, .ch-cl-trips) > .ch-tile__body {
+  display: flex;
+  flex-direction: column;
+}
+.ch-cl-week .ch-cl-tt {
+  flex: 1 0 auto;
+}
+.ch-group + .ch-cl-exnone {
+  padding-top: var(--ch-space-3);
+  margin-top: auto;
+}
+.ch-cl-exnone p {
+  margin: 0;
+  font: var(--ch-type-body);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-exnone ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cl-pick {
+  min-height: 44px;
+  padding: 0 var(--ch-space-4);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-cl-t);
+  border: 1px solid var(--ch-cl-tf);
+  font: var(--ch-type-callout);
+  color: var(--ch-cl-tf);
+  cursor: pointer;
+  transition: transform var(--ch-dur-release) var(--ch-ease-ios);
+}
+.ch-cl-pick[data-ch-pressed] {
+  transform: scale(0.96);
+  transition-duration: var(--ch-dur-press);
+}
+.ch-cl-pick:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* Open time: a day a row, the busy hours quiet and the longest gap in green. */
+.ch-cl-ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cl-ol__r {
+  display: grid;
+  grid-template-columns: calc(44 * var(--ch-type-k-read)) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--ch-space-3);
+  min-height: 52px;
+  padding: var(--ch-space-2) var(--ch-tile-inset);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-cl-ol__d {
+  grid-row: span 2;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+}
+.ch-cl-ol__bar {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-well-bg-flat);
+  border: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-cl-ol__bar > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.ch-cl-ol__bar > i {
+  background: var(--ch-ink-400);
+}
+.ch-cl-ol__bar > b {
+  background: var(--ch-cl-team-mark);
+}
+.ch-cl-ol__t {
+  grid-column: 2;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-ol__t b {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+
+/* What is left of a class, on its card. */
+.ch-cl-card__l:empty {
+  display: none;
+}
+.ch-cl-card__left {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-card__left > b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-cl-card__left > span {
+  display: block;
+}
+
+/* The timetable is as tall as the day beside it: its hours stretch rather than leave a hole. */
+.ch-cl-dgrid.is-week {
+  align-items: stretch;
+}
+.ch-cl-dgrid.is-week > .ch-cl-dgrid__side {
+  align-self: start;
+}
+/* Golf during class beside the exams, as tall as each other. In a wide card the classes sit beside the trip, not under it. */
+.ch-cl-dgrid.is-ahead {
+  align-items: stretch;
+}
+.ch-cl-trips .ch-group {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-cl-trips {
+  container: chcltrips / inline-size;
+}
+@container chcltrips (min-width: 560px) {
+  .ch-cl-trips .ch-cl-wr__btn {
+    align-items: center;
+  }
+  .ch-cl-trips .ch-cl-wr__b {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--ch-space-4);
+  }
+  .ch-cl-trips .ch-cl-wr__b > :last-child {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-cl-card__l:empty {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.ch-cl-up, .ch-cl-tt__b, .ch-cl-pick),
+  :is(.ch-cl-up, .ch-cl-tt__b, .ch-cl-pick)[data-ch-pressed] {
+    transform: none;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .ch-cl-tt__b,
+  .ch-cl-plate,
+  .ch-cl-weeks__bar > i,
+  .ch-cl-pick {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .ch-cl-ol__bar > b,
+  .ch-cl-tt__now.is-here {
+    background: Highlight;
+    forced-color-adjust: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1816,6 +2707,9 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
 }
 .ch-cl-sk .ch-cl-card {
   pointer-events: none;
+}
+.ch-cl-sk__blk {
+  background: var(--ch-well-bg-flat);
 }
 .ch-cl-sk .ch-cl-term i.ch-cl-sk__bar {
   display: block;

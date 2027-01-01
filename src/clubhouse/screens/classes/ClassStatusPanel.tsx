@@ -42,7 +42,10 @@ export function ClassStatusPanel({
   onResync,
   onFix,
   termLabel,
+  onExams,
 }: {
+  /** An exam was removed here: the page's own list reads again. */
+  onExams?: () => void;
   classes: ReadonlyArray<{ id: string; code: string; name: string }>;
   writes: ChClassStatusWrites;
   /** The classes with no term now carry this one. */
@@ -288,6 +291,7 @@ export function ClassStatusPanel({
         writes={writes}
         onClose={() => setRemoving(null)}
         onRemoved={async () => {
+          onExams?.();
           await reloadExams();
           await refetchMyClassDay();
         }}
