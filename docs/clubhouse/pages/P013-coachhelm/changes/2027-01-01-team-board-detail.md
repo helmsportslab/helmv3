@@ -33,3 +33,24 @@ database change.
   back to where the coach was.
 - The panel used to be a name and a link (7 Nov cut). It answers now; the file's
   own sections stay in the file.
+
+## Second pass: the top card's brass in the cards under it (1 Jan)
+
+Same data, controls and links. No new read, action or database change.
+
+| What | Source |
+| --- | --- |
+| Each card's head has a brass seat; the chosen part and the roster have a brass rim and rule | |
+| A spot's three figures stand on one brass plate; the team's own figure is in the bars' key | `players.list[].legs`, `stations` |
+| A read on a spot draws the player, their teammates and Tour on one line | `gapOf` over the read's `compare`, as its own sheet does |
+| The roster's plate: behind Tour, weakest, strongest, and the part most players lose most in (not said on a tie) | `players.list[].total`, `.worst` |
+| A player's row says how much their weakest part costs, and its first read wears its part's glyph | `.legs`, `reads.needs[0]` |
+
+- A spot's reads in one unit share one ruler, set by every open read there, so
+  the lines can be compared and "Show all" moves none of them.
+- The read line says "Teammates", because that figure leaves the player out. The
+  bars say "Team", which is everyone.
+- Shared patterns close the card at full width, two to a row on a desk. With two
+  reads or fewer a desk puts "Which way it's moving" and the patterns beside the
+  bars, so neither half is left empty. A phone keeps one order for every spot.
+- At 320 and at the largest text a roster row's bars take the line under the name.

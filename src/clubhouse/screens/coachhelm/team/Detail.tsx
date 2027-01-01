@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, TrendingDown, TrendingUp } from 'lucide-react';
+import { Activity, Check, TrendingDown, TrendingUp } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react';
 import { STATIONS, type ChStation, type ChTeamBoardData, type ChTeamPart, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import type { ChBriefGoalPlayer, ChCoachBrief } from '../../../data/coachhelm-coach-brief-shape';
@@ -10,10 +10,9 @@ import { COACH_MONDAY_BRIEF_HREF } from '../../../data/coachhelm-views-shape';
 import { formatSigned } from '../../../lib/format';
 import { chipNames } from '../../../lib/names';
 import { plural } from '../../../lib/plural';
-import { GolfGlyph, type GolfGlyphName } from '../../../ui/golf-glyphs';
 import { Icon } from '../../../ui/Icon';
 import { BrassSeat, StatFigure } from '../../../ui/Brass';
-import { STATION_NAME, STATION_SHORT } from './hole-geometry';
+import { STATION_GLYPH, STATION_NAME, STATION_SHORT } from './hole-geometry';
 import { Chevron, ReadRow, readTitle } from './parts';
 import { barScale, spotScales, zeroAt } from './spot-scale';
 
@@ -38,17 +37,6 @@ export function useLanded<T>(part: Promise<ChTeamPart<T>> | ChTeamPart<T> | unde
     };
   }, [part]);
   return landed;
-}
-
-const GLYPH: Record<ChStation, GolfGlyphName> = { tee: 'tee', approach: 'target', short_game: 'chip', putting: 'putt' };
-
-/** The shared brass seat (ui/Brass) for the green card, holding a golf glyph, which BrassSeat's own icon can't. Decorative: the words beside it name the part. */
-function GlyphSeat({ station }: { station: ChStation }) {
-  return (
-    <span className="ch-br-seat ch-br-seat--green ch-br-seat--md" aria-hidden="true">
-      <GolfGlyph name={GLYPH[station]} size={18} />
-    </span>
-  );
 }
 
 /** Players with a figure at a part of the game, furthest behind Tour first. */
@@ -77,7 +65,7 @@ export function LeakLine({ station, team, players, onPlayer }: { station: ChStat
   const first = at.find((x) => !x.player.early && isBehind(x.strokes)) ?? at.find((x) => isBehind(x.strokes));
   return (
     <div className="leak" data-ch-team-leak={station}>
-      <GlyphSeat station={station} />
+      <BrassSeat icon={STATION_GLYPH[station]} tone="green" />
       <p>
         <b>{STATION_NAME[station]} costs the most</b>
         <span className="ch-num">
@@ -111,6 +99,27 @@ export function SpotFigures({ players, station }: { players: readonly ChTeamPlay
   );
 }
 
+/** The roster's own figures, as a spot has its three: the whole game against Tour, and the part most players lose most in. */
+export function RosterFigures({ players }: { players: readonly ChTeamPlayer[] }) {
+  const ranked = players.flatMap((p) => (p.total == null ? [] : [{ id: p.id, total: p.total }])).sort((a, b) => a.total - b.total);
+  const last = ranked[0];
+  const best = ranked[ranked.length - 1];
+  if (!last || !best || ranked.length < 2) return null;
+  const called = calledBy(players);
+  const losing = players.filter((p) => p.rounds > 0 && p.worst);
+  const often = STATIONS.map((station) => ({ station, n: losing.filter((p) => p.worst === station).length })).sort((a, b) => b.n - a.n);
+  // Two parts level have no "most".
+  const most = often[0]!.n > 1 && often[0]!.n > often[1]!.n ? often[0]! : null;
+  return (
+    <div className="spf" role="group" aria-label="The roster against Tour">
+      <StatFigure label="Behind Tour" value={`${ranked.filter((x) => isBehind(x.total)).length} of ${ranked.length}`} context="players" />
+      <StatFigure label="Weakest" value={formatSigned(last.total)} context={called.get(last.id)} />
+      <StatFigure label="Strongest" value={formatSigned(best.total)} context={called.get(best.id)} />
+      {most && <StatFigure label="Most often weakest" value={STATION_SHORT[most.station]} context={`for ${most.n} of ${plural(losing.length, 'player')}`} />}
+    </div>
+  );
+}
+
 /** "Strokes gained averaged …": the trend's own sentence without the part's name in front, which the card's title already says. */
 const trendLine = (t: ChDiveTheme) => {
   const text = t.trend?.text ?? '';
@@ -133,7 +142,10 @@ export function SpotMoving({ players, station, onPlayer }: { players: readonly C
   const moving = compared.filter((x) => x.word !== 'No clear change').sort((a, b) => (a.word === b.word ? 0 : a.word === 'Slipping' ? -1 : 1));
   return (
     <div className="mov" data-ch-team-moving="" aria-busy={pending || undefined}>
-      <h3 className="subh">Which way it’s moving</h3>
+      <h3 className="subh is-seated">
+        <BrassSeat icon={Activity} size="sm" />
+        Which way it’s moving
+      </h3>
       {pending ? (
         <div className="sklc" aria-hidden="true">
           <span className="skl mov__w1" />

@@ -1,5 +1,7 @@
 'use client';
 
+import { ChartColumn, MapPin, ShipWheel } from 'lucide-react';
+import { BrassSeat } from '../../../ui/Brass';
 import { ChartValues } from '../../../ui/charts/ChartValues';
 import { useChPhone } from '../../../lib/use-phone';
 import { Notice } from './parts';
@@ -167,7 +169,10 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
   );
   const coursesBlock = history ? (
     <div className="crsw">
-      <div className="subh">Courses this season · {courses.length}</div>
+      <div className="subh is-seated">
+        <BrassSeat icon={MapPin} size="sm" />
+        Courses this season · {courses.length}
+      </div>
       <div className="crs">
         {shownCourses.map((row) => (
           <CourseRow key={row.id} row={row} season={season} readCount={courseReadCount(row)} onCourse={onCourse} />
@@ -182,7 +187,8 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
   ) : null;
   const readsBlock = (
     <div className="cmr">
-      <div className="subh">
+      <div className="subh is-seated">
+        <BrassSeat icon={ShipWheel} size="sm" />
         What CoachHelm sees here{reads.length ? ` · ${reads.length} open ${pluralWord(reads.length, 'read', 'reads')}` : ''}
       </div>
       <div className="rds">
@@ -203,13 +209,17 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
     <div className="shpw">
       {/* These six read each player's standing row, which covers every round on file (`loadPlayersStandingMap`): not the season's
           rounds the trend above reads, so the heading says so. */}
-      <div className="subh">Team against Tour · all time</div>
+      <div className="subh is-seated">
+        <BrassSeat icon={ChartColumn} size="sm" />
+        Team against Tour · all time
+      </div>
       <AgainstRows value={data.course.against} failed={failed} />
     </div>
   );
   return (
-    <section ref={card} className="card spot cm" data-spot="" data-ch-team-card="spot" aria-label="Course and scoring">
+    <section ref={card} className="card spot cm ch-br-rim" data-spot="" data-ch-team-card="spot" aria-label="Course and scoring">
       <div className="ch">
+        <BrassSeat icon="flag" />
         <h2>Course and scoring</h2>
         <span className="meta">Not on the hole · {reads.length ? `${reads.length} open ${pluralWord(reads.length, 'read', 'reads')}` : 'No open reads yet'}</span>
       </div>

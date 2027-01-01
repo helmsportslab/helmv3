@@ -14,6 +14,7 @@ const Bar = ({ w = '100%', h = 12, r }: { w?: number | string; h?: number; r?: n
 /** A card's head in waiting, in the loaded head's box (`.ch`: 16px top, the 17pt title's line, 8px under). */
 const Head = ({ w = 120 }: { w?: number }) => (
   <div className="ch ch-htb-skh">
+    <Bar w={30} h={30} r={8} />
     <Bar w={w} h={14} />
   </div>
 );
@@ -55,14 +56,14 @@ export type TeamBoardSlot = (typeof TEAM_BOARD_DESK_SLOTS)[number];
 export function TodayWait() {
   const phone = useChPhone();
   return (
-    <Wait cls="card today" slot="today" h={phone ? 382 : 520} head={90}>
+    <Wait cls="card today" slot="today" h={phone ? 390 : 574} head={90}>
       <Rows n={3} />
     </Wait>
   );
 }
 export function WorkWait() {
   return (
-    <Wait cls="card work" slot="work" h={443} head={96}>
+    <Wait cls="card work" slot="work" h={471} head={96}>
       <Rows n={6} />
     </Wait>
   );
@@ -146,19 +147,19 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
             </div>
           </header>
           {/* The loaded cards' heights (402, a made-up nine-player team, 2027-01-01), in the phone's order, so nothing jumps when they land (TEAM-28). */}
-          <Wait cls="card today" slot="today" h={382} head={90}>
+          <Wait cls="card today" slot="today" h={390} head={90}>
             <div className="sklc">
               <Bar h={130} r={12} />
             </div>
           </Wait>
           <HoleWait phone />
-          <Wait cls="card spot" slot="spot" h={1150} head={110}>
+          <Wait cls="card spot" slot="spot" h={1955} head={110}>
             <Rows n={4} />
           </Wait>
-          <Wait cls="card huddle" slot="huddle" h={502} head={96}>
+          <Wait cls="card huddle" slot="huddle" h={510} head={96}>
             <Rows n={3} />
           </Wait>
-          <Wait cls="card" slot="roster" h={1150} head={70}>
+          <Wait cls="card" slot="roster" h={1505} head={70}>
             <Rows n={5} />
           </Wait>
         </div>
@@ -172,7 +173,7 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
         <div className="dgrid">
           <div className="dcol">
             <HoleWait />
-            <Wait cls="card spot" slot="spot" h={690} head={110}>
+            <Wait cls="card spot" slot="spot" h={1090} head={110}>
               <div className="spl">
                 <div className="spl-l">
                   <Rows n={9} />
@@ -182,7 +183,7 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
                 </div>
               </div>
             </Wait>
-            <Wait cls="card rost" slot="roster" h={900} head={70}>
+            <Wait cls="card rost" slot="roster" h={1140} head={70}>
               <Rows n={9} tall />
             </Wait>
           </div>

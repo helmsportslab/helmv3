@@ -1,7 +1,8 @@
 'use client';
 
+import { ClipboardCheck, Target, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Meter } from '../../../ui/Brass';
+import { BrassSeat, Meter } from '../../../ui/Brass';
 import { ChartText } from '../../../ui/charts/ChartText';
 import { Badge } from '../../../ui/Badge';
 import { plural, pluralWord } from '../../../lib/plural';
@@ -13,11 +14,11 @@ import type { ChTeamPart } from '../../../data/coachhelm-team-shape';
 import type { ChTrackRecord } from '../../../data/coachhelm-track-record-shape';
 import { formatSigned } from '../../../lib/format';
 import { Coin, Notice, readTitle } from './parts';
-import { STATION_SHORT } from './hole-geometry';
+import { STATION_GLYPH, STATION_SHORT } from './hole-geometry';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
 import Link from 'next/link';
 import { COACH_TRACK_RECORD_HREF } from '../../../data/coachhelm-track-record-shape';
-import { CheckMarks, GoalsPart } from './Detail';
+import { CheckMarks, GoalsPart, RosterFigures } from './Detail';
 import { Chevron } from './parts';
 
 /** The fingerprint's height, and its most points a stroke: 20pt is 1.1 strokes (AC-ROSTER-03). */
@@ -49,7 +50,7 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
   const gap = (w - 4 * bw) / 3;
   const { zero: z, perStroke: sc } = scale ?? fingerScale([player]);
   return (
-    <svg className="fp" width={w} height={h + (labels ? 14 : 0)} viewBox={`0 0 ${w} ${h + (labels ? 14 : 0)}`} aria-hidden="true">
+    <svg className="fp" width={w} height={h + (labels ? 16 : 0)} viewBox={`0 0 ${w} ${h + (labels ? 16 : 0)}`} aria-hidden="true">
       <line className="z" x1="0" x2={w} y1={z} y2={z} />
       {STATIONS.map((s, i) => {
         const v = player.legs[s].strokes;
@@ -59,7 +60,7 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
           <g key={s}>
             {v != null && hh > 0 && (v < 0 ? <rect className="l" x={x} y={z + 1} width={bw} height={hh} rx="2.5" /> : <rect className="g" x={x} y={z - 1 - hh} width={bw} height={hh} rx="2.5" />)}
             {labels && (
-              <ChartText className="lab" size={12} x={x + bw / 2} y={h + 11} textAnchor="middle">
+              <ChartText className={'lab' + (player.worst === s ? ' is-most' : '')} weight={player.worst === s ? 700 : 500} size={12} x={x + bw / 2} y={h + 13} textAnchor="middle">
                 {STATION_SHORT[s][0]}
               </ChartText>
             )}
@@ -70,6 +71,9 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
   );
 }
 
+/** A line that breaks between its parts, never inside one ("since / Oct 27"): the spaces inside a part hold. */
+const whole = (text: string) => text.replace(/(?<![,·]) (?!·)/g, '\u00a0');
+
 /** From this many players the desktop roster grows its rows to end level with the column beside it. */
 const FULL_ROSTER = 6;
 
@@ -79,40 +83,54 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
   // With no figure yet there is no order and nothing under the column heads.
   const ranked = sorted.some((p) => p.total != null);
   return (
-    <section className={'card' + (phone ? '' : ' rost') + (sorted.length >= FULL_ROSTER ? ' is-full' : '')} data-ch-team-card="roster" aria-label="Roster">
+    <section className={'card ch-br-rim' + (phone ? '' : ' rost') + (sorted.length >= FULL_ROSTER ? ' is-full' : '')} data-ch-team-card="roster" aria-label="Roster">
       <div className="ch">
+        <BrassSeat icon={Users} />
         <h2>Roster</h2>
-        <span className="meta">{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : ranked ? 'T tee · A approach · S short game · P putting' : null}</span>
+        {ranked && <span className="meta">Furthest behind first</span>}
       </div>
+      {ranked && <RosterFigures players={players} />}
+      {ranked && (
+        <p className="rk">
+          <span>{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : 'T tee · A approach · S short game · P putting'}</span>
+          <span>
+            <i className="tourline" aria-hidden="true" />
+            Tour
+          </span>
+        </p>
+      )}
       {!phone && ranked && (
         <div className="rh" aria-hidden="true">
-          <span>Furthest behind first</span>
+          <span>Player</span>
           <span>Loses most</span>
           <span>Each part</span>
           <span>To Tour</span>
+          <span />
         </div>
       )}
       {sorted.map((p) => {
         const open = p.reads.needs.length + p.reads.working.length;
+        const first = p.reads.needs[0];
         return (
-          <button data-ctl="CTL-P013-241" type="button" className={'rr tapp' + (p.reads.needs[0] ? ' has-read' : '')} key={p.id} onClick={() => onPlayer(p.id)}>
+          <button data-ctl="CTL-P013-241" type="button" className={'rr tapp' + (first || p.heldBack > 0 ? ' has-read' : '')} key={p.id} onClick={() => onPlayer(p.id)}>
             <Coin player={p} />
             <span>
               <b>{p.name}</b>
               <span className="m">
-                {[phone ? shortYear(p.classYear) : p.classYear, p.rounds ? stretchWords(p) : 'no rounds yet'].filter(Boolean).join(' · ')}
+                {whole([phone ? shortYear(p.classYear) : p.classYear, p.rounds ? stretchWords(p) : 'no rounds yet'].filter(Boolean).join(' · '))}
                 {p.early && p.rounds ? ' · early' : ''}
                 {p.total != null && sgIsEstimate(p.sgMix) ? ' · estimated' : ''}
-                {p.heldBack ? ` · ${p.heldBack} ${pluralWord(p.heldBack, 'read', 'reads')} not firm yet` : ''}
               </span>
             </span>
             {/* L-075: a player with no rounds says so once, in the line under the name; a chip in the stat column repeated it off-centre. */}
-            {!phone && (p.rounds && p.worst ? <span className="lm"><Badge tone="warning">{STATION_SHORT[p.worst]}</Badge></span> : <span />)}
+            {!phone && (p.rounds && p.worst ? <span className="lm"><Badge tone="warning">{STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}</Badge></span> : <span />)}
             {p.rounds ? (
               <>
-                <FingerPrint player={p} labels={!phone} scale={ruler} />
+                <FingerPrint player={p} labels scale={ruler} />
                 <span className={'tot' + (p.total == null || Math.abs(p.total) < 0.05 ? ' is-even' : p.total > 0 ? ' g' : '')}>
+                  {phone && p.worst && <span className="ch-sr-only">Loses most: {STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}. </span>}
                   {formatSigned(p.total)}
+                  {p.total != null && <span className="ch-sr-only"> to Tour, </span>}
                   <span>{open} open</span>
                 </span>
               </>
@@ -122,7 +140,17 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
                 <span />
               </>
             )}
-            {p.reads.needs[0] && <span className="rl">{readTitle(p, p.reads.needs[0].title)}</span>}
+            {!phone && <Chevron />}
+            {(first || p.heldBack > 0) && (
+              <span className="rl">
+                {first && <BrassSeat icon={first.area ? STATION_GLYPH[first.area] : 'flag'} size="sm" tone="quiet" />}
+                <span>
+                  {first && <span className="ch-num">{readTitle(p, first.title)}</span>}
+                  {first && p.heldBack > 0 && ' '}
+                  {p.heldBack > 0 && <span className="rl__h ch-num">{plural(p.heldBack, first ? 'other read' : 'read')} not firm yet</span>}
+                </span>
+              </span>
+            )}
           </button>
         );
       })}
@@ -179,6 +207,7 @@ export function WorkingCard({ working, proposed, failed, onRetry, goals = [], go
   return (
     <section className="card work" data-ch-team-card="work" aria-label="Working on">
       <div className="ch">
+        <BrassSeat icon={Target} />
         <h2>Working on</h2>
         {!failed && (
           <span className="meta">
@@ -259,6 +288,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   const notice = (title: string, body: string) => (
     <section className="card recc" data-ch-team-card="record">
       <div className="ch">
+        <BrassSeat icon={ClipboardCheck} />
         <h2>How often CoachHelm is right</h2>
       </div>
       <Notice title={title} body={body} />
@@ -273,6 +303,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   return (
     <section className="card recc" data-ch-team-card="record" aria-label="How often CoachHelm is right">
       <div className="ch">
+        <BrassSeat icon={ClipboardCheck} />
         <h2>How often CoachHelm is right</h2>
       </div>
       <div className="rec">

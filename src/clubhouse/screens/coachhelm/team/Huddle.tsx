@@ -1,5 +1,7 @@
 'use client';
 
+import { ChartScatter } from 'lucide-react';
+import { BrassSeat } from '../../../ui/Brass';
 import { ChartValues } from '../../../ui/charts/ChartValues';
 import { ChartText } from '../../../ui/charts/ChartText';
 import { formatSigned, MINUS } from '../../../lib/format';
@@ -196,6 +198,7 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
   return (
     <section className="card huddle" data-ch-team-card="huddle" aria-label="The huddle">
       <div className="ch">
+        <BrassSeat icon={ChartScatter} />
         <h2>The huddle</h2>
         <span className="meta">Strokes to Tour a round</span>
       </div>
