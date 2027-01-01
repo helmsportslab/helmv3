@@ -1531,7 +1531,7 @@ path.ch-rt-map__shot {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgb(28 25 18 / 0.3);
+  box-shadow: inset 0 0 0 1.5px var(--ch-border-control);
 }
 .ch-rt-opt[aria-checked='true'] {
   background: #f2f8f4;
@@ -2195,7 +2195,7 @@ path.ch-rt-map__shot {
   box-shadow: none;
 }
 :where(html[data-fw-theme='dark']) .ch-rt-radio {
-  box-shadow: inset 0 0 0 1.5px rgb(237 231 216 / 0.35);
+  box-shadow: inset 0 0 0 1.5px var(--ch-border-control);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-opt[aria-checked='true'] {
   background: var(--ch-bg-selected);

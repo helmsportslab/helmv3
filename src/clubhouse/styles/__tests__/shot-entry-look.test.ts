@@ -15,19 +15,21 @@ sheet.walkRules((r) => {
   if (r.parent?.type !== 'atrule' || (r.parent as postcss.AtRule).name !== 'keyframes') rules.push(r);
 });
 /** The colors' own names in tokens.css, day or night, so a held value reads as what is painted. */
-const named = (dark: boolean) => {
+const contrast = (r: postcss.Node) => r.parent?.type === 'atrule' && (r.parent as postcss.AtRule).params.includes('prefers-contrast');
+const named = (dark: boolean, more = false) => {
   const out: Record<string, string> = {};
   postcss.parse(css('styles/tokens.css')).walkDecls(/^--ch-entry-/, (d) => {
+    if (contrast(d.parent as postcss.Rule) && !more) return;
     const night = (d.parent as postcss.Rule).selector.includes("[data-fw-theme='dark']");
     if (dark || !night) out[d.prop] = d.value;
   });
   return out;
 };
-const held = (dark: boolean) => {
+const held = (dark: boolean, more = false) => {
   const out: Record<string, string> = {};
-  const names = named(dark);
+  const names = named(dark, more);
   for (const r of rules) {
-    if (!r.selector.includes('.ch-df-pop')) continue;
+    if (!r.selector.includes('.ch-df-pop') || (contrast(r) && !more)) continue;
     if (dark ? r.selector.includes(':not([data-fw-theme') : r.selector.startsWith("html[data-fw-theme='dark']")) continue;
     r.walkDecls((d) => void (out[d.prop] = d.value.replace(/^var\((--ch-entry-[\w-]+)\)$/, (_, n: string) => names[n] ?? 'missing')));
   }
@@ -78,6 +80,13 @@ describe('shot entry keeps the live look', () => {
     expect(day['--ch-light-canvas']).toBe('radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%)');
     expect([...Object.values(day), ...Object.values(night)]).not.toContain('missing');
     expect(day['--ch-bg-page']).toBe('#c9c2b1');
+  });
+
+  it('strengthens the card line with Increase Contrast on, day and night', () => {
+    for (const dark of [false, true]) {
+      const t = held(dark, true);
+      for (const p of ['--ch-paper-edge', '--ch-elevation-card', '--ch-elevation-card-pressed']) expect(t[p]).toMatch(/^0 0 0 1px var\(--ch-border-control\)/);
+    }
   });
 
   it('leaves the night contrast fixes alone', () => {

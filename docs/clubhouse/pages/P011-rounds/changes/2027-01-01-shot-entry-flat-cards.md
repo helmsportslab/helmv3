@@ -18,6 +18,9 @@ Held items:     none
   shadow under it are gone, day and night.
 - The penalty choices stand 12 px apart (6 px before). The scorecard's two
   tables stand 16 px apart (8 px before), and their line is drawn on every side.
+- A penalty choice's empty circle is drawn in the control line's color, so it
+  reads at 3:1 or better, day and night. With Increase Contrast on, the cards'
+  line takes that color too.
 
 ### Kept
 
