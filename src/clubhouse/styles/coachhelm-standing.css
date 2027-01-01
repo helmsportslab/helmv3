@@ -878,6 +878,7 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 }
 .ch-hs-hero .ch-hs-parts__k {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding-top: var(--ch-space-3);
@@ -887,6 +888,21 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 }
 .ch-hs-parts__k i:not(:first-child) {
   margin-left: var(--ch-space-3);
+}
+/* A narrow phone at large text: each part's name takes its own line, over its two rows of marks. */
+@container chhl (max-width: 340px) {
+  .ch-hs-parts__h,
+  .ch-hs-parts__r {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 6px;
+  }
+  .ch-hs-parts__h > :first-child,
+  .ch-hs-parts__r > :first-child {
+    grid-column: 1 / -1;
+  }
+  .ch-hs-parts__r {
+    padding: 10px 0;
+  }
 }
 @container chhl (min-width: 901px) {
   .ch-hs-hero.ch-scoreboard:not(.is-solo) {

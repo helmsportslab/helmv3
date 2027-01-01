@@ -38,6 +38,8 @@ export interface ChBriefRow {
 export interface ChMondayBrief {
   /** "9 players · 6 with enough rounds · 14 countable rounds last week". */
   team: string;
+  /** The same line without its rounds, for under the week's own figure of them. */
+  squad: string;
   /** "Oct 12 to 18", the Monday to the Sunday it covers. */
   week: string;
   rows: ChBriefRow[];
@@ -122,6 +124,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
   const n = b.counts.out_of_date;
   return {
     team: briefTeamLine(b),
+    squad: briefTeamLine(b).split(' · ').slice(0, 2).join(' · '),
     week: weekWords(b.week_start, b.week_end),
     rows,
     days: byDay.map((rounds, i) => ({ day: WEEK[i]![0], short: WEEK[i]![1], rounds, pct: busiest > 0 ? (rounds / busiest) * 100 : 0 })),

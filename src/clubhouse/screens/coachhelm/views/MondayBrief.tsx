@@ -141,7 +141,10 @@ function Week({ d }: { d: ChMondayBrief }) {
                 </i>
               )}
             </span>
-            <em aria-hidden="true">{x.short}</em>
+            <em aria-hidden="true">
+              {x.short.slice(0, 1)}
+              <span>{x.short.slice(1)}</span>
+            </em>
           </li>
         ))}
       </ol>
@@ -193,7 +196,7 @@ function Board({ d, lead }: { d: ChMondayBrief; lead: ChBriefRow | null }) {
       </div>
       <div className="ch-hmb-board__d">
         <Week d={d} />
-        <p className="ch-hmb-team ch-num">{d.team}</p>
+        <p className="ch-hmb-team ch-num">{d.days.length > 0 ? d.squad : d.team}</p>
       </div>
     </section>
   );

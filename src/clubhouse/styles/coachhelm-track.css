@@ -171,6 +171,21 @@
 .ch-htr-check__w.is-warn b {
   color: var(--ch-chart-loss-on-tint);
 }
+/* One column: what the recheck said goes under the read in one line, so the read keeps the row's width. */
+@container chhl (max-width: 640px) {
+  .ch-htr-check {
+    grid-template-columns: auto minmax(0, 1fr) 16px;
+    row-gap: 4px;
+  }
+  .ch-htr-check__w {
+    flex-flow: row wrap;
+    grid-column: 2;
+    grid-row: 2;
+    column-gap: 8px;
+    align-items: baseline;
+    text-align: left;
+  }
+}
 @container chhl (min-width: 901px) {
   .ch-htr-pegs i {
     width: 20px;
@@ -444,5 +459,16 @@
   }
   .ch-htr-rung__l {
     text-align: right;
+  }
+}
+
+/* A narrow phone at large text: a level's name, its count, its bar and its words each take a line. */
+@container chhl (max-width: 340px) {
+  .ch-htr .ch-htr-rung {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'w' 'l' 'bar' 's';
+  }
+  .ch-htr .ch-htr-rung__l {
+    text-align: left;
   }
 }

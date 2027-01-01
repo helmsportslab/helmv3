@@ -9,6 +9,7 @@
 /* The board: what CoachHelm has found, and the game it found it in, each part a column from the Tour's brass line. */
 .ch-hd-sum.ch-scoreboard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-5);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
@@ -35,13 +36,17 @@
 }
 .ch-hd-game {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--ch-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* In the name's own type, so at large text a part keeps room for its name and the row wraps. */
 .ch-hd-game > li {
-  flex: 1 1 0;
+  flex: 1 1 4.2em;
   min-width: 0;
+  font: var(--ch-type-footnote);
 }
 .ch-hd-game__p {
   box-sizing: border-box;

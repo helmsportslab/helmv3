@@ -79,7 +79,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 0 0 var(--ch-space-5);
+  margin: 0 0 var(--ch-space-1);
   font: var(--ch-type-detail);
   color: var(--ch-text-secondary);
 }
@@ -99,15 +99,21 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin: 0;
-  padding: 0;
+  /* Room for the tallest bar's own figure, in its type. */
+  padding: 1lh 0 0;
+  font: var(--ch-type-footnote);
   list-style: none;
   text-align: center;
+}
+.ch-hmb-wk li {
+  display: flex;
+  flex-direction: column;
 }
 .ch-hmb-wk__c {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  height: calc(100% - 26px);
+  flex: 1;
   min-height: 76px;
   border-bottom: 2px solid var(--ch-hv-brass);
 }
@@ -158,6 +164,17 @@
 .ch-hmb.is-phone .ch-hmb-counts {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   justify-content: stretch;
+}
+@container chhl (max-width: 340px) {
+  .ch-hmb.is-phone .ch-hmb-counts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* One column: the days by their first letter, so seven fit at any text size (each is said in full beside its bar). */
+@container chhl (max-width: 640px) {
+  .ch-hmb-wk em span {
+    display: none;
+  }
 }
 .ch-hmb-counts > div {
   display: flex;
