@@ -130,7 +130,7 @@ describe('Calendar · every control is named by what it shows (SWP-03)', () => {
     const rows = Array.from(document.querySelectorAll('.ch-calm-ev'));
     const jonah = rows.find((r) => accessibleName(r).startsWith('1:1 with Jonah'))!;
     expect(jonah, rows.map(accessibleName).join(' | ')).toBeDefined();
-    expect(accessibleName(jonah)).toBe('1:1 with Jonah, 4:45 PM to 5:30 PM, overlaps Short-game block');
+    expect(accessibleName(jonah)).toBe('1:1 with Jonah, 4:45 PM to 5:30 PM, overlaps Short-game block, accepted');
     expect(jonah.querySelector('.ch-calm-ev__t')).toHaveAttribute('aria-hidden', 'true');
   });
 });

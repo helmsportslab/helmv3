@@ -1643,7 +1643,7 @@ function CalendarBody({
           onView={go}
           onStep={step}
           onOpen={open}
-          onNew={(d) => setEditor({ event: null, date: d })}
+          onNew={(d, proposal) => setEditor({ event: null, date: d, proposal })}
           more={moreItems.filter((i) => i.icon !== Printer)}
           onMove={coach ? onGridMove : undefined}
           onAttend={coach ? (e) => setInsp({ kind: 'attendance', id: e.id, date: e.date }) : undefined}

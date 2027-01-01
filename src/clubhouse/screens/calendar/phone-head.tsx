@@ -206,11 +206,14 @@ export function PhoneHead({
 
 /** Day, under the week strip: what comes first and the two day arrows, then the notices for reads that failed. */
 export function DayTop({
+  light,
   lead,
   said,
   onStep,
   notices,
 }: {
+  /** The sun's path over the day's events (`DayLight`). */
+  light?: ReactNode;
   /** The coach's line or the player's next event. */
   lead?: ReactNode;
   /** A quiet line when nothing leads ("Nothing needs you this week"). */
@@ -220,6 +223,7 @@ export function DayTop({
 }) {
   return (
     <>
+      {light}
       <div className="ch-calm-needs">
         {lead}
         {said && <span className="ch-calm-needs__ok">{said}</span>}
