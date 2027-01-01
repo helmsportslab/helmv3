@@ -58,7 +58,7 @@ export function StatFigure({
   );
 }
 
-const pct = (v: number) => `${Math.round(v * 100) / 100}%`;
+const pct = (v: number) => `${v}%`;
 
 /**
  * A trend with no axes, oldest first, its latest point in brass. Higher values draw higher; pass `lowerIsUp` where a
@@ -74,7 +74,7 @@ export function Spark({ values, label, lowerIsUp = false }: { values: readonly n
     return 90 - 80 * (lowerIsUp ? 1 - t : t);
   };
   const x = (i: number) => (i / (values.length - 1)) * 100;
-  const points = values.map((v, i) => `${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(' ');
+  const points = values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   return (
     <span className="ch-br-spark" role="img" aria-label={label}>
       <span className="ch-br-spark__plot">

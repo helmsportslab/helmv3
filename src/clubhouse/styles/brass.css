@@ -14,7 +14,7 @@
  * Brass never says good or bad (gains are green, losses amber), and it is never a thick edge down one side of a card.
  *
  * Widgets: StatFigure (label, figure, what it is against, trend), Meter, Spark, .ch-br-empty around an EmptyState,
- * .ch-br-press on a card that opens something, .ch-br-rule under a head.
+ * .ch-br-press on the button or link that is itself the card.
  */
 
 /* ── 1. Rank ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -46,21 +46,18 @@
     box-shadow: var(--ch-brass-elevation-hover);
   }
 }
-[data-ui='clubhouse'] .ch-br-press:active {
+[data-ui='clubhouse'] .ch-br-press[data-ch-pressed] {
   translate: 0 1px;
+}
+@media (hover: hover) {
+  [data-ui='clubhouse'] .ch-br-press:active {
+    translate: 0 1px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-ui='clubhouse'] .ch-br-press {
     transition: none;
   }
-}
-
-/* A short brass hairline under a head, fading out. */
-[data-ui='clubhouse'] .ch-br-rule {
-  height: 1px;
-  border: 0;
-  margin: var(--ch-space-2) 0;
-  background: linear-gradient(90deg, var(--ch-brass-mark), var(--ch-brass-rim) 40%, transparent);
 }
 
 /* ── 2. Seat ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -102,12 +99,7 @@
   box-shadow: var(--ch-brass-bevel);
   color: var(--ch-brass-on);
 }
-/* A Segmented inside takes the brass chip, whether its track is paper or green. */
-[data-ui='clubhouse'] .ch-br-seg .ch-seg.ch-seg {
-  --ch-seg-on-bg: var(--ch-brass-foil);
-  --ch-seg-on-ink: var(--ch-brass-on);
-  --ch-seg-on-shadow: var(--ch-brass-chosen-edge);
-}
+/* A Segmented inside a .ch-br-seg takes the brass chip: controls.css, which alone draws the toggle. */
 
 /* ── 4. Marks ────────────────────────────────────────────────────────────────────────────────────────────────────── */
 /* A chart point: 9px, a brass ring on the card's paper. The key one (latest, best) is solid, with a paper ring. */
@@ -199,7 +191,7 @@
   min-width: 0;
 }
 [data-ui='clubhouse'] .ch-br-fig__label {
-  font: var(--ch-type-13-medium);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 [data-ui='clubhouse'] .ch-br-fig__row {
@@ -210,21 +202,20 @@
   margin-top: var(--ch-space-1);
 }
 [data-ui='clubhouse'] .ch-br-fig__v {
-  font: var(--ch-type-28-strong);
+  font: var(--ch-type-display);
   letter-spacing: var(--ch-track-20);
-  font-variant-numeric: tabular-nums;
   color: var(--ch-text-primary);
 }
 [data-ui='clubhouse'] .ch-br-fig--lg .ch-br-fig__v {
-  font: var(--ch-type-34);
-  font-weight: 600;
+  font: var(--ch-type-display-xl);
+  letter-spacing: var(--ch-track-20);
 }
 [data-ui='clubhouse'] .ch-br-fig__u {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 [data-ui='clubhouse'] .ch-br-fig__ctx {
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
   color: var(--ch-text-tertiary);
 }
 [data-ui='clubhouse'] .ch-br-green .ch-br-fig__v {
