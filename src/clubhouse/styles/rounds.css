@@ -3304,6 +3304,13 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv.is-phone .ch-rv-tile > .ch-tile__head {
   padding-top: calc(var(--ch-space-3) + 1px);
 }
+/* A seat is taller than the title beside it: on a desk the title keeps the line of the card next to it. */
+.ch-rv:not(.is-phone) .ch-rv-tile.ch-rv-tile > .ch-tile__head:has(> .ch-br-seat) {
+  padding-block: calc(var(--ch-space-3) + 2px) var(--ch-space-1);
+}
+.ch-rv:not(.is-phone) .ch-rv-here > .ch-tile__head > .ch-tile__act {
+  top: var(--ch-space-3);
+}
 .ch-rv.is-phone .ch-rv-tile > .ch-tile__head > .ch-tile__act {
   inset: var(--ch-space-3) var(--ch-space-3) auto auto;
 }
@@ -3418,8 +3425,8 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   inset: 0 auto auto 0;
   z-index: -1;
   border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-band-accent) 30%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-band-accent) 60%, transparent);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
   transition: transform var(--ch-dur-base) var(--ch-ease-out);
 }
 .ch-rv-nines__at[hidden] {
@@ -3838,7 +3845,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   inset-inline-end: var(--ch-tile-inset);
 }
 .ch-rv:not(.is-phone) .ch-rv-sg > .ch-tile__head > .ch-tile__act {
-  inset: 20px var(--ch-tile-inset) auto auto;
+  inset: var(--ch-space-3) var(--ch-tile-inset) auto auto;
 }
 .ch-rv .ch-rv-sg__tot {
   margin: 0;
@@ -3959,20 +3966,16 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
-/* The round's story (Nick, 1 Jan 2027: more brass, with a job). On this page brass marks the player's own usual: a tick on a bar,
-   the average on a line, the words on the green. The fine brass rim is the plate at a hole's tee. */
-.ch-rv {
-  --ch-rv-brass: var(--ch-chart-gilt);
+/* The round's story (Nick, 1 Jan 2027: more brass, with a job). Brass is the shared one (brass.css): the player's own usual is its
+   tick on a bar, and a hole's number is the plate at its tee. On the green the score and the figures are brass, their words aren't. */
+.ch-rv :is(.ch-rf__n, .ch-rf__fv) {
+  color: var(--ch-brass-bright);
 }
 .ch-rv .ch-rv-vs {
   display: block;
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
-  color: var(--ch-band-accent);
-}
-.ch-rv .ch-rf__figs .ch-rf__fig .ch-rf__fl + .ch-rf__fl,
-.ch-rv .ch-rf__figs .ch-rf__fv ~ .ch-rf__fl:nth-of-type(3) {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-rv-usual {
   position: absolute;
@@ -3981,8 +3984,8 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   height: 28px;
   translate: -50% -50%;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-rv-brass);
-  outline: 2px solid var(--ch-card-bg);
+  background: var(--ch-brass-mark);
+  box-shadow: var(--ch-brass-halo);
   animation: ch-in var(--ch-dur-base) var(--ch-ease-out);
 }
 .ch-rv .ch-rv-key {
@@ -3999,11 +4002,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   width: 3px;
   height: 14px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-rv-brass);
-}
-.ch-rv-key > i.is-line {
-  width: 18px;
-  height: 2px;
+  background: var(--ch-brass-mark);
 }
 .ch-rv-go {
   display: inline-flex;
@@ -4087,9 +4086,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-morebtn:is(:active, [data-ch-pressed]) {
   background: var(--ch-press-wash);
 }
-.ch-rv-plate.is-open {
-  background: color-mix(in srgb, var(--ch-band-accent) 30%, transparent);
-}
 .ch-rv-plate {
   flex: none;
   display: grid;
@@ -4098,7 +4094,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   min-width: calc(32 * var(--ch-type-k));
   height: calc(32 * var(--ch-type-k));
   padding-inline: var(--ch-space-1);
-  border: 1.5px solid var(--ch-rv-brass);
+  border: 1.5px solid var(--ch-brass-mark);
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
@@ -4341,22 +4337,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   transform: translateX(-50%);
 }
 
-/* The one large figure a card leads with. */
-.ch-rv .ch-rv-big {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ch-space-2);
-  margin: var(--ch-space-2) 0 0;
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-big > b {
-  font: var(--ch-type-28-strong);
-  letter-spacing: var(--ch-track-28);
-  color: var(--ch-text-primary);
-}
 .ch-rv-tousual {
   display: inline-flex;
   align-items: center;
@@ -4374,7 +4354,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   width: 3px;
   height: 14px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-rv-brass);
+  background: var(--ch-brass-mark);
 }
 
 /* Rounds here: every score by date, the lowest at the top, with the average across them. */
@@ -4421,16 +4401,11 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   font-style: normal;
   transform: translateY(-50%);
 }
-.ch-rv-plot :is(.ch-rv-plot__g, .ch-rv-plot__avg) {
+.ch-rv-plot .ch-rv-plot__g {
   position: absolute;
   inset-inline: 0;
   height: 1px;
   background: var(--ch-ledger-rule);
-}
-.ch-rv-plot .ch-rv-plot__avg {
-  height: 2px;
-  translate: 0 -50%;
-  background: var(--ch-rv-brass);
 }
 .ch-rv-plot svg {
   position: absolute;
@@ -4482,21 +4457,11 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   margin-top: calc(8 * var(--ch-type-k));
 }
 .ch-rv-plot li i {
-  width: 9px;
-  height: 9px;
   margin-inline: auto;
   translate: 0 -50%;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-text-tertiary);
-  outline: 2px solid var(--ch-card-bg);
 }
 .ch-rv-plot .is-here b {
   font: var(--ch-type-17-strong);
-}
-.ch-rv-plot .is-here i {
-  width: 13px;
-  height: 13px;
-  background: var(--ch-action);
 }
 .ch-rv-plot li small {
   position: absolute;

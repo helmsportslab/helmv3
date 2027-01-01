@@ -70,7 +70,7 @@ export function CarriedRoundHero({ coach = false }: { coach?: boolean }) {
         titleId="ch-rv-wait-t"
         loading
         travel={!!r}
-        className="ch-rv-waithead"
+        className="ch-rv-waithead ch-br-green ch-br-seg"
         back={{ label: 'Rounds', href: LIST, onBack: back }}
         title={title}
         sub={words ? <span className="ch-rv-day">{words.player ? `${r!.course}, ${words.day}` : words.day}</span> : undefined}

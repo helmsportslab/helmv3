@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, CircleDashed, Flag, History, Scale } from 'lucide-react';
 import { courseHref } from '../../data/course-key';
 import { shortDate } from '../../data/course-page-shape';
 import { holeLabel } from '../../data/hole-label';
@@ -13,6 +13,7 @@ import { formatFixed, formatSigned, formatToPar } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
+import { Meter, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Tile } from '../../ui/Tile';
@@ -23,12 +24,12 @@ import { againstUsual, decided, missedGreens, pattern, type DecidedHole } from '
 /**
  * The round's story, under its card (Nick, 1 Jan 2027: "more detail and intentionality on each screen"): the holes that made
  * the score and why, each kind of hole against par, how the missed greens ended, and the round among the others here.
- * On this page brass marks the player's own usual, and nothing else drawn in a chart is brass.
+ * Its brass is the shared one (styles/brass.css): the player's own usual is the brass tick on every bar here.
  */
 
 /** A hole's number as the plate at its tee; filled for the hole the page has open, as on the scorecard. */
 const Plate = ({ n, open }: { n: number | string; open: boolean }) => (
-  <span className={'ch-rv-plate ch-num' + (open ? ' is-open' : '')} aria-hidden="true">
+  <span className={'ch-rv-plate ch-num' + (open ? ' ch-br-chosen' : '')} aria-hidden="true">
     {n}
   </span>
 );
@@ -141,7 +142,7 @@ export function DecidedCard({ review: r, sel, onHole }: { review: ChRoundReview;
   const scored = <Scored holes={r.holes} />;
   const saves = won.filter((h) => h.saved).length;
   return (
-    <Tile title="What decided it" className="ch-rv-tile ch-rv-decided">
+    <Tile title="What decided it" icon={Scale} rank="lead" className="ch-rv-tile ch-rv-decided">
       <p className={why ? 'ch-rv-point ch-num' : 'ch-rv-sub'}>{why ?? 'The holes that made the score'}</p>
       {(gave > 0 || earned > 0) && (
         <span className="ch-rv-scale" aria-hidden="true">
@@ -187,7 +188,7 @@ export function ByParCard({ review: r, usual, whose, waiting }: { review: ChRoun
   const strokes = rows.map((p) => ({ ...p, sum: Math.round((p.avg as number) * p.holes) }));
   const worst = strokes.reduce((a, b) => ((b.avg as number) > (a.avg as number) ? b : a));
   return (
-    <Tile title="By par" className="ch-rv-tile ch-rv-bypar">
+    <Tile title="By par" icon={Flag} className="ch-rv-tile ch-rv-bypar">
       <p className="ch-rv-sub ch-num">{(worst.avg as number) > 0 ? `The par ${worst.par}s were hardest, ${formatSigned(worst.avg, 2)} a hole` : 'No kind of hole over par'}</p>
       <dl className="ch-rv-pars">
         {strokes.map((p) => {
@@ -237,15 +238,15 @@ export function AroundGreenCard({ review: r, usual, waiting, sel, onHole }: { re
   const { list, late, shown, rest, open } = useMore(rows, 5);
   if (!rows.length) return null;
   const saved = rows.filter((g) => g.saved).length;
+  const rate = Math.round((saved / rows.length) * 100);
+  const usually = usual?.saves == null ? null : Math.round(usual.saves * 100);
   const lefts = rows.flatMap((g) => (g.left == null ? [] : [g.left]));
   const far = Math.max(30, Math.ceil(Math.max(0, ...lefts) / 10) * 10);
   return (
-    <Tile title="Around the green" className="ch-rv-tile ch-rv-saves">
-      <p className="ch-rv-sub">Par saved after a missed green</p>
-      <p className="ch-rv-big">
-        <b className="ch-num">{`${saved} of ${rows.length}`}</b>
-        {usual?.saves != null ? <span className="ch-rv-tousual ch-num">{`Usually ${Math.round(usual.saves * 100)}%`}</span> : waiting && <span aria-hidden="true">{'\u00a0'}</span>}
-      </p>
+    <Tile title="Around the green" icon={CircleDashed} className="ch-rv-tile ch-rv-saves">
+      <StatFigure label="Par saved after a missed green" value={`${saved} of ${rows.length}`} unit={usually == null ? (waiting ? '\u00a0' : undefined) : <span className="ch-rv-tousual ch-num">{`Usually ${usually}%`}</span>}>
+        <Meter value={rate} benchmark={usually} label={`Saved ${rate}%${usually == null ? '' : `, usually ${usually}%`}`} />
+      </StatFigure>
       {/* Without shots the rows would only say again what the card above does. */}
       {(lefts.length > 0 || rows.some((g) => g.from)) && (
         <>
@@ -358,6 +359,7 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
   return (
     <Tile
       title="Rounds here"
+      icon={History}
       className="ch-rv-tile ch-rv-here"
       action={
         href ? (
@@ -368,16 +370,14 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
         ) : undefined
       }
     >
-      <p className="ch-rv-sub">{name}</p>
       <div className="ch-rv-here__in">
         <div className="ch-rv-here__say">
-          <p className="ch-rv-big">
-            <b className="ch-num">{d.is === 'same' ? 'Level' : formatFixed(diff, 1)}</b>
-            <span>{d.is === 'same' ? 'with the average here' : `${d.is} than the average here`}</span>
-          </p>
+          <StatFigure label={name} value={d.is === 'same' ? 'Level' : formatFixed(diff, 1)} unit={d.is === 'same' ? 'with the average here' : `${d.is} than the average here`} />
           <p className="ch-rv-here__rank ch-num">{rankWords(played)}</p>
           <p className="ch-rv-key ch-num">
-            <i className="is-line" aria-hidden="true" />
+            <svg width="18" height="2" aria-hidden="true">
+              <line className="ch-br-ref" x2="18" y1="1" y2="1" />
+            </svg>
             {`Average of the other ${played.of - 1}: ${formatFixed(played.average, 1)}`}
           </p>
           {rounds.length < played.of && <p className="ch-rv-sub ch-num">{`${rounds.length} of the ${played.of} drawn`}</p>}
@@ -396,9 +396,9 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
               <i key={t} className="ch-rv-plot__g" style={{ top: `${y(t)}%` }} aria-hidden="true" />
             ))}
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <line className="ch-br-ref" x2="100" y1={y(played.average)} y2={y(played.average)} />
               <polyline points={rounds.map((h, i) => `${x(i)},${y(h.score)}`).join(' ')} />
             </svg>
-            <i className="ch-rv-plot__avg" style={{ top: `${y(played.average)}%` }} aria-hidden="true" />
             <ul>
               {rounds.map((h, i) => {
                 // The line leaves a low point upwards, so its score stands under it.
@@ -408,7 +408,7 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
                 const face = (
                   <>
                     <b>{h.score}</b>
-                    <i aria-hidden="true" />
+                    <i className={'ch-br-pt' + (h.here ? ' ch-br-pt--key' : '')} aria-hidden="true" />
                     <small>{shortDate(h.date)}</small>
                   </>
                 );

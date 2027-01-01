@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Flag } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronRight, CircleDot, Flag, LandPlot, MessageSquareQuote } from 'lucide-react';
 import { type ChReviewHole, type ChReviewTypeEdit, type ChRoundReview } from '../../data/round-review-shape';
 import { HISTORY_FAILED, type ChReviewHistory, type ChUsualFigures } from '../../data/round-history-shape';
 import type { ChDebrief } from '../../data/round-debrief-shape';
@@ -106,6 +106,8 @@ function StrokesCard({ review: r, coach, usual, whose, waiting, onRetry, retryin
   const tone = (v: number | null) => ' ' + changeTone(v, false, 1);
   return (
     <Tile
+      icon={ChartNoAxesColumn}
+      rank="rim"
       className="ch-rv-tile ch-rv-sg"
       title={coach ? 'Where the strokes went' : <span id="ch-rv-sg-h">Strokes gained</span>}
       action={
@@ -190,7 +192,7 @@ function PuttingCard({ review: r, usual, waiting }: { review: ChRoundReview; /**
   const threes = split?.three ?? 0;
   const sub = r.putts == null ? null : [plural(r.putts, 'putt'), threes > 0 ? `${COUNT_WORD[threes] ?? threes} ${pluralWord(threes, 'three-putt')}` : null].filter(Boolean).join(', ');
   return (
-    <Tile title="Putting" className="ch-rv-tile ch-rv-pic">
+    <Tile title="Putting" icon={CircleDot} className="ch-rv-tile ch-rv-pic">
       {sub && <p className="ch-rv-sub ch-num">{sub}</p>}
       <UsualLine said={r.putts != null && usual?.putts != null ? formatFixed(usual.putts, 1) : null} waiting={waiting} />
       <PuttingViz holes={r.holes} />
@@ -204,7 +206,7 @@ function TeeToGreenCard({ review: r, usual, waiting }: { review: ChRoundReview; 
   const misses = teeMisses(r.holes);
   const sides = [misses.left ? `${misses.left} left` : null, misses.right ? `${misses.right} right` : null, misses.other ? `${misses.other} with no side recorded` : null].filter(Boolean).join(', ');
   return (
-    <Tile title="Tee to green" className="ch-rv-tile ch-rv-pic">
+    <Tile title="Tee to green" icon={LandPlot} className="ch-rv-tile ch-rv-pic">
       {(r.fairways || r.greens) && (
         <p className="ch-rv-sub ch-num">
           {r.fairways && `${r.fairways.hit} of ${r.fairways.of} fairways`}
@@ -246,7 +248,7 @@ function TeeToGreenCard({ review: r, usual, waiting }: { review: ChRoundReview; 
 /** What CoachHelm and the player wrote. */
 function WordsCard({ review: r, recap, pending, coach, holesScored }: { review: ChRoundReview; recap: string | null; pending: boolean; coach: boolean; holesScored: number }) {
   return (
-    <Tile title="In words" className="ch-rv-tile ch-rv-words">
+    <Tile title="In words" icon={MessageSquareQuote} className="ch-rv-tile ch-rv-words">
       {pending ? (
         <div className="ch-rv-recap is-waiting" data-testid="debrief-pending">
           <SkelLine line={24} bar={12} width="92%" />
@@ -703,11 +705,13 @@ export function RoundReview({
   const words = (debriefPending || r.debrief || recap || r.notes) && <WordsCard review={r} recap={recap} pending={debriefPending} coach={coach} holesScored={holesScored} />;
   const empty = !card && !r.holesError && (
     <>
-      {r.score == null ? (
-        <EmptyState code="CH-11305" size="page" next="none" icon={Flag} title="Score not recorded" body="The hole-by-hole picture needs holes posted with their scores." />
-      ) : (
-        <EmptyState code="CH-11305" size="page" next="none" icon={Flag} title="Posted as a total" body="This round was posted with its score only, so there’s no hole-by-hole card or shots to show." />
-      )}
+      <div className="ch-br-empty">
+        {r.score == null ? (
+          <EmptyState code="CH-11305" size="page" next="none" icon={Flag} title="Score not recorded" body="The hole-by-hole picture needs holes posted with their scores." />
+        ) : (
+          <EmptyState code="CH-11305" size="page" next="none" icon={Flag} title="Posted as a total" body="This round was posted with its score only, so there’s no hole-by-hole card or shots to show." />
+        )}
+      </div>
       <TotalFigures review={r} />
     </>
   );
@@ -764,6 +768,7 @@ export function RoundReview({
         chart={line || undefined}
         view={under || undefined}
         joined={!coach && card && lost.length === 0}
+        className="ch-br-green ch-br-seg"
       />
       {notices}
       {coach && (fixes || note) && (
@@ -825,7 +830,7 @@ export function RoundReview({
           <PrintOnly m={model} />
         </div>
       )}
-      <DeskBar head={masthead} title={title} figure={lead.value} action={under && !waitsHistory ? ghostSwitch('bar') : undefined} />
+      <DeskBar head={masthead} title={title} figure={lead.value} action={under && !waitsHistory ? <div className="ch-br-seg">{ghostSwitch('bar')}</div> : undefined} />
       <ShareCard open={sharing} onClose={() => setSharing(false)} model={model} dateIso={r.date} />
       {typeEdit && <RoundMenuSheets roundId={r.id} title={r.course} line={[player, shortDate(r.date)].filter(Boolean).join(', ')} onShare={keeps ? share : null} typeEdit={typeEdit} more={more} typing={typing} onMore={setMore} onTyping={setTyping} />}
     </main>
