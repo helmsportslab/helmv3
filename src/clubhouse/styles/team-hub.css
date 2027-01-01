@@ -1304,7 +1304,7 @@
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='tasks'],
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 360px;
+    min-height: 340px;
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -1313,7 +1313,7 @@
     display: none;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='rounds'] {
-    min-height: 602px;
+    min-height: 597px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='travel'] {
     min-height: 339px;
@@ -1326,10 +1326,10 @@
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 344px;
+    min-height: 349px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='rounds'] {
-    min-height: 679px;
+    min-height: 677px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='tasks'] {
     min-height: 312px;
@@ -1339,7 +1339,7 @@
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 431px;
+    min-height: 407px;
   }
 }
 
@@ -3054,8 +3054,7 @@ html[data-motion='off'] .ch-sl-tile {
    Brass marks what is chosen, newest or still waiting. One mark value, mixed from the page's two brasses until the shared
    one lands: 3:1 on the card in light and dark. Brass words keep --ch-hn-brass, which reads at 4.5:1. */
 .ch-sl-board,
-.ch-hn,
-.ch-hb-evpick {
+.ch-hn {
   --ch-hd-mark: color-mix(in srgb, var(--ch-hn-brass) 45%, var(--ch-brass-glyph));
   --ch-hd-rim: 1px solid color-mix(in srgb, var(--ch-hd-mark) 55%, transparent);
 }
@@ -3088,6 +3087,11 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-hd-date b {
   font: var(--ch-type-headline);
   font-weight: var(--ch-fw-700);
+}
+.ch-hd-seat.is-quiet {
+  background: var(--ch-hn-fill);
+  border-color: transparent;
+  color: var(--ch-hn-ink-3);
 }
 .ch-hd-date.is-today {
   background: var(--ch-hn-forest);
@@ -3148,28 +3152,28 @@ html[data-motion='off'] .ch-sl-tile {
   content: '';
   position: absolute;
   inset-inline: 0;
-  inset-block-end: var(--par);
+  inset-block-end: var(--ch-hd-par);
   border-block-end: 1px solid var(--ch-hn-ink-3);
 }
 .ch-hd-spread__axis .ch-hd-spread__col b {
   position: absolute;
   inset-inline-start: 0;
-  inset-block-end: calc(var(--par) + var(--ch-space-0_5));
+  inset-block-end: calc(var(--ch-hd-par) + var(--ch-space-0_5));
   color: var(--ch-hn-ink-3);
   font: var(--ch-type-caption);
 }
 .ch-hd-bar i {
   position: absolute;
-  inset-block-end: var(--par);
+  inset-block-end: var(--ch-hd-par);
   inset-inline-start: 50%;
   inline-size: min(28px, 62%);
-  block-size: var(--size);
+  block-size: var(--ch-hd-size);
   transform: translateX(-50%);
   border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
   background: var(--ch-hn-track);
 }
 .ch-hd-bar.is-under i {
-  inset-block-end: calc(var(--par) - var(--size));
+  inset-block-end: calc(var(--ch-hd-par) - var(--ch-hd-size));
   border-radius: 0 0 var(--ch-radius-xs) var(--ch-radius-xs);
   background: var(--ch-hn-accent);
 }
@@ -3179,13 +3183,13 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-hd-bar .ch-hd-spread__col b {
   position: absolute;
   inset-inline: 0;
-  inset-block-end: calc(var(--par) + var(--size) + var(--ch-space-0_5));
+  inset-block-end: calc(var(--ch-hd-par) + var(--ch-hd-size) + var(--ch-space-0_5));
   color: var(--ch-hn-ink-2);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
 }
 .ch-hd-bar.is-under .ch-hd-spread__col b {
-  inset-block: calc(100% - var(--par) + var(--size) + var(--ch-space-0_5)) auto;
+  inset-block: calc(100% - var(--ch-hd-par) + var(--ch-hd-size) + var(--ch-space-0_5)) auto;
   color: var(--ch-hn-accent);
 }
 .ch-hd-bar em {
@@ -3250,9 +3254,9 @@ html[data-motion='off'] .ch-sl-tile {
 /* A tile's last line */
 .ch-hd-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ch-space-2);
-  margin: auto 0 0;
   padding-block-start: var(--ch-space-3);
   border-block-start: 1px solid var(--ch-hn-line);
   color: var(--ch-hn-ink-2);
@@ -3263,6 +3267,7 @@ html[data-motion='off'] .ch-sl-tile {
   color: var(--ch-hn-brass);
 }
 .ch-hd-foot > span:last-child {
+  flex: 1 1 6em;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -3314,17 +3319,17 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-footnote);
 }
 .ch-hd-later li {
-  display: grid;
-  grid-template-columns: 8.5em minmax(0, 1fr);
-  gap: var(--ch-space-2);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ch-space-2);
 }
 .ch-hd-later span {
+  flex: 0 0 8.5em;
   color: var(--ch-hn-ink-3);
 }
 .ch-hd-later b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 8em;
+  overflow-wrap: anywhere;
   font-weight: var(--ch-fw-600);
 }
 .ch-sl-days li.is-today svg,
@@ -3534,21 +3539,18 @@ html[data-motion='off'] .ch-sl-tile {
   gap: var(--ch-space-1);
   max-inline-size: 16rem;
 }
-.ch-hd-items button:active,
-.ch-ws-trip.is-link:active,
-.ch-hd-mine:active {
-  background: color-mix(in srgb, var(--ch-hn-card) 90%, var(--ch-hn-ink));
-}
-
 .ch-hd-date b,
 .ch-hd-date small,
 .ch-ws-trips__b .ch-hd-date b {
   color: inherit;
 }
-.ch-hd-quietly {
+.ch-hn .ch-hd-quietly {
   margin-block-start: var(--ch-space-4);
 }
-.ch-hn-post__t {
+.ch-sl-tile .ch-hd-foot {
+  margin-block-start: auto;
+}
+.ch-hn .ch-hn-post__t {
   margin-block: var(--ch-space-2);
 }
 .ch-ws-ev__b > .ch-hd-still {
@@ -3609,30 +3611,9 @@ html[data-motion='off'] .ch-sl-tile {
   }
 }
 
-/* Plan a trip: each event leads with its day; the one chosen turns forest. */
-.ch-hb-evpick button:has(> .ch-hd-date) {
-  display: grid;
-  row-gap: var(--ch-space-px);
-  align-items: center;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--ch-space-3);
-}
-.ch-hb-evpick button > .ch-hd-date {
-  grid-row: 1 / span 2;
-}
-
 .ch-hd-dayhead > .ch-hd-date {
   order: -1;
 }
-.ch-hb-evpick button .ch-hd-date.is-today,
-.ch-hb-evpick button .ch-hd-date.is-today b {
-  color: var(--ch-hn-countdown);
-}
-.ch-hb-evpick button .ch-hd-date:not(.is-today),
-.ch-hb-evpick button .ch-hd-date:not(.is-today) b {
-  color: var(--ch-hn-brass);
-}
-
 /* At the largest text a label and its value stack, and nothing runs past its card. */
 .ch-ws-facts {
   container-type: inline-size;
@@ -3675,4 +3656,123 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-previous summary > b {
   flex: 1 1 6em;
+}
+
+/* Review, 1 Jan: whole task names, the lead round on the card's own edge, and who has not signed in brass. */
+.ch-sl-tasklist__t b {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ch-sl-notice__ack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-sl-notice__n {
+  overflow-wrap: anywhere;
+}
+.ch-sl-scorecard .ch-sl-slip {
+  border-radius: 0;
+  overflow: visible;
+}
+.ch-sl-scorecard .ch-sl-slip__main {
+  padding-inline: 0;
+  padding-block-start: 0;
+}
+.ch-sl-scorecard .ch-sl-slip__foot div:first-child {
+  padding-inline-start: 0;
+}
+.ch-ws-section[aria-label='Who has acknowledged it'] .ch-ws-chip.is-out i {
+  border-color: var(--ch-hd-mark);
+  color: var(--ch-hn-brass);
+}
+.ch-hn.is-phone .ch-hn-qi:has(> .ch-hn-st):not(.is-done) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: var(--ch-space-1);
+}
+.ch-hn.is-phone .ch-hn-qi:not(.is-done) > .ch-hn-st {
+  grid-column: 2;
+  justify-self: start;
+}
+@media (max-width: 1023px) {
+  .ch-hd-files em {
+    display: none;
+  }
+  .ch-hd-files li > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+/* The desktop panel is wide: people stand in two columns, files are wider sheets, and a trip's days sit beside its facts. */
+.ch-sl-ws.is-desk .ch-hd-waiting .ch-hn-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--ch-space-8);
+  align-items: start;
+}
+.ch-sl-ws.is-desk .ch-hd-waiting .ch-hn-rows > li:nth-child(2) {
+  border-block-start: 0;
+}
+.ch-sl-ws.is-desk .ch-ws-pages {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+.ch-sl-ws.is-desk .ch-ws-doc__page {
+  aspect-ratio: 5 / 3;
+}
+.ch-sl-ws.is-desk .ch-ws-facts:has(> dl):has(> .ch-hd-days) {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: var(--ch-space-8);
+  align-items: start;
+}
+.ch-sl-ws.is-desk .ch-ws-facts > dl + .ch-hd-days .ch-hd-subhead {
+  margin-block-start: 0;
+}
+.ch-hn-qi.is-done .ch-hn-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+/* Largest text on the narrowest phone: a name keeps the row; the initials and the count, which the line says, step aside. */
+.ch-hd-waiting {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 18em) {
+  .ch-hd-waiting .ch-hn-row > :is(.ch-hn-coin, .ch-hd-count) {
+    display: none;
+  }
+}
+.ch-ws-ev__b > .ch-hn-meter {
+  white-space: normal;
+}
+.ch-sl-week__next {
+  flex-wrap: wrap;
+}
+.ch-sl-week__what {
+  flex: 1 1 6em;
+}
+.ch-sl-tile:not(.ch-sl-pass) > .ch-sl-h > .ch-sl-title {
+  flex-shrink: 0;
+  max-inline-size: calc(100% - var(--ch-space-8));
+}
+.ch-hd-files {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+/* No room for a badge and a name side by side: the stack and the count stand alone. */
+@container (max-width: 7em) {
+  .ch-hd-files li {
+    display: none;
+  }
+}
+.ch-sl-aside:not(.is-end) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

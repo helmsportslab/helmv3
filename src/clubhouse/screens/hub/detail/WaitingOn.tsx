@@ -68,7 +68,7 @@ function ItemRow({ item, onOpenItem }: { item: OwedItem; onOpenItem: OpenItem })
   );
 }
 
-export function WaitingOn({ waiting, id, title = 'Waiting on', who = 'players', onOpenItem }: { waiting: Waiting; id: string; title?: string; who?: string; onOpenItem: OpenItem }) {
+export function WaitingOn({ waiting, id, title = 'Waiting on', who = 'player', onOpenItem }: { waiting: Waiting; id: string; title?: string; who?: string; onOpenItem: OpenItem }) {
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const { rows, clear, players, missing } = waiting;
@@ -100,7 +100,7 @@ export function WaitingOn({ waiting, id, title = 'Waiting on', who = 'players', 
           ))}
         </ul>
       ) : missing.length ? null : (
-        <HubQuiet icon={CircleCheck}>{`Nothing open. All ${players} ${who} have answered, signed and finished everything.`}</HubQuiet>
+        <HubQuiet icon={CircleCheck}>{`${players === 1 ? '' : 'All '}${plural(players, who)} clear on the events, posts and tasks shown here.`}</HubQuiet>
       )}
       {long ? (
         <button data-ctl="CTL-P010-133" type="button" className="ch-hn-link" aria-expanded={all} onClick={() => setAll((a) => !a)}>

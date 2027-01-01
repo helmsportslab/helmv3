@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChHubAnnouncement, ChHubDay, ChHubLedgerRow, ChHubRsvp, ChHubTrip } from '../../../../data/hub';
 import type { ChHubRound } from '../../../../data/hub-rounds-shape';
-import { alsoLine, alsoWaiting, eventsAfterNext, isNewFile, namesLine, notAccepted, parSpread, quietPlayers, tripWaiting, waitingLine, waitingOn } from '../model';
+import { alsoLine, alsoWaiting, eventsAfterNext, isNewFile, namesLine, notAcceptedCount, parSpread, quietPlayers, tripWaiting, waitingLine, waitingOn } from '../model';
 
 const round = (id: string, toPar: number | null, over: Partial<ChHubRound> = {}): ChHubRound => ({
   id, playerId: 'p', player: 'Theo Lind', date: '2026-10-14', course: 'Finley', tee: null, teeColor: null, holes: 18,
@@ -46,7 +46,6 @@ describe('waitingOn', () => {
     const w = waitingOn([row('1', 'Ann Reed', { tasks: null })])!;
     expect(w.missing).toEqual(['tasks']);
     expect(waitingLine(w, 'player')).toBeNull();
-    expect(notAccepted([row('1', 'Ann Reed', { replies: null })], 'e')).toBeNull();
   });
   it('covers a trip’s travelers alone, and nobody once it has left', () => {
     const trip = { phase: 'before', wholeTeam: false, travelerIds: ['1', '3'] } as unknown as ChHubTrip;
@@ -55,7 +54,12 @@ describe('waitingOn', () => {
     expect(tripWaiting(ledger, { ...trip, travelerIds: null } as unknown as ChHubTrip)).toBeNull();
     expect(tripWaiting(ledger, { ...trip, wholeTeam: true } as ChHubTrip)!.players).toBe(3);
   });
-  it('names who has not accepted one event', () => expect(notAccepted(ledger, 'e')).toEqual(['Bo Park']));
+  it('counts an old Maybe or Can’t as not accepted, and says nothing when nobody was asked', () => {
+    expect(notAcceptedCount({ going: 4, maybe: 1, no: 2, none: 0 })).toBe(3);
+    expect(notAcceptedCount({ going: 4, maybe: 0, no: 0, none: 0 })).toBe(0);
+    expect(notAcceptedCount({ going: 0, maybe: 0, no: 0, none: 0 })).toBeNull();
+    expect(notAcceptedCount(null)).toBeNull();
+  });
 });
 
 it('quietPlayers says nothing when the rounds did not load', () => {

@@ -583,6 +583,9 @@ export function TeamHub({
     setTab(t);
   }, [tab]);
   const openItem = (kind: OwedKind, id: string) => {
+    // A link's missing task or trip is spent once another thing is opened (GAP-S-26).
+    if (taskGone) setTaskToFocus(null);
+    if (tripGone) setTripToFocus(null);
     if (kind === 'task') setTaskToFocus(id);
     else if (kind === 'post') setPostToFocus(id);
     else setEventToFocus(id);

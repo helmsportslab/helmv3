@@ -4091,3 +4091,28 @@ html[data-fw-theme='dark'] .ch-hw--dark {
 }
 .ch-hb.is-next [aria-selected='true'] .ch-hb-seg__n,
 .ch-hb.is-next [aria-selected='true'] .ch-hb-seg__n.is-warn { color: inherit; }
+
+/* Plan a trip: each event leads with its day; the one chosen turns forest. */
+.ch-hb-evpick button:has(> .ch-hd-date) {
+  display: grid;
+  row-gap: var(--ch-space-px);
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--ch-space-3);
+}
+.ch-hb-evpick button > .ch-hd-date {
+  grid-row: 1 / span 2;
+}
+/* The same brass pair as team-hub.css's Detail section, until the shared values land. */
+.ch-hb-evpick {
+  --ch-hd-mark: color-mix(in srgb, var(--ch-hn-brass) 45%, var(--ch-brass-glyph));
+  --ch-hd-rim: 1px solid color-mix(in srgb, var(--ch-hd-mark) 55%, transparent);
+}
+.ch-hb-evpick button .ch-hd-date.is-today,
+.ch-hb-evpick button .ch-hd-date.is-today b {
+  color: var(--ch-hn-countdown);
+}
+.ch-hb-evpick button .ch-hd-date:not(.is-today),
+.ch-hb-evpick button .ch-hd-date:not(.is-today) b {
+  color: var(--ch-hn-brass);
+}

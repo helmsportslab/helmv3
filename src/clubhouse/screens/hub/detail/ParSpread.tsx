@@ -7,21 +7,21 @@ import type { CSSProperties } from 'react';
 import { plural } from '../../../lib/plural';
 import type { ParSpread as Spread } from './model';
 
-const pct = (share: number) => `${(share * 100).toFixed(2)}%`;
+const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 export function ParSpread({ spread, coach }: { spread: Spread; coach: boolean }) {
   const { bars, par } = spread;
   const said = bars.map((b) => `${b.tag} ${b.label}`).join(', ');
   return (
     <div className={'ch-hd-spread' + (coach ? '' : ' ch-hd-run__dates')} role="img" aria-label={`The last ${bars.length} full rounds against par, oldest first: ${said}`}>
-      <div className="ch-hd-spread__plot" aria-hidden="true" style={{ '--par': pct(par) } as CSSProperties}>
+      <div className="ch-hd-spread__plot" aria-hidden="true" style={{ '--ch-hd-par': pct(par) } as CSSProperties}>
         <span className="ch-hd-spread__axis">
           <span className="ch-hd-spread__col">
             <b>Par</b>
           </span>
         </span>
         {bars.map((b) => (
-          <span key={b.id} className={'ch-hd-bar ' + toneOf(b.toPar) + (b.newest ? ' is-newest' : '')} style={{ '--size': pct(b.size) } as CSSProperties}>
+          <span key={b.id} className={'ch-hd-bar ' + toneOf(b.toPar) + (b.newest ? ' is-newest' : '')} style={{ '--ch-hd-size': pct(b.size) } as CSSProperties}>
             <span className="ch-hd-spread__col">
               <i />
               <b className="ch-num">{b.label}</b>

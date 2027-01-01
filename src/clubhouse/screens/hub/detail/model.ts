@@ -133,10 +133,11 @@ function owedLine(r: ChHubLedgerRow): string {
   return [tasks, r.posts?.length ? `${plural(r.posts.length, 'post')} to sign` : null, r.replies?.length ? `${plural(r.replies.length, 'event')} to accept` : null].filter(Boolean).join(' · ');
 }
 
-/** The players who have not accepted one event, by name; null when the replies did not load. */
-export function notAccepted(ledger: readonly ChHubLedgerRow[] | undefined, eventId: string): string[] | null {
-  if (!ledger?.length || ledger.some((r) => !r.replies)) return null;
-  return ledger.filter((r) => r.replies!.some((e) => e.id === eventId)).map((r) => r.name);
+/** How many of those asked have not accepted: no answer yet, or an older Maybe or Can't (owner, 2026-12-03). Null when nobody was asked. */
+export function notAcceptedCount(c: ChHubRsvp['counts'] | undefined): number | null {
+  if (!c) return null;
+  const not = c.maybe + c.no + c.none;
+  return not + c.going ? not : null;
 }
 
 // ── Also waiting on you (player) ────────────────────────────────────────────
@@ -189,7 +190,7 @@ export function tripWaiting(ledger: readonly ChHubLedgerRow[] | undefined, t: Ch
 export function waitingLine(w: Waiting | null, one: string): string | null {
   if (!w || w.missing.length) return null;
   const n = w.rows.length;
-  if (!n) return `All ${plural(w.players, one)} clear`;
+  if (!n) return `${w.players === 1 ? '' : 'All '}${plural(w.players, one)} clear`;
   return `${n} of ${plural(w.players, one)} ${n === 1 ? 'has' : 'have'} something open`;
 }
 

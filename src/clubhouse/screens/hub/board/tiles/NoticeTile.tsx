@@ -110,11 +110,6 @@ export function NoticeTile({
           <span className="ch-sl-notice__n ch-num">
             <HubFigure value={a.ackCount + mine} slips={{ tile: 4, first }} /> of {a.recipients} acknowledged
           </span>
-          {coach ? (
-            <span className="ch-sl-meter" aria-hidden="true">
-              <i style={{ width: `${Math.min(1, a.ackCount / a.recipients) * 100}%` }} />
-            </span>
-          ) : null}
           {coach && a.notAcked?.length ? <span className="ch-hd-still">{`Still to sign: ${namesLine(a.notAcked)}`}</span> : null}
         </div>
       ) : null}

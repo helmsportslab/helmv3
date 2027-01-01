@@ -105,7 +105,7 @@ function RoundsRun({ rounds, pulse, coach }: { rounds: ChHubRound[]; pulse: ChTe
           <ParSpread spread={spread} coach={coach} />
         </>
       ) : null}
-      {out ? <p className="ch-hd-run__n ch-num">{`${out.active} of ${out.players} players have a scoring round in the last 14 days`}</p> : null}
+      {out ? <p className="ch-hd-run__n ch-num">{`${out.active ? `${out.active} of ${out.players} players have a scoring round in the last 14 days` : 'No scoring rounds in the last 14 days'}. Practice rounds don’t count.`}</p> : null}
     </div>
   );
 }

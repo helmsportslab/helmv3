@@ -55,7 +55,7 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
         </span>
       </div>
       {files.length > 1 ? (
-        <ul className="ch-hd-files ch-sl-desk-only" aria-label="Also new">
+        <ul className="ch-hd-files" aria-label="Also new">
           {files.slice(1, 3).map((f) => (
             <li key={f.id}>
               <b className="ch-sl-badge">{fileBadge(f)}</b>

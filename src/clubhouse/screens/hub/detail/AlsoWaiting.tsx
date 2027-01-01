@@ -35,7 +35,11 @@ export function AlsoWaiting({ p }: { p: HubNextProps }) {
             <DateSeat iso={r.date} top={r.weekday} />
             <span className="ch-hn-row__b">
               <b>{r.title}</b>
-              <span>{[`${r.weekday} ${r.day}`, r.meta].filter(Boolean).join(' · ')}</span>
+              <span>
+                {/* The seat beside it shows the day. */}
+                <span className="ch-sr-only">{`${r.weekday} ${r.day}, `}</span>
+                {r.meta}
+              </span>
             </span>
             <ReplyChoices r={r} mine={p.replies.get(r.eventId) ?? r.mine ?? 'pending'} pending={p.replyPending(r)} onReply={p.onReply} />
           </li>

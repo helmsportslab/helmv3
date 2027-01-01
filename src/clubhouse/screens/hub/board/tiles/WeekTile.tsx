@@ -10,15 +10,16 @@ import type { ChHubRsvp, ChRsvp, ChTeamHub } from '../../../../data/hub';
 import { EMPTY_COPY } from '../../../../ui/empty-copy';
 import { Icon } from '../../../../ui/Icon';
 import { nextEvent, nextEventWhere, splitTime, weekStrip } from '../board-model';
-import { eventsAfterNext } from '../../detail/model';
+import { eventsAfterNext, notAcceptedCount } from '../../detail/model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
 /** Where the next event's replies stand, in the owner's words: who has not accepted. Nothing when nobody was asked. */
 function replyWords(r: ChHubRsvp | undefined, coach: boolean, mine: ChRsvp | undefined): { text: string; open: boolean } | null {
   if (!r) return null;
   if (coach) {
-    if (!r.counts || !(r.counts.going + r.counts.maybe + r.counts.no + r.counts.none)) return null;
-    return r.counts.none ? { text: `${r.counts.none} not accepted`, open: true } : { text: 'All accepted', open: false };
+    const not = notAcceptedCount(r.counts);
+    if (not == null) return null;
+    return not ? { text: `${not} not accepted`, open: true } : { text: 'All accepted', open: false };
   }
   return (mine ?? r.mine) === 'accepted' ? { text: 'You accepted', open: false } : { text: 'Not accepted yet', open: true };
 }

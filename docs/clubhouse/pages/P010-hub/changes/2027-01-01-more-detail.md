@@ -20,7 +20,7 @@ tested.
 | Before you leave | Travel | coach | `ledger` for the travelers | each task, post or event |
 | Things waiting on you | Travel | player on the trip | `queue.left` | To do |
 | Next event's answer, and the two after it | This week tile | both | `rsvps`, `week.days` | This week |
-| Who has not accepted, by name | This week | coach | `ledger.replies` | none |
+| Who has not accepted, by name | This week | coach | `rsvps.rows[].notAccepted` | none |
 | The trip a day falls in | This week | both | `week.days[].trip` | that trip in Travel |
 | Players with something open | Tasks tile | coach | `ledger` | Tasks |
 | Waiting on | Tasks | coach | `ledger` | each task, post or event |
@@ -34,7 +34,9 @@ A list that did not load is left out or named. It is never shown as zero.
 
 ## Rules kept
 
-- Replies are said only as who has not accepted, never as maybe or can't.
+- Replies are said only as who has not accepted, never as maybe or can't. An
+  older Maybe or Can't counts as not accepted. `rsvpCounts` used to miss a Maybe;
+  it is counted now, and `rsvps.rows[].notAccepted` holds the names.
 - Nothing says who has read a post: that is not recorded.
 - Late and waiting are brass. Red is for what failed.
 - Practice rounds don't count in the 14 days, as on Home and Roster; the line

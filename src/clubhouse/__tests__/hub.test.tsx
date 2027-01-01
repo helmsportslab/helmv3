@@ -639,7 +639,7 @@ describe('Team Hub · coach', () => {
     await tab('Week');
     const week = workspace()!;
     const prep = [...week.querySelectorAll('.ch-ws-day li')].find((e) => e.textContent?.includes('Course prep'))!;
-    expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('1 not accepted');
+    expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('2 not accepted'); // one Maybe and one with no answer
     expect(week.textContent).not.toMatch(/going|maybe|can’t/);
   });
 

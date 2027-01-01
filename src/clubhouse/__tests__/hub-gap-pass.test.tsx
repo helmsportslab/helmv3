@@ -289,3 +289,46 @@ describe('from one workspace to another (1 Jan 2027)', () => {
     await closeWorkspace(user);
   });
 });
+
+// 1 Jan 2027 review: a list that stands on its own must not vanish with the tasks.
+describe('Team Hub · what is open besides the tasks', () => {
+  const asked = { ...PREVIEW_HUB_PLAYER, tasks: { ...PREVIEW_HUB_PLAYER.tasks, rows: [], older: [], total: 0 } };
+
+  it('a player with no tasks still finds the events to accept in To do', async () => {
+    const { user } = show(asked);
+    await openWorkspace(user, 'Tasks');
+    expect(within(workspace()!).getByRole('region', { name: 'Also waiting on you' })).toBeTruthy();
+    expect(within(workspace()!).getByText('No tasks right now')).toBeTruthy();
+    expect(within(workspace()!).queryByText('Nothing to do')).toBeNull();
+  });
+
+  it('and still finds them when the tasks did not load', async () => {
+    const { user } = show({ ...asked, tasks: { rows: [], error: true } });
+    await openWorkspace(user, 'Tasks');
+    expect(within(workspace()!).getByRole('region', { name: 'Also waiting on you' })).toBeTruthy();
+  });
+
+  it('a declined invitation is never "All accepted", and the coach sees whose it is', async () => {
+    const rows = PREVIEW_HUB_COACH.rsvps.rows.map((r) => ({ ...r, counts: { going: 4, maybe: 0, no: 1, none: 0 }, notAccepted: ['Ann Reed'] }));
+    const { user } = show({ ...PREVIEW_HUB_COACH, rsvps: { ...PREVIEW_HUB_COACH.rsvps, rows } });
+    await openWorkspace(user, 'Week');
+    expect(within(workspace()!).queryByText('All accepted')).toBeNull();
+    expect(within(workspace()!).getAllByText('1 not accepted').length).toBeGreaterThan(0);
+    expect(within(workspace()!).getAllByText('Ann R.').length).toBeGreaterThan(0);
+  });
+
+  it('a day opens its own trip when a past one has the same name', async () => {
+    const week = { ...PREVIEW_HUB_COACH.week, days: PREVIEW_HUB_COACH.week.days.map((d, i) => (i === 1 ? { ...d, trip: 'Winter Invitational' } : d)) };
+    const day = week.days[1]!;
+    const trip = PREVIEW_HUB_COACH.trips.rows[0]!;
+    const rows = [
+      { ...trip, id: 'old', name: day.trip!, phase: 'past' as const, destination: 'Last year', departDate: '2020-01-01', returnDate: '2020-01-02' },
+      { ...trip, id: 'now', name: day.trip!, departDate: day.date, returnDate: day.date },
+    ];
+    const { user } = show({ ...PREVIEW_HUB_COACH, week, trips: { ...PREVIEW_HUB_COACH.trips, rows } });
+    await openWorkspace(user, 'Week');
+    await user.click(within(workspace()!).getAllByRole('button', { name: `Open ${day.trip} in Travel` })[0]!);
+    expect(document.getElementById('ch-ws-trip-now')).toBeTruthy();
+    expect(document.getElementById('ch-ws-trip-old')).toBeNull();
+  });
+});

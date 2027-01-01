@@ -116,7 +116,7 @@ function CoachRow({ t, p, names, lastSeason, brief, open, onOpen }: CoachRowProp
   return (
     <PresenceRow as="div" ref={row} className={'ch-hn-trow' + (open ? ' is-open' : '')}>
       <button data-ctl="CTL-P010-094" type="button" className="ch-hn-row" aria-expanded={open} onClick={onOpen}>
-        <IconSeat icon={categoryIcon(t.category)} />
+        <IconSeat icon={categoryIcon(t.category)} quiet={done} />
         <span className="ch-hn-row__b">
           <b>{t.title}</b>
           {brief ? (
@@ -183,7 +183,7 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
       <TaskTick t={t} done={done} pending={pending} onToggle={p.onToggle} />
       <span className="ch-hn-row__b">
         <b>{t.title}</b>
-        {done ? null : <TaskWords t={t} />}
+        <TaskWords t={t} />
       </span>
       {pending ? <TaskSaving t={t} className="ch-hn-st ch-num" /> : <span className={'ch-hn-st ch-num' + (due.warn ? ' is-warn' : '')}>{due.text}</span>}
     </PresenceRow>
@@ -191,9 +191,8 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
 }
 
 /** How far a player has got through everything assigned this season. */
-function PlayerProgress({ rows, done }: { rows: ChHubTask[]; done: number }) {
+function PlayerProgress({ rows, done, late }: { rows: ChHubTask[]; done: number; late: number }) {
   if (!rows.length) return null;
-  const late = rows.filter((t) => t.status === 'overdue').length;
   return (
     <HubCard id="ch-hd-progress" label="Your tasks this season" className="ch-ws-sum">
       <p>
@@ -219,13 +218,25 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   const notice = p.taskGone ? (
     <InlineNotice code="CH-10390" title="That task was removed" body={coach ? 'It’s no longer on the team’s list.' : 'It’s no longer on your list.'} />
   ) : null;
-  if (p.data.tasks.error) return <HubFailed title="Tasks" id="ch-hn-tasks" code="CH-10203" what="tasks" covered={p.covered} />;
+  const waiting = coach ? waitingOn(p.data.ledger) : null;
+  // Replies and sign offs stand on their own: they show with no tasks, and when the tasks did not load.
+  const others = coach ? waiting?.rows.length ? <WaitingOn waiting={waiting} id="ch-hd-waiting" onOpenItem={p.openItem} /> : null : <AlsoWaiting p={p} />;
+  const owes = coach ? false : !!(p.queue && p.queue.left);
+  if (p.data.tasks.error) {
+    return (
+      <div className="ch-hn-stack">
+        <HubFailed title="Tasks" id="ch-hn-tasks" code="CH-10203" what="tasks" covered={p.covered} />
+        {others}
+      </div>
+    );
+  }
   const rows = p.tasks.rows;
   const older = p.tasks.older ?? [];
   if (!rows.length && !older.length) {
     return (
       <div className="ch-hn-stack">
         {notice}
+        {others}
         <EmptyState
           size="page"
           icon={ClipboardList}
@@ -233,7 +244,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
           code="CH-10303"
           shape="rows"
           shapeCount={3}
-          title={coach ? 'No tasks right now' : 'Nothing to do'}
+          title={coach || owes ? 'No tasks right now' : 'Nothing to do'}
           body={coach ? 'Assign a task and see who has done it.' : 'Tasks your coaches assign show here with their due date.'}
           secondaryAction={
             coach && p.onAssign ? (
@@ -255,7 +266,6 @@ export function HubTasks({ p }: { p: HubNextProps }) {
     const finished = (t: ChHubTask) => !!t.done && !noOneLeft(t) && p.taskDone(t);
     const openRows = rows.filter((t) => !finished(t));
     const doneRows = rows.filter(finished);
-    const waiting = waitingOn(p.data.ledger);
     return (
       <div className="ch-hn-stack">
         {notice}
@@ -265,7 +275,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
           {openRows.length ? (
             <ListPresence>{openRows.map((t) => row(t))}</ListPresence>
           ) : rows.length ? (
-            <HubQuiet icon={CircleCheck}>Everyone has done every task.</HubQuiet>
+            <HubQuiet icon={CircleCheck}>{p.tasks.total != null && p.tasks.total > loaded ? 'Everyone has done the tasks shown here.' : 'Everyone has done every task this season.'}</HubQuiet>
           ) : (
             <HubQuiet icon={ClipboardList}>No tasks this season yet.</HubQuiet>
           )}
@@ -298,7 +308,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   return (
     <div className="ch-hn-stack">
       {notice}
-      <PlayerProgress rows={rows} done={done.length} />
+      <PlayerProgress rows={rows} done={done.length} late={todo.filter((t) => t.status === 'overdue').length} />
       <HubCard title="To do" id="ch-hn-todo" level={2} aside={todo.length ? <span className="ch-hn-aside ch-num">{todo.length}</span> : null}>
         {todo.length ? (
           <ListPresence>

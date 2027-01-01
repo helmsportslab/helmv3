@@ -165,7 +165,7 @@ function Facts({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
       ) : null}
       {t.plan === null ? <p className="ch-hn-quiet">The day by day didn’t load.</p> : null}
       {days.length ? (
-        <>
+        <div className="ch-hd-days">
         <h4 className="ch-hd-subhead">
           <Icon icon={CalendarRange} size={16} />
           Day by day
@@ -187,7 +187,7 @@ function Facts({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
             </li>
           ))}
         </ol>
-        </>
+        </div>
       ) : null}
     </HubCard>
   );
@@ -260,13 +260,13 @@ function LaterTrips({ trips, past, onPick }: { trips: ChHubTrip[]; past: boolean
 /** What the trip's travelers still have open, so a coach settles it before the bus. */
 function BeforeLeaving({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
   const waiting = tripWaiting(p.data.ledger, t);
-  return waiting ? <WaitingOn key={t.id} waiting={waiting} id="ch-hd-before" title="Before you leave" who="travelers" onOpenItem={p.openItem} /> : null;
+  return waiting ? <WaitingOn key={t.id} waiting={waiting} id="ch-hd-before" title="Before you leave" who="traveler" onOpenItem={p.openItem} /> : null;
 }
 
 /** A traveler's own open things, one press from the list that settles them. */
 function MineFirst({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
   const left = p.queue?.left ?? 0;
-  if (!t.mine || t.phase === 'past' || !left) return null;
+  if (!t.mine || t.phase === 'past' || t.phase === 'away' || !left) return null;
   return (
     <button data-ctl="CTL-P010-135" type="button" className="ch-hn-card ch-hd-mine" onClick={() => p.go('tasks')}>
       <IconSeat icon={ClipboardList} />

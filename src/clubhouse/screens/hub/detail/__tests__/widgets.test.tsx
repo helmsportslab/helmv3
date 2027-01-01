@@ -32,9 +32,9 @@ describe('WaitingOn', () => {
   it('says everyone is clear only when every list loaded', () => {
     const clear = ledger(1).map((r) => ({ ...r, replies: [], tasks: [] }));
     const { rerender } = render(<WaitingOn waiting={waitingOn(clear)!} id="w" onOpenItem={vi.fn()} />);
-    expect(screen.getByText(/Nothing open/)).toBeTruthy();
+    expect(screen.getByText(/clear on the events, posts and tasks/)).toBeTruthy();
     rerender(<WaitingOn waiting={waitingOn(clear.map((r) => ({ ...r, posts: null })))!} id="w" onOpenItem={vi.fn()} />);
-    expect(screen.queryByText(/Nothing open/)).toBeNull();
+    expect(screen.queryByText(/clear on the events/)).toBeNull();
     expect(screen.getByText(/sign offs didn’t load/)).toBeTruthy();
   });
 });

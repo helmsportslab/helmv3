@@ -4,9 +4,9 @@ import { BookOpen, ClipboardList, Dumbbell, Flag, HeartPulse, Plane } from 'luci
 import { Icon } from '../../../ui/Icon';
 import { monthDay } from '../board/board-model';
 
-export function IconSeat({ icon, forest = false }: { icon: LucideIcon; forest?: boolean }) {
+export function IconSeat({ icon, quiet = false }: { icon: LucideIcon; /** Settled: nothing here waits, so it is not brass. */ quiet?: boolean }) {
   return (
-    <span className={'ch-hd-seat' + (forest ? ' is-forest' : '')} aria-hidden="true">
+    <span className={'ch-hd-seat' + (quiet ? ' is-quiet' : '')} aria-hidden="true">
       <Icon icon={icon} size={18} />
     </span>
   );
