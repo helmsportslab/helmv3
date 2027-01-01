@@ -91,6 +91,36 @@ describe('A failure notice leaves when the same thing is sent again (31 Dec 2026
     await screen.findByText('Reminder sent to Eli');
     expect(code('CH-8001')?.textContent).toMatch(/Couldn’t send the reminder/);
   });
+
+  // The same hole in two players' sheets: the words and the first argument are the same (Tournaments' score sheet).
+  it.each([['said with `about`', true], ['left unsaid', false]])('the same hole for another player keeps the first one’s failure and Try again, %s', async (_, named) => {
+    const save = vi.fn(async (who: string, _hole: number) => ({ success: who === 'Eli' }));
+    function Sheet({ who }: { who: string }) {
+      const a = useAction('test.hole', (hole: number) => save(who, hole), (hole: number) => ({ done: '', failed: `Couldn’t save hole ${hole}`, code: 'CH-8001', ...(named ? { about: who } : {}) }));
+      return <button type="button" onClick={() => void a.run(3)}>{who}</button>;
+    }
+    const at = (who: string) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <Sheet key={who} who={who} />
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(at('Ava'));
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    await waitFor(() => expect(code('CH-8001')).not.toBeNull());
+    rerender(at('Eli'));
+    await act(async () => screen.getByRole('button', { name: 'Eli' }).click());
+    await waitFor(() => expect(save).toHaveBeenCalledWith('Eli', 3));
+    await act(async () => new Promise((done) => setTimeout(done, 50)));
+    expect(code('CH-8001')?.textContent).toMatch(/Couldn’t save hole 3/);
+    if (!named) return;
+    // Ava's sheet opened anew and her hole saved: the old failure and its old score go.
+    save.mockResolvedValue({ success: true });
+    rerender(at('Ava'));
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    await waitFor(() => expect(code('CH-8001')).toBeNull());
+  });
 });
 
 describe('The page under a notice', () => {

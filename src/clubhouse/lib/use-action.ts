@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { friendlyReason } from './friendly-reason';
 import { isOffline } from './connection';
 
@@ -30,6 +30,11 @@ export interface ActionCopy {
   hint?: string;
   /** Catalog number of the failure toast (docs/clubhouse/catalog). */
   code?: string;
+  /**
+   * Whose thing this is, where neither the first argument nor the words say ("Couldn't save hole 3": whose?). Saving the
+   * same thing again, from a sheet opened anew, then takes down its old failure and that one's Try again.
+   */
+  about?: string;
   /**
    * The outcome is drawn by another surface (a dialog that opened, the page that took over), so this action says
    * nothing and ticks nothing, success or failure. Set it from `refine`, once the result is known.
@@ -65,15 +70,22 @@ const SLOW_SAVE_KEY = 'ch-slow-save';
 
 /**
  * The failure (or offline) notice each action last put up, by what it said it couldn't do. The notice has no clock, so when the
- * same thing is sent again it is taken down: never "Transcript added" beside "Couldn’t upload Transcript". Kept by its
- * words and the item's id, so one player's failure and its Try again outlive another player's save. Shot entry keeps today's behavior.
+ * same thing is sent again it is taken down: never "Transcript added" beside "Couldn’t upload Transcript". Shot entry keeps
+ * today's behavior.
  */
 const failureNotices = new Map<string, AbortController>();
-/** Which thing a run was for: its words, and its id where the action is given one first (words alone can name no one). */
-function noticeKey(name: string, failed: string, args: unknown[]): string {
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/**
+ * Which thing a run was for: its words, and its id where the action is given one first, or `about`. An action that names
+ * neither keeps its notices to itself (`owner`, one mounted button or form): hole 3 saved for Eli left Ava's failed hole 3
+ * with no notice and no Try again (31 Dec 2026).
+ */
+function noticeKey(name: string, c: ActionCopy, args: unknown[], owner: string): string {
   const first = args[0];
   const id = typeof first === 'object' && first !== null && 'id' in first ? first.id : first;
-  return JSON.stringify([name, failed, typeof id === 'number' || (typeof id === 'string' && /^\S{1,64}$/.test(id)) ? id : null]);
+  const known = typeof id === 'string' && UUID.test(id);
+  const part = known || typeof id === 'number' || (typeof id === 'string' && id.length <= 64) ? id : null;
+  return JSON.stringify([name, c.failed, part, c.about ?? (known ? null : owner)]);
 }
 function takeDownFailure(key: string): void {
   if (onShotEntryPage()) return;
@@ -117,6 +129,7 @@ export function useAction<A extends unknown[], T>(
   const toast = useToast();
   const delayedToast = useDelayedToast();
   const [pending, setPending] = useState(false);
+  const owner = useId();
   // The gate is a ref, not `pending`: a toast's Retry and a second quick tap both call a `run` made in an earlier render,
   // whose `pending` is stale (true after the action settled, false before it started).
   const inFlight = useRef(false);
@@ -135,7 +148,7 @@ export function useAction<A extends unknown[], T>(
         return { success: false, error: 'busy' };
       }
       let c = typeof copy === 'function' ? copy(...args) : copy;
-      const notice = noticeKey(name, c.failed, args);
+      const notice = noticeKey(name, c, args, owner);
       takeDownFailure(notice);
       chTrail(`action ${name}`);
       if ((c.offline ?? isOffline)()) {
@@ -262,7 +275,7 @@ export function useAction<A extends unknown[], T>(
       inFlight.current = false;
       return tell(first);
     },
-    [action, copy, delayedToast, name, refine, toast],
+    [action, copy, delayedToast, name, owner, refine, toast],
   );
 
   return { run, pending };
