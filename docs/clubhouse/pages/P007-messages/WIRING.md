@@ -98,6 +98,24 @@ unread (`marked-unread.ts`); seen-by (`seen-by.tsx`); typing
 (`typing-channel.ts`); and the class-awareness lines (P-10, `GroupClassLine`,
 `ThreadClassSection`).
 
+### Cards and links added 1 Jan 2027 (reads only, no new write)
+
+| Where | Shows | From | Opens | Who |
+| --- | --- | --- | --- | --- |
+| Inbox lead card (`LeadCard`, CTL-178) | The newest announcement still missing acknowledgements, up to 14 days old: count, one mark per player, the names missing | `announcements` (page read) and `api.announcementDetail` | The announcement | Coach |
+| Inbox lead card (`AckCard`, CTL-154/155) | The announcement waiting on the viewer, who posted it, files and tasks | `announcements`, `signers` | Acknowledge, or the announcement | Player |
+| Inbox row tag and heading count (`awaitsReply`) | "Asked you · waiting 3 days" on a one-to-one whose last message is the other person’s question | the conversation list | The conversation | Both |
+| Announcement (`AckBoard`, CTL-187) | Who has acknowledged and when, who hasn’t | `getAnnouncementDetail` | Message opens the one-to-one (`startDirect`); sends nothing | Coach |
+| Start of a conversation (`ThreadIntro`, CTL-179/180) | Who is in it, when it began | the thread, `directory` | Stats, Calendar’s new event with the player | Links: coach with a player |
+| Poll bar (`PollBar`, CTL-181) | The open poll once it is out of view: votes, closing time | `api.polls` | The poll | Both; a player until they vote |
+| Details, scoring (`PlayerForm`, CTL-182/183) | Average of the last five 18-hole rounds, change from the five before, last round | `golf_rounds` under RLS (`data/thread-context.ts`, completed, not test) | Stats, the round | Coach with a player |
+| Details, next (`NextEvents`, CTL-184/185) | The next three events and the player’s reply | `golf_event_attendance` and `golf_events` under RLS | Calendar, the event | Coach: the player’s, or the team’s in the channel. Player: their own |
+| Details, polls (`PollsCard`, CTL-186) | The newest three polls, open ones first | the thread’s loaded messages | The poll | Both, in a group |
+| New message rows (`lastWrote`) | When the viewer and that person last wrote | the conversation list | – | Both |
+
+A link (`?player=`, `?user=`, `?conversation=`, `?prefill=`, `?compose=`) is taken out of the entry it arrived on before the
+router replaces it (`dropLink`), so one Back leaves.
+
 ## Production parity (2026-10-17)
 
 Each control against Fairway's call for the same write

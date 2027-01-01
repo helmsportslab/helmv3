@@ -11,6 +11,7 @@ import { tokenBeat, usePopIn } from './details-v2';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import type { ChMessagesApi } from './MessagesView';
 import { personOf } from './person-of';
+import { lastWrote } from './model';
 import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { Input } from '../../ui/Input';
 
@@ -73,6 +74,28 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
           )}
           <Input kind="search" ref={input} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" disabled={!!picked} />
         </div>
+        {coach && !term && !picked && (
+          <div className="ch-msw-starts">
+            <button data-ctl="CTL-P007-013" type="button" className="ch-msw-start" aria-labelledby="ch-msw-group" aria-describedby="ch-msw-group-d" onClick={() => onDialog('group')}>
+              <span className="ch-msw-seat is-sm" aria-hidden="true">
+                <Icon icon={Users} size={16} />
+              </span>
+              <span className="ch-msw-row__b">
+                <b id="ch-msw-group">New group</b>
+                <span id="ch-msw-group-d">Players and coaches you choose</span>
+              </span>
+            </button>
+            <button data-ctl="CTL-P007-014" type="button" className="ch-msw-start" aria-labelledby="ch-msw-announce" aria-describedby="ch-msw-announce-d" onClick={() => onDialog('announce')}>
+              <span className="ch-msw-seat is-sm" aria-hidden="true">
+                <Icon icon={Megaphone} size={16} />
+              </span>
+              <span className="ch-msw-row__b">
+                <b id="ch-msw-announce">Announcement</b>
+                <span id="ch-msw-announce-d">Everyone on {api.teamName ?? 'the team'}, with acknowledgement</span>
+              </span>
+            </button>
+          </div>
+        )}
         {api.directoryError ? (
           <InlineNotice code="CH-7205" title="Your team list didn’t load" body="Try again." onRetry={api.retryDirectory} />
         ) : (
@@ -80,6 +103,7 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
             <header className="ch-msv-members__h">
               <b>{api.teamName ?? 'Your team'}</b>
             </header>
+            <div className="ch-msw-people">
             {people.map((p) => (
               <button data-ctl="CTL-P007-012" key={p.userId} type="button" className={'ch-msv-suggest__r ch-msd-sug' + (matches(p.name) ? '' : ' is-dim')} disabled={!matches(p.name)} onClick={() => pick(p.userId)}>
                 <Avatar name={p.name} id={p.playerId ?? p.userId} size="md" />
@@ -87,30 +111,12 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
                   <b>{p.name}</b>
                   <span>{p.subtitle}</span>
                 </span>
+                {lastWrote(api, p.userId) && <span className="ch-msw-when ch-num">{lastWrote(api, p.userId)}</span>}
               </button>
             ))}
+            </div>
             {!people.some((p) => matches(p.name)) && <p className="ch-msp-none">{term ? `No one matches “${q.trim()}”.` : 'No one to message yet.'}</p>}
           </section>
-        )}
-        {coach && !term && (
-          <div className="ch-msp-panel ch-msv-newpane__more">
-            <button data-ctl="CTL-P007-013" type="button" className="ch-msv-frow" onClick={() => onDialog('group')}>
-              <span className="ch-msv-frow__ic">
-                <Icon icon={Users} size={16} />
-              </span>
-              <span className="ch-msv-member__b">
-                <b>New group</b>
-              </span>
-            </button>
-            <button data-ctl="CTL-P007-014" type="button" className="ch-msv-frow" onClick={() => onDialog('announce')}>
-              <span className="ch-msv-frow__ic">
-                <Icon icon={Megaphone} size={16} />
-              </span>
-              <span className="ch-msv-member__b">
-                <b>Announcement</b>
-              </span>
-            </button>
-          </div>
         )}
       </div>
     </section>

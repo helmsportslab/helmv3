@@ -6,8 +6,15 @@ import { JUMP_CLEAR_PX, PIN_PX } from './motion/messages-beats';
 /** Within this of the end counts as reading the newest messages: an arrival keeps the bottom (MSG-203, 60 px). */
 export const NEAR_END_PX = PIN_PX.arrive;
 
-/** How long a newly shown thread is held at its end while a push or hydration settles (P007 D1). */
+/** How long a newly shown thread takes to settle: nothing is a reader's move, or an arrival, before then (P007 D1). */
 export const THREAD_SETTLE_MS = 700;
+
+/**
+ * How long that thread is held at its end while a push or hydration settles. It has to outlast the push:
+ * as the slide ends, WebKit drops the screen's layer and can put the scroll back to an earlier value, with no script behind
+ * it, which left the newest message behind the message box. The reader's first touch ends the hold at once.
+ */
+const THREAD_HOLD_MS = 1600;
 
 /**
  * Where a thread sits as messages arrive (high-fidelity audit §6.6, T25). A conversation opens at its end, or, when more
@@ -142,7 +149,8 @@ export function useThreadAnchor(
     });
     observer.observe(s);
     // Loaded attachments can grow the content while the viewport stays unchanged.
-    if (s.firstElementChild) observer.observe(s.firstElementChild);
+    // The border box: the list's own padding keeps its last message clear of the message box, and that changes too.
+    if (s.firstElementChild) observer.observe(s.firstElementChild, { box: 'border-box' });
     return () => observer.disconnect();
   }, [scroller, convId, toEnd, measured]);
 
@@ -206,7 +214,7 @@ export function useThreadAnchor(
     }
     s.addEventListener('scroll', onScroll, { passive: true });
     for (const t of input) s.addEventListener(t, stop, { passive: true });
-    timer = window.setTimeout(stop, THREAD_SETTLE_MS);
+    timer = window.setTimeout(stop, THREAD_HOLD_MS);
     frame = requestAnimationFrame(hold);
     return stop;
     // Once per mount; conversation changes are handled above.

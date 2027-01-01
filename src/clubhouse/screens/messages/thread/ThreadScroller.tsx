@@ -9,6 +9,7 @@ import { EmptyState, Skeleton } from '../../../ui/States';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { useBusyReveal } from '../../../lib/use-busy';
 import { KeepPlace, ThreadTop } from './ThreadTop';
+import { ThreadIntro } from './ThreadIntro';
 import { useArrivalAnnouncement } from './use-arrival-announcement';
 
 type MsgItem = Extract<ChThreadItem, { kind: 'msg' }>;
@@ -53,7 +54,7 @@ export function ThreadScroller({
         // message someone else sends while the thread is open is said, once, by the log below (use-arrival-announcement.ts).
       >
         <div className="ch-ms-msgs" ref={reveal}>
-          <KeepPlace key={`place:${conv.id}`} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.atStart}`} />
+          <KeepPlace key={`place:${conv.id}`} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.known}`} />
           {api.msgsStale && (
             <InlineNotice
               code="CH-7216"
@@ -63,6 +64,7 @@ export function ThreadScroller({
             />
           )}
           {older && !api.msgsError && !!api.msgs.length && <ThreadTop older={older} />}
+          {older?.known && !older.hasOlder && !older.failed && !api.msgsError && !!api.msgs.length && <ThreadIntro api={api} conv={conv} />}
           {api.msgsError ? (
             <InlineNotice
               code="CH-7202"

@@ -5,24 +5,20 @@ import type { ChMessagesApi } from '../api/types';
 import { InlineNotice } from '../../../ui/Notices';
 import { Spinner } from '../../../ui/Spinner';
 
-/** Above the oldest message: older ones on their way, the page that failed, or that this is where the conversation starts. */
+/** Above the oldest message: older ones on their way, or the page that failed. Where the conversation starts is ThreadIntro's. */
 export function ThreadTop({ older }: { older: NonNullable<ChMessagesApi['older']> }) {
   if (older.failed) {
     return <InlineNotice code="CH-7220" title="Older messages didn’t load" body="Everything below is still here." onRetry={() => void older.loadOlder()} retrying={older.loading} />;
   }
-  if (!older.hasOlder && !older.atStart) return null;
-  // One height for both, so the line never moves the messages under it.
+  if (!older.hasOlder) return null;
+  // One height loading or not, so the line never moves the messages under it.
   return (
     <div className="ch-ms-top" data-ch="thread-top">
-      {older.hasOlder ? (
-        older.loading && (
-          <span role="status">
-            <Spinner size="sm" />
-            <span className="ch-sr-only">Loading older messages</span>
-          </span>
-        )
-      ) : (
-        <span>Start of the conversation</span>
+      {older.loading && (
+        <span role="status">
+          <Spinner size="sm" />
+          <span className="ch-sr-only">Loading older messages</span>
+        </span>
       )}
     </div>
   );

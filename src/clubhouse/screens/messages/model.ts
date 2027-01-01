@@ -1,3 +1,4 @@
+import { railTime } from './inbox/model';
 import type { Poll } from '@/lib/golf/message-polls';
 import type { GolfAnnouncementMeta } from '@/lib/types/golf';
 
@@ -48,6 +49,12 @@ export interface ChConv {
  */
 export function directWith(convs: readonly ChConv[], userId: string): ChConv | undefined {
   return convs.find((c) => isDirect(c) && c.memberIds[0] === userId);
+}
+
+/** When the viewer and this person last wrote to each other ("Tue"), for a list of people to message; null when they never have. */
+export function lastWrote(api: { convs: readonly ChConv[]; now: string; timeZone: string; clock?: '12' | '24' }, userId: string): string | null {
+  const c = directWith(api.convs, userId);
+  return c?.lastText && c.lastAt ? railTime(c.lastAt, api.now, api.timeZone, api.clock) : null;
 }
 
 /**

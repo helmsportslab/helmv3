@@ -116,6 +116,8 @@ again and Delete message (CH-7016, 71403), and the draft is never lost.
 | CH-7219 | A team chat's last message doesn't load (the read of its newest message failed; the conversations did) | In the row, in place of the preview: "Last message didn’t load", in the preview's own quiet type, never "No messages yet". The chat stays in the list (a thread with no messages is otherwise left out unless a link opens it); the thread loads on its own when opened. A thread that truly has no messages still says "No messages yet". The read is logged (`fetch-team-chat-last-message`) | `ConvRowButton` (`lastFailed`), `hasNoMessages`, `useGolfConversations` (`last_message_failed`) | messages.test › CH-7219, inbox-model.test › CH-7219, use-golf-messages.team-chat-last-message.test |
 | CH-7220 | A page of older messages doesn’t load as the reader scrolls up | Above the oldest message shown: "Older messages didn’t load" + "Everything below is still here." Try again. The messages already loaded stay, in place | `ThreadTop`, `useOlderMessages` | messages-thread-history.test › CH-7220 |
 | CH-7221 | Earlier versions of an edited message don’t load ("Edited" pressed) | In the "Earlier versions" sheet: "Earlier versions didn’t load" + "Try again." with Try again | `EditedMark` | messages.test › CH-7221 |
+| CH-7222 | A coach opens Details on a player and the player’s rounds don’t load | In the scoring card: "Ava’s rounds didn’t load" + "Try again." with Try again; the rest of Details stands | `PlayerForm`, `loadPlayerForm` | messages-widgets.test › CH-7222 |
+| CH-7223 | Details' next events don’t load | In the Next card: "The calendar didn’t load" + "Try again." with Try again | `NextEvents`, `loadNextEvents` | messages-widgets.test › CH-7223 |
 
 ## 73xx Empty
 
@@ -132,6 +134,8 @@ again and Delete message (CH-7016, 71403), and the draft is never lost.
 | CH-7309 | Nothing at all yet: no conversation and no announcement (D-71) | The shared page empty state (W19 B: the card with its tinted glyph tile): "No conversations yet" + "Message a player, a coach or the whole team. Everything stays inside {team}." (a player reads "Message a teammate or a coach.") + Start a conversation, and (coach) Message the team; the rail and thread empties (CH-7301, CH-7305) show only once something is listed. Only when both reads answered empty: a failed announcements read keeps the inbox, with "Announcements didn’t load" (CH-7206) and its Try again, never this page (GAP-S-01) | `MessagesFirstRun` (`isMessagesFirstRun`, desktop and phone) | messages.test › CH-7309, first-run-ann-failed |
 | CH-7370 | Notify anyway is offered: a coach, a conversation of their own team, a recipient in class with pushes held (P-10) | Phone: a 450 ms hold on Send opens a menu with one item, "Notify anyway" + "In class until 11:50 AM · skips the class hold" (a group: "3 people here are in class · skips the class hold"). Desktop: a 24 px chevron beside Send opens "Send and notify anyway" with the same caption and the shortcut (Cmd Shift Enter, Ctrl Shift Enter elsewhere), and Cmd or Ctrl + Shift + Enter sends the same way; the hint under the field gains "· Cmd Shift Enter to notify anyway". A plain Send is unchanged. Offered with files attached too. Not offered when nothing is held | `SendCluster`, `sendNotify` | class-awareness-messages.test › CH-7370 |
 | CH-7310 | Nobody has seen a group message yet (the Seen by list) | The sheet stays "Seen by"; one section, "Not seen yet", each row "Hasn’t opened this chat" | `SeenByBody` | messages-seen-by.test › CH-7310 |
+| CH-7311 | A coach opens Details on a player with no finished round | In the scoring card: "No finished rounds yet. Scores show here after Ava’s first one."; no Stats link | `PlayerForm` | messages-widgets.test › CH-7311 |
+| CH-7312 | Nothing is coming up for the person or team Details is about | In the Next card: "Nothing coming up on the calendar."; no Calendar link | `NextEvents` | messages-widgets.test › CH-7312 |
 
 ## 74xx Loading
 
@@ -149,6 +153,8 @@ again and Delete message (CH-7016, 71403), and the draft is never lost.
 | CH-7409 | The shared files are loading (Details) | A skeleton row | `FilesPanel`, `FilesSection` | messages.test › CH-7409 |
 | CH-7410 | The Add sheet's list is loading | Three skeleton rows | `AddMembersModal` | messages.test › CH-7410 |
 | CH-7411 | The Seen by list is loading | Three skeleton rows, `aria-busy`; the title reads "Seen by" alone | `SeenByBody` | messages-seen-by.test › CH-7411 |
+| CH-7412 | A player’s scoring is loading (Details, coach) | The card with its title and three skeleton blocks, `aria-busy` | `PlayerForm` | messages-widgets.test › CH-7412 |
+| CH-7413 | The next events are loading (Details) | The card with its title and two skeleton rows, `aria-busy` | `NextEvents` | messages-widgets.test › CH-7413 |
 
 ## 75xx Confirm
 

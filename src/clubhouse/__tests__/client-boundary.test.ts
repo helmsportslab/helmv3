@@ -81,6 +81,8 @@ describe('client boundary', () => {
       'src/clubhouse/data/class-day.ts',
       'src/clubhouse/screens/coachhelm/plan/safe-save.ts',
       'src/clubhouse/screens/rounds/recover/scan.ts',
+      // Its one value importer is screens/messages/api/use-details-api.ts ('use client'); everything else takes its types.
+      'src/clubhouse/data/thread-context.ts',
     ]);
     const found = serverCallsIntoClient(files).filter((l) => !clientOnly.has(l.split(' <- ')[0] ?? ''));
     expect(found).toEqual([]);

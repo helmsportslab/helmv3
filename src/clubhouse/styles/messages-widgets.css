@@ -1,0 +1,739 @@
+/*
+ * Messages: the lead card, the group faces, the row tags, the poll bar and the cards in Details (1 Jan 2027, "more brass,
+ * more widgets and detail"). One family, `ch-msw-`, imported by the components that draw it.
+ *
+ * Brass has four jobs here and no others: the key figure on the green card, the marks for people who have answered, the newest
+ * point on a line, and the rim of what is the team's own or chosen. Every value is a shared token, named once in the block
+ * below, so the shared brass values can take their place in one edit.
+ */
+:is(.ch-msw-lead, .ch-msw-pips, .ch-msw-seat, .ch-msw-pair, .ch-msw-ask, .ch-msw-ctx, .ch-msw-facts, .ch-msw-intro, .ch-msw-pollbar, .ch-msw-card, .ch-msw-board, .ch-msw-channel, .ch-msw-start, .ch-msw-goes, .ch-msw-annpage),
+.ch-inb .ch-ms-row {
+  --msw-brass-on-green: var(--ch-hn-countdown);
+  --msw-brass-key: var(--ch-band-accent);
+  --msw-brass-key-ink: var(--ch-on-brass-ink);
+  --msw-brass-mark: var(--ch-chart-gilt);
+  --msw-brass-ink: var(--ch-hn-brass);
+  --msw-brass-wash: var(--ch-hn-brass-bg);
+}
+
+/* ── The lead card: what is waiting. The one green card on the page. ── */
+.ch-msw-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-2);
+  margin: 0 var(--ch-page-x-phone) var(--ch-space-4);
+  padding: var(--ch-space-4);
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-elevation-card-feature);
+  color: var(--ch-on-green-ink);
+  text-align: start;
+}
+.ch-ms-rail .ch-msw-lead {
+  margin: var(--ch-space-1) var(--ch-space-3) var(--ch-space-3);
+}
+button.ch-msw-lead {
+  width: calc(100% - 2 * var(--ch-page-x-phone));
+  cursor: pointer;
+}
+.ch-ms-rail button.ch-msw-lead {
+  width: calc(100% - 2 * var(--ch-space-3));
+}
+.ch-msw-lead.is-btn[data-ch-pressed] {
+  box-shadow: var(--ch-elevation-card-feature-pressed);
+}
+@media (hover: hover) {
+  .ch-msw-lead.is-btn:active {
+    box-shadow: var(--ch-elevation-card-feature-pressed);
+  }
+}
+.ch-msw-lead__k {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--msw-brass-on-green);
+}
+[data-ui='clubhouse'] main[data-canopy] .ch-msw-lead .ch-msw-lead__t,
+.ch-msw-lead .ch-msw-lead__t {
+  margin: 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-on-green-ink);
+  overflow-wrap: anywhere;
+}
+.ch-msw-lead__b {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.ch-msw-lead__from {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-2);
+}
+.ch-msw-lead__fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+}
+.ch-msw-lead__fig b {
+  font: var(--ch-type-display);
+  color: var(--msw-brass-on-green);
+}
+.ch-msw-lead__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  margin-block-start: var(--ch-space-1);
+  padding-block-start: var(--ch-space-3);
+  border-block-start: var(--ch-hairline-w) solid var(--ch-hn-forest-line);
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-ink);
+}
+.ch-msw-lead__foot > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-msw-lead__foot > svg {
+  flex: none;
+  color: var(--msw-brass-on-green);
+}
+.ch-msw-lead__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin-block-start: var(--ch-space-2);
+}
+.ch-msw-lead .ch-btn.ch-msw-onbrass {
+  flex: 1 1 auto;
+  min-height: 44px;
+  background: var(--msw-brass-key);
+  box-shadow: none;
+  color: var(--msw-brass-key-ink);
+}
+.ch-msw-lead .ch-btn.ch-msw-ongreen {
+  min-height: 44px;
+  padding-inline: var(--ch-space-5);
+  background: var(--ch-hn-forest-fill);
+  box-shadow: none;
+  color: var(--ch-on-green-ink);
+}
+
+/* ── One mark per person: brass for the ones who have answered ── */
+.ch-msw-pips {
+  display: flex;
+  gap: var(--ch-space-0_5);
+  width: 100%;
+}
+.ch-msw-pips > i {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--ch-radius-full);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--msw-pip-off, var(--ch-hn-track));
+}
+.ch-msw-pips > i.is-in {
+  background: var(--msw-pip-on, var(--msw-brass-mark));
+  box-shadow: none;
+}
+.ch-msw-pips.is-bar {
+  height: 6px;
+  border-radius: var(--ch-radius-full);
+  box-shadow: inset 0 0 0 1px var(--msw-pip-off, var(--ch-hn-track));
+}
+.ch-msw-pips.is-bar > i {
+  flex: none;
+}
+.ch-msw-pips.is-small {
+  gap: 2px;
+  width: 96px;
+}
+.ch-msw-pips.is-small > i,
+.ch-msw-pips.is-small.is-bar {
+  height: 5px;
+}
+.ch-msw-lead .ch-msw-pips {
+  --msw-pip-on: var(--msw-brass-on-green);
+  --msw-pip-off: var(--ch-on-green-3);
+}
+
+/* ── Faces and seats ── */
+.ch-msw-seat {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ch-feature-bg);
+  color: var(--ch-on-green-ink);
+}
+.ch-msw-seat.is-channel {
+  box-shadow: 0 0 0 1.5px var(--ch-card-bg), 0 0 0 3px var(--msw-brass-mark);
+  color: var(--msw-brass-on-green);
+}
+.ch-msw-seat.is-md { width: 36px; height: 36px; }
+.ch-msw-seat.is-xl { width: 64px; height: 64px; }
+.ch-msw-seat.is-sm {
+  width: 32px;
+  height: 32px;
+  background: var(--msw-brass-wash);
+  color: var(--msw-brass-ink);
+}
+.ch-msw-seat:is(.is-fig, .is-day) {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-headline);
+}
+.ch-msw-seat.is-fig {
+  background: var(--msw-brass-wash);
+  color: var(--msw-brass-ink);
+}
+.ch-msw-seat.is-day {
+  align-content: center;
+  background: var(--ch-hn-well);
+  color: var(--ch-hn-well-ink);
+}
+.ch-msw-seat.is-day small {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+}
+.ch-msw-pair {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.ch-msw-pair.is-xl { width: 64px; height: 64px; }
+.ch-msw-pair > span {
+  position: absolute;
+  display: grid;
+  border-radius: 50%;
+}
+.ch-msw-pair > span:first-child {
+  inset: 0 auto auto 0;
+}
+.ch-msw-pair > span:last-child {
+  inset: auto 0 0 auto;
+  box-shadow: 0 0 0 2px var(--msw-pair-ground, var(--ch-card-bg));
+}
+
+/* The phone's Details draws its face at 84. */
+.ch-msp-details .ch-msp-prof .ch-msw-pair.is-xl { width: 92px; height: 92px; }
+.ch-msp-details .ch-msp-prof .ch-msw-pair.is-xl > span > * {
+  --ch-avatar-size: 60px;
+  width: 60px;
+  height: 60px;
+}
+
+/* ── The rail's rows: the open conversation wears a brass rim ── */
+[data-ch-ms-v2] .ch-inb.ch-inb--rail .ch-ms-row:not(.is-ann).is-sel,
+[data-ch-ms-v2] .ch-inb.ch-inb--rail .ch-ms-row.is-ann.is-sel {
+  background: var(--ch-bg-selected);
+  box-shadow: inset 0 0 0 1.5px var(--msw-brass-mark);
+}
+[data-ch-ms-v2] .ch-inb .ch-ms-row.is-sel {
+  --msw-pair-ground: var(--ch-bg-selected);
+}
+/* A question waiting for an answer. */
+.ch-msw-ask {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: flex-start;
+  gap: var(--ch-space-1);
+  margin-block-start: var(--ch-space-1);
+  padding: 2px var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--msw-brass-wash);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--msw-brass-ink);
+}
+.ch-msw-ctx {
+  font-weight: var(--ch-fw-600);
+  color: var(--msw-brass-ink);
+}
+/* What an announcement carries. */
+.ch-msw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  margin-block-start: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+.ch-msw-facts > span:not(.ch-msw-pips) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+
+/* ── The phone's Pinned card: the channel's own row, then the faces ── */
+.ch-msw-channel {
+  position: relative;
+}
+.ch-msw-channel:not(.is-only)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 var(--ch-space-4);
+  height: var(--ch-hairline-w);
+  background: var(--ch-separator);
+}
+[data-ch-ms-v2] .ch-inb--phone .ch-msv-pins[data-n='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-ch-ms-v2] .ch-inb--phone .ch-msv-pins[data-n='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ── The head of a conversation ── */
+.ch-msw-intro {
+  --msw-pair-ground: var(--ch-bg-page);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--ch-space-6) var(--ch-space-4) var(--ch-space-3);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-align: center;
+}
+.ch-msw-intro > b {
+  margin-block-start: var(--ch-space-2);
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-msw-intro__go {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ch-space-2);
+  margin-block-start: var(--ch-space-3);
+}
+.ch-msw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  min-height: 44px;
+  padding-inline: var(--ch-space-4);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-accent-ink);
+  text-decoration: none;
+}
+.ch-msw-chip[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-msw-chip:active {
+    background: var(--ch-sel);
+  }
+}
+
+/* ── An open poll, kept in reach while the thread has moved past it. Glass, because it floats. ── */
+.ch-msw-pollbar {
+  position: absolute;
+  z-index: var(--ch-z-raised);
+  top: var(--ch-ms-pill-top);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: min(560px, calc(100% - 2 * var(--ch-page-x-phone)));
+  min-height: 52px;
+  padding: var(--ch-space-2) var(--ch-space-4) var(--ch-space-2) var(--ch-space-3);
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-glass-strong);
+  -webkit-backdrop-filter: var(--ch-glass-filter);
+  backdrop-filter: var(--ch-glass-filter);
+  box-shadow: var(--ch-shadow-float);
+  color: var(--ch-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: opacity var(--ch-dur-quick) linear, transform var(--ch-dur-quick) var(--ch-ease-out, ease-out);
+}
+.ch-msw-pollbar[data-off] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -8px);
+}
+.ch-msw-pollbar[data-ch-pressed] {
+  background: var(--ch-card-bg);
+}
+@media (hover: hover) {
+  .ch-msw-pollbar:active {
+    background: var(--ch-card-bg);
+  }
+}
+.ch-msw-pollbar__b {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ch-msw-pollbar__b b {
+  overflow: hidden;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ch-msw-pollbar__b span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-msw-pollbar__go {
+  flex: none;
+  padding: var(--ch-space-1) var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  background: var(--msw-brass-key);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--msw-brass-key-ink);
+}
+/* The day's name steps down under the bar. */
+[data-ch-ms-v2] .ch-msw-pollbar:not([data-off]) ~ .ch-msv-datepillspot,
+[data-ch-ms-v2] .ch-msw-pollbar:not([data-off]) ~ .ch-msv-datepill {
+  top: calc(var(--ch-ms-pill-top) + 60px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-msw-pollbar,
+  .ch-msw-pollbar[data-off] {
+    transform: translateX(-50%);
+  }
+}
+
+/* ── The cards in Details, and the announcement's board ── */
+.ch-msw-pad {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-3) var(--ch-space-4);
+}
+.ch-msw-more {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.ch-msw-fig {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-msw-fig > b {
+  font: var(--ch-type-display);
+  color: var(--ch-text-primary);
+}
+.ch-msw-fig > span {
+  display: grid;
+  min-width: 0;
+}
+.ch-msw-fig .is-gain { color: var(--ch-accent-ink); font-weight: var(--ch-fw-600); }
+.ch-msw-fig .is-loss { color: var(--ch-text-primary); font-weight: var(--ch-fw-600); }
+.ch-msw-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ch-space-3);
+  height: 64px;
+}
+.ch-msw-line__k {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+.ch-msw-line__p {
+  position: relative;
+  margin: var(--ch-space-2);
+}
+.ch-msw-line__p svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ch-msw-line__p polyline {
+  fill: none;
+  stroke: var(--ch-accent-ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.ch-msw-line__p i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ch-accent-ink);
+  transform: translate(-50%, -50%);
+}
+.ch-msw-line__p i.is-last {
+  width: 12px;
+  height: 12px;
+  background: var(--msw-brass-mark);
+  box-shadow: 0 0 0 2px var(--ch-card-bg);
+}
+.ch-msw-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border: 0;
+  background: none;
+  color: var(--ch-text-primary);
+  text-align: start;
+  text-decoration: none;
+}
+:is(a, button).ch-msw-row { cursor: pointer; }
+.ch-msw-pad + .ch-msw-row::before,
+.ch-msw-row + .ch-msw-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto var(--ch-space-4);
+  height: var(--ch-hairline-w);
+  background: var(--ch-separator);
+}
+:is(a, button).ch-msw-row[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  :is(a, button).ch-msw-row:active {
+    background: var(--ch-sel);
+  }
+}
+.ch-msw-row__b {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ch-msw-row__b > b {
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-msw-row__b .ch-msw-pips { margin-block-start: var(--ch-space-1); }
+.ch-msw-reply.is-accepted { color: var(--ch-accent-ink); font-weight: var(--ch-fw-600); }
+.ch-msw-reply.is-pending { color: var(--msw-brass-ink); font-weight: var(--ch-fw-600); }
+.ch-msw-annpage {
+  container: ann-page / inline-size;
+}
+.ch-msw-annside {
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-3);
+}
+.ch-msw-sheet {
+  display: grid;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-msw-sheet h3 {
+  margin: 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-msw-sheet h4 {
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
+}
+.ch-msw-doc {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 52px;
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding: var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.ch-msw-doc > b {
+  flex: 1;
+  min-width: 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-msw-doc[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-msw-doc:active {
+    background: var(--ch-sel);
+  }
+  .ch-msw-doc:hover {
+    background: var(--ch-sel);
+  }
+}
+.ch-msw-go { flex: none; color: var(--ch-text-tertiary); }
+/* The letter and what it asked for, side by side where there is room for both. */
+.ch-msw-annside { margin: 0 auto var(--ch-space-6); max-width: 680px; }
+@container ann-page (min-width: 740px) {
+  .ch-msw-annpage__in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    align-items: start;
+    gap: var(--ch-space-4);
+    padding: var(--ch-space-4) var(--ch-space-5) 0;
+  }
+  .ch-msw-annpage__in > .ch-ms-ann.is-letter {
+    max-width: none;
+    margin: 0;
+    padding: var(--ch-space-8);
+  }
+  .ch-msw-annpage__in > .ch-ms-ann.is-letter:only-child { grid-column: 1 / -1; }
+}
+.ch-msp-ann .ch-msw-annpage { padding: var(--ch-space-4) var(--ch-page-x-phone) 0; }
+.ch-msp-ann .ch-msw-annpage__in > .ch-ms-ann.is-letter {
+  margin-block-end: var(--ch-space-3);
+  padding: var(--ch-space-5) var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-msp-ann .ch-msw-annside { max-width: none; margin-block-end: var(--ch-space-8); }
+.ch-msp-ann .ch-msw-annpage__in > .ch-ms-ann.is-letter .ch-ms-ann__title { font: var(--ch-type-display); }
+.ch-msw-person {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 48px;
+}
+.ch-msw-person > b {
+  flex: 1;
+  min-width: 0;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  overflow-wrap: anywhere;
+}
+.ch-msw-person > span:last-child:not(.ch-avatar) {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+@media (forced-colors: active) {
+  .ch-msw-lead, .ch-msw-pollbar { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .ch-msw-pips > i.is-in { background: Highlight; }
+}
+
+/* ── New message and New announcement ── */
+.ch-msw-starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--ch-space-3);
+}
+.ch-msw-start {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 64px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-msw-start[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-msw-start:active {
+    background: var(--ch-sel);
+  }
+  .ch-msw-start:hover {
+    background: var(--ch-sel);
+  }
+}
+.ch-msw-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.ch-msw-when {
+  flex: none;
+  margin-inline-start: auto;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+.ch-msw-goes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  margin: 0;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-msw-goes__f { display: flex; gap: var(--ch-space-0_5); }
+/* On the phone's green bar the two coins are cut out of the bar. */
+.ch-msp-who .ch-msw-pair { --msw-pair-ground: var(--ch-feature-solid); }
+
+/* The open row is pale green now, so its poll glyph keeps the green every other row's has. */
+[data-ch-ms-v2] .ch-inb .ch-ms-row.is-sel .ch-ms-row__poll { color: var(--ch-green-700); }
+
+/* The day, floating over messages of any color: solid, so the words never mix with what slides under them. */
+[data-ch-ms-v2] .ch-msv-datepill.ch-msv-datepill {
+  background: var(--ch-card-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--ch-text-primary);
+}
+
+/* Four keys across, or two by two once the words need the room. */
+[data-ch-ms-v2] .ch-msp-details .ch-msp-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(max(64px, calc(60 * var(--ch-type-k))), 1fr));
+}
+[data-ch-ms-v2] .ch-ms-ann__head svg,
+.ch-msw-chip svg { flex: none; }
+/* A group's start clears the poll bar floating over it. */
+.ch-msp-thread .ch-msw-intro:has(.ch-msw-pair, .ch-msw-seat) { padding-block-start: calc(var(--ch-space-8) * 2 + var(--ch-space-3)); }
+
+/* The picker's people: two lines need the height, or a chosen row's tint cuts through the second. */
+.ch-ms-pick.ch-ms-pick > .ch-pp__row { min-height: 52px; }
+
+/* Shadows drop out in Windows High Contrast, so every surface here keeps an edge. */
+@media (forced-colors: active) {
+  .ch-msw-lead,
+  .ch-msw-chip,
+  .ch-msw-pollbar,
+  .ch-msw-sheet,
+  .ch-msp-ann .ch-msw-annpage__in > .ch-ms-ann.is-letter,
+  .ch-msw-start {
+    outline: 1px solid;
+  }
+  .ch-msw-pips > i.is-in { background: CanvasText; }
+}

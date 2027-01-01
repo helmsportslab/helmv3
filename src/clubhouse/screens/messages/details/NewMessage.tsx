@@ -18,6 +18,7 @@ import { FORMER_MEMBER } from '../../../lib/person-fallback';
 import { Input, Textarea } from '../../../ui/Input';
 import { type AnnDraft, NO_ANN } from './phone-types';
 import { useAnnouncementDraft } from './use-announcement-draft';
+import { GoesTo } from './GoesTo';
 import { AnnouncementDraftOffer } from './AnnouncementDraftOffer';
 
 /* New message */
@@ -118,7 +119,7 @@ export function NewMessage({
       title={announce ? "New announcement" : "New message"}
       description={
         announce
-          ? `Goes to everyone on ${api.teamName ?? "the team"}. Players can acknowledge it.`
+          ? undefined
           : `Only players and coaches${api.teamName ? ` on ${api.teamName}` : " on your team"} can be messaged.`
       }
       footer={
@@ -161,6 +162,7 @@ export function NewMessage({
         )}
         {announce ? (
           <>
+            <GoesTo api={api} />
             <AnnouncementDraftOffer draft={annDraft} />
             <label className="ch-field">
               <span className="ch-field__label">Title</span>

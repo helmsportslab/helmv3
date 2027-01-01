@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBusy, useBusyReveal } from '../../../lib/use-busy';
 import { usePanelSmoothScroll } from '../../../lib/smooth-scroll';
 import { useRovingRows } from '../../../lib/roving';
-import { type ChConvFilter, INBOX_FILTERS, filterConvs, inboxContextDesktop } from './model';
+import { type ChConvFilter, INBOX_FILTERS, askedCount, filterConvs, inboxContextDesktop } from './model';
 import { RailEmpty } from '../RailEmpty';
 import { isMessagesFirstRun } from '../MessagesFirstRun';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -23,6 +23,7 @@ import { AnnouncementsSection } from '../announcements';
 import { MessageHits } from '../message-hits';
 import { useNextUnreadKey } from './next-unread-key';
 import { AckCard } from './AckCard';
+import { LeadCard } from './LeadCard';
 
 /**
  * What ↑ and ↓ walk on the rail, in the order it draws them: the conversations, then the Announcements row, the
@@ -48,6 +49,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
   useNextUnreadKey(api);
   const [filter, setFilter] = useState<ChConvFilter>(api.designFilter ?? "all");
   const [q, setQ] = useState("");
+  const asked = askedCount(api.convs, api.viewer.userId);
   const list = filterConvs(api.convs, filter, q);
   // A filter or search change cuts its leaving rows in one frame; rows that stay glide (MOT-LIST-4).
   const scope = `${filter}\u0000${q}`;
@@ -82,7 +84,9 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
             </button>
           </Tooltip>
         </div>
-        <p className="ch-ms-rail__ctx ch-num">{firstRun ? "No conversations yet" : (api.convsLoading && !api.convs.length) || api.annLoading ? "Loading conversations" : inboxContextDesktop(api.convs)}</p>
+        <p className="ch-ms-rail__ctx ch-num">{firstRun ? "No conversations yet" : (api.convsLoading && !api.convs.length) || api.annLoading ? "Loading conversations" : inboxContextDesktop(api.convs)}
+          {!firstRun && asked && <b className="ch-msw-ctx"> · {asked}</b>}
+        </p>
         <SearchField
           value={q}
           onChange={setQ}
@@ -108,6 +112,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
           <>
             {/* MSG-2: what waits on the player leads the rail. */}
             <AckCard api={api} q={q} />
+            <LeadCard api={api} q={q} />
             <EmptyState
               code="CH-7301"
               kind="first-run"
@@ -122,6 +127,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
         ) : (
           <>
             <AckCard api={api} q={q} />
+            <LeadCard api={api} q={q} />
             <PinnedAndRecent
                 api={api}
                 list={list}

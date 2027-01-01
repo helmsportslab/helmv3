@@ -1,8 +1,7 @@
 'use client';
 
-import { Check, ChevronDown, ChevronLeft, CircleCheck, FileText, Megaphone, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, FileText, ListTodo, Megaphone, Paperclip, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -17,6 +16,8 @@ import { openPendingTab } from '../../lib/in-app-browser';
 import { clock, dayLabel, needsMyAck, railTime, type ChAnnouncement, type ChAnnouncementDetail } from './model';
 import type { ChMessagesApi } from './MessagesView';
 import { plural, pluralWord } from '../../lib/plural';
+import { AckBoard } from './AckBoard';
+import { Pips } from './shared/Pips';
 
 /**
  * The section in waiting (GAP-S-11, CH-7490): the conversations above it are already drawn, so only this part waits, in
@@ -134,6 +135,7 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
                       </span>
                       {mine && <span role="img" className="ch-ms-count" aria-label="Needs your acknowledgement">1</span>}
                     </span>
+                    <AnnFacts a={a} coach={api.viewer.role === 'coach'} />
                   </span>
                 </button>
               );
@@ -156,6 +158,29 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
         </div>
       )}
     </section>
+  );
+}
+
+/** What an announcement carries, under its two lines: who is still missing (a coach's), its files and its tasks. Nothing when it has none. */
+function AnnFacts({ a, coach }: { a: ChAnnouncement; coach: boolean }) {
+  const meter = coach && a.requiresAck && a.total > 0;
+  if (!meter && !a.docCount && !a.taskCount) return null;
+  return (
+    <span className="ch-msw-facts ch-num">
+      {meter && <Pips small done={a.ackCount} total={a.total} />}
+      {a.docCount > 0 && (
+        <span>
+          <Icon icon={Paperclip} size={13} />
+          {plural(a.docCount, 'file')}
+        </span>
+      )}
+      {a.taskCount > 0 && (
+        <span>
+          <Icon icon={ListTodo} size={13} />
+          {plural(a.taskCount, 'task')}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -248,6 +273,8 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
         </div>
       </header>
       <div className="ch-ms-scroll">
+        <div className="ch-msw-annpage">
+        <div className="ch-msw-annpage__in">
         {/* P007-A1: a signed team letter. The letterhead is an engraved line (the team and the date, then "Urgent ·
             please acknowledge" in words, not chips); the title, the body at a reading measure, and the coach's signature
             over a gilt rule. No crest or monogram (owner, D3-2). */}
@@ -300,23 +327,25 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
               )}
             </Swap>
           )}
-
+        </article>
+          {(failed || !detail || (coach && a.requiresAck) || detail.tasks.length > 0 || detail.documents.length > 0) && (
+          <div className="ch-msw-annside">
           {failed ? (
             <InlineNotice code="CH-7207" title="The details didn’t load" body="The announcement above is complete. Try again for replies, tasks and files." onRetry={() => setAttempt((x) => x + 1)} />
           ) : !detail ? (
             (a.requiresAck || a.taskCount > 0 || a.docCount > 0) && (
-              <div style={{ display: 'grid', gap: 8 }} aria-busy="true" data-ch-code="CH-7406">
-                <Skeleton height={16} width={180} />
-                <Skeleton height={44} />
+              <div className="ch-msw-sheet" aria-busy="true" data-ch-code="CH-7406">
+                <Skeleton height={28} width={150} />
+                <Skeleton height={8} />
+                <Skeleton height={48} />
               </div>
             )
           ) : (
             <>
+              {coach && a.requiresAck && <AckBoard api={api} detail={detail} />}
               {detail.tasks.length > 0 && (
-                <div className="ch-ms-ann__sec">
-                  <div className="ch-ms-det__l">
-                    <span>Tasks</span>
-                  </div>
+                <section className="ch-msw-sheet" aria-label="Tasks">
+                  <h3>Tasks</h3>
                   {detail.tasks.map((t) => (
                     <div key={t.taskId} className="ch-ms-ann__task">
                       <span style={{ minWidth: 0 }}>
@@ -346,67 +375,35 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
                         ))}
                     </div>
                   ))}
-                </div>
+                </section>
               )}
               {detail.documents.length > 0 && (
-                <div className="ch-ms-ann__sec">
-                  <div className="ch-ms-det__l">
-                    <span>Files</span>
-                  </div>
+                <section className="ch-msw-sheet" aria-label="Files">
+                  <h3>Files</h3>
                   {detail.documents.map((d) => (
                     <button data-ctl="CTL-P007-024"
                       key={d.id}
                       type="button"
-                      className="ch-ms-bub ch-ms-bub--file"
+                      className="ch-msw-doc"
                       disabled={busy === `doc:${d.id}`}
                       aria-label={`Open ${d.title}`}
                       onClick={() => void openDoc(d)}
                     >
-                      <span className="ch-ms-file__ic">
+                      <span className="ch-msw-seat is-sm" aria-hidden="true">
                         <Icon icon={FileText} size={16} />
                       </span>
-                      <span style={{ minWidth: 0 }}>
-                        <b>{d.title}</b>
-                      </span>
+                      <b>{d.title}</b>
+                      <Icon icon={ChevronRight} size={16} className="ch-msw-go" />
                     </button>
                   ))}
-                </div>
-              )}
-              {coach && a.requiresAck && (
-                <div className="ch-ms-ann__sec">
-                  <div className="ch-ms-det__l">
-                    <span className="ch-num">
-                      {detail.acknowledged.length} of {detail.acknowledged.length + detail.waiting.length} acknowledged
-                    </span>
-                  </div>
-                  {detail.waiting.map((w) => (
-                    <div key={w.playerId} className="ch-ms-mem">
-                      <Avatar name={w.name} size={30} />
-                      <span style={{ minWidth: 0 }}>
-                        <b>{w.name}</b>
-                        <span>Not yet</span>
-                      </span>
-                      <span />
-                    </div>
-                  ))}
-                  {detail.acknowledged.map((x) => (
-                    <div key={x.playerId} className="ch-ms-mem">
-                      <Avatar name={x.name} size={30} />
-                      <span style={{ minWidth: 0 }}>
-                        <b>{x.name}</b>
-                        {/* P-1 8.6: the act is acknowledging, not reading; "Read" appears nowhere in Messages. */}
-                        <span className="ch-num">
-                          Acknowledged {dayLabel(x.at, api.now, api.timeZone)} · {clock(x.at, api.timeZone, api.clock)}
-                        </span>
-                      </span>
-                      <span />
-                    </div>
-                  ))}
-                </div>
+                </section>
               )}
             </>
           )}
-        </article>
+          </div>
+          )}
+        </div>
+        </div>
       </div>
     </section>
   );

@@ -9,8 +9,12 @@ import { useMuteAction, detailsLine, QuickActions, ConversationSearch, MembersCa
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar } from '../../../ui/PhoneBar';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
-import { GroupMark, convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
+import { convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
 import { Avatar } from '../../../ui/Avatar';
+import { PlayerForm } from './PlayerForm';
+import { NextEvents, nextFor } from './NextEvents';
+import { PollsCard } from './PollsCard';
+import { GroupFace } from '../shared/GroupFace';
 import { ThreadClassSection } from '../ThreadClassSection';
 import Link from 'next/link';
 import { Icon } from '../../../ui/Icon';
@@ -47,6 +51,7 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
   const titleId = `ch-msp-details-${conv.id}`;
   const mine = conv.creatorId === api.viewer.userId;
   const other = !conv.group ? personOf(api, conv.memberIds[0] ?? "") : undefined;
+  const next = nextFor(api, conv, other);
   // Schedule opens Calendar's New event, as the desktop thread header does: a direct thread with a player invites that
   // player alone (`with=`, D-52); a group or a coach's thread invites nobody.
   const scheduleWith = other?.role === "player" ? other.playerId : null;
@@ -68,7 +73,7 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
         <SectionBoundary surface="messages.details" label="Details" code="CH-7213">
           <div className="ch-msp-page">
             <section className="ch-msp-prof">
-              {conv.group ? <GroupMark size="lg" flag={!!conv.channel} /> : <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size={84} year={convYear(api, conv)} />}
+              {conv.group ? <GroupFace api={api} c={conv} size="xl" /> : <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size={84} year={convYear(api, conv)} />}
               <h2>{conv.title}</h2>
               <p className="ch-num">
                 {detailsLine(conv, api.teamName, muted)}
@@ -96,6 +101,10 @@ export function PhoneDetails({ api, conv, onBack }: { api: ChMessagesApi; conv: 
                 wrap={(content) => <ClassStatusCard>{content}</ClassStatusCard>}
               />
             )}
+
+            {other?.role === "player" && other.playerId && <PlayerForm api={api} playerId={other.playerId} name={other.name} />}
+            {next && <NextEvents api={api} who={next} name={other?.name ?? null} />}
+            {conv.group && <PollsCard api={api} conv={conv} onPicked={onBack} />}
 
             <>
                 <ReturnedMembers api={api} conv={conv} />

@@ -1,4 +1,7 @@
 import type { ChMessagesApi } from './types';
+import { useCallback } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import { loadNextEvents, loadPlayerForm, type ChNextFor } from '../../../data/thread-context';
 import type { MessagesApiCtx } from './ctx';
 import { tallyPoll, encodeChoice } from '@/lib/golf/message-polls';
 import { haptic } from '../../../lib/haptics';
@@ -12,9 +15,15 @@ import { firstName, directWith } from '../model';
  * Package D: polls, members and group admin, attachments and files, New message, mute of the open thread.
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
-export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachments' | 'polls' | 'members' | 'membersError' | 'retryMembers' | 'leave' | 'deleteConversation' | 'addCandidates' | 'addMember' | 'removeMember' | 'renameGroup' | 'handOverGroup' | 'departed' | 'files' | 'directory' | 'directoryError' | 'retryDirectory' | 'startDirect' | 'createGroup' | 'prefill' | 'clearPrefill' | 'mute' | 'muteError' | 'retryMute' | 'setMute'> {
+export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachments' | 'polls' | 'members' | 'membersError' | 'retryMembers' | 'leave' | 'deleteConversation' | 'addCandidates' | 'addMember' | 'removeMember' | 'renameGroup' | 'handOverGroup' | 'departed' | 'files' | 'viewerPlayerId' | 'playerForm' | 'nextEvents' | 'directory' | 'directoryError' | 'retryDirectory' | 'startDirect' | 'createGroup' | 'prefill' | 'clearPrefill' | 'mute' | 'muteError' | 'retryMute' | 'setMute'> {
   const { data, addCandidates, attempt, badges, canHide, canManageGroups, loadDeparted, convs, createGroup, landDraft, loadAttachments, loadFiles, mark, members, membersError, msgs, mute, muteConversation, muteError, pendingDraft, prefill, quietMembers, refetch, responses, router, rowMutes, selected, selectedId, setMembers, setMembersAttempt, setMuteAttempt, setPrefill, setSelectedId, setStarted, startDirect, toast } = ctx;
+  // Stable, so a card in Details reads once when it opens and not on every render.
+  const playerForm = useCallback((playerId: string) => loadPlayerForm(createClient(), playerId), []);
+  const nextEvents = useCallback((who: ChNextFor) => loadNextEvents(createClient(), who, new Date().toISOString()), []);
   return {
+      viewerPlayerId: data.viewerPlayerId,
+      playerForm,
+      nextEvents,
       attachments: loadAttachments,
       polls: {
         tally: (messageId, poll) => (responses.ready ? tallyPoll(poll, responses.rows, messageId, data.viewerUserId) : null),
