@@ -134,11 +134,7 @@
 
 /* ---- The week's widgets ------------------------------------------------------------------------------------------ */
 
-/* Brass marks what the page points at: today, the figure to start on, the part of the game picked. Shared values only. */
-.ch-wn {
-  --ch-wn-brass: var(--ch-chart-gilt);
-  --ch-wn-rim: color-mix(in srgb, var(--ch-wn-brass) 44%, transparent);
-}
+/* Brass is the shared material (brass.css, ui/Brass.tsx): the page only says where its parts sit. */
 .ch-wn-feed,
 .ch-wn-top,
 .ch-wn-cols,
@@ -192,21 +188,10 @@
   scroll-margin-top: var(--ch-space-5);
 }
 
-/* A part of the game, or what happened, in a small brass-rimmed seat. */
-.ch-wn-seat {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--ch-radius-sm);
-  border: 1px solid var(--ch-wn-rim);
-  color: var(--ch-text-primary);
-}
+/* Start here leads the screen: the shared frame in the brass made for green, and its figure at the page's largest size. */
+.ch-wn .ch-wn-start {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 
-/* Start here: the figure leads, in brass on the green. */
-.ch-wn-start {
   gap: var(--ch-space-2);
   padding: var(--ch-space-5);
 }
@@ -217,20 +202,16 @@
   display: grid;
   gap: var(--ch-space-2);
 }
-.ch-wn-start__fig {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ch-space-2);
-  font: var(--ch-type-callout);
-  letter-spacing: 0;
-  color: var(--ch-on-green-ink);
-}
-.ch-wn-start__fig b {
+.ch-wn .ch-wn-start .ch-br-fig .ch-br-fig__v {
   font: var(--ch-type-figure-hero);
   line-height: var(--ch-lead-tight);
-  letter-spacing: -0.03em;
-  color: var(--ch-band-accent);
+}
+.ch-wn .ch-wn-start .ch-br-fig__u {
+  font: var(--ch-type-callout);
+}
+/* The card's title sets its letters tight; the figure's small words keep their own. */
+.ch-wn-start .ch-br-fig {
+  letter-spacing: 0;
 }
 .ch-wn-start__title {
   overflow-wrap: anywhere;
@@ -261,7 +242,7 @@
   white-space: nowrap;
 }
 .ch-wn-start__go svg {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-wn-start__who b {
   display: block;
@@ -344,7 +325,8 @@ button.ch-wn-bars__c:focus-visible {
   translate: -50% 0;
 }
 .ch-wn-bars__c.is-today .ch-wn-bars__bar::after {
-  background: var(--ch-wn-brass);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-chosen-edge);
 }
 .ch-wn-bars__d {
   padding-block: var(--ch-space-1);
@@ -422,16 +404,6 @@ button.ch-wn-bars__c:focus-visible {
   color: var(--ch-text-primary);
   white-space: normal;
 }
-/* A small brass mark leads the words: this one is in hand. */
-.ch-wn-set::before {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ch-wn-brass);
-  content: '';
-}
-
 /* The side cards' rows wrap: a name or a title is never cut. */
 .ch-wn-side {
   display: grid;
@@ -447,24 +419,9 @@ button.ch-wn-bars__c:focus-visible {
   font-weight: var(--ch-fw-600);
   color: var(--ch-warning-600);
 }
-.ch-wn-run {
-  position: relative;
-  height: 4px;
-  margin-top: var(--ch-space-1);
-  border-radius: var(--ch-radius-sample);
-  background: var(--ch-ledger-rule);
-}
-.ch-wn-run::after {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--ch-wn-ran) * 100%);
-  min-width: 4px;
-  border-radius: inherit;
-  background: var(--ch-wn-brass);
-  content: '';
-}
-.ch-wn-run.is-due::after {
-  background: var(--ch-warning-600);
+/* Past its check date, the run is a warning. */
+.ch-wn .ch-wn-run.is-due .ch-br-meter__fill {
+  background: var(--ch-chart-loss);
 }
 .ch-wn-all {
   justify-self: center;
@@ -506,13 +463,8 @@ button.ch-wn-bars__c:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
-/* Picked: the seat holds a check, the name goes green and the bar brass. */
-.ch-wn-area[aria-pressed='true'] {
-  --ch-wn-mark: var(--ch-wn-brass);
-  --ch-wn-rim: var(--ch-wn-brass);
-}
-.ch-wn-area[aria-pressed='true'] .ch-wn-area__name {
-  color: var(--ch-chart-gain);
+.ch-wn-area.ch-br-chosen :is(.ch-wn-area__name, .ch-wn-area__who, .ch-wn-area__n) {
+  color: inherit;
 }
 .ch-wn-area__txt {
   display: grid;
@@ -528,12 +480,11 @@ button.ch-wn-bars__c:focus-visible {
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
-.ch-wn-area__bar {
-  width: calc(var(--ch-wn-h) * 100%);
-  height: 4px;
-  margin-top: var(--ch-space-1);
-  border-radius: var(--ch-radius-sample);
-  background: var(--ch-wn-mark, var(--ch-chart-line));
+.ch-wn .ch-wn-area .ch-br-meter {
+  margin-bottom: 0;
+}
+.ch-wn .ch-wn-area.ch-br-chosen .ch-br-meter__fill {
+  background: var(--ch-brass-on);
 }
 .ch-wn-area__n {
   flex: none;
@@ -541,12 +492,12 @@ button.ch-wn-bars__c:focus-visible {
 }
 @media (hover: hover) {
   button.ch-wn-bars__c:hover,
-  .ch-wn-area:hover {
+  .ch-wn-area:not(.ch-br-chosen):hover {
     background: var(--ch-sel);
   }
 }
 button.ch-wn-bars__c[data-ch-pressed],
-.ch-wn-area[data-ch-pressed] {
+.ch-wn-area:not(.ch-br-chosen)[data-ch-pressed] {
   background: var(--ch-sel);
 }
 
@@ -557,9 +508,9 @@ button.ch-wn-bars__c[data-ch-pressed],
 .ch-wn-start--wait .ch-feat__chip {
   visibility: hidden;
 }
-.ch-wn-seat.is-wait {
+.ch-wn .ch-wn-wait.ch-br-seat {
   background: var(--ch-skel-base);
-  border-color: transparent;
+  box-shadow: none;
 }
 
 /* The phone's bar lies over the page, so what the coach is taken to stops below it. */

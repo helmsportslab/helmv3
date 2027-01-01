@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Check, ChevronRight, ListChecks, Repeat2, Sparkles, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, ListChecks, Repeat2, Sparkles, Target, Users, type LucideIcon } from 'lucide-react';
 import { areasOf, playersOf, startHere, type ChWhatsNew, type ChWhatsNewFocus, type ChWhatsNewItem, type ChWhatsNewStep } from '../../data/whats-new-shape';
 import { playerFileHref } from '../../data/coachhelm-views-shape';
 import type { ChReadArea } from '../../data/coachhelm-classify';
 import { plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
 import { Avatar } from '../../ui/Avatar';
+import { Meter, StatFigure } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { GolfGlyph, type GolfGlyphName } from '../../ui/golf-glyphs';
 import { Icon } from '../../ui/Icon';
@@ -20,10 +21,10 @@ export const AREA_NAME: Record<ChReadArea, string> = { scoring: 'Scoring', tee: 
 const AREA_GLYPH: Record<ChReadArea, GolfGlyphName> = { scoring: 'flag', tee: 'tee', approach: 'target', short: 'chip', putting: 'putt' };
 const STEP_ICON: Record<ChWhatsNewStep, LucideIcon> = { new: Sparkles, matured: Sparkles, resolved: Check, pattern: Repeat2, started: ListChecks, finished: Check };
 
-/** The mark at a row's start: the part of the game an insight is about, else what happened. Decorative: the row says both in words. */
+/** The mark at a row's start: the part of the game an insight is about, else what happened. Decorative: the row says both in words. It wears the shared seat's classes: BrassSeat takes lucide icons only, and these are the app's golf marks. */
 export function Seat({ it, picked = false }: { it: Pick<ChWhatsNewItem, 'area' | 'step'>; /** The part the list is showing. */ picked?: boolean }) {
   return (
-    <span className="ch-wn-seat" aria-hidden="true">
+    <span className={`ch-br-seat ch-br-seat--md ch-br-seat--${picked ? 'green' : 'wash'}`} aria-hidden="true">
       {picked ? <Icon icon={Check} size={16} /> : it.area ? <GolfGlyph name={AREA_GLYPH[it.area]} size={16} /> : <Icon icon={STEP_ICON[it.step]} size={16} />}
     </span>
   );
@@ -52,16 +53,12 @@ export function StartCard({ first, others, to, line, settledKnown }: { first: Ch
   return (
     <FeatureCard
       data-ctl="CTL-P013-420"
-      className="ch-wn-start"
+      className="ch-wn-start ch-br-green ch-br-frame ch-br-press"
       kicker="Start here"
       chip={first.area ? AREA_NAME[first.area] : first.what}
       title={
         <span className="ch-wn-start__head">
-          {first.worth && (
-            <span className="ch-wn-start__fig">
-              <b className="ch-num">{first.worth}</b> <span>{first.worth === '1.0' ? 'stroke' : 'strokes'} a round to gain</span>{' '}
-            </span>
-          )}
+          {first.worth && <StatFigure size="lg" label="To gain" value={first.worth} unit={first.worth === '1.0' ? 'stroke a round' : 'strokes a round'} />}{' '}
           <span className="ch-wn-start__title">{first.title}</span>
         </span>
       }
@@ -114,7 +111,7 @@ export function WeekCard({ data, onDay, note }: { data: ChWhatsNew; onDay: (key:
     return n > 0 ? [{ step, n, word: n === 1 ? one : other }] : [];
   });
   return (
-    <Tile title="The week" className="ch-wn-week">
+    <Tile title="The week" icon={CalendarDays} rank="rim" className="ch-wn-week">
       <ol className="ch-wn-bars" aria-label="Updates each day">
         {data.week.map((d) => {
           const face = (
@@ -184,7 +181,12 @@ function FocusRow({ f }: { f: ChWhatsNewFocus }) {
         <span className="ch-wn-side">
           <span>{f.player}</span>{' '}
           <span className={'ch-wn-side__when' + (f.due ? ' is-due' : '')}>{f.check ? `${f.since}. ${f.check}` : f.since}</span>
-          {f.ran != null && <span className={'ch-wn-run' + (f.due ? ' is-due' : '')} style={{ ['--ch-wn-ran' as string]: f.ran }} aria-hidden="true" />}
+          {f.ran != null && (
+            // The line above says it in words, so the meter is only for the eye: its tick is the check date.
+            <span className={'ch-wn-run' + (f.due ? ' is-due' : '')} aria-hidden="true">
+              <Meter value={f.ran * 100} benchmark={100} label="" />
+            </span>
+          )}
         </span>
       }
       href={rebuiltHref(`/golf/dashboard/stats?player=${f.playerId}&tab=dev`, 'coach') ?? undefined}
@@ -197,18 +199,20 @@ export function InProgress({ focus, alone }: { focus: NonNullable<ChWhatsNew['si
   const { shown, more } = useFew(focus?.open ?? [], FEW);
   if (!focus)
     return (
-      <Tile title="In progress">
+      <Tile title="In progress" icon={ListChecks}>
         <RefreshNotice code="CH-13234" title="Focus areas didn’t load" body={alone ? 'The rest of the week is complete. Try again.' : 'Nothing saved is lost. Try again.'} />
       </Tile>
     );
   if (focus.open.length === 0)
     return (
-      <Tile title="In progress">
-        <EmptyState compact kind="first-run" code="CH-13334" title="No focus areas running" body="Open an insight to start one with a player." />
+      <Tile title="In progress" icon={ListChecks}>
+        <div className="ch-br-empty">
+          <EmptyState compact kind="first-run" code="CH-13334" title="No focus areas running" body="Open an insight to start one with a player." />
+        </div>
       </Tile>
     );
   return (
-    <Tile list title="In progress" meta={plural(focus.open.length, 'focus area')}>
+    <Tile list title="In progress" icon={ListChecks} meta={plural(focus.open.length, 'focus area')}>
       <LedgerList label="Focus areas in progress">
         {shown.map((f) => (
           <FocusRow key={f.id} f={f} />
@@ -226,7 +230,7 @@ export function Players({ data }: { data: ChWhatsNew }) {
   if (all.length === 0) return null;
   const quiet = data.side?.roster != null && data.failed.length === 0 && !data.truncated ? data.side.roster - all.length : 0;
   return (
-    <Tile list title="Players" meta={data.side?.roster != null ? `${all.length} of ${data.side.roster}` : plural(all.length, 'player')}>
+    <Tile list title="Players" icon={Users} meta={data.side?.roster != null ? `${all.length} of ${data.side.roster}` : plural(all.length, 'player')}>
       <LedgerList label="Players with updates">
         {shown.map((p) => (
           <LedgerRow
@@ -263,17 +267,21 @@ export function WherePoints({ data, area, onArea }: { data: ChWhatsNew; area: Ch
   if (areas.length === 0) return null;
   const most = areas[0]!.count;
   return (
-    <Tile title="By part of the game" className="ch-wn-where">
+    <Tile title="By part of the game" icon={Target} className="ch-wn-where">
       <ul className="ch-wn-areas">
         {areas.map((a) => (
           <li key={a.area}>
-            <button type="button" className="ch-wn-area" data-ctl="CTL-P013-424" aria-pressed={area === a.area} onClick={() => onArea(area === a.area ? null : a.area)}>
+            <button type="button" className={'ch-wn-area' + (area === a.area ? ' ch-br-chosen' : '')} data-ctl="CTL-P013-424" aria-pressed={area === a.area} onClick={() => onArea(area === a.area ? null : a.area)}>
               <Seat it={{ area: a.area, step: 'new' }} picked={area === a.area} />
               <span className="ch-wn-area__txt">
                 <span className="ch-wn-area__name">{AREA_NAME[a.area]}</span>{' '}
                 <span className="ch-wn-area__who">{a.players.length > 2 ? `${a.players[0]} and ${a.players.length - 1} others` : a.players.join(' and ')}</span>
                 {/* One each has no shape to draw. */}
-                {most > 1 && <span className="ch-wn-area__bar" style={{ ['--ch-wn-h' as string]: a.count / most }} aria-hidden="true" />}
+                {most > 1 && (
+                  <span className="ch-wn-area__bar" aria-hidden="true">
+                    <Meter value={a.count} max={most} label="" />
+                  </span>
+                )}
               </span>{' '}
               <span className="ch-wn-area__n ch-num">
                 {a.count}

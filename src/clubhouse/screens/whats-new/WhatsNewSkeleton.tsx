@@ -1,7 +1,9 @@
 'use client';
 
+import { CalendarDays, ListChecks, Target, Users } from 'lucide-react';
 import { useChPhone } from '../../lib/use-phone';
 import { PageHeader } from '../../ui/Header';
+import { StatFigure } from '../../ui/Brass';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { PageLoading } from '../../ui/PageLoading';
 import { Skeleton } from '../../ui/States';
@@ -41,14 +43,12 @@ export function WhatsNewSkeleton() {
         <div className="ch-wn-top">
           {/* The one green card keeps its place in its own green, so the page doesn't change color as it lands. */}
           <FeatureCard
-            className="ch-wn-start ch-wn-start--wait"
+            className="ch-wn-start ch-wn-start--wait ch-br-green ch-br-frame"
             kicker="Start here"
             chip={'\u200b'}
             title={
               <span className="ch-wn-start__head">
-                <span className="ch-wn-start__fig">
-                  <b>{'\u200b'}</b>
-                </span>
+                <StatFigure size="lg" label={'\u200b'} value={'\u200b'} />
                 <span className="ch-wn-start__title">
                   {'\u200b'}
                   {phone && <br />}
@@ -70,7 +70,7 @@ export function WhatsNewSkeleton() {
               </span>
             }
           />
-          <TileLoading title="The week" className="ch-wn-week">
+          <TileLoading title="The week" icon={CalendarDays} rank="rim" className="ch-wn-week">
             <div className="ch-wn-bars">
               {[0.3, 0.5, 0.2, 0.4, 0.3, 0.7, 1].map((h, i) => (
                 <span key={i} className="ch-wn-bars__face">
@@ -117,7 +117,7 @@ export function WhatsNewSkeleton() {
                         <Line width={52} />
                       </span>
                     )}
-                    <span className="ch-wn-seat is-wait" />
+                    <span className="ch-br-seat ch-br-seat--md ch-wn-wait" />
                   </>
                 }
                 title={<Line width={`${62 - (r % 3) * 9}%`} bar={13} />}
@@ -142,7 +142,7 @@ export function WhatsNewSkeleton() {
       </div>
           </div>
           <div className="ch-wn-aside">
-            <TileLoading list title="In progress">
+            <TileLoading list title="In progress" icon={ListChecks}>
               <LedgerList>
                 {[0, 1, 2, 3].map((r) => (
                   <LedgerRow
@@ -158,11 +158,11 @@ export function WhatsNewSkeleton() {
                 ))}
               </LedgerList>
             </TileLoading>
-            <TileLoading title="By part of the game" className="ch-wn-where">
+            <TileLoading title="By part of the game" icon={Target} className="ch-wn-where">
               <div className="ch-wn-areas">
                 {[0, 1, 2].map((r) => (
                   <div key={r} className="ch-wn-area">
-                    <span className="ch-wn-seat is-wait" />
+                    <span className="ch-br-seat ch-br-seat--md ch-wn-wait" />
                     <span className="ch-wn-area__txt">
                       <span className="ch-wn-area__name">
                         <Line width="46%" bar={13} />
@@ -175,7 +175,7 @@ export function WhatsNewSkeleton() {
                 ))}
               </div>
             </TileLoading>
-            <TileLoading list title="Players">
+            <TileLoading list title="Players" icon={Users}>
               <LedgerList>
                 {[0, 1, 2, 3].map((r) => (
                   <LedgerRow

@@ -155,7 +155,11 @@ function WhatsNewRow({ it, reads, phone, madeFrom, repeat = false }: { it: ChWha
           {it.worth && phone && ' '}
           {it.worth && phone && <Worth strokes={it.worth} />}
           {it.insightId && madeFrom.has(it.insightId) && ' '}
-          {it.insightId && madeFrom.has(it.insightId) && <span className="ch-wn-set">Has a focus area</span>}
+          {it.insightId && madeFrom.has(it.insightId) && (
+            <span className="ch-wn-set">
+              <i className="ch-br-pt ch-br-pt--key" aria-hidden="true" /> Has a focus area
+            </span>
+          )}
         </span>
       }
       trail={it.worth && !phone ? <Worth strokes={it.worth} end /> : undefined}
@@ -280,6 +284,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
           <div className={'ch-wn-cols' + (data.side ? '' : ' is-one')}>
           <div className="ch-wn-main">
           <div className="ch-wn-tools">
+            <div className="ch-wn-filter ch-br-seg">
             <Segmented
               redraws
               label="Show"
@@ -296,6 +301,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
                   .map((k) => ({ value: k, label: <span>{FILTER_NAME[k]} {countOf(k)}</span> })),
               ]}
             />
+            </div>
             {area && (
               <Button data-ctl="CTL-P013-426" variant="secondary" size="sm" rightIcon={X} aria={{ label: `Showing ${AREA_NAME[area].toLowerCase()} only. Show all updates` }} onClick={() => pickArea(null)}>
                 {AREA_NAME[area]}
@@ -396,7 +402,9 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
       ) : nothing ? (
         // Nothing happened this week, but what is still running is still the coach's to follow.
         <div className={'ch-wn-cols' + (data.side?.focus?.open.length ? '' : ' is-one')}>
-          <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights and focus areas for your team show up here as they happen." />
+          <div className="ch-br-empty">
+            <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights and focus areas for your team show up here as they happen." />
+          </div>
           {data.side?.focus?.open.length ? <InProgress focus={data.side.focus} alone /> : null}
         </div>
       ) : (

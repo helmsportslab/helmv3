@@ -101,7 +101,7 @@ describe('the cards', () => {
   it('Start here opens the read of the insight worth the most, with its figure', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} reads={Promise.resolve({})} />);
     const card = screen.getByRole('link', { name: /^Start here/ });
-    expect(card.textContent).toContain('1.7 strokes a round to gain');
+    expect(card.textContent).toMatch(/To gain\s*1\.7\s*strokes a round/);
     expect(card.textContent).toContain('Priya Nair No focus area from this yet');
     expect(card.getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=player&player=priya&at=reads');
   });
