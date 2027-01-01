@@ -373,7 +373,7 @@
   }
   /* Largest text on an iPhone: words first, the mark on its own line. */
   &.is-big, & .ch-shs-screen.is-big {
-    & .ch-shs-contribution .ch-shs-mrow, & .ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shs-contribution .ch-shs-mrow, & .ch-shp-par.ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
     & .ch-shs-sum[data-go='sg'] { grid-template-columns:minmax(0,1fr); }
     & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-sb,.ch-shs-mini-cap,.ch-shs-cap) { grid-column:1; grid-row:auto; }
     & .ch-shs-contribution .ch-shs-rail, & .ch-shp-par .ch-shp-axis { grid-column:1 / -1; grid-row:2; }
@@ -389,9 +389,10 @@
     & .ch-shp-holes li { grid-template-columns:auto minmax(0,1fr) auto; }
     & .ch-shp-holes .ch-shp-rail { display:none; }
     & .ch-shp-par li { grid-template-columns:5.5em minmax(0,1fr) 5em; gap:var(--ch-space-3); }
+    & .ch-shp-kinds li { grid-template-columns:7em minmax(0,1fr) 4em; }
   }
   @media (max-width:340px) {
-    & .ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shp-par.ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
     & .ch-shp-par .ch-shp-axis { grid-column:1/-1; grid-row:2; min-height:28px; }
     & .ch-shp-par .is-key { padding:0; }
     & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
