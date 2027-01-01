@@ -30,34 +30,41 @@ const firstName = (name: string) => name.split(' ')[0]!;
 /** Averages read to one decimal. */
 const fmt1 = (h: number) => fmtHours(Math.round(h * 10) / 10);
 
+/** "this week" only for the week today is in: the page turns to others. */
+const inWeek = (week: ChHoursWeek, today: string) => (week.days.includes(today) ? 'this week' : 'that week');
+
 /** The figure the page is about, on the head: hours left for a player, the player closest to the limit for a coach. */
-export function LeadFigure({ week, coach, limitKnown, onOpen }: { week: ChHoursWeek; coach: boolean; limitKnown: boolean; onOpen: (id: string) => void }) {
+export function LeadFigure({ week, coach, today, limitKnown, onOpen }: { week: ChHoursWeek; coach: boolean; today: string; limitKnown: boolean; onOpen: (id: string) => void }) {
   const lead = leadOf(week);
+  const wk = inWeek(week, today);
+  // A week that is over has no hours left to use: it reads what it came to.
+  const past = week.days.at(-1)! < today;
   // With the season undecided the limit may be the lower one outside it: hours left aren’t known, but over this one is over both.
   const cap = week.limits.week;
   const limit = limitKnown || (cap != null && lead != null && lead.row.total > cap) ? cap : null;
   if (!lead) {
-    const all = !coach && limit != null;
+    const all = !coach && limit != null && !past;
     return (
-      <div className="ch-hrs-lead is-quiet" role="group" aria-label={coach ? 'Closest to the limit' : 'Hours left this week'}>
-        <span className="ch-hrs-lead__k">{all ? 'Hours left this week' : 'This week'}</span>
+      <div className="ch-hrs-lead is-quiet" role="group" aria-label={coach ? 'Closest to the limit' : `Hours ${wk}`}>
+        <span className="ch-hrs-lead__k">{all ? `Hours left ${wk}` : wk === 'this week' ? 'This week' : 'That week'}</span>
         <span className="ch-hrs-lead__n ch-num">
           <b>{all ? fmtHours(limit) : '0'}</b>
           <span>{all ? `of ${fmtHours(limit)} hours` : 'hours counted'}</span>
         </span>
-        <span className="ch-hrs-lead__f">{coach ? 'Nothing countable is on the calendar' : 'Nothing has counted yet'}</span>
+        <span className="ch-hrs-lead__f">{coach ? 'Nothing countable is on the calendar' : past ? 'Nothing counted' : 'Nothing has counted yet'}</span>
       </div>
     );
   }
   const { row, same, unknown } = lead;
   const left = limit == null ? null : limit - row.total;
   const over = left != null && left < 0;
+  const total = coach || left == null || (past && !over);
   const share = (h: number) => (limit ? Math.max(0, Math.min(1, h / Math.max(limit, row.total))) : 0);
   const kicker = coach
-    ? limit == null ? 'Most hours this week' : over ? 'Over the limit' : 'Closest to the limit'
-    : left == null ? 'Your hours this week' : over ? 'Over the limit' : 'Hours left this week';
-  const figure = coach || left == null ? hoursCell(row.total, unknown) : fmtHours(Math.abs(left));
-  const unit = coach || left == null ? (limit == null ? pluralWord(row.total, 'hour') : `of ${fmtHours(limit)} hours`) : over ? `over ${fmtHours(limit!)}` : `of ${fmtHours(limit!)}`;
+    ? limit == null ? `Most hours ${wk}` : over ? 'Over the limit' : 'Closest to the limit'
+    : over ? 'Over the limit' : total ? `Your hours ${wk}` : `Hours left ${wk}`;
+  const figure = total ? hoursCell(row.total, unknown) : fmtHours(Math.abs(left!));
+  const unit = total ? (limit == null ? pluralWord(row.total, 'hour') : `of ${fmtHours(limit)} hours`) : over ? `over ${fmtHours(limit!)}` : `of ${fmtHours(limit!)}`;
   const split = splitWords(row);
   const foot = [
     coach && left != null && (over ? `${fmtHours(-left)} over` : `${fmtHours(left)} left`),
@@ -206,6 +213,7 @@ export function DaysOff({ week, coach, today, onOpen }: { week: ChHoursWeek; coa
   const need = off.needed;
   const what = need > 1 ? `${need} days off` : 'day off';
   const first = off.short[0];
+  const wk = inWeek(week, today);
   let figure: ReactNode;
   let line: string;
   let foot: string;
@@ -216,8 +224,8 @@ export function DaysOff({ week, coach, today, onOpen }: { week: ChHoursWeek; coa
   } else {
     const next = off.teamDays.find((d) => d >= today) ?? null;
     figure = <b>{next ? (next === today ? 'Today' : shortDay(next)) : off.teamDays.length || 'None'}</b>;
-    line = next ? 'is your next day off' : off.teamDays.length ? `${pluralWord(off.teamDays.length, 'day')} off this week, now past` : 'No day off on this week’s calendar';
-    foot = need > 0 ? `${plural(off.teamDays.length, 'day')} off this week, ${need} needed` : plural(off.teamDays.length, 'day') + ' off this week';
+    line = next ? 'is your next day off' : off.teamDays.length ? `${pluralWord(off.teamDays.length, 'day')} off ${wk}` : `No day off ${wk}`;
+    foot = need > 0 ? `${plural(off.teamDays.length, 'day')} off ${wk}, ${need} needed` : plural(off.teamDays.length, 'day') + ` off ${wk}`;
   }
   return (
     <Tile className={'ch-hrs-w ch-hrs-w--off' + (off.short.length ? ' is-short' : '')} title={coach ? 'Days off' : 'Your day off'}>
@@ -264,7 +272,7 @@ export function WeekByWeek({ weeks, shown, today, coach, onWeek, onRetry, retryi
   // What to plan for: the week after this one, and the room it has.
   const next = current ? weeks[weeks.findIndex((w) => w.from === current) + 1] : undefined;
   const room = next?.limit != null ? next.limit - next.hours : null;
-  const ahead = !next
+  const ahead = !next || next.from === shown
     ? null
     : !next.events
       ? 'Next week has nothing planned'
@@ -282,6 +290,7 @@ export function WeekByWeek({ weeks, shown, today, coach, onWeek, onRetry, retryi
               <button
                 type="button"
                 data-ctl="CTL-P006-233"
+                data-hrs-week={w.from}
                 className={'ch-hrs-wk' + (over ? ' is-warn' : '') + (w.from === current ? ' is-now' : '') + (w.from === shown ? ' is-shown' : '')}
                 aria-current={w.from === shown ? 'true' : undefined}
                 data-ch-press-scale=".97"

@@ -381,6 +381,20 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
     setAim(date ?? data.today);
     startMove(() => router.replace(date ? `${PATH}?date=${date}` : PATH, { scroll: false }));
   };
+  // The page turns under a week picked in the chart, and may get shorter: the chart keeps the place and the focus.
+  const picked = useRef<string | null>(null);
+  const pickWeek = (date: string) => {
+    picked.current = date;
+    go(date);
+  };
+  const first = data.days[0]!;
+  useEffect(() => {
+    if (picked.current !== first) return;
+    picked.current = null;
+    const el = [...(body.current?.querySelectorAll<HTMLElement>(`[data-hrs-week="${first}"]`) ?? [])].find((e) => !e.closest('[inert]'));
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+  }, [first]);
   const step = (days: number) => go(addDays(moving ? aim : data.days[0]!, days));
   const noRoster = coach && !data.membersError && data.people.length === 0;
   // A player's own row comes from the roster read too, so a failed one is never an empty week (CH-6286).
@@ -482,7 +496,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
             </span>
           </p>
         </div>
-        {shown && <LeadFigure week={week} coach={coach} limitKnown={!unknownSeason} onOpen={openPlayer} />}
+        {shown && <LeadFigure week={week} coach={coach} today={data.today} limitKnown={!unknownSeason} onOpen={openPlayer} />}
         <div className="ch-hrs-tools">
           {stepper}
           <span className="ch-hrs-tools__act">
@@ -619,7 +633,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                       )}
                       {week.lines.length > 0 && week.rows.length > 0 && <DaysOff week={week} coach={coach} today={data.today} onOpen={openPlayer} />}
                       {!data.partial && data.weeks !== undefined && (
-                        <WeekByWeek weeks={data.weeks} shown={data.days[0]!} today={data.today} coach={coach} onWeek={go} onRetry={refresh} retrying={refreshing} />
+                        <WeekByWeek weeks={data.weeks} shown={data.days[0]!} today={data.today} coach={coach} onWeek={pickWeek} onRetry={refresh} retrying={refreshing} />
                       )}
                     </div>
                   </SectionBoundary>

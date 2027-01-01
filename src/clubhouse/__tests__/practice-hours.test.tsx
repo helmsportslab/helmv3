@@ -408,6 +408,15 @@ describe('Practice hours · at a glance (1 Jan 2027)', () => {
     expect(lead.textContent).toBe('Hours left this week8.5of 207.5 done, 4 planned · leaves out an event with no times');
   });
 
+  it('another week is “that week”, and one that is over reads what it came to, not hours left', () => {
+    page({ ...PREVIEW_HOURS_PLAYER, settings: IN_SEASON, today: '2026-11-20' });
+    expect(screen.queryByRole('group', { name: /Hours left/ })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Your hours that week' }).textContent).toContain('11.5+of 20 hours');
+    cleanup();
+    page({ ...PREVIEW_HOURS_PLAYER, settings: IN_SEASON, today: '2026-11-04' });
+    expect(screen.getByRole('group', { name: 'Hours left that week' }).textContent).toContain('8.5of 20');
+  });
+
   it('with no season dates a player is not told hours left: the limit may be the lower one', () => {
     page(PREVIEW_HOURS_PLAYER);
     expect(screen.queryByRole('group', { name: 'Hours left this week' })).toBeNull();
