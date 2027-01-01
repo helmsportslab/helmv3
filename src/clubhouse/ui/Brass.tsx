@@ -38,6 +38,7 @@ export function StatFigure({
   label: ReactNode;
   /** Already formatted. Null draws the no-data mark. */
   value: string | number | null | undefined;
+  /** Drawn beside the figure; a lone "%" sits against it. */
   unit?: ReactNode;
   delta?: ReactNode;
   context?: ReactNode;
@@ -49,7 +50,7 @@ export function StatFigure({
       <span className="ch-br-fig__label">{label}</span>
       <span className="ch-br-fig__row">
         <span className="ch-br-fig__v ch-num">{value ?? <NoData />}</span>
-        {unit != null && value != null && <span className="ch-br-fig__u">{unit}</span>}
+        {unit != null && value != null && <span className={unit === '%' ? 'ch-br-fig__u ch-br-fig__u--tight' : 'ch-br-fig__u'}>{unit}</span>}
         {delta}
       </span>
       {context != null && <span className="ch-br-fig__ctx">{context}</span>}
