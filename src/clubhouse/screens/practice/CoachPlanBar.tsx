@@ -31,13 +31,32 @@ export interface ChPlanStatus {
   edited: boolean;
   /** The plan has a rain layout and the practice isn't over: which one is on (PRAC-C12). */
   rain?: 'main' | 'rain';
-  seen: { names: string[]; of: number } | null;
+  /** `waiting`: who is on the team and hasn't opened it. */
+  seen: { names: string[]; waiting?: string[]; of: number } | null;
   /** RULES R19: "Published by Coach Lin, Tue, Dec 1, 4:12 PM" (or "Published Tue, …" when the publisher can't be read). */
   publishedLine?: string | null;
   /** A scheduled publish (RULES F6): when, and the team's zone to say it in. */
   schedule?: { at: string; zone: string } | null;
   /** The coach called the practice off: players can't open its plan, whatever its own state (PRAC-C10). */
   cancelled?: boolean;
+}
+
+function SeenNames({ title, names }: { title: string; names: readonly string[] }) {
+  return (
+    <section className="ch-prw-seen">
+      <h3>
+        {title} <span className="ch-num">{names.length}</span>
+      </h3>
+      <ul className="ch-prc-seenlist">
+        {names.map((n) => (
+          <li key={n}>
+            <Avatar name={n} size="xs" />
+            <span>{n}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /**
@@ -227,14 +246,9 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
         />
       )}
       <Modal open={seenOpen} onClose={() => setSeenOpen(false)} title="Seen by" width={420} detent={0.62}>
-        <ul className="ch-prc-seenlist">
-          {(status.seen?.names ?? []).map((n) => (
-            <li key={n}>
-              <Avatar name={n} size="xs" />
-              <span>{n}</span>
-            </li>
-          ))}
-        </ul>
+        {/* Who hasn't opened it leads, because that is who the coach follows up with. */}
+        {!!status.seen?.waiting?.length && <SeenNames title="Not yet" names={status.seen.waiting} />}
+        {!!status.seen?.names.length && <SeenNames title={status.seen.waiting?.length ? 'Seen' : 'Everyone has seen it'} names={status.seen.names} />}
       </Modal>
       <Modal
         open={discardOpen}

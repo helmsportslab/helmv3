@@ -1,4 +1,4 @@
-import { cache } from 'react';
+import { cache, Suspense } from 'react';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/States';
 import { RefreshNotice } from '../ui/RefreshNotice';
@@ -10,6 +10,7 @@ import { practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { planScores } from '@/lib/golf/practice-scores';
 import { chLogServer } from '../lib/track-server';
+import { DEFAULT_ORDER, sheetFormat } from '../screens/coachhelm/plan/sheet/plan-sheet-model';
 import { PlanFormat } from '../screens/coachhelm/plan/format/PlanFormat';
 import { loadCoachPlan, loadPlanDrift, loadPlanDrills, loadPlayerPlan, loadPlayerPractice } from '../data/practice-plan';
 import { PrintStudio, type PrintDrill } from '../screens/practice/PrintStudio';
@@ -27,12 +28,18 @@ import { PracticeFailed } from '../screens/practice/PracticeFailed';
 import { PracticeHome } from '../screens/practice/PracticeHome';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { Builder } from '../screens/practice/builder/Builder';
+import type { DrillSnapshot } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { activeBody, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { loadDrill, loadDrills, loadGroups, loadSavedGroups, loadTemplates } from '../data/practice-library';
 import { DrillPage, DrillsPage, GroupsPage, TemplatesPage } from '../screens/practice/LibraryPages';
 import { PLAN_STARTERS } from '../screens/practice/starters';
 import { loadPracticeInsights } from '../data/practice-insights';
 import { InsightsPage, type InsightsView } from '../screens/practice/InsightsPage';
+import { loadGroupScores, loadLastPractice, loadMyDrills, loadPlanBuckets } from '../data/practice-widgets';
+import { planMix } from '../data/practice-widgets-shape';
+import { HoursWidget, HoursWidgetLoading, LastWidget, PlanParts, TimeWidget, TimeWidgetLoading, WidgetUnread } from '../screens/practice/PracticeWidgets';
+import { GroupBoard } from '../screens/practice/GroupBoard';
+import { MyScores } from '../screens/practice/PlayerWidgets';
 import { loadDrillScoring, loadPlanScores } from '../data/practice-scores';
 import { DrillScoring } from '../screens/practice/ScoreFormatField';
 import { loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
@@ -43,6 +50,7 @@ import { KeptSender } from '../screens/practice/KeptSender';
 import '../styles/coachhelm-plan.css';
 import '../styles/practice.css';
 import '../styles/practice-insights.css';
+import '../styles/practice-widgets.css';
 
 const OFF = (
   <main className="ch-page" data-ch="practice">
@@ -77,6 +85,36 @@ function idOrNotFound(id: string): string {
   return id;
 }
 
+/** What a published plan trains, beside the team's strokes gained: after the plan, in its own time. Unread, it says so and the plan stands. */
+async function PlanPartsSlot({ teamId, body, drills }: { teamId: string; body: PlanBodyV2; drills: DrillSnapshot | null }) {
+  const [buckets, load] = await Promise.all([loadPlanBuckets(teamId, body, drills), loadPracticeInsights(teamId)]);
+  if (buckets === 'failed') return <PartsUnread parts={['what this plan trains']} />;
+  // Strokes gained that didn't read cost their own column, never the plan's minutes.
+  const sg = load.status === 'ready' ? (load.data.recent?.team ?? { status: 'failed' as const }) : { status: 'failed' as const };
+  return <PlanParts mix={planMix(buckets, sg)} sg={sg} insights />;
+}
+
+/** The coach's widgets: after the page, in their own time, all on one read of Insights. Each fails on its own (GAP-S-10). */
+async function WidgetsSlot({ teamId }: { teamId: string }) {
+  const load = await loadPracticeInsights(teamId);
+  if (load.status === 'unavailable') return null;
+  if (load.status === 'failed') return <><WidgetUnread card="time" /><WidgetUnread card="hours" /><WidgetUnread card="last" /></>;
+  const last = await loadLastPractice(teamId, load.data);
+  return (
+    <>
+      <SectionBoundary surface="practice.time" label="Where the time goes" code="CH-13204">
+        <TimeWidget data={load.data} />
+      </SectionBoundary>
+      <SectionBoundary surface="practice.hours" label="Planned hours" code="CH-13204">
+        <HoursWidget data={load.data} />
+      </SectionBoundary>
+      <SectionBoundary surface="practice.last" label="Last practice" code="CH-13204">
+        <LastWidget last={last} />
+      </SectionBoundary>
+    </>
+  );
+}
+
 /**
  * Practice, the tab: the coach's plans with New plan, or the player's published ones. There is no feature flag: the page
  * draws "Practice isn't on yet" (OFF) only when the practice tables are missing (`isPracticeMissing`).
@@ -98,16 +136,17 @@ export async function PracticeHomeRoute({ newPlan, template, event, copy }: { ne
     if (load.status === 'failed') return failed('Practice');
     // PRAC-6: the next practice's own work sits on the card, checked off there (F3). None, the card has none; unread, the page says so.
     const nextPlan = load.data.next?.planId ?? null;
-    const [ownRead, scoreRead] = await Promise.all([nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
+    const names = load.names;
+    const [mine, ownRead, scoreRead] = await Promise.all([names ? loadMyDrills(team.playerId, names) : [], nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
     const ownWork = loaded(ownRead);
     const scores = loaded(scoreRead);
     // PRAC-C15: the stop on now takes its score here. Unread, or nothing scored, the card has no field.
     const played = planScores(scores?.results ?? [], { planId: nextPlan ?? '', startsAt: load.data.next?.startsAt ?? null });
-    const scoring = nextPlan && scores?.drills.length ? { planId: nextPlan, playerId: team.playerId, drills: scores.drills, results: [...played.today, ...played.earlier], userId: session.userId } : null;
+    const scoring = nextPlan && scores?.drills.length ? { planId: nextPlan, playerId: team.playerId, drills: scores.drills, results: [...played.today, ...played.earlier], userId: session.userId, zone: load.data.zone } : null;
     return (
       <>
         <KeptSender userId={session.userId} />
-        <PlayerPracticeHome data={load.data} scoring={scoring} below={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} /><WaitingScores userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
+        <PlayerPracticeHome data={load.data} scores={mine && <MyScores drills={mine} zone={load.data.zone} />} scoring={scoring} below={<><PartsUnread parts={[scoreRead === 'failed' && mine !== 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} /><WaitingScores userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
       </>
     );
   }
@@ -128,7 +167,7 @@ export async function PracticeHomeRoute({ newPlan, template, event, copy }: { ne
     if (hit && !hit.body) templateFailed = true;
     if (hit?.body) from = { name: hit.name, body: hit.body, minutes: hit.minutes };
   }
-  return <><KeptSender userId={session.userId} /><PracticeHome waiting={<WaitingScores userId={session.userId} />} data={load.data} openNew={!!newPlan} newEvent={event ?? null} newCopy={copy ?? null} template={from} templateFailed={templateFailed && !!template && !starter} templates={templates} templatesFailed={templateFailed} savedGroups={savedGroups} /></>;
+  return <><KeptSender userId={session.userId} /><PracticeHome widgets={<SectionBoundary surface="practice.widgets" label="Practice time and hours" code="CH-13204"><Suspense fallback={<><TimeWidgetLoading /><HoursWidgetLoading /></>}><WidgetsSlot teamId={team.teamId} /></Suspense></SectionBoundary>} waiting={<WaitingScores userId={session.userId} />} data={load.data} openNew={!!newPlan} newEvent={event ?? null} newCopy={copy ?? null} template={from} templateFailed={templateFailed && !!template && !starter} templates={templates} templatesFailed={templateFailed} savedGroups={savedGroups} /></>;
 }
 
 /** GAP-R-08: one read of a plan or a drill per request, shared by the page and its tab title (generateMetadata). */
@@ -198,13 +237,18 @@ export async function PracticeDrillRoute({ drillId }: { drillId: string }) {
   idOrNotFound(drillId);
   const team = await coachTeam();
   if (!team) return NO_TEAM;
-  // Practice F5: a drill's scoring is read beside it; unread (or not on this database yet), the page goes on without it.
+  // Practice F5: a drill's scoring is read beside it. Not on this database yet, the page goes on without it; unread, it says so.
   const [load, scoring] = await Promise.all([drillOnce(team.teamId, drillId), loadDrillScoring(team.teamId, drillId)]);
   if (load.status === 'unavailable') return OFF;
   if (load.status === 'failed') return failed('This drill');
   // No such drill on this team: the Practice not-found page (one not-found voice, GAP-S-24).
   if (!load.data) notFound();
-  return <DrillPage teamId={team.teamId} drill={load.data} scoring={scoring ? <DrillScoring teamId={team.teamId} drillId={drillId} scoring={scoring} /> : null} />;
+  return <DrillPage teamId={team.teamId} drill={load.data} scoring={scoring === 'failed' ? <PartsUnread parts={['this drill’s scores']} /> : scoring ? <DrillScoring teamId={team.teamId} drillId={drillId} scoring={scoring} /> : null} />;
+}
+
+/** The saved groups' last scores: after the page, in their own time. */
+async function GroupScoresSlot({ teamId, groups }: { teamId: string; groups: Array<{ id: string; name: string; playerIds: string[] }> }) {
+  return <GroupBoard scores={await loadGroupScores(teamId, groups)} />;
 }
 
 export async function PracticeGroupsRoute() {
@@ -213,7 +257,8 @@ export async function PracticeGroupsRoute() {
   const load = await loadGroups(team.teamId);
   if (load.status === 'unavailable') return OFF;
   if (load.status === 'failed') return failed('Groups');
-  return <GroupsPage teamId={team.teamId} groups={load.data.groups} roster={load.data.roster} />;
+  const scores = load.data.groups.length ? <SectionBoundary surface="practice.groups.scores" label="How they scored" code="CH-13204"><Suspense fallback={null}><GroupScoresSlot teamId={team.teamId} groups={load.data.groups} /></Suspense></SectionBoundary> : null;
+  return <GroupsPage teamId={team.teamId} groups={load.data.groups} roster={load.data.roster} scores={scores} />;
 }
 
 export async function PracticeTemplatesRoute() {
@@ -322,7 +367,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
     // This practice's scores and the few before it, so the page never carries a season of them.
     const starts = practice.status === 'ready' ? (practice.data.starts ?? null) : null;
     const picked = planScores(scores?.results ?? [], { planId, startsAt: starts?.at ?? null });
-    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} />{ownWork && <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} />}</>} scores={<WaitingScores userId={session.userId} planId={planId} />} scoring={scores?.drills.length ? { planId, playerId: player.id, drills: scores.drills, results: [...picked.today, ...picked.earlier], opens: starts ? { ...starts, now: Date.now() } : null, userId: session.userId } : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
+    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} />{ownWork && <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} />}</>} scores={<WaitingScores userId={session.userId} planId={planId} />} scoring={scores?.drills.length ? { planId, playerId: player.id, drills: scores.drills, results: [...picked.today, ...picked.earlier], opens: starts ? { ...starts, now: Date.now() } : null, userId: session.userId, zone: practice.data.zone } : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
   }
   // Each part fails on its own (GAP-S-10, CH-13204): the coach's bar (status, Seen by, the live run) crashing keeps the
   // sheet, and the sheet crashing keeps the head and the bar.
@@ -344,6 +389,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
         status={coach.status}
         run={run}
         beside={followUp ? <PlanFollowUp data={followUp} /> : null}
+        parts={out && coach.liveBody ? <SectionBoundary surface="practice.plan.parts" label="What it trains" code="CH-13204"><Suspense fallback={null}><PlanPartsSlot teamId={team.teamId} body={coach.liveBody} drills={coach.liveDrills} /></Suspense></SectionBoundary> : null}
         printHref={`/golf/dashboard/practice/print/${planId}`}
         notice={
           <>
@@ -378,7 +424,7 @@ export async function PlanFormatRoute() {
   if (!team) return NO_TEAM;
   const sb = await createClient();
   const [format, next] = await Promise.all([
-    practiceTables(sb).from('golf_practice_plan_formats').select('name').eq('team_id', team.teamId).maybeSingle(),
+    practiceTables(sb).from('golf_practice_plan_formats').select('name, sections').eq('team_id', team.teamId).maybeSingle(),
     // S-FMT.see: the newest plan, shown in the format. A missing table reads as none, and the link stays away.
     practiceTables(sb).from('golf_practice_plans').select('id, title').eq('team_id', team.teamId).eq('kind', 'event').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
@@ -387,8 +433,10 @@ export async function PlanFormatRoute() {
   if (unread(format.error)) parts.push('format');
   if (format.error && parts.includes('format')) chLogServer('practice.format', 'format', format.error, 'practice_plans');
   const plan = next.error ? null : (next.data as { id: string; title?: string } | null);
+  const saved = format.data as { name: string; sections: Array<{ key: string; name: string }> } | null;
   return (
     <PlanFormat
+      onSheet={sheetFormat(saved)?.sections ?? DEFAULT_ORDER}
       teamId={team.teamId}
       unread={parts}
       current={(format.data as { name?: string } | null)?.name ?? 'GolfHelm standard'}

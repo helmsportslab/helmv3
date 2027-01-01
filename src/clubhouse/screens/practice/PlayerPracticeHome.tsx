@@ -1,15 +1,12 @@
 'use client';
 
-import { groupLabel } from '@/lib/golf/group-label';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import { useState, type ReactNode } from 'react';
 import type { ChPlayerPracticeHome } from '../../data/practice-home-shape';
 import { clockBare } from '../../data/practice-home-time';
-import { listInWords } from '../../lib/hub-tab-logic';
 import { useNow } from '../../lib/use-now';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
@@ -20,8 +17,13 @@ import { Swap } from '../../ui/Swap';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { SeeDrill } from './DrillSheet';
 import { StopScore, type PlayerScoring } from './ScoreEntry';
+import { fmtMinutes } from './builder/builder-model';
+import { MyTime, NextCard, StopsToScale } from './PlayerWidgets';
 import { wholeFacts } from './facts';
-import { PlanRows, WeekStrip, onCalendarWords } from './PracticeHome';
+import { PlanRows, WeekStrip } from './PracticeHome';
+
+/** Past plans start at a handful: the page is about the next practice, and Show more brings the rest. */
+const PAST_FIRST = 5;
 
 /** How many of the player's stops the home card shows before "Open plan": the one on now, the next, and one more. */
 const HOME_STOPS = 3;
@@ -60,7 +62,7 @@ export function NowStop({ stop, now, zone, nextTime, score = null }: { /** The d
   );
 }
 
-export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring = null }: { /** The next practice's scored drills: the stop on now takes its score. */ scoring?: PlayerScoring | null; data: ChPlayerPracticeHome; /** What sits under the week: what didn't load, and scores still waiting to send. */ below?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
+export function PlayerPracticeHome({ data, scores = null, below = null, ownWork = null, scoring = null }: { /** The next practice's scored drills: the stop on now takes its score. */ scoring?: PlayerScoring | null; data: ChPlayerPracticeHome; /** The player's own drill scores over time, left out before scoring is on this database. */ scores?: ReactNode; /** What sits under the week: what didn't load, and scores still waiting to send. */ below?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
   const phone = useChPhone();
   const waiting = data.waiting ?? null;
   const none = !data.next && !waiting && !data.upcoming.length && !data.past.length;
@@ -74,7 +76,7 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
   const at = Math.max(0, all.findIndex((s) => s.now || s.next));
   const stops = all.slice(at, at + HOME_STOPS);
   const scored = scoring?.drills.find((d) => d.blockId === stops[0]?.blockId && d.drillId === stops[0]?.drillId);
-  const [pastShown, setPastShown] = useState(20);
+  const [pastShown, setPastShown] = useState(PAST_FIRST);
   // On a desk the week runs across the top and the next practice leads the left, its plans listed beside it.
   return (
     <main className={'ch-page ch-prc ch-prc--ply' + (phone ? ' is-phone' : '') + (next || waiting ? ' has-next' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
@@ -108,43 +110,24 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
           )}
           {next && (
           <>
-          <section className="art" aria-label={waiting ? 'Next plan' : 'Next practice'}>
-            <header className="art-h">
-              <span className="tile">
-                <Icon icon={CH_SECTION_ICON.practice} size={18} />
-              </span>
-              <div className="hd">
-                <span className="t">{next.title}</span>
-                {/* With a nearer practice above it, this one says its own day: the page's line is the nearer one's. */}
-                <span className="m ch-num">{wholeFacts(waiting ? `${next.context} · ${next.when}` : next.when)}</span>
-                {next.onCalendar && <span className="m ch-num">{onCalendarWords(next.onCalendar)}</span>}
-              </div>
-            </header>
-            {next.focus && <div className="focus">{next.focus}</div>}
-            {next.group && (
-              <div className="grpl">
-                <span className="avs" aria-hidden="true">
-                  {[...(next.group.me ? [next.group.me] : []), ...next.group.mates].slice(0, 3).map((m) => (
-                    <Avatar key={m} name={m} size="xs" />
-                  ))}
-                </span>
-                <span>
-                  <b>{groupLabel(next.group.name)}</b>
-                  {next.group.mates.length > 0 && ` · with ${listInWords(next.group.mates)}`}
-                </span>
-              </div>
-            )}
-          </section>
+          <NextCard
+            next={next}
+            under={!!waiting}
+            action={
+                <Button data-ctl="CTL-P017-039" variant="primary" href={next.planHref}>
+                  {next.stops.length > stops.length ? `Open plan · ${next.stops.length} stops` : 'Open plan'}
+                </Button>
+            }
+          />
           {/* PRAC-6: during practice the stop on now leads, then the rest from the next one. */}
           {ticking && stops[0]?.now && stops[0].endsAt != null && (
             <section className="art" aria-label="Now">
               <NowStop stop={stops[0]} now={ticking.getTime()} zone={next.zone} nextTime={stops[1]?.time} score={scoring && scored && <StopScore key={`${scored.blockId}:${scored.drillId}`} scoring={scoring} drill={scored} named={!stops[0].drill} />} />
             </section>
           )}
-          {/* F3's own check (OwnWorkCheck draws its own card), here so the player ticks it off without opening the plan. */}
-          {ownWork}
           {stops.length > 0 && (
             <section className="art" aria-label="Your stops">
+              <StopsToScale stops={next.stops} />
               {(ticking && stops[0]?.now && stops[0].endsAt != null ? stops.slice(1) : stops).map((s, i) => (
                 <div className="stop" key={`${s.startsAt ?? s.time}:${i}`} aria-current={s.now ? 'step' : undefined}>
                   <span className="tm ch-num">{s.time}</span>
@@ -152,14 +135,16 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
                     <div className="pl">{s.place}</div>
                     {s.line && <div className="dr">{wholeFacts(s.line)}</div>}
                   </div>
-                  {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : <span />}
+                  <span className="ch-prw-stop__e">
+                    {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : null}
+                    {s.startsAt != null && s.endsAt != null && <span className="ch-num">{fmtMinutes(Math.round((s.endsAt - s.startsAt) / 60_000))}</span>}
+                  </span>
                 </div>
               ))}
             </section>
           )}
-          <Button data-ctl="CTL-P017-039" variant="primary" href={next.planHref} className="ch-prc-today__go">
-            {next.stops.length > stops.length ? `Open plan · ${next.stops.length} stops` : 'Open plan'}
-          </Button>
+          {/* F3's own check (OwnWorkCheck draws its own card), here so the player ticks it off without opening the plan. */}
+          {ownWork}
           </>
           )}
         </div>
@@ -191,6 +176,11 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
         </section>
       )}
       <div className="ch-prc-ply__lists">
+      {scores && (
+        <SectionBoundary surface="practice.scores" label="Your scores" code="CH-13204">
+          {scores}
+        </SectionBoundary>
+      )}
       {data.upcoming.length > 0 && (
         <section className="ch-prc-sec" aria-labelledby="ch-prc-up">
           <h2 id="ch-prc-up">Coming up</h2>
@@ -199,8 +189,14 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
           </SectionBoundary>
         </section>
       )}
+      </div>
+      {data.time && !none && (
+        <SectionBoundary surface="practice.time" label="Your practice time" code="CH-13204">
+          <MyTime time={data.time} />
+        </SectionBoundary>
+      )}
       {data.past.length > 0 && (
-        <section className="ch-prc-sec" aria-labelledby="ch-prc-past">
+        <section className="ch-prc-sec is-past" aria-labelledby="ch-prc-past">
           <h2 id="ch-prc-past">Past plans</h2>
           <SectionBoundary surface="practice.past" label="Past plans" code="CH-13204">
             <PlanRows rows={data.past.slice(0, pastShown)} label="Past plans" player />
@@ -212,7 +208,6 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
           )}
         </section>
       )}
-      </div>
     </main>
   );
 }

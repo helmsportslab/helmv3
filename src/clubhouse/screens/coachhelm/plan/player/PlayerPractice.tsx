@@ -1,17 +1,10 @@
 'use client';
 
-import { groupLabel } from '@/lib/golf/group-label';
-
-import { Avatar } from '../../../../ui/Avatar';
-import { listInWords } from '../../../../lib/hub-tab-logic';
-
-import { CH_SECTION_ICON } from '../../../../shell/nav';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { placeScores } from '@/lib/golf/practice-scores';
 import { PlayerScores, ScoresNote, StopScore, type PlayerScoring } from '../../../practice/ScoreEntry';
 import { recordPracticePlanOpen } from '@/app/golf/actions/practice-plans';
-import { Icon } from '../../../../ui/Icon';
 import { LargeTitle } from '../../../../ui/LargeTitle';
 import { Segmented } from '../../../../ui/Segmented';
 import { EmptyState } from '../../../../ui/States';
@@ -20,7 +13,10 @@ import type { PlayerDrill } from '../../../../data/player-drill';
 import { useChPhone } from '../../../../lib/use-phone';
 import { StopDrill } from '../../../practice/DrillSheet';
 import { wholeFacts } from '../../../practice/facts';
-import { StopsDesk } from './StopsDesk';
+import { AreaSeat } from '../../../practice/AreaSeat';
+import { NextCard, ScoreLine, StopsToScale } from '../../../practice/PlayerWidgets';
+import { fmtMinutes } from '../../../practice/builder/builder-model';
+import { seatOfStop, StopsDesk } from './StopsDesk';
 import { PlanChangeWatch } from './PlanChangeWatch';
 
 export interface PlayerStop {
@@ -43,11 +39,15 @@ export interface PlayerStop {
 export interface PlayerPracticeData {
   /** The published version on screen: a page left open during practice asks whether it is still the one (practice-56). */
   version?: number;
+  /** The team's zone: a date printed from an instant is the team's day, on the server and in the browser. */
+  zone?: string;
   context: string;
   /** When it starts: epoch ms, and the clock time in the team's zone (a player's scores open then, PRAC-C17). */
   starts?: { at: number; time: string };
   title: string;
   when: string;
+  /** `when` in its parts, each a clock time in the team's zone; an empty one isn't known. */
+  at?: { /** "Today", "Tomorrow" or "Friday, Jan 8". */ day: string; start: string; end: string; beThere: string; place: string };
   focus: string;
   /** The plan's notes, which are written for players (R20). */
   notes?: string | null;
@@ -97,38 +97,20 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
         <LargeTitle>Practice</LargeTitle>
         <p className="ctx">{data.context}</p>
       </header>
-      <section className="art">
-        <header className="art-h">
-          <span className="tile">
-            <Icon icon={CH_SECTION_ICON.practice} size={18} />
-          </span>
-          <div className="hd">
-            <span className="t">{data.title}</span>
-            <span className="m ch-num">{wholeFacts(data.when)}</span>
-          </div>
-        </header>
-        {data.focus && <div className="focus">{data.focus}</div>}
-        {data.notes && (
-          <div className="notes" data-ch="player-notes">
-            <span className="t">From your coach</span>
-            <p>{data.notes}</p>
-          </div>
-        )}
-        {data.group && (
-          <div className="grpl">
-            <span className="avs" aria-hidden="true">
-              {[...(data.group.me ? [data.group.me] : []), ...data.group.mates].slice(0, 3).map((m) => (
-                <Avatar key={m} name={m} size="xs" />
-              ))}
-            </span>
-            <span>
-              <b>{groupLabel(data.group.name)}</b>
-              {data.group.mates.length > 0 && ` · with ${listInWords(data.group.mates)}`}
-            </span>
-          </div>
-        )}
-      </section>
-      {ownWork}
+      <div className="ch-prw-ptop">
+        <NextCard next={data} label="This practice" />
+        <div className="ch-prw-ptop__s">
+          {data.notes && (
+            <section className="art" aria-label="From your coach">
+              <div className="notes" data-ch="player-notes">
+                <span className="t">From your coach</span>
+                <p>{data.notes}</p>
+              </div>
+            </section>
+          )}
+          {ownWork}
+        </div>
+      </div>
       <Segmented
         label="Whose plan"
         block
@@ -150,17 +132,25 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
             </div>
           ) : (
             <section className="art" aria-label="Your stops">
+              <StopsToScale stops={stops} />
               {stops.map((s, i) => (
                 <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={`${s.startsAt ?? s.time}:${i}`} data-kind={s.kind}>
                   <span className="tm ch-num">{s.time}</span>
                   <div>
-                    <div className="pl">{s.place}</div>
+                    <div className="ch-prw-stop__n">
+                      {seatOfStop(s) && <AreaSeat part={seatOfStop(s)} size="sm" />}
+                      <div className="pl">{s.place}</div>
+                    </div>
                     <div className="dr">{wholeFacts(s.line)}</div>
                     {s.drill && <StopDrill drill={s.drill} />}
                     {/* Whose stop it is, in a word: the team's together, or the player's own work. A group's station needs no word. */}
                     {(s.kind === 'own' || s.kind === 'team') && <span className="who">{s.kind === 'own' ? 'Your own work' : 'Everyone'}</span>}
                   </div>
-                  {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : <span />}
+                  <span className="ch-prw-stop__e">
+                    {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : null}
+                    {s.startsAt != null && s.endsAt != null && s.endsAt > s.startsAt && <span className="ch-num">{fmtMinutes(Math.round((s.endsAt - s.startsAt) / 60_000))}</span>}
+                  </span>
+                  {scoring && placed.at.has(i) && <ScoreLine drill={placed.at.get(i)!} results={scoring.results} planId={scoring.planId} zone={scoring.zone} />}
                   {scoring && placed.at.has(i) && <StopScore scoring={scoring} drill={placed.at.get(i)!} named={!s.drill} />}
                 </div>
               ))}

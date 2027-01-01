@@ -1,13 +1,6 @@
 import { groupLabel } from '@/lib/golf/group-label';
 import { Fragment } from 'react';
-import type { PlanSheetModel, PlanSheetSection, SheetStation } from './plan-sheet-model';
-
-const DEFAULT_ORDER: Array<{ key: PlanSheetSection; name: string }> = [
-  { key: 'groups', name: '' },
-  { key: 'schedule', name: '' },
-  { key: 'bring', name: '' },
-  { key: 'notes', name: '' },
-];
+import { DEFAULT_ORDER, type PlanSheetModel, type PlanSheetSection, type SheetStation } from './plan-sheet-model';
 
 const Gd = ({ letter }: { letter: string }) => <i className={`gd g-${letter}`}>{letter}</i>;
 

@@ -183,6 +183,7 @@ import '@/clubhouse/styles/coachhelm-ask-v2.css';
 import '@/clubhouse/styles/coachhelm-ask-cards.css';
 import '@/clubhouse/styles/coachhelm-plan.css';
 import '@/clubhouse/styles/practice.css';
+import '@/clubhouse/styles/practice-widgets.css';
 import { PreviewPracticeBuilder, PreviewPracticeHome, PreviewPracticeLibrary } from '@/clubhouse/preview/PreviewPracticeHome';
 import { PreviewPracticePlan } from '@/clubhouse/preview/PreviewPracticePlan';
 import { PreviewPracticeThread } from '@/clubhouse/preview/PreviewPracticeThread';

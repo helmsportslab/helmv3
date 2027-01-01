@@ -24,7 +24,7 @@ vi.mock('@/lib/golf/player-profiles', () => ({ readGolfPlayerProfiles: async () 
 vi.mock('../../lib/track-server', () => ({ chLogServer: (...a: unknown[]) => log(...a) }));
 vi.mock('../season', () => ({ loadTeamZone: async () => 'America/New_York' }));
 
-import { loadDrillScoring, loadPlanScores, type ChPlanScores } from '../practice-scores';
+import { loadDrillScoring, loadPlanScores, type ChDrillScoring, type ChPlanScores } from '../practice-scores';
 
 beforeEach(() => {
   log.mockReset();
@@ -33,7 +33,7 @@ beforeEach(() => {
 
 describe('a result’s practice date', () => {
   it('a drill page lists by practice, and says the practice’s day, not the day it was edited', async () => {
-    const got = await loadDrillScoring('t', 'd1');
+    const got = (await loadDrillScoring('t', 'd1')) as ChDrillScoring | null;
     expect(got?.results.map((r) => [r.id, r.when])).toEqual([['week', 'Nov 13'], ['edited', 'Oct 1']]);
   });
   it('a player’s results carry it', async () => {
@@ -42,7 +42,7 @@ describe('a result’s practice date', () => {
   });
   it('a database without the dates yet still shows the scores, by when they were entered, and logs nothing', async () => {
     dates = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
-    const got = await loadDrillScoring('t', 'd1');
+    const got = (await loadDrillScoring('t', 'd1')) as ChDrillScoring | null;
     expect(got?.results.map((r) => r.id)).toEqual(['edited', 'week']);
     expect(log).not.toHaveBeenCalled();
   });

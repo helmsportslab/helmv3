@@ -67,3 +67,28 @@ Team Hub deletes a draft through `deletePracticePlan`; the plan sheet and
 player plan page are P013's; Calendar
 creates the practice for New plan. A change to `model.ts` limits changes the
 server's validation codes.
+
+## Widgets (2027-01-01)
+
+The sums are in `data/practice-widgets-shape.ts`, the two extra reads in
+`data/practice-widgets.ts`. Every widget says when its read failed; a failed
+read is never a zero.
+
+| Widget | Where | Data | Opens |
+| --- | --- | --- | --- |
+| Practice time beside strokes gained | coach home | `loadPracticeInsights` (live plans, six weeks; team strokes gained) | Insights |
+| Player hours, week by week | coach home | the same read, with the hours settings | Planned hours |
+| Last practice | coach home | `loadLastPractice`: the newest started plan, its scores beside the time before, own work done | that plan |
+| What this plan trains | coach plan page, builder | the plan's own blocks, by part of the game | Insights |
+| The game lead, practice by practice | Insights | `loadPracticeInsights` | each practice |
+| Hours lead and week chart | Planned hours | `loadPracticeInsights` | the week below |
+| What the bank covers | Drills | `loadDrills`; use counted from plans already played | that area's drills |
+| The team, practice by practice | Drill | `loadDrillScoring`, coach only | on the page |
+| Names in a row | Groups | the roster already on the page | New group, with them picked |
+| The plan to its clock | Templates | the template's own blocks | on the page |
+| My scores | player home | `loadMyDrills`: `golf_practice_drill_results` by the player's own id | the plan it was scored in, when they can open it |
+| My practice time | player home | the plans the player was in | on the page |
+| Next practice, stops to scale | player home, player plan | the published version | the plan |
+
+A player's Practice reads no strokes gained, no hours limit and no
+team-mate's score.

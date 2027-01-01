@@ -340,11 +340,11 @@ export function blockDaySegs(b: PlanBlock, kindOf: (d: DrillRef | null | undefin
   return [{ id: b.id, min: b.len, tone: 'plain' }];
 }
 
-/** "45 min", "3 h", "2 h 45". */
+/** "45 min", "3 h", "2 h 45", "1 h 05". */
 export function fmtMinutes(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return h ? (m ? `${h} h ${m}` : `${h} h`) : `${m} min`;
+  return h ? (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`) : `${m} min`;
 }
 
 /* New plan › Ask CoachHelm: what the coach picked in the sheet, said to the helper in its first message. */

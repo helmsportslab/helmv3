@@ -1,7 +1,7 @@
 import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
-import { formatWith } from '../lib/dates';
-import { clockAt, clockBare, clockRange } from './practice-home-time';
+import { formatWith, isoDay } from '../lib/dates';
+import { clockAt, clockBare, clockRange, dayAt } from './practice-home-time';
 import { createClient } from '@/lib/supabase/server';
 import { activeBody, arriveAt, parsePlanBody, parseVersionBody, toPlayerPlan, withOwnLines, type DrillRef, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { drillDrift, drillKey, layoutDrillRefs, rosterGaps, rosterOut, shortenedOverrun, versionDrills, versionEventEnd, type DrillCard, type DrillDrift, type DrillSnapshot, type Overrun } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
@@ -70,7 +70,7 @@ const FAILED = 'failed' as const;
  */
 async function context(sb: Awaited<ReturnType<typeof createClient>>, eventId: string | null) {
   if (!eventId) return null;
-  const { data: event, error: eventError } = await sb.from('golf_events').select('start_time, end_time, team_id, location, status, cancelled_at').eq('id', eventId).maybeSingle();
+  const { data: event, error: eventError } = await sb.from('golf_events').select('start_time, end_time, all_day, team_id, location, status, cancelled_at').eq('id', eventId).maybeSingle();
   if (eventError) {
     chLogServer('practice.plan', 'event', eventError, 'practice_plans');
     return FAILED;
@@ -105,6 +105,8 @@ async function context(sb: Awaited<ReturnType<typeof createClient>>, eventId: st
   return {
     event: { ...event, start_time: time.start_time, end_time: time.end_time },
     ownTime: time.own,
+    // An all-day practice has a date and no clock, until its plan is given a time of its own.
+    allDay: !!event.all_day && !time.own,
     planTimeReady: windows.ready,
     team,
     zone,
@@ -174,7 +176,9 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
   if (!ctx) return { status: 'gone' };
   const opens = row.status === 'published' ? await practiceTables(sb).from('golf_practice_plan_opens').select('player_id').eq('plan_id', planId) : null;
   if (opens?.error && !isPracticeMissing(opens.error.code)) chLogServer('practice.plan', 'opens', opens.error, 'practice_plans');
-  const seen = opens && !opens.error ? { names: ((opens.data ?? []) as Array<{ player_id: string }>).map((o) => ctx.names.get(o.player_id)).filter((n): n is string => !!n), of: ctx.names.size } : null;
+  // Who has opened it, and who hasn't yet, both by the names the roster read.
+  const opened = opens && !opens.error ? new Set(((opens.data ?? []) as Array<{ player_id: string }>).map((o) => o.player_id)) : null;
+  const seen = opened ? { names: ((opens!.data ?? []) as Array<{ player_id: string }>).map((o) => ctx.names.get(o.player_id)).filter((n): n is string => !!n), waiting: [...ctx.names].flatMap(([id, n]) => (opened.has(id) ? [] : [n])), of: ctx.names.size } : null;
   const zone = ctx.zone;
   const [{ format, failed: formatFailed }, live] = await Promise.all([
     readFormat(sb, ctx.event.team_id),
@@ -272,6 +276,15 @@ export async function loadPlayerPlan(planId: string, playerId: string): Promise<
 }
 
 /** A player's Practice page: their own stops only, from the live version. Now and Next by the clock, in the team's zone. */
+/** The day as somebody would say it: "Today", "Tomorrow", else "Friday, Jan 8". */
+function dayFromNow(d: Date, now: Date, zone: string, onZone: string = zone): string {
+  const [y, m, day] = isoDay(now, zone).split('-').map(Number) as [number, number, number];
+  const key = isoDay(d, onZone);
+  if (key === isoDay(now, zone)) return 'Today';
+  if (key === new Date(Date.UTC(y, m - 1, day + 1)).toISOString().slice(0, 10)) return 'Tomorrow';
+  return formatWith(d, { weekday: 'long', month: 'short', day: 'numeric', timeZone: onZone });
+}
+
 export async function loadPlayerPractice(planId: string, playerId: string, now: Date = new Date()): Promise<{ status: 'ready'; data: PlayerPracticeData } | { status: 'gone' } | { status: 'unavailable' } | { status: 'failed' }> {
   const sb = await createClient();
   const live = await liveVersionFor(sb, planId, playerId);
@@ -283,19 +296,25 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
   const group = body.groups.find((g) => g.players.includes(playerId)) ?? null;
   const nowAt = mine.stops.findIndex((s) => s.start <= now && now < s.end);
   const nextAt = nowAt >= 0 ? nowAt + 1 : mine.stops.findIndex((s) => s.start > now);
-  const day = formatWith(start, { weekday: 'long', timeZone: zone });
+  // An all-day practice is read as the date it was written for, and its stops as an order: no start, no arrival, no clock on a stop.
+  const allDay = ctx.allDay;
+  const on = allDay ? dayAt(ctx.event, zone) : start;
+  const onZone = allDay ? 'UTC' : zone;
+  const day = formatWith(on, { weekday: 'long', timeZone: onZone });
   const end = ctx.event.end_time ? new Date(ctx.event.end_time) : null;
-  const arrive = arriveAt(body, start);
+  const arrive = allDay ? null : arriveAt(body, start);
   const frozen = versionDrills(row.body);
   return {
     status: 'ready',
     data: {
       version: row.version,
+      zone,
       // The day only: the player's group is said once, on the card under it ("Group B · with Eli and Owen").
       context: day,
       starts: { at: +start, time: formatWith(start, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }) },
       title: row.title || 'Practice plan',
-      when: [clockRange(start, end, zone), arrive && `Be there at ${clockAt(arrive, zone)}`, body.place || ctx.event.location].filter(Boolean).join(' · '),
+      when: [allDay ? 'All day' : clockRange(start, end, zone), arrive && `Be there at ${clockAt(arrive, zone)}`, body.place || ctx.event.location].filter(Boolean).join(' · '),
+      at: { day: dayFromNow(on, now, zone, onZone), start: allDay ? 'All day' : clockAt(start, zone), end: end && !allDay ? clockAt(end, zone) : '', beThere: arrive ? clockAt(arrive, zone) : '', place: body.place || ctx.event.location || '' },
       focus: body.focus,
       group: group ? { name: group.name, me: (ctx.names.get(playerId) ?? '').split(' ')[0] || undefined, mates: group.players.filter((p) => p !== playerId).map((p) => (ctx.names.get(p) ?? '').split(' ')[0]!).filter(Boolean) } : null,
       stops: mine.stops.map((s, i) => {
@@ -303,7 +322,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
         // R12: the drill as it was published, from the version's own freeze, never the bank as it is today.
         const ref = stopDrillRef(body, s);
         const card = (ref && frozen?.[drillKey(ref)]) ?? null;
-        return { startsAt: +s.start, endsAt: +s.end, time: clockBare(s.start, zone), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, blockId: s.blockId, ...(ref ? { drillId: ref.id } : {}), ...(card ? { drill: playerDrill(card) } : {}) };
+        return { ...(allDay ? { time: '' } : { startsAt: +s.start, endsAt: +s.end, time: clockBare(s.start, zone) }), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: !allDay && i === nowAt, next: !allDay && i === nextAt, kind, blockId: s.blockId, ...(ref ? { drillId: ref.id } : {}), ...(card ? { drill: playerDrill(card) } : {}) };
       }),
       // The plan's notes are written for players (the builder's Note says "Players see this", R20).
       notes: body.notes.trim() || null,
