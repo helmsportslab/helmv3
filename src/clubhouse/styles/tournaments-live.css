@@ -68,7 +68,7 @@
 }
 .ch-tour-live-team__v,
 .ch-tour-live-team__v .ch-num {
-  color: var(--ch-tour-brass-on-green);
+  color: var(--ch-brass-bright);
 }
 .ch-tour-live-team__v {
   min-width: 72px;
@@ -86,7 +86,8 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-feature-ink);
 }
@@ -107,18 +108,20 @@
   border-left: 1px solid var(--ch-feature-sep);
 }
 .ch-tour-live-facts dt {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-feature-ink-2);
 }
 .ch-tour-live-facts dd {
   display: flex;
   flex-direction: column;
   margin: 0;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-feature-ink-2);
 }
 .ch-tour-live-facts dd b {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
   letter-spacing: -0.02em;
   color: var(--ch-feature-ink);
 }
@@ -146,7 +149,8 @@
   gap: 0 var(--ch-space-2);
 }
 .is-phone .ch-tour-live-facts dd b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
 }
 
@@ -384,8 +388,7 @@
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
   border-radius: var(--ch-radius-md);
-  outline: 1.5px solid var(--ch-tour-brass);
-  outline-offset: -1px;
+  box-shadow: var(--ch-brass-ring);
 }
 .ch-tour-live-field__none {
   margin: 0;

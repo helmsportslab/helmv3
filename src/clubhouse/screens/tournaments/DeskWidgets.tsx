@@ -1,12 +1,14 @@
 'use client';
 
-import { ArrowRight, ChevronRight, ListOrdered, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChartColumn, ChevronRight, Flag, ListOrdered, MapPin, Trophy, Users } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { costliest, holeAverages, holeRows } from './desk-model';
+import { StatFigure } from '../../ui/Brass';
+import { formatFixed } from '../../lib/format';
 import { pluralWord } from '../../lib/plural';
 import { daysUntil, finishTeams, firstTeeLabel, formatToPar, inDays, plural, teamToday, tourDay, tourDayTime, tourTime } from './format';
 import { LeadFigure, ParChart } from './ParChart';
@@ -45,7 +47,7 @@ export function FieldCard({ event: e, onAdd }: { event: ChTourEvent; /** Opens t
   if (e.finish && !around) {
     // The host's place is in, but our total or the others' isn't, so there is nothing to draw the gaps from.
     return (
-      <TourCard id="ch-tour-desk-place" title={title}>
+      <TourCard id="ch-tour-desk-place" icon={Trophy} title={title}>
         <LeadFigure value={e.finish.place} unit={e.finish.placeN > e.finish.of ? (e.finish.field ? `of ${plural(e.finish.field, 'team')}` : 'In the field') : finishTeams(e.finish)}>
           The strokes between teams show once the totals are in
         </LeadFigure>
@@ -55,7 +57,7 @@ export function FieldCard({ event: e, onAdd }: { event: ChTourEvent; /** Opens t
   if (!around || !e.finish) {
     if (!onAdd || e.status !== 'complete') return null;
     return (
-      <TourCard id="ch-tour-desk-place" title={title}>
+      <TourCard id="ch-tour-desk-place" icon={Trophy} title={title}>
         <FinishBlank />
         <p className="ch-tour-quiet">Add the other teams’ totals and our place shows here, with the strokes to the teams around us.</p>
         <Button data-ctl="CTL-P016-204" size="sm" leftIcon={ListOrdered} onClick={onAdd}>
@@ -70,9 +72,9 @@ export function FieldCard({ event: e, onAdd }: { event: ChTourEvent; /** Opens t
   const behind = placed.filter((t) => t.placeN! > us.placeN!).length;
   const whole = placed.length >= Math.max(e.finish.field ?? 0, e.field!.teams.length);
   return (
-    <TourCard id="ch-tour-desk-place" title={title} count={finishTeams(e.finish)}>
-      <LeadFigure value={e.finish.place} unit={finishLine(around.rows) ?? 'In the field'}>
-        {whole && behind > 0 ? `Ahead of ${plural(behind, 'team')}` : undefined}
+    <TourCard id="ch-tour-desk-place" icon={Trophy} title={title} count={finishTeams(e.finish)}>
+      <LeadFigure value={e.finish.place} unit="Our place">
+        {[finishLine(around.rows) ?? 'In the field', whole && behind > 0 && `ahead of ${plural(behind, 'team')}`].filter(Boolean).join(', ')}
       </LeadFigure>
       <ol className="ch-tour-stand">
         {around.rows.map((t, i) => (
@@ -105,7 +107,7 @@ export function RoundsCard({ event: e, to, phone }: { event: ChTourEvent; to: (r
   const worst = rounds.reduce((a, r) => (r.toPar! > a.toPar! ? r : a));
   const spread = worst.toPar! - best.toPar!;
   return (
-    <TourCard id="ch-tour-desk-rounds" title="Round by round">
+    <TourCard id="ch-tour-desk-rounds" icon={ChartColumn} title="Round by round">
       <LeadFigure value={best.total} unit={`Best team round, round ${best.roundNumber}`}>
         {spread ? `${gap(spread, 0)} between our best and our highest` : 'Every round the same against par'}
       </LeadFigure>
@@ -212,7 +214,7 @@ export function HolesCard({ event: e, ledger, to, wide = false }: { event: ChTou
   const averages = oneCourse ? holeAverages(rows, ledger.pars) : [];
   const worst = costliest(averages, 3);
   return (
-    <TourCard id="ch-tour-desk-mix" title="How the holes played" count={`${plural(rows.length, 'card')}, ${mix.holes} holes`}>
+    <TourCard id="ch-tour-desk-mix" icon={Flag} title="How the holes played" count={`${plural(rows.length, 'card')}, ${mix.holes} holes`}>
       <div className={'ch-tour-mix' + (wide ? '' : ' is-narrow')}>
         <MixFigures mix={mix} />
         {worst.length > 0 && (
@@ -221,7 +223,7 @@ export function HolesCard({ event: e, ledger, to, wide = false }: { event: ChTou
               <div key={i}>
                 <dt>{`Hole ${i + 1}, par ${ledger.pars[i]}`}</dt>
                 <dd className="ch-num">
-                  {k === 0 && <i className="ch-tour-dot" aria-hidden="true" />}
+                  {k === 0 && <i className="ch-br-pt ch-br-pt--key" aria-hidden="true" />}
                   {signed(averages[i]!)}
                 </dd>
               </div>
@@ -242,7 +244,7 @@ export function HolesSoFar({ lanes }: { lanes: readonly ChTourLivePlayer[] }) {
   const mix = holeMix(lanes.filter((l) => l.role === 'lineup'));
   if (!mix) return null;
   return (
-    <TourCard id="ch-tour-live-mix" title="The holes so far" count={plural(mix.holes, 'hole')}>
+    <TourCard id="ch-tour-live-mix" icon={Flag} title="The holes so far" count={plural(mix.holes, 'hole')}>
       <div className="ch-tour-mix is-narrow">
         <MixFigures mix={mix} />
       </div>
@@ -251,7 +253,7 @@ export function HolesSoFar({ lanes }: { lanes: readonly ChTourLivePlayer[] }) {
 }
 
 /** Two places, because a hole's average moves in hundredths: "+0.35", "E". */
-const signed = (v: number) => (Math.abs(v) < 0.005 ? 'E' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}`);
+const signed = (v: number) => (Math.abs(v) < 0.005 ? 'E' : `${v > 0 ? '+' : '−'}${formatFixed(Math.abs(v), 2)}`);
 
 // ── Before it is played ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -283,16 +285,8 @@ export function RunIn({ event: e, now, timezone, player = false }: { event: ChTo
     last && { ...start(last), k: 'Last round' },
   ].filter((x): x is { k: string; v: string; s: string } => !!x);
   return (
-    <section className="ch-tour-live-team" aria-label="Time to go">
-      <div className="ch-tour-live-team__v">
-        <span className="ch-num">{days > 1 ? days : inDays(teamToday(now, timezone), e.startDate)}</span>
-      </div>
-      {days > 1 && (
-        <div className="ch-tour-live-team__t">
-          <b>Days to go</b>
-          <span className="ch-tour-live-muted">{`Starts ${tourDay(e.startDate, { weekday: 'long' })}`}</span>
-        </div>
-      )}
+    <section className="ch-tour-live-team ch-br-green" aria-label="Time to go">
+      <StatFigure size="lg" label={days > 1 ? 'Days to go' : 'It starts'} value={days > 1 ? days : inDays(teamToday(now, timezone), e.startDate)} context={days > 1 ? `Starts ${tourDay(e.startDate, { weekday: 'long' })}` : undefined} />
       <dl className="ch-tour-live-facts">
         {facts.map((f) => (
           <div key={f.k}>
@@ -319,7 +313,7 @@ export function LineupCard({ event: e, players, timezone }: { event: ChTourEvent
   const spots = solo ? team : Array.from({ length: size }, (_, i) => team.find((x) => x.slot === i + 1) ?? null);
   const state = l.status === 'none' || l.status === 'draft' ? (l.locksAt ? `Locks ${tourDayTime(l.locksAt, timezone)}` : 'Not published yet') : l.status === 'locked' ? 'Locked' : `Published${l.seen ? `, seen by ${l.seen.by} of ${l.seen.of}` : ''}`;
   return (
-    <TourCard id="ch-tour-desk-lineup" title={solo ? 'Players' : 'Lineup'} count={solo ? plural(team.length, 'player') : `${team.length} of ${size} set`} note={state}>
+    <TourCard id="ch-tour-desk-lineup" icon={Users} title={solo ? 'Players' : 'Lineup'} count={solo ? plural(team.length, 'player') : `${team.length} of ${size} set`} note={state}>
       <ol className="ch-tour-spots">
         {spots.map((x, i) => {
           const p = x && name(x.playerId);
@@ -356,7 +350,7 @@ export function LineupCard({ event: e, players, timezone }: { event: ChTourEvent
 export function DaysCard({ event: e, courses, timezone }: { event: ChTourEvent; courses: Record<string, ChTourCourse>; timezone: string }) {
   const many = e.courseIds.length > 1;
   return (
-    <TourCard id="ch-tour-desk-days" title="The days" count={plural(e.rounds.length, 'round')}>
+    <TourCard id="ch-tour-desk-days" icon={CalendarDays} title="The days" count={plural(e.rounds.length, 'round')}>
       <ol className="ch-tour-daylist">
         {e.rounds.map((r) => {
           const tee = firstTeeLabel(r.startType, r.firstTeeAt, timezone);
@@ -386,10 +380,10 @@ export function CourseCard({ course }: { course: ChTourCourse }) {
   const long = Math.max(...holes.map((h) => h.yards ?? 0));
   const yards = holes.every((h) => h.yards) ? holes.reduce((s, h) => s + h.yards!, 0) : null;
   const hardest = holes.find((h) => h.handicap === 1)?.n ?? null;
-  const facts: Array<[string, ReactNode]> = [['Par', course.par], ...(course.rating != null ? [['Rating', course.rating.toFixed(1)] as [string, ReactNode]] : []), ...(yards ? [['Yards', new Intl.NumberFormat('en-US').format(yards)] as [string, ReactNode]] : [])];
+  const facts: Array<[string, ReactNode]> = [['Par', course.par], ...(course.rating != null ? [['Rating', formatFixed(course.rating)] as [string, ReactNode]] : []), ...(yards ? [['Yards', new Intl.NumberFormat('en-US').format(yards)] as [string, ReactNode]] : [])];
   const nines = [holes.slice(0, 9), holes.slice(9, 18)].filter((n) => n.length);
   return (
-    <TourCard id="ch-tour-desk-course" title={course.name} count={course.tees || undefined}>
+    <TourCard id="ch-tour-desk-course" icon={MapPin} title={course.name} count={course.tees || undefined}>
       <dl className="ch-tour-facts">
         {facts.map(([k, v]) => (
           <div key={k}>

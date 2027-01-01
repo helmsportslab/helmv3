@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ChevronRight, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronRight, Flag, MessageSquareText, NotebookPen, Rows3, SquarePen, Trophy, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { plural } from '../../lib/plural';
 import { seasonLabelOf } from '../../lib/season-start';
 import { useAction } from '../../lib/use-action';
 import { useRefresh } from '../../lib/use-refresh';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
@@ -106,7 +107,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
   const rest = later.length > 0 && !then && <LaterRows data-ctl="CTL-P016-091" rows={later} today={today} href={paths.player} />;
   const calendar = data.calendar ?? [];
   const onCalendar = (calendar.length > 0 || data.errors.calendar) && (
-    <TourCard id="ch-tour-pl-cal" title="On the calendar">
+    <TourCard id="ch-tour-pl-cal" icon={CalendarDays} title="On the calendar">
       {data.errors.calendar ? (
         <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
       ) : (
@@ -115,7 +116,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
     </TourCard>
   );
   const comingUp = rest && (
-    <TourCard id="ch-tour-pl-up" title="Coming up" count={plural(later.length, 'event')}>
+    <TourCard id="ch-tour-pl-up" icon={CalendarDays} title="Coming up" count={plural(later.length, 'event')}>
       {rest}
     </TourCard>
   );
@@ -129,7 +130,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
         <InlineNotice code="CH-16290" title="The events didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
       ) : data.list.length === 0 && !onCalendar ? (
         // The page card the coach sees here (#2853): a player cannot add events, so the one step is the calendar, where tournaments start.
-        <EmptyState
+        <div className="ch-br-empty"><EmptyState
           size="page"
           kind="first-run"
           icon={Trophy}
@@ -141,7 +142,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
               Open the calendar
             </Button>
           }
-        />
+        /></div>
       ) : (
         <div className={'ch-tour-pl-body ch-tour-pl-body--list' + ((upcoming.length > 0 || onCalendar) && played.length > 0 ? ' is-two' : '')}>
           {/* The next event's green card stands on the canvas; every group after it is a card of its own. */}
@@ -168,6 +169,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
               {!phone && card && onCalendar}
               <TourCard
                 id="ch-tour-pl-played"
+                icon={Rows3}
                 title="Played"
                 note={phone ? 'Your total, to par' : 'Your own scores, round by round'}
                 actions={
@@ -429,15 +431,15 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
     .sort((a, b) => a.roundNumber - b.roundNumber);
   const low = scored.reduce<(typeof scored)[number] | null>((b, p) => (b == null || p.toPar! < b.toPar! ? p : b), null);
   const rounds = (
-    <TourCard id="ch-tour-pl-rounds" title="Your rounds" note="Days, tee times and your own score">
+    <TourCard id="ch-tour-pl-rounds" icon={Flag} title="Your rounds" note="Days, tee times and your own score">
       {e.rounds.length === 0 ? (
         <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
       ) : (
         <>
         {scored.length > 1 && (
           <>
-            <LeadFigure value={scored.reduce((n, p) => n + p.total!, 0)} unit={`${formatToPar(scored.reduce((n, p) => n + p.toPar!, 0))} over ${plural(scored.length, 'round')}`}>
-              {`Best round ${low!.total}, round ${low!.roundNumber}`}
+            <LeadFigure value={scored.reduce((n, p) => n + p.total!, 0)} unit={`My total over ${plural(scored.length, 'round')}`}>
+              {`${formatToPar(scored.reduce((n, p) => n + p.toPar!, 0))} to par. Best round ${low!.total}, round ${low!.roundNumber}`}
             </LeadFigure>
             <ParChart
               label="My rounds to par"
@@ -488,7 +490,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   const notes = ev.sharedNotes.length === 0 && !data.errors.notes ? null : data.errors.notes ? (
     <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body={FAILURE_COPY.shown} {...retry} />
   ) : (
-    <TourCard id="ch-tour-pl-notes" title="From your coach" note="Only what your coach chose to share with you">
+    <TourCard id="ch-tour-pl-notes" icon={MessageSquareText} title="From your coach" note="Only what your coach chose to share with you">
       <ul className="ch-tour-pl-notes">
         {ev.sharedNotes.map((n) => (
           <li key={n.label} className="ch-tour-pl-note">
@@ -576,7 +578,7 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
   const sheet = useSheet<true>();
   const line = cardLine(card.holes);
   return (
-    <TourCard id="ch-tour-pl-card" title="Your card" count={`Round ${card.roundNumber}`}>
+    <TourCard id="ch-tour-pl-card" icon={SquarePen} rank="lead" title="Your card" count={`Round ${card.roundNumber}`}>
       <div className="ch-tour-pl-card" data-ch-card="">
         {line.thru === 0 ? (
           <span className="ch-tour-pl-muted">Nothing scored yet.</span>
@@ -644,7 +646,10 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
     <section className="ch-tour-pl-reveal" aria-label="Your spot" data-ch-reveal={r ? r.status : 'closed'}>
       {r ? (
         <>
-          <b>{(over ? REVEAL_WORDS_OVER : REVEAL_WORDS)[r.status]}</b>
+          <span className="ch-tour-pl-reveal__head">
+            <BrassSeat icon={Users} />
+            <b>{(over ? REVEAL_WORDS_OVER : REVEAL_WORDS)[r.status]}</b>
+          </span>
           {facts.some(Boolean) && <span className="ch-tour-pl-muted">{facts.filter(Boolean).join(' · ')}</span>}
           {r.lineup.length > 0 && <span className="ch-tour-pl-muted">{r.lineup.join(', ')}</span>}
           {r.counting.some((c) => c.state !== 'not_playing') && (
@@ -659,7 +664,10 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
         </>
       ) : (
         <>
-          <b>{ev.event.lineup.publishedAt ? 'Your coach has published the lineup' : 'The lineup isn’t published yet'}</b>
+          <span className="ch-tour-pl-reveal__head">
+            <BrassSeat icon={Users} />
+            <b>{ev.event.lineup.publishedAt ? 'Your coach has published the lineup' : 'The lineup isn’t published yet'}</b>
+          </span>
           <span className="ch-tour-pl-muted">{ev.event.lineup.publishedAt ? 'Your spot isn’t shown here yet. Your coach will tell you where you play.' : 'Your coach will tell you where you play once it is.'}</span>
         </>
       )}
@@ -693,7 +701,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (
-    <TourCard id="ch-tour-pl-reflect" title="Your reflection" note="Your coach reads this in the event’s review">
+    <TourCard id="ch-tour-pl-reflect" icon={NotebookPen} title="Your reflection" note="Your coach reads this in the event’s review">
       {question}
       {error ? (
         <InlineNotice code="CH-16292" title="Your reflection didn’t load" body={FAILURE_COPY.shown} {...retry} />

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import '../../styles/tournaments-season.css';
+import { StatFigure } from '../../ui/Brass';
 
 /**
  * Scores against par, the one way Tournaments draws them: a bar a score from a labelled par line, under par above it and over
@@ -76,7 +77,7 @@ export function ParChart({ label, groups, average, height = 184, figures = true 
                     return (
                       <span key={b.key} className={'ch-tour-par__bar' + (b.mark ? ' is-mark' : '')} data-side={side}>
                         <i style={{ top: `${Math.min(zero, end)}%`, height: `${Math.abs(end - zero)}%` }} />
-                        <em style={{ top: `${end}%` }} />
+                        <em className={b.mark ? 'ch-br-pt ch-br-pt--key' : undefined} style={{ top: `${end}%` }} />
                         {figures && (
                           <b className="ch-num" style={{ top: `${end}%` }}>
                             {b.text}
@@ -119,15 +120,11 @@ export function ParChart({ label, groups, average, height = 184, figures = true 
   );
 }
 
-/** A card's one lead figure: the number, what it is, and what it is read against. */
-export function LeadFigure({ value, unit, children }: { value: ReactNode; unit: ReactNode; children?: ReactNode }) {
+/** A card's one lead figure, in the shared StatFigure: what it is, the number, and what it is read against. */
+export function LeadFigure({ value, unit, children }: { value: string | number | null; unit: ReactNode; children?: ReactNode }) {
   return (
     <div className="ch-tour-fig">
-      <b className="ch-num">{value}</b>
-      <p>
-        <span>{unit}</span>
-        {children && <em>{children}</em>}
-      </p>
+      <StatFigure size="lg" label={unit} value={value} context={children || undefined} />
     </div>
   );
 }

@@ -30,3 +30,6 @@ rounds on the course of an event to come.
   hardest hole, an open spot, or the chosen side.
 - Cards whose figures aren't known are left out, never drawn with dashes.
 - Loading pages follow the new layouts.
+- The brass is the shared kit: every card's icon sits in the brass seat, the
+  card a page is opened for has the double frame, and lead figures, chart marks
+  and empty pages use the shared parts.

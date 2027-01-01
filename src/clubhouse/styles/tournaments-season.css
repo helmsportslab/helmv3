@@ -2,8 +2,8 @@
    them): .ch-tour-par, .ch-tour-fig, .ch-tour-carry, .ch-tour-finish, .ch-tour-track, .ch-tour-more. Tokens only.
 
    Brass marks the one thing to find on a card: the newest or best result, our own place, the hardest hole. On paper it is
-   never words. Scores keep one set of colors everywhere: green under par, gray over, amber for a double or more. The paper and
-   the green take different brasses, so the pair is named once. */
+   never words. Scores keep one set of colors everywhere: green under par, gray over, amber for a double or more. The values
+   and the marks are the shared ones (brass.css). */
 
 /* A page's two columns (Events, an event, History). Each column
    runs at its own height, so no card is stretched to match its neighbor. */
@@ -30,30 +30,7 @@
 
 /* A card's lead figure: the number, then what it is and what it is read against. */
 .ch-tour-fig {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ch-space-1) var(--ch-space-3);
   margin-bottom: var(--ch-space-4);
-}
-.ch-tour-fig > b {
-  font: var(--ch-type-34-strong);
-  letter-spacing: -0.03em;
-  color: var(--ch-text-primary);
-}
-.ch-tour-fig.ch-tour-fig > p {
-  display: flex;
-  flex: 1 1 160px;
-  flex-direction: column;
-  min-width: 0;
-  margin: 0;
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-primary);
-}
-.ch-tour-fig em {
-  font-style: normal;
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
 }
 
 /* The chart. The scale's words stand in a gutter at the left; the columns take the rest. */
@@ -63,7 +40,7 @@
   --ch-tour-par-k: min(var(--ch-type-scale-read, 1), 1.3);
   --ch-type-tour-par-words: calc(12px * var(--ch-tour-par-k));
   --ch-type-tour-par-figure: calc(13px * var(--ch-tour-par-k));
-  --ch-tour-par-gutter: calc(36px * var(--ch-tour-par-k));
+  --ch-tour-par-gutter: calc(32px * var(--ch-tour-par-k));
   --ch-tour-par-room: calc(22px * var(--ch-tour-par-k));
   margin: 0;
 }
@@ -89,24 +66,28 @@
 .ch-tour-par__tick i {
   position: absolute;
   right: calc(100% + var(--ch-space-2));
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   font-style: normal;
   white-space: nowrap;
   color: var(--ch-text-tertiary);
   transform: translateY(-50%);
 }
 .ch-tour-par__tick.is-par i {
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
 .ch-tour-par__avg {
   position: absolute;
   right: 0;
   left: var(--ch-tour-par-gutter);
-  border-top: 1px dashed var(--ch-tour-brass);
+  border-top: 1px dashed var(--ch-brass-mark);
 }
+/* Over the average's line, so a figure is never struck through by it. */
 .ch-tour-par__cols {
   position: relative;
+  z-index: 1;
   display: grid;
   margin: 0 0 0 var(--ch-tour-par-gutter);
   padding: 0;
@@ -179,16 +160,11 @@
 .ch-tour-par__bar[data-side='even'] > em {
   background: var(--ch-separator-chart);
 }
-.ch-tour-par__bar.is-mark > em {
-  width: 14px;
-  height: 14px;
-  background: var(--ch-tour-brass);
-  outline: 3px solid var(--ch-card-bg);
-}
 .ch-tour-par__bar > b {
   position: absolute;
   left: 50%;
-  font: var(--ch-type-13-strong);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
   line-height: var(--ch-lead-tight);
   padding: var(--ch-space-px);
   border-radius: var(--ch-radius-xs);
@@ -212,7 +188,8 @@
   align-items: center;
   min-width: 0;
   padding: var(--ch-space-1) var(--ch-space-px) var(--ch-space-2);
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-par__x > * {
@@ -222,7 +199,8 @@
   white-space: nowrap;
 }
 .ch-tour-par__x b {
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
   text-align: center;
   white-space: normal;
   color: var(--ch-text-primary);
@@ -248,7 +226,7 @@
 .ch-tour-par__key i {
   flex: none;
   width: 20px;
-  border-top: 1px dashed var(--ch-tour-brass);
+  border-top: 1px dashed var(--ch-brass-mark);
 }
 
 /* Who counts: a player a row, a mark a round, a gap between events. */
@@ -299,7 +277,7 @@
 .ch-tour-carry__n,
 .ch-tour-finish__n {
   overflow: hidden;
-  font: var(--ch-type-14-medium);
+  font: var(--ch-type-detail);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -325,13 +303,15 @@
 .ch-tour-carry__v,
 .ch-tour-finish__v {
   min-width: calc(48px * var(--ch-type-scale-read, 1));
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   text-align: end;
   color: var(--ch-text-secondary);
 }
 .ch-tour-carry__v b,
 .ch-tour-finish__v b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
@@ -345,7 +325,8 @@
   border: 0;
   border-radius: var(--ch-radius-sm);
   background: none;
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-accent-ink);
   cursor: pointer;
 }
@@ -388,11 +369,6 @@
 .ch-tour-track b {
   position: absolute;
   top: 50%;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--ch-tour-brass);
-  outline: 3px solid var(--ch-card-bg);
   transform: translate(-50%, -50%);
 }
 .ch-tour-finish__key.ch-tour-finish__key {
@@ -400,7 +376,8 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(calc(56px * var(--ch-type-scale-read, 1)), auto);
   gap: 0 var(--ch-space-3);
   margin: 0;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
 .ch-tour-finish__key span:first-child {
@@ -427,10 +404,10 @@
   white-space: nowrap;
 }
 .ch-tour-days b {
-  font: var(--ch-type-34-strong);
+  font: var(--ch-type-display-xl);
   line-height: var(--ch-lead-figure);
   letter-spacing: -0.03em;
-  color: var(--ch-tour-brass-on-green);
+  color: var(--ch-brass-bright);
 }
 
 /* The run in: a line through each thing in order, the next one marked in brass. */
@@ -445,11 +422,13 @@
   flex-direction: column;
   min-width: 0;
   padding: var(--ch-space-5) var(--ch-space-2) 0 0;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-on-green-ink-soft);
 }
 .ch-tour-week__t b {
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-on-green-ink);
 }
 .ch-tour-week__t::before {
@@ -480,9 +459,9 @@
   background: var(--ch-on-green-ink-muted);
 }
 .ch-tour-week__t.is-next::after {
-  border-color: var(--ch-tour-brass-on-green);
-  background: var(--ch-tour-brass-on-green);
-  outline: 4px solid color-mix(in oklab, var(--ch-tour-brass-on-green) 26%, transparent);
+  border-color: var(--ch-brass-bright);
+  background: var(--ch-brass-bright);
+  outline: 4px solid color-mix(in oklab, var(--ch-brass-bright) 26%, transparent);
 }
 
 /* What is set and what is not. */
@@ -496,11 +475,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ch-space-2);
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-on-green-ink);
 }
 .ch-tour-ready__i.is-done {
-  font: var(--ch-type-14);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-on-green-ink-soft);
 }
 .ch-tour-ready__i i {
@@ -510,11 +491,11 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--ch-tour-brass-on-green);
+  border: 1.5px solid var(--ch-brass-bright);
   border-radius: 50%;
 }
 .ch-tour-ready__i.is-done i {
-  background: var(--ch-tour-brass-on-green);
+  background: var(--ch-brass-bright);
   color: var(--ch-on-brass-ink);
 }
 
@@ -556,7 +537,8 @@
   gap: 0 var(--ch-space-3);
   margin-inline: calc(-1 * var(--ch-space-2));
   padding: var(--ch-space-2);
-  font: var(--ch-type-14);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
 }
 .ch-tour-stand li + li {
@@ -574,9 +556,9 @@
 .ch-tour-stand li.is-us {
   border-radius: var(--ch-radius-md);
   background: var(--ch-bg-subtle);
-  outline: 1.5px solid var(--ch-tour-brass);
-  outline-offset: -1px;
-  font: var(--ch-type-14-strong);
+  box-shadow: var(--ch-brass-ring);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
 }
 .ch-tour-stand li > :last-child {
   text-align: end;
@@ -638,7 +620,8 @@
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-mix__key dt i {
@@ -648,12 +631,13 @@
   border-radius: var(--ch-radius-xs);
 }
 .ch-tour-mix__key dd {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-mix__key dd b {
   margin-right: var(--ch-space-px);
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
 }
@@ -664,11 +648,12 @@
   border-left: var(--ch-hairline-w) solid var(--ch-border-strong);
 }
 :is(.ch-tour-mix__figs, .ch-tour-facts) dt {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 :is(.ch-tour-mix__figs, .ch-tour-facts) dd {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
   letter-spacing: -0.02em;
   color: var(--ch-text-primary);
 }
@@ -679,7 +664,8 @@
   min-height: 44px;
   margin: var(--ch-space-1) 0 calc(-1 * var(--ch-space-3));
   border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-accent-ink);
   text-decoration: none;
 }
@@ -703,7 +689,8 @@
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 46px;
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
@@ -713,12 +700,17 @@
 .ch-tour-spots__n {
   flex: none;
   width: calc(14px * var(--ch-type-scale-read, 1));
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
+}
+.ch-tour-spots li > span:not(.ch-tour-spots__n) {
+  min-width: 0;
 }
 .ch-tour-spots em {
   margin-left: auto;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   font-style: normal;
   color: var(--ch-text-secondary);
 }
@@ -729,7 +721,7 @@
   box-sizing: border-box;
   width: 28px;
   height: 28px;
-  border: 1.5px dashed var(--ch-tour-brass);
+  border: 1.5px dashed var(--ch-brass-mark);
   border-radius: 50%;
 }
 .ch-tour-daylist li {
@@ -750,11 +742,12 @@
   padding: var(--ch-space-1);
   border-radius: var(--ch-radius-md);
   background: var(--ch-bg-subtle);
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-daylist__d b {
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
 }
@@ -762,23 +755,26 @@
   display: flex;
   flex: 1 1 88px;
   flex-direction: column;
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-tour-daylist em {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   font-style: normal;
   color: var(--ch-text-secondary);
 }
 .ch-tour-daylist__t {
   margin-left: auto;
-  font: var(--ch-type-14-medium);
+  font: var(--ch-type-detail);
   text-align: end;
   color: var(--ch-text-primary);
 }
 .ch-tour-daylist__t.is-open {
-  font: var(--ch-type-14);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-facts {
@@ -806,7 +802,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-holes li i {
@@ -825,7 +822,7 @@
   background: var(--ch-chart-line);
 }
 .ch-tour-holes li.is-hard i {
-  background: var(--ch-tour-brass);
+  background: var(--ch-brass-mark);
 }
 /* A player's own card: a mark a hole against par, over its strokes. */
 .ch-tour-holes.is-card {
@@ -842,7 +839,8 @@
 }
 .ch-tour-holes li b {
   margin-top: var(--ch-space-1);
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
 
@@ -934,20 +932,22 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-seasons__n b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-tour-seasons__v {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
   letter-spacing: -0.02em;
 }
 .ch-tour-seasons .is-now .ch-tour-seasons__v {
-  font: var(--ch-type-34-strong);
+  font: var(--ch-type-display-xl);
   letter-spacing: var(--ch-track-34);
 }
 .ch-tour-seasons__f .ch-tour-track {
@@ -963,7 +963,8 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 .ch-tour-met__g {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 
@@ -973,16 +974,10 @@
   padding-top: var(--ch-space-3);
   border-top: var(--ch-hairline-w) solid var(--ch-border-strong);
 }
-:is(.ch-tour-facts, .ch-tour-mix__figs) dd:has(.ch-tour-dot) {
+:is(.ch-tour-facts, .ch-tour-mix__figs) dd:has(.ch-br-pt) {
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
-}
-.ch-tour-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ch-tour-brass);
 }
 
 /* What the scores say: the figure, what it is, and the round behind it. */
@@ -1013,18 +1008,20 @@
   transition: background-color var(--ch-dur-press) var(--ch-ease-out);
 }
 .ch-tour-factlist__row > b {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
   letter-spacing: -0.02em;
   color: var(--ch-text-primary);
 }
 .ch-tour-factlist__row > span {
   display: flex;
   flex-direction: column;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-tour-factlist__row > span b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
@@ -1060,8 +1057,8 @@
   box-sizing: border-box;
 }
 .ch-tour-sure i.is-in {
-  border-color: var(--ch-tour-brass);
-  background: var(--ch-tour-brass);
+  border-color: var(--ch-brass-mark);
+  background: var(--ch-brass-mark);
 }
 
 /* A player's four figures stand as four, or two and two. */

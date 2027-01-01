@@ -15,9 +15,6 @@
    page width come from tokens.css); the phone takes the shared --ch-page-x-phone gutter. Cards and menus take
    --ch-radius-lg, the sheets --ch-radius-xl. */
 .ch-tour {
-  /* Brass: one for paper, one for green. */
-  --ch-tour-brass: var(--ch-chart-gilt);
-  --ch-tour-brass-on-green: var(--ch-brass-glyph);
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-4);

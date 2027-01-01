@@ -51,7 +51,8 @@
   padding: 6px 0;
 }
 .ch-tour-rev-layer dd.ch-tour-rev-layer__ob {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
 }
 .ch-tour-rev-notes {
@@ -140,7 +141,7 @@
 }
 .ch-tour-rev-trend__mean {
   /* The reference line reads at 3:1 as a graphic (ink-300 was 2.1:1). */
-  stroke: var(--ch-tour-brass);
+  stroke: var(--ch-brass-mark);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
@@ -168,7 +169,7 @@
   box-shadow: inset 0 0 0 3px var(--ch-ink-400);
 }
 .ch-tour-rev-dot.is-new i {
-  background: var(--ch-tour-brass);
+  background: var(--ch-brass-mark);
   box-shadow: none;
 }
 /* The scale: a line a step, its strokes at the left, the rating (or the field) as the strong one. */
@@ -182,13 +183,15 @@
 .ch-tour-rev-trend__y {
   position: absolute;
   right: calc(100% + var(--ch-space-2));
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   white-space: nowrap;
   color: var(--ch-text-tertiary);
   transform: translateY(-50%);
 }
 .ch-tour-rev-trend__y.is-zero {
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
 .ch-tour-rev-trend .ch-tour-fig {

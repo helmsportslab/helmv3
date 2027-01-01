@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, BadgeCheck, Flag, GitCompare, Link2, ListOrdered, LockOpen, Pencil, Radio, Table2, Upload, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Flag, GitCompare, Lightbulb, Link2, ListChecks, ListOrdered, LockOpen, Pencil, Radio, Table2, Upload, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
@@ -311,7 +311,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
               <>
                 <div className={'ch-tour-cols' + (placed || rounded ? ' is-two is-table' : '')}>
                   <div className="ch-tour-col">
-                    <TourCard id="ch-tour-desk-who" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
+                    <TourCard id="ch-tour-desk-who" icon={ListChecks} rank="lead" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
                       {data.errors.rounds ? <RoundsFailed onRetry={refresh} retrying={refreshing} /> : <WhoCounted event={e} rows={rows} round="all" view="team" phone={phone} onOpen={openScore} />}
                     </TourCard>
                     {!phone && holes}
@@ -325,7 +325,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                 </div>
                 {phone && holes}
                 {data.findings.length > 0 && (
-                  <TourCard id="ch-tour-desk-find" title="Where the event turned" note="Each finding opens its rounds">
+                  <TourCard id="ch-tour-desk-find" icon={Lightbulb} title="Where the event turned" note="Each finding opens its rounds">
                     <div className="ch-tour-desk-find">
                       {data.findings.map((f) => (
                         <FindingCard key={f.id} finding={f} onOpen={open} onEvidence={(ref) => setEvidence({ ref, card: null })} />
@@ -349,7 +349,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                     <CourseCard key={c.id} course={c} />
                   ))}
                   {daysToGo(e, data.now, data.timezone) == null && (
-                    <TourCard id="ch-tour-desk-who" title="Who counted">
+                    <TourCard id="ch-tour-desk-who" icon={ListChecks} title="Who counted">
                       <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />
                     </TourCard>
                   )}
@@ -360,7 +360,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
           </>
         )}
         {tab === 'counted' && (
-          <TourCard id="ch-tour-desk-counted" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
+          <TourCard id="ch-tour-desk-counted" icon={ListChecks} title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
             {data.errors.rounds ? (
               <RoundsFailed onRetry={refresh} retrying={refreshing} />
             ) : hasScores ? (
@@ -376,6 +376,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         {tab === 'holes' && (
           <TourCard
             id="ch-tour-desk-holes"
+            icon={Flag}
             title="Hole analysis"
             note={
               holesCourse || coverage ? (
@@ -411,7 +412,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
           </TourCard>
         )}
         {tab === 'compare' && (
-          <TourCard id="ch-tour-desk-compare" title="Compare" note="Players and rounds side by side, with coverage shown">
+          <TourCard id="ch-tour-desk-compare" icon={GitCompare} title="Compare" note="Players and rounds side by side, with coverage shown">
             <p className="ch-tour-desk-line">
               Set {e.name} beside the season’s tournaments{data.previous ? `, or beside ${data.previous.name}, the team’s last event on this course` : ''}.
             </p>

@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChartColumn, ChevronRight, History, ListChecks, MapPin, Trophy, Users } from 'lucide-react';
+import { formatFixed } from '../../lib/format';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar } from '../../ui/Avatar';
@@ -26,7 +27,7 @@ export const perRound = (v: number) => (Math.abs(v) < 0.05 ? 'E' : formatSigned(
 /** "0.7 better than last season", "level with last season". Lower is better. */
 export function against(now: number, then: number, what: string): string {
   const d = Math.round((now - then) * 10) / 10;
-  return d === 0 ? `Level with ${what}` : `${Math.abs(d).toFixed(1)} ${d < 0 ? 'better' : 'worse'} than ${what}`;
+  return d === 0 ? `Level with ${what}` : `${formatFixed(Math.abs(d))} ${d < 0 ? 'better' : 'worse'} than ${what}`;
 }
 
 export function SeasonScoring({ events, seasonId, current, phone }: { events: readonly ChTourEvent[]; seasonId: string; current: boolean; phone: boolean }) {
@@ -38,8 +39,8 @@ export function SeasonScoring({ events, seasonId, current, phone }: { events: re
   const then = current ? 'last season' : years(seasonBefore(seasonId));
   const shown = points.slice(phone ? -5 : -9);
   return (
-    <TourCard id="ch-tour-home-score" title="Team scoring" count={current ? 'This season' : years(seasonId)}>
-      <LeadFigure value={perRound(average)} unit="to par, each team round">
+    <TourCard id="ch-tour-home-score" icon={ChartColumn} rank="rim" title="Team scoring" count={current ? 'This season' : years(seasonId)}>
+      <LeadFigure value={perRound(average)} unit="To par, each team round">
         {before == null ? `Over ${plural(points.length, 'event')}` : against(average, before, then)}
       </LeadFigure>
       <ParChart
@@ -65,7 +66,7 @@ const CARRY = 6;
 /** The rounds a row can hold as marks; the figure beside them counts every one. */
 const MARKS = 12;
 
-export function SeasonCarry({ events, players, seasonId, current, phone }: { phone: boolean; events: readonly ChTourEvent[]; players: readonly ChTourPlayer[]; seasonId: string; current: boolean }) {
+export function SeasonCarry({ events, players, seasonId, current }: { events: readonly ChTourEvent[]; players: readonly ChTourPlayer[]; seasonId: string; current: boolean }) {
   const paths = useTourPaths();
   const [all, setAll] = useState(false);
   const rows = carryRows(events, players, seasonId);
@@ -80,12 +81,12 @@ export function SeasonCarry({ events, players, seasonId, current, phone }: { pho
   };
   const shown = all ? rows : rows.slice(0, CARRY);
   return (
-    <TourCard id="ch-tour-home-carry" title="Who counts" count={current ? 'This season' : years(seasonId)} note={`A filled mark is a round that made the team score${rows.some((r) => r.played > MARKS) ? `. The last ${MARKS} are drawn` : ''}`}>
+    <TourCard id="ch-tour-home-carry" icon={ListChecks} title="Who counts" count={current ? 'This season' : years(seasonId)} note={`A filled mark is a round that made the team score${rows.some((r) => r.played > MARKS) ? `. The last ${MARKS} are drawn` : ''}`}>
       <ul className="ch-tour-carry">
         {shown.map((r) => (
           <li key={r.player.id}>
             <Link data-ctl="CTL-P016-201" prefetch={false} href={href(r.player.id)} className="ch-tour-carry__row" aria-label={`${r.player.name}: ${r.counted} of ${plural(r.played, 'round')} counted. Compare their tournaments and qualifiers`}>
-              <Avatar name={r.player.name} id={r.player.id} size={phone ? 'md' : 'sm'} />
+              <Avatar name={r.player.name} id={r.player.id} size="sm" />
               <span className="ch-tour-carry__n">{r.player.name}</span>
               <span className="ch-tour-carry__m" aria-hidden="true">
                 {r.marks.slice(-MARKS).map((m, i, shownMarks) => (
@@ -119,8 +120,8 @@ export function SeasonAgainstField({ events, seasonId, current, phone }: { event
   const shown = season.finishes.slice(phone ? -4 : -6).reverse();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   return (
-    <TourCard id="ch-tour-home-field" title="Against the field" count={current ? 'This season' : years(seasonId)}>
-      <LeadFigure value={recordText(season.record)} unit="won, lost and tied against other teams">
+    <TourCard id="ch-tour-home-field" icon={Trophy} title="Against the field" count={current ? 'This season' : years(seasonId)}>
+      <LeadFigure value={recordText(season.record)} unit="Won, lost and tied against other teams">
         {`Winning ${pct(season.pct)}${before ? `, ${pct(before.pct)} ${current ? 'last season' : `in ${then}`}` : ''}`}
       </LeadFigure>
       <ul className="ch-tour-finish" aria-label={`Finishes, ${w + l + t} results`}>
@@ -149,7 +150,7 @@ export function FinishTrack({ at, of }: { at: number; of: number }) {
   return (
     <span className="ch-tour-track" aria-hidden="true">
       {of <= 30 && Array.from({ length: of }, (_, i) => <i key={i} style={{ left: `${(i / (of - 1)) * 100}%` }} />)}
-      <b style={{ left: `${at * 100}%` }} />
+      <b className="ch-br-pt ch-br-pt--key" style={{ left: `${at * 100}%` }} />
     </span>
   );
 }
@@ -173,7 +174,7 @@ export function SeasonsSideBySide({ data, phone }: { data: ChTourHistoryData; ph
   if (lines.length < 2) return null;
   const name = (id: string) => data.seasons.find((x) => x.id === id)?.label ?? years(id);
   return (
-    <TourCard id="ch-tour-hist-seasons" title="Season by season" note="Strokes to par each team round, and how each season finished against other teams">
+    <TourCard id="ch-tour-hist-seasons" icon={History} title="Season by season" note="Strokes to par each team round, and how each season finished against other teams">
       <ul className={'ch-tour-seasons' + (phone ? ' is-phone' : '')}>
         {lines.map((x, i) => {
           const body = (
@@ -223,7 +224,7 @@ export function TeamsWeMeet({ data }: { data: ChTourHistoryData }) {
   if (!teams.length || data.errors.headToHead) return null;
   const when = (id: string) => data.events.find((e) => e.id === id)?.startDate ?? '';
   return (
-    <TourCard id="ch-tour-hist-teams" title="Teams we meet" count="This season" note="Won, lost and tied against each, and the strokes between us">
+    <TourCard id="ch-tour-hist-teams" icon={Users} title="Teams we meet" count="This season" note="Won, lost and tied against each, and the strokes between us">
       <ul className="ch-tour-finish">
         {(all ? teams : teams.slice(0, TEAMS)).map((x) => {
           const last = [...x.events].sort((a, b) => when(b.eventId).localeCompare(when(a.eventId)))[0];
@@ -262,8 +263,8 @@ export function MyCourse({ rows, course, phone }: { /** Their rows at earlier ev
   const events = [...new Set(rounds.map((r) => r.eventId))].slice(phone ? -3 : -4);
   const shown = rounds.filter((r) => events.includes(r.eventId));
   return (
-    <TourCard id="ch-tour-pl-here" title="My rounds here" count={plural(rounds.length, 'round')}>
-      <LeadFigure value={best.total} unit={`my best at ${course.name}`}>
+    <TourCard id="ch-tour-pl-here" icon={MapPin} title="My rounds here" count={plural(rounds.length, 'round')}>
+      <LeadFigure value={best.total} unit={`My best at ${course.name}`}>
         {rounds.length > 1 ? `Averaging ${perRound(average)} to par` : undefined}
       </LeadFigure>
       <ParChart
@@ -297,8 +298,8 @@ export function MyScoring({ rows, before, beforeName, season, phone }: { rows: C
   const events = [...new Set(rounds.map((r) => r.eventId))].slice(phone ? -3 : -5);
   const shown = rounds.filter((r) => events.includes(r.eventId));
   return (
-    <TourCard id="ch-tour-pl-score" title="My scoring" count={season}>
-      <LeadFigure value={perRound(average)} unit={`to par, over ${plural(rounds.length, 'tournament round')}`}>
+    <TourCard id="ch-tour-pl-score" icon={ChartColumn} rank="rim" title="My scoring" count={season}>
+      <LeadFigure value={perRound(average)} unit={`To par, over ${plural(rounds.length, 'tournament round')}`}>
         {then != null ? against(average, then, beforeName) : undefined}
       </LeadFigure>
       <ParChart
@@ -322,7 +323,7 @@ export function MyScoring({ rows, before, beforeName, season, phone }: { rows: C
         <div>
           <dt>Best round</dt>
           <dd className="ch-num">
-            <i className="ch-tour-dot" aria-hidden="true" />
+            <i className="ch-br-pt ch-br-pt--key" aria-hidden="true" />
             {best.total}
           </dd>
         </div>

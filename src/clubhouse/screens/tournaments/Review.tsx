@@ -1,5 +1,6 @@
 'use client';
 
+import { SearchCheck, NotebookPen } from 'lucide-react';
 import { Avatar } from '../../ui/Avatar';
 import { InlineNotice } from '../../ui/Notices';
 import { EmptyState } from '../../ui/States';
@@ -82,7 +83,7 @@ export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boo
   return (
     <div className="ch-tour-cols is-two is-table">
     <div className="ch-tour-col">
-      <TourCard id="ch-tour-rev-layers" title="What the rounds show" note={r.layers.length ? 'Observation, evidence, then a possible explanation' : 'From the scores themselves'}>
+      <TourCard id="ch-tour-rev-layers" icon={SearchCheck} rank="lead" title="What the rounds show" note={r.layers.length ? 'Observation, evidence, then a possible explanation' : 'From the scores themselves'}>
         <EventFacts event={e} players={data.players} to={rounds} />
         {r.layers.length > 0 && <div className="ch-tour-rev-layers">
           {r.layers.map((l) => (
@@ -109,7 +110,7 @@ export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boo
           ))}
         </div>}
       </TourCard>
-      <TourCard id="ch-tour-rev-notes" title="Notes and reflections" note="Private to coaches until you share">
+      <TourCard id="ch-tour-rev-notes" icon={NotebookPen} title="Notes and reflections" note="Private to coaches until you share">
         {r.notes.length === 0 ? (
           <EmptyState compact kind="first-run" code="CH-16337" title="No notes or reflections yet" body="A coach’s note or a player’s reflection shows here once it is written." />
         ) : (

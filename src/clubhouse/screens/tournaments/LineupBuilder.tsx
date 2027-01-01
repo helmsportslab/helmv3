@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, UserPlus, X } from 'lucide-react';
+import { ChartColumn, Contact, Lock, UserPlus, Users, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { lockTournamentLineup, publishTournamentLineup, setTournamentEntries, type LineupTold } from '@/app/golf/actions/tournaments';
@@ -416,7 +416,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         {data.errors.roster ? (
           <InlineNotice code="CH-16262" title="The roster didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
         ) : (
-          <EmptyState size="page" kind="first-run" code="CH-16362" title="No players on the roster" body="Add players to your roster, then build the lineup from them." action={<Button data-ctl="CTL-P016-060" href="/golf/dashboard/roster">Open the roster</Button>} />
+          <div className="ch-br-empty"><EmptyState size="page" kind="first-run" code="CH-16362" title="No players on the roster" body="Add players to your roster, then build the lineup from them." action={<Button data-ctl="CTL-P016-060" href="/golf/dashboard/roster">Open the roster</Button>} /></div>
         )}
         </PresenceRow>
       ) : (
@@ -466,7 +466,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               ) : (
               <>
               {(!individual || spots.set > 0) && (
-              <TourCard id="ch-tour-lu-slots" title="Playing" count={`${spots.set} of ${spots.of} spots set`}>
+              <TourCard id="ch-tour-lu-slots" icon={Users} rank="lead" title="Playing" count={`${spots.set} of ${spots.of} spots set`}>
                 <SectionBoundary surface="tournaments.lineup.slots" label="Playing" code="CH-16294">
                   <ol className="ch-tour-lu-slots">
                     {/* MO-10: each spot owns its wash (TourWash), so the spot a player took is the one washed; a swap washes both. */}
@@ -492,7 +492,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                 </SectionBoundary>
               </TourCard>
               )}
-              <TourCard id="ch-tour-lu-extra" title={individual ? 'Players' : 'Alternate and individuals'} note={individual ? 'Everyone plays for themselves; there is no team score' : 'The alternate is next in; individuals play for themselves and never count toward the team'}>
+              <TourCard id="ch-tour-lu-extra" icon={UserPlus} title={individual ? 'Players' : 'Alternate and individuals'} note={individual ? 'Everyone plays for themselves; there is no team score' : 'The alternate is next in; individuals play for themselves and never count toward the team'}>
                 <SectionBoundary surface="tournaments.lineup.extra" label="Alternate and individuals" code="CH-16294">
                   <div className="ch-tour-lu-extra">
                     {(!individual || draft.alternate) && (
@@ -539,7 +539,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
             </div>
             <div className="ch-tour-lu-col ch-tour-lu-side">
               {!showB && <PickedForm ids={individual ? draft.individuals : draft.slots.filter((x): x is string => !!x)} stats={stats} first={(id) => player(id)?.first ?? 'Player'} course={null} phone={phone} />}
-              <TourCard id="ch-tour-lu-roster" title="Roster" note="Form is the last five team rounds; counts is how often a score counted">
+              <TourCard id="ch-tour-lu-roster" icon={Contact} title="Roster" note="Form is the last five team rounds; counts is how often a score counted">
                 <SectionBoundary surface="tournaments.lineup.roster" label="Roster" code="CH-16294">
                   <ul className="ch-tour-lu-roster">
                     {roster.map((p) => {
@@ -621,8 +621,8 @@ function PickedForm({ ids, stats, first, course, phone }: { ids: readonly string
   if (f.rows.length < 2 || f.average == null) return null;
   const low = f.rows.reduce((a, r) => (r.average < a.average ? r : a));
   return (
-    <TourCard id="ch-tour-lu-form" title="This lineup" count={`${f.rows.length} with scores`}>
-      <LeadFigure value={perRound(f.average)} unit="to par, average of their last five">
+    <TourCard id="ch-tour-lu-form" icon={ChartColumn} title="This lineup" count={`${f.rows.length} with scores`}>
+      <LeadFigure value={perRound(f.average)} unit="To par, average of their last five">
         {f.course.rounds > 0 ? `${f.course.players} of ${ids.length} have played ${course ?? 'this course'}${f.course.average != null ? `, averaging ${perRound(f.course.average)}` : ''}` : course ? `Nobody picked has a round at ${course} yet` : null}
       </LeadFigure>
       <ParChart
@@ -662,7 +662,7 @@ function BTeam({
   const set = b.slots.filter(Boolean).length;
   const options = (empty: string) => [{ value: EMPTY, label: empty }, ...roster.map((p) => ({ value: p.id, label: optionLabel(p, draft, availability.get(p.id) ?? p.availability) }))];
   return (
-    <TourCard id="ch-tour-lu-b" title="B team" note={`${set} of ${b.slots.length} spots set. The B team plays as individuals: its scores never count in the team’s record.`}>
+    <TourCard id="ch-tour-lu-b" icon={Users} title="B team" note={`${set} of ${b.slots.length} spots set. The B team plays as individuals: its scores never count in the team’s record.`}>
       <ol className="ch-tour-lu-slots" data-ch-squad="B">
         {b.slots.map((id, i) => (
           <TourWash key={i} as="li" on={id} className="ch-tour-lu-slot">

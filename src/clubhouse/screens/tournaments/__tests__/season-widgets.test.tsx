@@ -54,7 +54,7 @@ describe('the season’s widgets open what is behind them', () => {
 describe('the event’s own widgets', () => {
   it('says the strokes to the winner and marks our row', () => {
     render(<FieldCard event={oakmont} />);
-    expect(screen.getByText('7 strokes behind Harbor State')).toBeTruthy();
+    expect(screen.getByText(/^7 strokes behind Harbor State/)).toBeTruthy();
     expect(document.querySelector('[aria-current]')!.textContent).toContain('858');
   });
   it('with no field entered, offers to add it only to a coach who can', () => {

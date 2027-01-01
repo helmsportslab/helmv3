@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, CloudRain, Flag, Pause, XCircle } from 'lucide-react';
+import { ChevronRight, CloudRain, Flag, Pause, Trophy, User, Users, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ReactNode, useTransition } from 'react';
 import { enterTournamentScore, linkTournamentRound, publishTournamentLineup, setTournamentRoundStatus, type TourScoreNow } from '@/app/golf/actions/tournaments';
@@ -262,19 +262,19 @@ function LivePage({ data, phone, turned }: { data: ChTourLiveSnapshot; phone: bo
         </SectionBoundary>
       )}
       {nobody ? (
-        <EmptyState size="page" kind="first-run" code="CH-16370" title="Nobody is in this round yet" body="Set the lineup, then the lanes show here as scores come in." action={<Button data-ctl="CTL-P016-079" href={paths.lineup(e.id)}>Open the lineup</Button>} />
+        <div className="ch-br-empty"><EmptyState size="page" kind="first-run" code="CH-16370" title="Nobody is in this round yet" body="Set the lineup, then the lanes show here as scores come in." action={<Button data-ctl="CTL-P016-079" href={paths.lineup(e.id)}>Open the lineup</Button>} /></div>
       ) : (
         <div className="ch-tour-live-body ch-tour-cols is-two is-table" data-turned={turned || undefined} aria-busy={turning || undefined} inert={turning}>
           <div className="ch-tour-col">
           {!solo && (
-            <TourCard id="ch-tour-live-lineup" title="Lineup" count={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
+            <TourCard id="ch-tour-live-lineup" icon={Users} rank="rim" title="Lineup" count={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
               <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
                 <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={score.show} onHoles={canHole ? byHole.show : undefined} editable={open} holes={e.format.holes} />
               </SectionBoundary>
             </TourCard>
           )}
           {individuals.length > 0 && (
-            <TourCard id="ch-tour-live-ind" title={solo ? 'Players' : 'Individuals'} note={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
+            <TourCard id="ch-tour-live-ind" icon={User} title={solo ? 'Players' : 'Individuals'} note={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
               <SectionBoundary surface="tournaments.live.individuals" label="The individuals" code="CH-16294">
                 <Lanes lanes={individuals} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={score.show} onHoles={canHole ? byHole.show : undefined} editable={open} holes={e.format.holes} />
               </SectionBoundary>
@@ -417,7 +417,7 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
   // MO-14 (motion 3 Dec 2026, CH-16691): a score that changes who counts lands on "n of m counting in" too, washed with the score.
   const countingWash = useChangedWash(live ? t.counting.length : null);
   return (
-    <section className="ch-tour-live-team" aria-label="Team score" data-ch-live-team={t.kind}>
+    <section className="ch-tour-live-team ch-br-green" aria-label="Team score" data-ch-live-team={t.kind}>
       <div className="ch-tour-live-team__v ch-tour-wash" data-changed={wash ? '' : undefined}>
         {t.toPar != null ? <ToPar value={t.toPar} /> : <span className="ch-num">—</span>}
       </div>
@@ -584,7 +584,7 @@ function Field({ data }: { data: ChTourLiveSnapshot }) {
   useMoverGlide(list, order, moved);
   if (!f) return null;
   return (
-    <TourCard id="ch-tour-live-field" title="The field" note={`${f.entered} of ${f.size} teams entered${f.asOf ? ` · as of ${formatClock(f.asOf, data.timezone)}` : ''}`}>
+    <TourCard id="ch-tour-live-field" icon={Trophy} title="The field" note={`${f.entered} of ${f.size} teams entered${f.asOf ? ` · as of ${formatClock(f.asOf, data.timezone)}` : ''}`}>
       {rows.length === 0 ? (
         <p className="ch-tour-live-field__none" data-ch-live-field="none">
           No field scores are in yet. Teams show here as their scores are entered.

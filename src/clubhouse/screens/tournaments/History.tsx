@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { ChartLine, Plus, Rows3 } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -111,7 +111,7 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
         }
       />
       {empty ? (
-        <EmptyState
+        <div className="ch-br-empty"><EmptyState
           size="page"
           code="CH-16340"
           icon={CH_SECTION_ICON.tournaments}
@@ -122,13 +122,15 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
               Add event
             </Button>
           }
-        />
+        /></div>
       ) : (
         <>
           {/* The roster or the season profiles failed (GAP-S-08): the results still show, the names and seasons may be short. */}
           {data.errors.profiles && <InlineNotice code="CH-16295" title="Player names didn’t load" body="The results below are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
           <TourCard
             id="ch-tour-hist-across"
+            icon={ChartLine}
+            rank="lead"
             title="Across seasons"
             actions={
               !phone && (
@@ -160,7 +162,7 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
             </div>
           </SectionBoundary>
           {!phone && (
-            <TourCard id="ch-tour-hist-every" title="Every event" note="Graduated players stay with the events they played">
+            <TourCard id="ch-tour-hist-every" icon={Rows3} title="Every event" note="Graduated players stay with the events they played">
               <SectionBoundary surface="tournaments.history.ledger" label="Every event" code="CH-16294">
                 <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={current} phone={false} />
               </SectionBoundary>
@@ -194,7 +196,7 @@ function TrendLead({ points, state }: { points: readonly TrendPoint[]; state: Ch
   const before = average(ids[ids.length - 2]);
   if (now == null) return null;
   return (
-    <LeadFigure value={perRound(now)} unit={`against the ${state.adjust === 'field' ? 'field' : 'rating'} a round, ${years(ids[ids.length - 1]!)}`}>
+    <LeadFigure value={perRound(now)} unit={`Against the ${state.adjust === 'field' ? 'field' : 'rating'} a round, ${years(ids[ids.length - 1]!)}`}>
       {before == null ? undefined : against(now, before, years(ids[ids.length - 2]!))}
     </LeadFigure>
   );
