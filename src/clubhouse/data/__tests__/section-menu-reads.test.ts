@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const logs: string[] = [];
 vi.mock('../../lib/track-server', () => ({ chLogServer: (_s: string, read: string) => void logs.push(read) }));
 
-import { loadSectionMenuExtra, menuAverageOf, menuNextEventOf, menuTailsOf, SECTION_MENU_DEPS, unreadInsightsOf, type SectionMenuDeps } from '../section-menu-reads';
+import { loadPlayerFigures, loadSectionMenuExtra, menuAverageOf, menuNextEventOf, menuScoresOf, menuTailsOf, menuWeekOf, SECTION_MENU_DEPS, unreadInsightsOf, type SectionMenuDeps } from '../section-menu-reads';
 import type { ChHomeEvent, ChHomeWeek } from '../home';
 import type { ChPlayerAsks } from '../player-home';
 import type { ChRound } from '../season';
@@ -316,5 +316,46 @@ describe('the pieces', () => {
     expect(unreadInsightsOf([row('1', 'i1', 'Insight about Eli'), row('2', 'i2'), row('3', null)], new Set(['i1']))).toEqual({ count: 2, newestTitle: 'Insight about Eli' });
     expect(unreadInsightsOf([row('1', 'i1')], new Set())).toBeNull();
     expect(unreadInsightsOf([{ id: '9', type: 'message', title: 'Hi', created_at: null, data: {} }], new Set())).toBeNull();
+  });
+});
+
+describe('the marks (more detail, 1 Jan 2027)', () => {
+  it('the week carries each day’s count and its competition', () => {
+    const days = menuWeekOf(week());
+    expect(days).toHaveLength(7);
+    expect(days[2]).toEqual({ date: '2026-10-14', weekday: 'Wed', day: 14, today: true, events: 0, mark: null });
+    expect(days[5]?.mark).toBe('tournament');
+  });
+
+  it('the scoring line is one point a day, oldest first, over the rounds the average counts', () => {
+    const rounds = [round({ round_date: '2026-10-12', total_score: 74 }), round({ round_date: '2026-10-10', total_score: 70 }), round({ round_date: '2026-10-10', total_score: 72 }), round({ round_date: '2026-10-11', round_type: 'practice', total_score: 60 })];
+    expect(menuScoresOf(rounds)).toEqual([{ day: '2026-10-10', value: 71 }, { day: '2026-10-12', value: 74 }]);
+  });
+
+  it('an event says accepted of asked to a coach only when the week knows both', () => {
+    expect(menuNextEventOf({ ...EVENT, inviteeIds: ['p1', 'p2', 'p3'] }, TZ).replies).toEqual({ going: 1, invited: 3 });
+    expect(menuNextEventOf({ ...EVENT, going: null }, TZ).replies).toBeUndefined();
+  });
+});
+
+describe('loadPlayerFigures: the search’s top hit', () => {
+  const deps = (rounds: ChRound[], error = false) => ({ zone: async () => TZ, rounds: vi.fn(async () => ({ rounds, error })) as unknown as SectionMenuDeps['rounds'] });
+  const db = (answer: unknown) => client({ golf_team_members: answer }) as unknown as Parameters<typeof loadPlayerFigures>[0];
+
+  it('a player on the team: their average, their line and their last round', async () => {
+    const f = await loadPlayerFigures(db({ data: [{ player_id: 'p1' }], error: null }), 't1', 'p1', NOW, deps([round({ round_date: '2026-10-12', total_score: 74, score_to_par: 2, course_name: 'Pine' }), round({ total_score: 70, score_to_par: -2 })]));
+    expect(f).toEqual({ average: { value: 72, toPar: 0 }, scores: [{ day: '2026-10-10', value: 70 }, { day: '2026-10-12', value: 74 }], last: { score: 74, toPar: 2, day: '2026-10-12', course: 'Pine' } });
+  });
+
+  it('a player who isn’t on the coach’s team gets nothing, and their rounds are never read', async () => {
+    const d = deps([round({})]);
+    expect(await loadPlayerFigures(db({ data: [], error: null }), 't1', 'p9', NOW, d)).toBeNull();
+    expect(d.rounds).not.toHaveBeenCalled();
+  });
+
+  it('failed rounds are no figures, not "No rounds yet"; none at all is', async () => {
+    const on = { data: [{ player_id: 'p1' }], error: null };
+    expect(await loadPlayerFigures(db(on), 't1', 'p1', NOW, deps([], true))).toBeNull();
+    expect(await loadPlayerFigures(db(on), 't1', 'p1', NOW, deps([]))).toEqual({ average: null, scores: [], last: null });
   });
 });

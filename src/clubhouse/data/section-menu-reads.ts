@@ -6,9 +6,10 @@ import { chLogServer } from '../lib/track-server';
 import { formatClock, isoDay, zoneDayStart } from '../lib/dates';
 import { pluralWord } from '../lib/plural';
 import { rebuiltHref } from '../shell/nav';
-import type { MenuExtra, MenuNextEvent, MenuWait } from '../shell/menu-data';
+import type { MenuDay, MenuExtra, MenuNextEvent, MenuScore, MenuWait } from '../shell/menu-data';
 import { eventHref } from '../screens/home/event-links';
 import { loadHomeWeek, type ChHomeEvent, type ChHomeWeek } from './home';
+import type { ChPlayerFigures } from './palette-figures';
 import { loadPlayerAsks, type ChPlayerAsks } from './player-home';
 import { fullName, loadSeasonRounds, loadTeamZone, type ChRound } from './season';
 import { roundsForFigures } from './figure-window';
@@ -28,6 +29,7 @@ import { weightedMean } from './stats-weight';
  * - average: the rounds a figure may read (`roundsForFigures`) of the last 30 days, per-18 weighted as Stats' mean is.
  * - unreadInsights: the bell's CoachHelm receipts, unread, whose insight is still visible.
  * - hubNewestAuthor (player): the newest post since the player last opened Team Hub, by its author's name.
+ * - scores: the same rounds by the day they were played, for the tile's line. week: Home's seven days.
  * - rosterSize (coach): active members, as Roster lists them.
  */
 
@@ -78,6 +80,8 @@ export function menuNextEventOf(e: ChHomeEvent, tz: string): MenuNextEvent {
     place: e.location,
     ...(e.trip?.leaves ? { tripFirstLeg: `Leaves ${formatClock(e.trip.leaves, tz)}` } : {}),
     ...(rsvp ? { rsvp } : {}),
+    // Accepted of asked, for a coach (a player's week has no teammates' replies to say).
+    ...(e.going != null && e.inviteeIds?.length ? { replies: { going: e.going, invited: e.inviteeIds.length } } : {}),
     ...(e.allDay ? { days: { first, last, label: e.rangeLabel, leaves: e.trip?.leaves ?? null } } : {}),
   };
 }
@@ -98,6 +102,27 @@ export function menuTailsOf(week: ChHomeWeek, now: Date): NonNullable<MenuExtra[
     if (d) tails[id] = { kind: 'when', text: d.isToday ? 'Today' : d.weekday };
   }
   return tails;
+}
+
+/** Home's seven days as the card's strip draws them. */
+export function menuWeekOf(week: ChHomeWeek): MenuDay[] {
+  return week.week.days.map((d) => ({ date: d.date, weekday: d.weekday, day: d.dayOfMonth, today: d.isToday, events: d.eventCount, mark: d.competitionType ?? (d.trip ? 'trip' : null) }));
+}
+
+/** How many round days the tile's scoring line draws. */
+export const MENU_SCORE_DAYS = 8;
+
+/** Each of the newest round days' scoring, per 18 holes, oldest first: the same rounds the average counts. */
+export function menuScoresOf(rounds: readonly ChRound[]): MenuScore[] {
+  const days = new Map<string, ChRound[]>();
+  for (const r of roundsForFigures(rounds)) if (r.total_score != null) days.set(r.round_date, [...(days.get(r.round_date) ?? []), r as ChRound]);
+  return [...days]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .slice(-MENU_SCORE_DAYS)
+    .flatMap(([day, on]) => {
+      const value = weightedMean(on, (r) => r.total_score);
+      return value == null ? [] : [{ day, value: Math.round(value * 10) / 10 }];
+    });
 }
 
 /** A coach's chips (SPEC 3.1): pending join requests, then the players who haven't answered the next event. */
@@ -141,17 +166,44 @@ export function menuRecentAverageOf(rounds: readonly ChRound[]): NonNullable<Men
   return avg ? { ...avg, lastOn: recent[0]!.round_date, rounds: recent.length } : null;
 }
 
+/** The newest posted score, practice included: what "last round" means to the person who played it. */
+export function menuLastRoundOf(rounds: readonly ChRound[]): MenuExtra['lastRound'] {
+  let newest: ChRound | undefined;
+  for (const r of rounds) if (r.total_score != null && (!newest || r.round_date > newest.round_date)) newest = r;
+  return newest?.total_score != null ? { score: newest.total_score, toPar: newest.score_to_par, day: newest.round_date, course: newest.course_name } : undefined;
+}
+
 /** The last 30 days; with none, the newest rounds of any date (one more read); null only when there are no rounds at all. */
 async function averageWithFallback(
   read: (since: string | null) => ReturnType<typeof loadSeasonRounds>,
   since: string,
-): Promise<MenuExtra['average'] | undefined> {
+): Promise<Pick<MenuExtra, 'average' | 'scores' | 'lastRound'> | undefined> {
   const res = await read(since);
   if (res.error) return failed('averageRounds', 'season rounds read failed', 'rounds');
   const inWindow = menuAverageOf(res.rounds);
-  if (inWindow) return inWindow;
+  if (inWindow) return { average: inWindow, scores: menuScoresOf(res.rounds), lastRound: menuLastRoundOf(res.rounds) };
   const all = await read(null);
-  return all.error ? failed('averageRounds', 'rounds read failed', 'rounds') : menuRecentAverageOf(all.rounds);
+  if (all.error) return failed('averageRounds', 'rounds read failed', 'rounds');
+  const average = menuRecentAverageOf(all.rounds);
+  return average ? { average, scores: menuScoresOf(all.rounds), lastRound: menuLastRoundOf(all.rounds) } : { average: null };
+}
+
+/**
+ * One player's scoring for a coach's search: the average and line the player's own menu tile shows, and their last round.
+ * Null when they are not active on the team, or a read failed (logged).
+ */
+export async function loadPlayerFigures(supabase: Client, teamId: string, playerId: string, now = new Date(), deps: Pick<SectionMenuDeps, 'zone' | 'rounds'> = SECTION_MENU_DEPS): Promise<ChPlayerFigures | null> {
+  const member = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('player_id', playerId).eq('status', 'active').limit(1);
+  if (member.error) return failed('figuresMember', member.error, 'teams') ?? null;
+  if (!member.data?.length) return null;
+  const tz = await deps.zone(supabase, teamId);
+  const figures = await averageWithFallback((since) => deps.rounds(supabase, [playerId], { surface: SURFACE, since }), averageSince(now, tz));
+  if (!figures) return null;
+  return {
+    average: figures.average ?? null,
+    scores: figures.scores ?? [],
+    last: figures.lastRound ?? null,
+  };
 }
 
 /** The first day the average reads, YYYY-MM-DD on the team's clock. */
@@ -284,18 +336,20 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
       'average',
       Promise.all([rosterRead, zone]).then(async ([ps, tz]) => {
         if (!ps) return undefined;
-        if (!ps.length) return null;
+        if (!ps.length) return { average: null };
         const ids = ps.map((p) => p.id);
         return averageWithFallback((since) => deps.rounds(supabase, ids, { surface: SURFACE, since }), averageSince(now, tz));
       }),
     );
-    const [roster, joins, week, average, insights, tz] = await Promise.all([rosterRead, joinsRead, weekRead, averageRead, settle('insights', deps.insights(supabase, team.userId)), zone]);
+    const [roster, joins, week, scoring, insights, tz] = await Promise.all([rosterRead, joinsRead, weekRead, averageRead, settle('insights', deps.insights(supabase, team.userId)), zone]);
     return {
       ...unreadWhenNull(weekFields(week, tz, now)),
       ...defined('waits', week && !week.week.error ? coachWaitsOf(joins, week.next) : undefined),
-      ...defined('average', average),
+      // One player's last round is not the team's: the coach's tiles don't carry it.
+      ...(scoring ? { average: scoring.average, ...(scoring.scores ? { scores: scoring.scores } : {}) } : {}),
       ...defined('unreadInsights', insights),
       ...defined('rosterSize', roster ? roster.length : undefined),
+      ...(roster?.length ? { rosterFaces: roster.slice(0, 4).map((p) => ({ id: p.id, name: fullName(p) })) } : {}),
     };
   }
 
@@ -311,16 +365,16 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
   return {
     ...unreadWhenNull(weekFields(week, tz, now)),
     ...defined('waits', playerWaitsOf(asks ?? null)),
-    ...defined('average', average),
+    ...(average ?? {}),
     ...defined('hubNewestAuthor', author),
   };
 }
 
 /** Up next and the tails from the week; null when the week (its events) did not load, so the caller leaves both unread. */
-function weekFields(week: ChHomeWeek | undefined, tz: string, now: Date): Pick<MenuExtra, 'nextEvent' | 'tails'> | null {
+function weekFields(week: ChHomeWeek | undefined, tz: string, now: Date): Pick<MenuExtra, 'nextEvent' | 'tails' | 'week'> | null {
   if (!week || week.week.error) return null;
   const tails = menuTailsOf(week, now);
-  return { nextEvent: week.next ? menuNextEventOf(week.next, tz) : null, ...(tails ? { tails } : {}) };
+  return { nextEvent: week.next ? menuNextEventOf(week.next, tz) : null, week: menuWeekOf(week), ...(tails ? { tails } : {}) };
 }
 
 /** A failed read (null) leaves its fields absent: absent is MenuExtra's "not read" ("Calendar couldn't load"). */

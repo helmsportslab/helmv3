@@ -129,7 +129,7 @@ function useLiveBell(): ChBellApi {
     () => ({
       unread: badges.notificationsUnread + badges.calendarNotifications,
       chats: badges.messages,
-      load: (before?: string) => getUnifiedNotifications(before ? { limit: OLDER_LIMIT, before } : { limit: FEED_LIMIT }),
+      load: (before?: string) => getUnifiedNotifications(before ? { limit: OLDER_LIMIT, before, details: true } : { limit: FEED_LIMIT, details: true }),
       markRead: (item: UnifiedNotificationItem) =>
         markNotificationRead(item.id, item.source).then((r) => {
           refetch();

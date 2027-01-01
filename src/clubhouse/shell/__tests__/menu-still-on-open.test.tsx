@@ -44,7 +44,7 @@ describe('the Up next countdown', () => {
   afterEach(() => vi.useRealTimers());
 
   it('hydrates across a clock boundary without changing the server markup or animating the first reading', () => {
-    const next = { startsAt: Date.now() + 5 * 60e3, kind: 'Up next · Practice', eyebrow: 'Up next', title: 'Team practice', href: '/golf/dashboard/calendar', when: null, where: null, status: null, waits: [] };
+    const next = { startsAt: Date.now() + 5 * 60e3, kind: 'Up next · Practice', eyebrow: 'Up next', title: 'Team practice', href: '/golf/dashboard/calendar', when: null, where: null, status: null, waits: [], replies: null, week: [] };
     const card = <UpNextCard next={next as unknown as Parameters<typeof UpNextCard>[0]['next']} pathname="/golf/dashboard" onGo={vi.fn()} />;
     const container = document.body.appendChild(document.createElement('div'));
     container.innerHTML = renderToString(card);
@@ -62,7 +62,7 @@ describe('the Up next countdown', () => {
   });
 
   it('is drawn still first, then rolls each minute that changes', () => {
-    const next = { startsAt: Date.now() + 45 * 60e3, kind: 'Up next · Practice', eyebrow: 'Up next', title: 'Team practice', href: '/golf/dashboard/calendar', when: null, where: null, status: null, waits: [] };
+    const next = { startsAt: Date.now() + 45 * 60e3, kind: 'Up next · Practice', eyebrow: 'Up next', title: 'Team practice', href: '/golf/dashboard/calendar', when: null, where: null, status: null, waits: [], replies: null, week: [] };
     const v = render(<UpNextCard next={next as unknown as Parameters<typeof UpNextCard>[0]['next']} pathname="/golf/dashboard" onGo={vi.fn()} />);
     const pill = () => v.container.querySelector('.ch-smenu-next__pill > span')!;
     const first = pill().textContent;

@@ -121,7 +121,9 @@ describe('the search on a phone (SET-C32)', () => {
     const headings = Array.from(sheet()!.querySelectorAll('[cmdk-group-heading]')).map((h) => h.textContent);
     expect(headings.slice(0, 3)).toEqual(['Recent players', 'Next event', 'Jump to']);
     const names = Array.from(sheet()!.querySelectorAll('.ch-gl-row b')).map((b) => b.textContent);
-    expect(names.slice(0, 3)).toEqual(['Ada Quill', 'Theo Marchetti', 'Short game']);
+    expect(names.slice(0, 2)).toEqual(['Ada Quill', 'Theo Marchetti']);
+    // The next event stands on its own green card, not as a row.
+    expect(sheet()!.querySelector('.ch-gl-next b')?.textContent).toBe('Short game');
     type('Marchetti');
     expect(within(sheet()!).queryByText('Next event')).toBeNull();
   });

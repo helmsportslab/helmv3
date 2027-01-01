@@ -265,7 +265,7 @@ export function ClubhouseFrame({
                       </Suspense>
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
                       {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
-                      <SectionMenu />
+                      <SectionMenu name={userData.name} />
                       {/* The search on every screen, and the desktop's keys: Cmd K, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} search={search} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />

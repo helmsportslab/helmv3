@@ -1,4 +1,4 @@
-import type { NotificationPreviewData, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import type { NotificationDetail, NotificationPreviewData, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { formatWith } from '../lib/dates';
 import { formatFixed } from '../lib/format';
 
@@ -8,7 +8,7 @@ import { formatFixed } from '../lib/format';
  * the card shows its title and body, so the contract can ship kind by kind. Pure.
  */
 
-export type BellSender = { kind: 'person'; id: string; name: string } | { kind: 'system'; name: string };
+export type BellSender = { kind: 'person'; id: string | null; name: string } | { kind: 'system'; name: string };
 
 export type BellPreview =
   | { t: 'message'; context: string; quote: string }
@@ -31,7 +31,8 @@ const num = (d: Data, k: keyof NotificationPreviewData): number | undefined => {
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 };
 
-export function senderFor(item: Pick<UnifiedNotificationItem, 'preview'>, kindLabel: string): BellSender {
+export function senderFor(item: Pick<UnifiedNotificationItem, 'preview' | 'person'>, kindLabel: string): BellSender {
+  if (item.person) return { kind: 'person', ...item.person };
   const name = str(item.preview, 'sender_name');
   const id = str(item.preview, 'sender_id');
   if (name && id) return { kind: 'person', id, name };
@@ -58,8 +59,10 @@ function coachhelmPreview(raw: unknown): BellPreview {
   return { t: 'plain' };
 }
 
-export function previewFor(item: Pick<UnifiedNotificationItem, 'category' | 'preview'>): BellPreview {
+export function previewFor(item: Pick<UnifiedNotificationItem, 'category' | 'preview'> & Partial<Pick<UnifiedNotificationItem, 'body' | 'person' | 'joined'>>): BellPreview {
   const d = item.preview;
+  // One message from someone we can name: their words lead the card, under their name. A chat's line for several keeps its count.
+  if (item.category === 'messages' && item.person && item.body && (item.joined?.unread ?? 1) < 2) return { t: 'message', quote: item.body, context: '' };
   switch (item.category) {
     case 'messages': {
       const quote = str(d, 'excerpt');
@@ -144,8 +147,26 @@ export function sparkPath(series: readonly number[], w = 120, h = 32): string {
   return series.map((y, i) => `${i ? 'L' : 'M'}${formatFixed((i / (series.length - 1)) * w, 1)} ${formatFixed(h - 3 - ((y - min) / range) * (h - 6), 1)}`).join(' ');
 }
 
+/** A notice headed "Task Reminder" or "New task" whose words name the task: the task itself is the headline. */
+function namesTask<T extends Pick<UnifiedNotificationItem, 'title' | 'body' | 'detail'>>(item: T): item is T & { detail: Extract<NotificationDetail, { t: 'task' }> } {
+  return item.detail?.t === 'task' && /^(task reminder|new task)$/i.test(item.title.trim()) && !!item.body?.includes(item.detail.title);
+}
+
 /** The headline a card leads with: the title, or for a person's message the excerpt stands as the headline (prototype). */
-export function headlineFor(item: Pick<UnifiedNotificationItem, 'title' | 'body'>, p: BellPreview): string {
+export function headlineFor(item: Pick<UnifiedNotificationItem, 'title' | 'body' | 'detail'>, p: BellPreview): string {
   if (p.t === 'message') return p.quote;
+  if (namesTask(item)) return item.detail.title;
   return item.title;
+}
+
+/**
+ * What a card says under its headline. An event's ticket says when and where, so only what the notice adds to that is kept
+ * ("Pat Sample accepted"); everything else keeps its own words.
+ */
+export function wordsFor(item: Pick<UnifiedNotificationItem, 'title' | 'body' | 'detail'>, p: BellPreview): string | null {
+  if (p.t !== 'plain') return metaLine(p);
+  if (namesTask(item)) return item.title.toLowerCase() === 'new task' ? 'New task' : 'Task reminder';
+  // The ticket says the place on its own line.
+  if (item.detail && 'place' in item.detail && item.detail.place && item.detail.place === item.body?.trim()) return null;
+  return item.detail?.t === 'event' ? item.detail.note : item.body;
 }

@@ -277,6 +277,37 @@
     padding: 0 var(--ch-space-3);
   }
 
+  /* ---------- The card's marks (menu-marks.tsx) ---------- */
+  .ch-smenu-next__well[data-ring] {
+    position: relative;
+    border-radius: var(--ch-radius-full);
+    box-shadow: none;
+  }
+  .ch-smenu-next__replies {
+    display: block;
+    margin-top: var(--ch-space-1);
+    padding-left: calc(var(--ch-space-12) + var(--ch-space-2) + var(--ch-space-0_5));
+    color: var(--ch-menu-hero-ink-2);
+    font: var(--ch-type-subhead);
+  }
+  .ch-smenu-next__replies b {
+    color: var(--ch-band-accent);
+  }
+  .ch-smenu-tile__line:has(.ch-smenu-tile__faces) {
+    display: flex;
+    gap: var(--ch-space-1);
+    align-items: center;
+    margin-top: 0;
+  }
+  .ch-smenu-tile__faces {
+    display: flex;
+    margin-left: auto;
+    letter-spacing: 0;
+  }
+  .ch-smenu-tile__faces .ch-avatar + .ch-avatar {
+    margin-left: calc(-1 * var(--ch-space-1_5));
+  }
+
   /* ---------- Big tiles ---------- */
   .ch-smenu-tiles {
     display: grid;
@@ -660,4 +691,175 @@
     transition: none;
     animation: none;
   }
+}
+
+/* The marks (shell/menu-marks.tsx): the phone's menu and the search at every width draw them. */
+.ch-mring {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--ch-feature-track);
+  stroke-width: 3;
+}
+.ch-mring [data-on] {
+  stroke: var(--ch-band-accent);
+  stroke-linecap: round;
+}
+.ch-mweek {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--ch-space-3);
+  padding-top: var(--ch-space-3);
+  box-shadow: var(--ch-menu-hero-rule);
+}
+.ch-mweek__d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--ch-space-1) 0;
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-menu-hero-ink);
+}
+.ch-mweek__d small {
+  color: var(--ch-menu-hero-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-mweek__d b {
+  font: var(--ch-type-figure);
+}
+.ch-mweek__d[data-past] b {
+  color: var(--ch-menu-hero-ink-2);
+  font-weight: var(--ch-fw-400);
+}
+.ch-mweek__d[data-today] {
+  background: var(--ch-band-accent);
+  color: var(--ch-on-brass-ink);
+}
+.ch-mweek__d[data-today] small {
+  color: inherit;
+}
+.ch-mweek__m {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  height: 14px;
+  color: var(--ch-band-accent);
+}
+.ch-mweek__d[data-today] .ch-mweek__m {
+  color: inherit;
+}
+.ch-mweek__m i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ch-mline {
+  flex: 0 1 auto;
+  align-self: center;
+  min-width: 0;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--ch-accent-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ch-mline circle {
+  fill: var(--ch-band-accent);
+  stroke: var(--ch-accent-ink);
+  stroke-width: 1.5;
+}
+
+/* Who is signed in, at the head of the account sheet (shell/AccountCard.tsx): the coin in a brass rim on the green. */
+.ch-acard {
+  margin-bottom: var(--ch-space-3);
+  overflow: hidden;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-feature-shadow);
+  color: var(--ch-feature-ink);
+}
+.ch-acard a {
+  color: inherit;
+  text-decoration: none;
+}
+.ch-acard a:focus-visible {
+  border-radius: var(--ch-radius-lg);
+  outline: 2px solid var(--ch-band-accent);
+  outline-offset: -2px;
+}
+.ch-acard__me {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4);
+}
+.ch-acard__coin {
+  flex: none;
+  padding: var(--ch-space-0_5);
+  border: 2px solid var(--ch-band-accent);
+  border-radius: var(--ch-radius-full);
+}
+.ch-acard__tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ch-feature-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-acard__tx b {
+  color: var(--ch-feature-ink);
+  font: var(--ch-type-headline);
+}
+.ch-acard__go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  color: var(--ch-feature-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-acard__figs {
+  display: flex;
+  margin: 0 var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-feature-sep);
+}
+.ch-acard__fig {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--ch-space-3) 0;
+}
+.ch-acard__fig b {
+  color: var(--ch-band-accent);
+  font: var(--ch-type-display);
+  letter-spacing: -0.02em;
+}
+.ch-acard__fig span {
+  color: var(--ch-feature-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-acard a:active {
+  background: var(--ch-feature-icon-bg);
+}
+
+/* The sidebar's team list and identity: the team you are on and who you are carry the brass. */
+.ch-tsw .ch-tsw__name small {
+  display: block;
+  overflow: hidden;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  text-overflow: ellipsis;
+}
+.ch-tsw .ch-tsw__opt[aria-selected='true'] .ch-tsw__ic {
+  background: var(--ch-bell-brass-bg);
+  color: var(--ch-bell-brass-ink);
+}
+.ch-sidebar .ch-identity .ch-avatar {
+  outline: 1.5px solid var(--ch-band-accent);
+  outline-offset: 1.5px;
 }

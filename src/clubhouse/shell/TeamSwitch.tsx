@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
+import { useSectionMenu } from './section-menu-state';
 import { unreadCount, useOtherTeamsUnread, useTeamSwitch, type ChTeamSwitch } from './team-switch';
 import { HelmGlyph } from '../ui/HelmGlyph';
 
@@ -35,6 +36,16 @@ export function TeamSwitch({
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null);
   const unread = useOtherTeamsUnread(open);
+  // The team on screen says what it is now, from the reads the search and the phone's menu share.
+  const menu = useSectionMenu();
+  const { warm } = menu;
+  useEffect(() => {
+    if (open) warm();
+  }, [open, warm]);
+  const about = ['roster', 'stats'].flatMap((t) => {
+    const tile = menu.model?.tiles.find((x) => x.id === t);
+    return !tile || tile.figure === '—' ? [] : [tile.brief ?? `${tile.figure} ${tile.unit ?? ''}`.trim()];
+  }).join(' · ');
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const current = model.choices.find((c) => c.id === sw.shownId)?.label ?? teamName;
@@ -163,7 +174,10 @@ export function TeamSwitch({
                         <span className="ch-tsw__ic">
                           <Icon icon={Users} size={15} />
                         </span>
-                        <span className="ch-tsw__name">{c.label}</span>
+                        <span className="ch-tsw__name">
+                          {c.label}
+                          {on && about && <small>{about}</small>}
+                        </span>
                         {waiting && <CountPill {...unreadCount(waiting)} />}
                         {on && <Icon icon={Check} size={16} className="ch-tsw__tick" />}
                       </button>

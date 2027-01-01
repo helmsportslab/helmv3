@@ -1,0 +1,30 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const menu = vi.hoisted(() => ({ model: null as unknown }));
+vi.mock('../section-menu-state', () => ({ useSectionMenu: () => menu }));
+
+import { AccountCard } from '../AccountCard';
+
+const tile = (id: string, figure: string, unit?: string) => ({ id, figure, unit, href: `/golf/dashboard/${id}`, label: id, line: '', hot: false, name: id });
+const USER = { name: 'Casey Tester', teamName: 'Walkthrough College', headCoach: true };
+afterEach(cleanup);
+
+describe('the account card', () => {
+  it('opens Settings from the name, and each figure opens the page that explains it', () => {
+    menu.model = { tiles: [tile('stats', '74.2'), tile('calendar', '3', 'this week'), tile('roster', '9', 'players')] };
+    // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
+    render(<AccountCard role="coach" user={USER} onGo={vi.fn()} />);
+    expect(screen.getByRole('link', { name: /^Casey Tester Head coach · Walkthrough College/ })).toHaveAttribute('href', '/golf/dashboard/settings');
+    expect(screen.getByRole('link', { name: '74.2 average' })).toHaveAttribute('href', '/golf/dashboard/stats');
+    expect(screen.getByRole('link', { name: '3 this week' })).toHaveAttribute('href', '/golf/dashboard/calendar');
+    expect(screen.getByRole('link', { name: '9 players' })).toHaveAttribute('href', '/golf/dashboard/roster');
+  });
+
+  it('with nothing read yet there is the person alone, never a dash or a time as a figure', () => {
+    menu.model = { tiles: [tile('rounds', '—'), tile('calendar', '3:30', 'PM'), tile('hub', '0')] };
+    // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
+    render(<AccountCard role="player" user={USER} onGo={vi.fn()} />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+});
