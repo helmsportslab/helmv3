@@ -318,7 +318,7 @@
   justify-content: space-between;
 }
 .ch-bs .ch-bb__kick {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass);
   font: var(--ch-type-footnote);
 }
 .ch-bs .ch-bb__t2 {
@@ -402,7 +402,7 @@
   gap: var(--ch-space-2);
   min-height: 46px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
   color: var(--ch-on-champagne-ink);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
@@ -444,7 +444,7 @@
   letter-spacing: 0.01em;
 }
 .ch-bs .ch-bb__sec--kept {
-  color: var(--ch-bell-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-bs .ch-bb__list {
   margin: 0;
@@ -1644,7 +1644,7 @@
 .ch-bs .ch-bt__axis::before {
   position: absolute;
   inset: 0 auto 0 50%;
-  width: 1px;
+  width: var(--ch-hairline-w);
   background: var(--ch-brass-mark);
   content: '';
 }

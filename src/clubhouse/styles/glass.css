@@ -271,13 +271,12 @@
   color: var(--ch-brass-bright);
   font: var(--ch-type-footnote);
 }
-.ch-gl-next__tx b {
+.ch-gl-next__tx > b {
   color: var(--ch-feature-ink);
   font: var(--ch-type-headline);
 }
 .ch-gl-next__tx span > b {
   color: var(--ch-brass-bright);
-  font: inherit;
 }
 .ch-gl-next .ch-mweek {
   flex: 1 1 220px;
@@ -516,18 +515,25 @@
   background: var(--ch-gl-fill-2);
   box-shadow: var(--ch-gl-edge);
 }
-.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-start, .ch-gl-tile, .ch-gl-hit)[data-ch-pressed] {
-  background: var(--ch-gl-sel);
-}
 /* On green the press is the card's own lighter wash. */
-.ch-gl-next[data-ch-pressed]::after,
-.ch-gl-next:active::after {
+.ch-gl-next::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--ch-feature-icon-bg);
+  background: var(--ch-gl-next-press, transparent);
   pointer-events: none;
   content: '';
+}
+.ch-gl-next[data-ch-pressed] {
+  --ch-gl-next-press: var(--ch-feature-icon-bg);
+}
+@media (hover: hover) {
+  .ch-gl-next:active {
+    --ch-gl-next-press: var(--ch-feature-icon-bg);
+  }
+}
+.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-start, .ch-gl-tile, .ch-gl-hit)[data-ch-pressed] {
+  background: var(--ch-gl-sel);
 }
 @media (hover: hover) {
   .ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-start, .ch-gl-tile, .ch-gl-hit):active {

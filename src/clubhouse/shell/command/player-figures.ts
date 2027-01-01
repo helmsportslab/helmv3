@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import type { ChPlayerFigures } from '../../data/palette-figures';
 import { chReport } from '../../lib/track';
