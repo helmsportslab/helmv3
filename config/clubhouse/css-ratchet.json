@@ -675,7 +675,7 @@
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 1,
+    "raw-shadow": 0,
     "raw-type": 0,
     "raw-space": 5,
     "raw-motion": 0,
