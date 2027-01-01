@@ -938,6 +938,10 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
   margin: auto 0 0 calc(-1 * var(--ch-space-3));
 }
 
+/* Their floors line up, whatever stands over a bar. */
+.ch-hrs-weeks {
+  align-items: end;
+}
 /* Week by week: each week fills a track as tall as its own limit. */
 .ch-hrs-wk__v {
   display: inline-flex;
