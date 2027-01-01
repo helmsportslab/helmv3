@@ -5,15 +5,17 @@ import '../../styles/class-awareness.css';
 /**
  * P-10 class awareness: the today strip at the top of the In class now sheet. One lane per tracked player with a block
  * (fills, with an exam told by a ring: shape, not colour), or one density bar above 12 lanes (the height carries the
- * count, never opacity). The shared free window is a band behind the lanes, said in words over the strip; the now line moves once a
+ * count, never opacity). The shared free window is a band behind the lanes, named under the strip; the now line moves once a
  * minute. The list below carries all the same information, so the strip is hidden from assistive tech.
  */
 export function TodayStrip({ strip }: { strip: SheetStrip }) {
   const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
   return (
-    <div className="ch-ca-strip" aria-hidden="true">
+    <div className={'ch-ca-strip' + (strip.density ? '' : ' has-names')} aria-hidden="true">
       <div className={'ch-ca-strip__plot' + (strip.density ? ' is-density' : '')} style={{ ['--ch-ca-lanes' as string]: strip.density ? 1 : strip.lanes.length } as CSSProperties}>
-        {strip.free && <i className="ch-ca-strip__free" style={{ left: pct(strip.free.left), width: pct(strip.free.width) }} />}
+        {strip.bands.map((b) => (
+          <i key={b.left} className="ch-ca-strip__free" style={{ left: pct(b.left), width: pct(b.width) }} />
+        ))}
         {strip.ticks.map((t) => (
           <i key={t.label} className="ch-ca-strip__tick" style={{ left: pct(t.at) }} />
         ))}
@@ -26,6 +28,7 @@ export function TodayStrip({ strip }: { strip: SheetStrip }) {
         ) : (
           strip.lanes.map((l) => (
             <div key={l.playerId} className="ch-ca-strip__lane">
+              <span className="ch-ca-strip__who">{l.initials}</span>
               {l.blocks.map((b, i) => (
                 <i key={i} className={'ch-ca-strip__block' + (b.exam ? ' is-exam' : '')} style={{ left: pct(b.left), width: pct(b.width) }} />
               ))}
@@ -42,6 +45,14 @@ export function TodayStrip({ strip }: { strip: SheetStrip }) {
           </span>
         ))}
       </div>
+      {strip.bands.length > 0 && !strip.density && (
+        <div className="ch-ca-strip__legend">
+          <span>
+            <i className="ch-ca-strip__key" />
+            Everyone out of class
+          </span>
+        </div>
+      )}
       {strip.density && (
         <div className="ch-ca-strip__legend">
           <span>Players in class</span>

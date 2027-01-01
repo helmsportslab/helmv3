@@ -13,6 +13,7 @@ import {
   shortDay,
   tabParts,
   termWindow,
+  timeLabel,
   timeRange,
   toMinutes,
   type ChClass,
@@ -63,7 +64,12 @@ export function ClassDetail({
   trips = [],
   minute = 0,
   onExams,
+  startExam = false,
+  onExamStarted,
 }: {
+  /** Opened to add an exam: the exam form comes up at once, over the class. */
+  startExam?: boolean;
+  onExamStarted?: () => void;
   /** The stretches the team is away this term, with the classes that meet then. */
   trips?: readonly ChTripClasses[];
   /** Now, in minutes after midnight on the team's clock. */
@@ -99,6 +105,11 @@ export function ClassDetail({
   const classId = c?.id ?? null;
   const { exams, failed: examsFailed, loading: examsLoading, reload: reloadExams } = useExams(statusWrites, todayIso, aware && !!classId);
   useEffect(() => setEnabledOverride(null), [classId]);
+  useEffect(() => {
+    if (!startExam || !classId) return;
+    setAdding(true);
+    onExamStarted?.();
+  }, [startExam, classId, onExamStarted]);
   const setEnabled = useAction(
     'classes.statusEnabled',
     (id: string, on: boolean) => statusWrites!.setClassStatusEnabled(id, on),
@@ -164,22 +175,27 @@ export function ClassDetail({
             </div>
           )}
           <div className={`ch-cl-dhero ch-cl-t-${c.tone}`}>
-              <span className="ch-cl-card__code">
-                <b>{tabParts(c).top}</b>
-                {tabParts(c).bottom}
+            <b className="ch-cl-dhero__n">{c.name}</b>
+            {c.instructor && <em>{c.instructor}</em>}
+            {left?.next && (
+              <span className="ch-cl-dhero__next">
+                <span>
+                  {left.next === todayIso && (toMinutes(c.start) ?? 1440) <= minute ? 'On now, until' : left.next === todayIso ? 'Next today' : `Next ${longDay(left.next)}`}{' '}
+                  <b className="ch-num">{timeLabel(left.next === todayIso && (toMinutes(c.start) ?? 1440) <= minute ? c.end : c.start, hours)}</b>
+                </span>{' '}
+                <span>
+                  {left.left === 1 ? 'Meeting left' : 'Meetings left'} <b className="ch-num">{left.left}</b>
+                </span>
               </span>
-              <b className="ch-cl-dhero__n">{c.name}</b>
-              {c.instructor && <em>{c.instructor}</em>}
-            </div>
-          <dl className={'ch-cl-facts' + ' is-grid'}>
-            {(([
-                  ['Meets', daysLabel(c.days) || '—'],
-                  ['Time', timeRange(c.start, c.end, hours) ?? '—'],
-                  ['Room', c.location ?? '—'],
-                  ['Credits', c.credits != null ? String(c.credits) : '—'],
-                  ...(left?.next ? [['Meetings left', String(left.left)], ['Next', left.next === todayIso ? ((toMinutes(c.start) ?? 1440) <= minute ? 'On now' : 'Today') : longDay(left.next)]] : []),
-                ] as Array<[string, string]>)
-            ).map(([k, val]) => (
+            )}
+          </div>
+          <dl className="ch-cl-facts is-grid">
+            {([
+              ['Meets', daysLabel(c.days) || '—'],
+              ['Time', timeRange(c.start, c.end, hours) ?? '—'],
+              ['Room', c.location ?? '—'],
+              ...(c.credits != null ? [['Credits', String(c.credits)]] : []),
+            ] as Array<[string, string]>).map(([k, val]) => (
               <div key={k}>
                 <dt>{k}</dt>
                 <dd>{val}</dd>
@@ -192,27 +208,19 @@ export function ClassDetail({
               </div>
             )}
           </dl>
-          {aware && c && (
-            <ClassStatusDetail
-              enabled={enabledOverride ?? c.statusEnabled !== false}
-              busy={setEnabled.pending}
-              exams={mine2}
-              examsFailed={examsFailed}
-              examsLoading={examsLoading}
-              onRetryExams={() => void reloadExams()}
-              onToggle={(next) => {
-                setEnabledOverride(next);
-                void setEnabled.run(c.id, next).then(async (r) => {
-                  if (r.success) {
-                    onStatusEnabled?.(c.id, next);
-                    await refetchMyClassDay();
-                  }
-                  setEnabledOverride(null);
-                });
-              }}
-              onAddExam={() => setAdding(true)}
-              onRemoveExam={setRemoving}
-            />
+          {missed.length > 0 && (
+            <Tile level={3} title="Meets during golf" meta={plural(missed.reduce((n, m) => n + m.dates.length, 0), 'meeting')} flush>
+              <GroupList inset="var(--ch-tile-inset)">
+                {missed.map(({ t, dates }) => (
+                  <GroupRow key={t.key} className="ch-cl-wk">
+                    <span>
+                      <b>{eventLabel(t.trip)}</b>
+                      <span className="ch-num">{dates.map(longDay).join(' · ')}</span>
+                    </span>
+                  </GroupRow>
+                ))}
+              </GroupList>
+            </Tile>
           )}
           <Tile level={3} title="This week" meta={plural(thisWeek.length, 'meeting')} flush>
             {thisWeek.length > 0 ? (
@@ -235,19 +243,27 @@ export function ClassDetail({
             )}
             {week.error && <p className="ch-cl-tilefoot">Practice and travel didn’t load, so overlaps can’t be shown.</p>}
           </Tile>
-          {missed.length > 0 && (
-            <Tile level={3} title="Meets during golf" meta={plural(missed.reduce((n, m) => n + m.dates.length, 0), 'meeting')} flush>
-              <GroupList inset="var(--ch-tile-inset)">
-                {missed.map(({ t, dates }) => (
-                  <GroupRow key={t.key} className="ch-cl-wk">
-                    <span>
-                      <b>{eventLabel(t.trip)}</b>
-                      <span className="ch-num">{dates.map(longDay).join(' · ')}</span>
-                    </span>
-                  </GroupRow>
-                ))}
-              </GroupList>
-            </Tile>
+          {aware && c && (
+            <ClassStatusDetail
+              enabled={enabledOverride ?? c.statusEnabled !== false}
+              busy={setEnabled.pending}
+              exams={mine2}
+              examsFailed={examsFailed}
+              examsLoading={examsLoading}
+              onRetryExams={() => void reloadExams()}
+              onToggle={(next) => {
+                setEnabledOverride(next);
+                void setEnabled.run(c.id, next).then(async (r) => {
+                  if (r.success) {
+                    onStatusEnabled?.(c.id, next);
+                    await refetchMyClassDay();
+                  }
+                  setEnabledOverride(null);
+                });
+              }}
+              onAddExam={() => setAdding(true)}
+              onRemoveExam={setRemoving}
+            />
           )}
         </div>
       )}

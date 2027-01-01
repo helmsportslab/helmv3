@@ -107,9 +107,9 @@ describe('A class’s sheet', () => {
     expect(facts).toMatchObject({ Meets: expect.stringMatching(/Tue.*Thu/), Time: '9:00–10:15 AM', Room: 'Hanes Hall 120', Credits: '3' });
     expect(sheet.getByText('2 meetings')).toBeTruthy();
     expect(sheet.getByText('Tue, Oct 13')).toBeTruthy();
-    // Once in the list, and once as the next meeting.
-    expect(sheet.getAllByText('Thu, Oct 15')).toHaveLength(2);
-    expect(facts).toMatchObject({ Next: 'Thu, Oct 15', 'Meetings left': expect.stringMatching(/^\d+$/) });
+    expect(sheet.getByText('Thu, Oct 15')).toBeTruthy();
+    // Over them, the next one and how many are left.
+    expect(document.querySelector('.ch-cl-dhero__next')!.textContent).toMatch(/^Next Thu, Oct 15 9:00 AM Meetings left \d+$/);
   });
   it('an exam is added with what was typed, and one is removed only after asking', async () => {
     const { status } = show();

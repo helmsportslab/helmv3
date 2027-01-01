@@ -903,29 +903,6 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   align-items: center;
   gap: 12px;
 }
-[data-ch-crh='on'] .ch-cl-term__wk {
-  display: grid;
-  flex: none;
-  place-content: center;
-  /* It grows with its number and never clips it (RD-024 I-9). */
-  min-width: 66px;
-  min-height: 66px;
-  padding: var(--ch-space-1) var(--ch-space-2);
-  box-sizing: border-box;
-  border-radius: var(--ch-radius-lg);
-  background: rgb(0 0 0 / 0.22);
-  box-shadow: var(--ch-elevation-flat);
-  text-align: center;
-}
-[data-ch-crh='on'] .ch-cl-term__wk b {
-  font: var(--ch-type-display);
-  letter-spacing: -0.038em;
-}
-[data-ch-crh='on'] .ch-cl-term__wk span {
-  margin-top: 4px;
-  font: var(--ch-type-caption);
-  color: var(--ch-on-green-3);
-}
 [data-ch-crh='on'] .ch-cl-term__h {
   display: grid;
   flex: 1 1 calc(104 * var(--ch-type-k-read));
@@ -1036,7 +1013,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 [data-ch-crh='on'] .ch-cl-term__soon dt {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-hero-mint);
+  color: var(--ch-band-accent);
 }
 [data-ch-crh='on'] .ch-cl-chip.is-warn {
   padding: 4px 8px;
@@ -1239,15 +1216,9 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 [data-ch-crh='on'] .ch-cl-ov {
   list-style: none;
 }
-[data-ch-crh='on'] .ch-cl-ov + .ch-cl-ov {
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
-}
 [data-ch-crh='on'] .ch-cl-ov__lead {
   align-items: flex-start;
-  padding: var(--ch-space-3) var(--ch-tile-inset) var(--ch-space-2);
-}
-[data-ch-crh='on'] .ch-cl-ov:first-child > .ch-cl-ov__lead {
-  padding-top: var(--ch-space-1);
+  padding: var(--ch-space-3) var(--ch-tile-inset);
 }
 [data-ch-crh='on'] .ch-cl-ov__ic {
   display: grid;
@@ -1258,11 +1229,6 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   border-radius: var(--ch-radius-sm);
   background: color-mix(in srgb, var(--ch-warn-icon) 18%, transparent);
   color: var(--ch-warn-icon);
-}
-[data-ch-crh='on'] .ch-cl-ov__rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 /* What your coach sees: the panel's parts sit in the card, which has the one title, and the note closes it. */
 .ch-cl-status .ch-ca-panel {
@@ -1277,6 +1243,10 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   height: var(--ch-hairline-w);
   overflow: hidden;
   clip-path: inset(50%);
+}
+.ch-cl-status .ch-ca-panel > h2 + .ch-ca-panel__sec {
+  padding-top: 0;
+  border-top: 0;
 }
 .ch-cl-status .ch-ca-quiet {
   margin: 0;
@@ -1299,6 +1269,22 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 .ch-cl-dhero em {
   font: var(--ch-type-subhead);
   color: var(--ch-text-secondary); letter-spacing: var(--ch-track-15); }
+.ch-cl-dhero__next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-5);
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-cl-tb);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-cl-tf);
+}
+.ch-cl-dhero__next b {
+  display: block;
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-22);
+  color: var(--ch-text-primary);
+}
 .ch-cl-facts.is-grid {
   display: grid;
   gap: 0;
@@ -1318,6 +1304,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   padding: 12px 16px;
   box-shadow: var(--ch-classes-x7);
 }
+.ch-cl-facts.is-grid > :nth-child(3):last-child,
 .ch-cl-facts.is-grid > .is-wide {
   grid-column: 1 / -1;
 }
@@ -1396,24 +1383,14 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   gap: var(--ch-space-5);
 }
 [data-ch-crh='on'] .ch-cl-term.is-desk .ch-cl-term__main {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'wk head over' 'wk bar bar' 'wk line line' 'soon soon soon';
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'head over' 'bar bar' 'line line' 'soon soon';
   align-items: center;
-  /* The space between columns belongs to the week tile and the overlap button, so a term with neither has no gap at its sides. */
+  /* The space between columns belongs to the overlap button, so a term without one has no gap at its sides. */
   gap: 12px 0;
 }
 .ch-cl-term.is-desk .ch-cl-term__top {
   display: contents;
-}
-.ch-cl-term.is-desk .ch-cl-term__wk {
-  grid-area: wk;
-  margin-right: 20px;
-  min-width: 84px;
-  min-height: 84px;
-}
-.ch-cl-term.is-desk .ch-cl-term__wk b {
-  font: var(--ch-type-display-xl);
-  letter-spacing: var(--ch-track-34);
 }
 .ch-cl-term.is-desk .ch-cl-term__h {
   grid-area: head;
@@ -1552,245 +1529,222 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   -webkit-line-clamp: 2;
 }
 
-/* The binders (06 §4.5): the screen's own idea. One class is one binder in its tone: the course number is the
-   spine label, the credits a chip, the professor in italic, the week five day tiles (a meeting is a raised paper
-   tile with its start time, a day off an outline), then the room under a dashed rule. Depth is the tone's own ring
-   plus the one card cast; there is no edge, rail or gradient. This is the only generation of these rules. */
+/* The classes, one row each in one card. A row is its code on a plate in its own tone, then its name, its days and hours, its room and
+   what is left of it. On a wide card those stand in columns, so a player reads down them. */
+.ch-cl-yours {
+  container: chclyours / inline-size;
+}
 .ch-cl-deck {
   display: grid;
-  gap: 12px;
-}
-.ch-cl-card {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  width: 100%;
-  min-width: 0;
-  padding: 16px 16px 12px;
-  border: 0;
+  overflow: hidden;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-cl-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 16px;
+  align-items: start;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--ch-space-4);
+  border: 0;
+  background: none;
   color: var(--ch-text-primary);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
-  transition: transform var(--ch-dur-release) var(--ch-ease-ios);
 }
-.ch-cl-card[data-ch-pressed] {
-  transform: scale(0.97);
-  transition-duration: var(--ch-dur-press);
+.ch-cl-card + .ch-cl-card {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 @media (hover: hover) {
   .ch-cl-card:hover {
-    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card-banded);
+    background: var(--ch-bg-hover);
   }
+}
+/* Pressed like any list row: a wash. The shared card press would sink it out of the list with a shadow of its own. */
+html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch-pressed] {
+  background: var(--ch-sel);
+  box-shadow: none;
+  translate: none;
 }
 .ch-cl-card:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-card);
 }
-.ch-cl-card__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
+.ch-cl-card > * {
+  grid-column: 2;
 }
 .ch-cl-card__code {
+  display: grid;
+  grid-row: 1 / span 5;
+  grid-column: 1;
+  place-content: center;
+  justify-items: center;
+  width: calc(56 * var(--ch-type-k-read));
+  min-height: calc(56 * var(--ch-type-k-read));
+  box-sizing: border-box;
+  padding: var(--ch-space-1);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-cl-t);
+  border: var(--ch-hairline-w) solid var(--ch-cl-tb);
+  font: var(--ch-type-headline);
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-cl-tf);
+}
+.ch-cl-card__code b {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+}
+.ch-cl-card__n {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  font: var(--ch-type-display);
-  font-weight: var(--ch-fw-500);
-  letter-spacing: var(--ch-track-28);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-primary);
-}
-/* The department: a small strong label in the tone's ink beside the number. */
-.ch-cl-card__code b {
-  flex: none;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-cl-tf);
-}
-.ch-cl-card__cr {
-  flex: none;
-  padding: 4px 8px;
-  border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-card-bg) 62%, transparent);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-secondary);
-  white-space: nowrap;
-}
-.ch-cl-card__n {
-  display: grid;
-  gap: 4px;
-  align-content: start;
+  gap: 0 var(--ch-space-2);
   min-width: 0;
 }
 .ch-cl-card__name {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  min-width: 0;
   font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-17);
-  text-wrap: balance;
+}
+:is(.ch-cl-card__prof, .ch-cl-card__cr, .ch-cl-card__when, .ch-cl-card__left, .ch-cl-card__flex) {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
 }
 .ch-cl-card__prof {
   overflow-wrap: anywhere;
-  font: var(--ch-type-subhead);
-  font-style: italic;
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
 }
-.ch-cl-card__week {
-  display: grid;
-  /* A day is as wide as its start time, so large text takes a second row of days instead of spilling (RD-024 I-9). */
-  grid-template-columns: repeat(auto-fit, minmax(calc(36 * var(--ch-type-k-read)), 1fr));
-  gap: 4px;
-}
-/* Seven days in a narrow card take two rows, four over three, never six over one. */
-.ch-cl-card__week.is-seven {
-  grid-template-columns: repeat(auto-fit, minmax(calc(40 * var(--ch-type-k-read)), 1fr));
-}
-.ch-cl-card__week > span {
-  display: grid;
-  place-content: center;
-  gap: 0;
-  min-height: calc(46 * var(--ch-type-k-read));
-  border-radius: var(--ch-radius-md);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb);
-  text-align: center;
-}
-.ch-cl-card__week em {
-  display: block;
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-  font-style: normal;
-  color: var(--ch-cl-tf);
-}
-.ch-cl-card__week b {
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-secondary);
-}
-.ch-cl-card__week > span.is-on {
-  background: var(--ch-card-bg);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb);
-}
-.ch-cl-card__week > span.is-on em {
-  color: var(--ch-text-primary);
-}
-/* Today is a ring on its tile, met or not; an overlapped meeting wears the amber ring instead of a second mark. */
-.ch-cl-card__week > span.is-today {
-  box-shadow: 0 0 0 2px var(--ch-cl-ring-today);
-}
-.ch-cl-card__week > span.is-on.is-today {
-  box-shadow: 0 0 0 2px var(--ch-cl-ring-today);
-}
-.ch-cl-card__week > span.is-on.is-clash:not(.is-today) {
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-warn-icon);
-}
-.ch-cl-card__flex {
-  padding: 12px;
-  border-radius: var(--ch-radius-md);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb);
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
-}
-.ch-cl-card__f {
+.ch-cl-card__when {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--ch-space-1) var(--ch-space-3);
   min-width: 0;
-  padding-top: 12px;
-  border-top: 1px dashed var(--ch-cl-tb);
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
 }
-.ch-cl-card__f:empty {
-  display: none;
+.ch-cl-card__when > .ch-num {
+  color: var(--ch-text-primary);
 }
-/* The room keeps its words: a flag that doesn't fit beside it takes the next line. */
+/* The days have a line to themselves, so the hours start at one place in every row. */
+.ch-cl-card__week {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--ch-space-0_5);
+}
+.ch-cl-card__week em {
+  display: grid;
+  place-items: center;
+  width: calc(20 * var(--ch-type-k-read));
+  height: calc(20 * var(--ch-type-k-read));
+  box-sizing: border-box;
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-caption);
+  font-style: normal;
+  color: var(--ch-text-tertiary);
+}
+.ch-cl-card__week em.is-on {
+  background: var(--ch-cl-t);
+  border: 1px solid var(--ch-cl-tf);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-cl-tf);
+}
+/* Brass where it meets today, amber where the team is in its way. */
+.ch-cl-card__week em.is-today {
+  background: var(--ch-band-accent);
+  border-color: var(--ch-chart-gilt);
+  color: var(--ch-on-brass-ink);
+}
+.ch-cl-card__week em.is-clash {
+  border: 2px solid var(--ch-warn-icon);
+}
 .ch-cl-card__loc {
   display: inline-flex;
-  flex: 0 1 auto;
-  max-width: 100%;
   align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.ch-cl-card__loc > span {
+  gap: var(--ch-space-1);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .ch-cl-card__loc svg {
   flex: none;
 }
-.ch-cl-card__term {
-  padding: 4px 8px;
-  border-radius: var(--ch-radius-sm);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-cl-tb);
-  font: var(--ch-type-footnote);
+.ch-cl-card > .ch-cl-card__go {
+  grid-row: 1 / span 5;
+  grid-column: 3;
+  align-self: center;
+  color: var(--ch-text-tertiary);
+}
+.ch-cl-card__l:empty,
+.ch-cl-card__f:empty {
+  display: none;
+}
+.ch-cl-card__left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-3);
+}
+.ch-cl-card__left b {
   font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-cl-card__f {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-2);
+  min-width: 0;
+  padding-top: var(--ch-space-1);
+}
+.ch-cl-card__term {
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 .ch-cl-card .ch-cl-flag {
-  padding: 4px 8px;
+  padding: var(--ch-space-0_5) var(--ch-space-2);
   border-radius: var(--ch-radius-sm);
   background: var(--ch-warn-bg);
   color: var(--ch-warn-ink);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
 }
-.ch-cl {
-  --ch-cl-ring-today: var(--ch-chart-gilt);
-}
-/* Desktop: three binders to a row. Each binder takes its five rows from the deck, so the week strips and the room
-   lines sit on one line across a row whatever the names and flags do. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-cl-deck {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--ch-gap-grid);
-  }
+@container chclyours (min-width: 620px) {
   .ch-cl-card {
-    padding: var(--ch-space-5);
-    grid-row: span 5;
-    grid-template-rows: subgrid;
+    grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr) minmax(0, 4fr) 16px;
+    align-items: center;
+    gap: var(--ch-space-1) var(--ch-space-4);
+    padding: var(--ch-space-3) var(--ch-space-5);
   }
-  .ch-cl-card__f {
-    align-self: start;
+  .ch-cl-card__code,
+  .ch-cl-card > .ch-cl-card__go {
+    grid-row: 1 / span 2;
   }
-  /* A start of five figures ("10:00") keeps clear of its tile's edges: a little less between the tiles, and the narrow cut of the face. */
-  .ch-cl-card__week {
-    gap: var(--ch-space-0_5);
+  .ch-cl-card > .ch-cl-card__n {
+    display: grid;
+    grid-area: 1 / 2;
   }
-  .ch-cl-card__week b {
-    font-variation-settings: var(--ch-wdth-dense);
+  .ch-cl-card > :is(.ch-cl-card__when, .ch-cl-card__flex) {
+    grid-area: 1 / 3;
   }
-  /* Three to a row needs room for five day tiles with their times: under that two, and one beside the side cards on a small laptop. */
-  @container chcl (max-width: 1095px) {
-    .ch-cl-deck {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .ch-cl-card > .ch-cl-card__l {
+    grid-area: 1 / 4;
   }
-  @container chcl (min-width: 761px) and (max-width: 860px) {
-    .ch-cl-deck {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .ch-cl-card > .ch-cl-card__go {
+    grid-column: 5;
+  }
+  .ch-cl-card > .ch-cl-card__f {
+    grid-area: 2 / 2 / auto / 5;
+  }
+  .ch-cl-card__left {
+    display: grid;
   }
 }
 /* ── More detail (1 Jan 2027): next up, the timetable, golf during class, exams, open time ─────────────────
-   Brass says one thing on this page: time. The next time, this week of the term, and now. */
+   Brass says one thing on this page: a time or a day to be somewhere. Next up, this week of the term, the days ahead, and now. */
 .ch-cl {
   --ch-cl-brass: var(--ch-band-accent);
   --ch-cl-brass-ink: var(--ch-on-brass-ink);
@@ -1834,7 +1788,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 }
 .ch-cl-up:focus-visible {
   outline: 2px solid var(--ch-border-focus-on-dark);
-  outline-offset: var(--ch-space-1);
+  outline-offset: 2px;
 }
 .ch-cl-up__k {
   grid-column: 1 / 3;
@@ -1896,6 +1850,17 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   text-decoration: none;
   cursor: pointer;
 }
+/* Pressed, and under a pointer, a light wash of the card's own green: the shared one is a pale paper that swallows ivory words. */
+.ch-cl-then__r[data-ch-pressed] {
+  background: var(--ch-on-green-wash-16);
+}
+@media (hover: hover) {
+  :is(.ch-cl-then__r, .ch-cl-up):hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
 .ch-cl-then__r > span {
   color: var(--ch-cl-brass);
 }
@@ -1904,7 +1869,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   color: var(--ch-on-green-2);
 }
 .ch-cl-then__r b {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   hyphens: auto;
   font-weight: var(--ch-fw-500);
   color: var(--ch-on-green-plate);
@@ -1919,7 +1884,8 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   min-width: 0;
 }
 .ch-cl-up__n > b {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-22);
 }
@@ -1955,18 +1921,34 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   display: flex;
   gap: var(--ch-space-0_5);
 }
-.ch-cl-weeks__bar > i:not(.ch-cl-term__now) {
+.ch-cl-weeks__bar > i {
   position: relative;
   flex: 1 1 0;
   height: 10px;
+  margin-bottom: calc(20 * var(--ch-type-k));
   border-radius: var(--ch-radius-full);
-  background: var(--ch-on-green-wash-16);
+  background: color-mix(in srgb, var(--ch-on-green-plate) 34%, transparent);
 }
 .ch-cl-weeks__bar > i.is-past {
   background: var(--ch-hero-mint-strong);
 }
 .ch-cl-weeks__bar > i.is-now {
   background: var(--ch-cl-brass);
+  outline: 2px solid var(--ch-cl-brass);
+}
+/* The month that begins in a week, under it. */
+.ch-cl-weeks__bar > i > span {
+  position: absolute;
+  top: calc(100% + var(--ch-space-1));
+  left: 0;
+  font: var(--ch-type-12);
+  font-style: normal;
+  color: var(--ch-on-green-2);
+}
+/* At the far end there is no room to the right of it. */
+.ch-cl-weeks__bar > i:last-child > span {
+  right: 0;
+  left: auto;
 }
 .ch-cl-weeks__bar > i.is-off {
   background: none;
@@ -1981,18 +1963,18 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 .ch-cl-weeks__bar > i > em + em {
   bottom: calc(100% + var(--ch-space-3));
 }
-.ch-cl-weeks :is(em.is-trip, em.is-exam, em.is-off) {
+:is(.ch-cl-weeks, .ch-cl-term__soon) :is(em.is-trip, em.is-exam, em.is-off) {
   flex: none;
   width: 7px;
   height: 7px;
   box-sizing: border-box;
 }
-.ch-cl-weeks em.is-trip {
+:is(.ch-cl-weeks, .ch-cl-term__soon) em.is-trip {
   border-radius: 50%;
   background: var(--ch-hero-mint);
 }
 /* A diamond beside a dot: the two marks differ in shape, not only in color. */
-.ch-cl-weeks em.is-exam {
+:is(.ch-cl-weeks, .ch-cl-term__soon) em.is-exam {
   background: var(--ch-on-green-plate);
   rotate: 45deg;
 }
@@ -2001,14 +1983,10 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   border-radius: var(--ch-radius-full);
   border: 1.5px solid var(--ch-on-green-mark);
 }
-.ch-cl-weeks__bar > .ch-cl-term__now {
-  top: 50%;
-  width: 20px;
-  height: 20px;
-  box-sizing: border-box;
-  border: 3px solid var(--ch-cl-brass);
-  box-shadow: none;
-  transform: translate(-50%, -50%);
+.ch-cl-term__soon dt {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
 }
 .ch-cl-weeks__key {
   display: flex;
@@ -2031,7 +2009,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   container: chclweek / inline-size;
 }
 .ch-cl-tt {
-  --h: calc(48 * var(--ch-type-k));
+  --h: calc(60 * var(--ch-type-k));
   display: grid;
   grid-template: calc(52 * var(--ch-type-k)) minmax(0, 1fr) auto / calc(40 * var(--ch-type-k)) repeat(var(--n), minmax(calc(42 * var(--ch-type-k)), 1fr));
   /* Large text on a narrow phone: the days keep their width and the card scrolls sideways under its hours. */
@@ -2190,7 +2168,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 .ch-cl-tt__trip:focus-visible {
   z-index: 3;
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 .ch-cl-tt__b.is-team {
   background: var(--ch-cl-team-mark);
@@ -2239,9 +2217,21 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   background: var(--ch-card-bg);
   border: 2px solid var(--ch-text-primary);
 }
-/* The class that is on wears the brass of now, so the line can pass behind its words. */
+/* The class that is on fills with brass from its start to now: the line runs on through it, behind its words. */
 .ch-cl-tt__b.is-class[data-on] {
   border: 2px solid var(--ch-chart-gilt);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ch-cl-brass) 42%, var(--ch-cl-t)) calc(var(--gone) - 2px), var(--ch-chart-gilt) 0 var(--gone), var(--ch-cl-t) 0);
+}
+@media (hover: hover) {
+  .ch-cl-tt__b.is-class:hover {
+    z-index: 2;
+    outline: 1px solid var(--ch-cl-tf);
+  }
+  .ch-cl-tt__b.is-team:hover,
+  .ch-cl-tt__trip:hover {
+    outline: 1px solid var(--ch-cl-team-mark);
+    outline-offset: 1px;
+  }
 }
 .ch-cl-tt__hrs > [data-near] {
   visibility: hidden;
@@ -2252,9 +2242,15 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 /* Brass is time and amber is a clash: the sign keeps the two rings apart. */
 .ch-cl-tt__b > .ch-cl-tt__warn {
   position: absolute;
-  right: var(--ch-space-0_5);
-  bottom: var(--ch-space-0_5);
+  right: 1px;
+  bottom: var(--ch-space-1);
   color: var(--ch-warn-icon);
+}
+/* On the narrowest phone it would lie on the class's number: the ring and the Overlaps card carry it. */
+@container chclweek (max-width: 320px) {
+  .ch-cl-tt__b > .ch-cl-tt__warn {
+    display: none;
+  }
 }
 .ch-cl-tt__b.is-class[data-size='s'] {
   padding-block: 2px;
@@ -2268,22 +2264,18 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   right: 0;
   left: 0;
   z-index: 0;
-  height: 1.5px;
-  background: color-mix(in srgb, var(--ch-chart-gilt) 45%, transparent);
-  pointer-events: none;
-}
-.ch-cl-tt__now.is-here {
   height: 2px;
   background: var(--ch-chart-gilt);
+  pointer-events: none;
 }
-.ch-cl-tt__now.is-here::before {
+.ch-cl-tt__now::before {
   position: absolute;
   top: -4px;
   left: -5px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--ch-cl-brass);
+  background: var(--ch-chart-gilt);
   border: 2px solid var(--ch-card-bg);
   content: '';
 }
@@ -2304,7 +2296,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 }
 @container chclweek (min-width: 560px) {
   .ch-cl-tt {
-    --h: calc(52 * var(--ch-type-k));
+    --h: calc(56 * var(--ch-type-k));
     grid-template-columns: calc(48 * var(--ch-type-k)) repeat(var(--n), minmax(0, 1fr));
   }
   .ch-cl-tt__b {
@@ -2497,7 +2489,8 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 }
 .ch-cl-exnone {
   display: grid;
-  gap: var(--ch-space-2);
+  justify-items: start;
+  gap: var(--ch-space-3);
   padding: 0 var(--ch-tile-inset) var(--ch-tile-inset);
 }
 :is(.ch-cl-week, .ch-cl-exams, .ch-cl-trips) > .ch-tile__body {
@@ -2509,39 +2502,21 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 }
 .ch-group + .ch-cl-exnone {
   padding-top: var(--ch-space-3);
-  margin-top: auto;
 }
 .ch-cl-exnone p {
   margin: 0;
   font: var(--ch-type-body);
   color: var(--ch-text-secondary);
 }
-.ch-cl-exnone ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ch-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Within a week, brass: a day to be somewhere. */
+.ch-cl-count[data-soon] {
+  padding-block: var(--ch-space-1);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-cl-brass);
+  color: var(--ch-cl-brass-ink);
 }
-.ch-cl-pick {
-  min-height: 44px;
-  padding: 0 var(--ch-space-4);
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-cl-t);
-  border: 1px solid var(--ch-cl-tf);
-  font: var(--ch-type-callout);
-  color: var(--ch-cl-tf);
-  cursor: pointer;
-  transition: transform var(--ch-dur-release) var(--ch-ease-ios);
-}
-.ch-cl-pick[data-ch-pressed] {
-  transform: scale(0.96);
-  transition-duration: var(--ch-dur-press);
-}
-.ch-cl-pick:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
+.ch-cl-count[data-soon] em {
+  color: inherit;
 }
 
 /* Open time: a day a row, the busy hours quiet and the longest gap in green. */
@@ -2595,23 +2570,6 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
   color: var(--ch-text-primary);
 }
 
-/* What is left of a class, on its card. */
-.ch-cl-card__l:empty {
-  display: none;
-}
-.ch-cl-card__left {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
-.ch-cl-card__left > b {
-  font: var(--ch-type-headline);
-  color: var(--ch-text-primary);
-}
-.ch-cl-card__left > span {
-  display: block;
-}
-
 /* The timetable is as tall as the day beside it: its hours stretch rather than leave a hole. */
 .ch-cl-dgrid.is-week {
   align-items: stretch;
@@ -2645,14 +2603,9 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
     margin-top: 0;
   }
 }
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-cl-card__l:empty {
-    display: block;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  :is(.ch-cl-up, .ch-cl-tt__b, .ch-cl-pick),
-  :is(.ch-cl-up, .ch-cl-tt__b, .ch-cl-pick)[data-ch-pressed] {
+  :is(.ch-cl-up, .ch-cl-tt__b),
+  :is(.ch-cl-up, .ch-cl-tt__b)[data-ch-pressed] {
     transform: none;
     transition: none;
   }
@@ -2660,22 +2613,14 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 @media (forced-colors: active) {
   .ch-cl-tt__b,
   .ch-cl-plate,
-  .ch-cl-weeks__bar > i,
-  .ch-cl-pick {
+  .ch-cl-weeks__bar > i {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
   .ch-cl-ol__bar > b,
-  .ch-cl-tt__now.is-here {
+  .ch-cl-tt__now {
     background: Highlight;
     forced-color-adjust: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ch-cl-card,
-  .ch-cl-card[data-ch-pressed] {
-    transform: none;
-    transition: none;
   }
 }
 /* Remove wears the design's outline, in its red words. */

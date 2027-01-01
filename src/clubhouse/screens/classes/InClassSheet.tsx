@@ -209,7 +209,7 @@ function SheetBody({ day, status, now, opts, onRetry, onEditTerm, onBreaks, onCl
       {model.answer && (
         <div className="ch-ca-answer" data-on-green="">
           <div className="ch-ca-answer__w">
-            <span>{model.answer.lead}</span> {model.answer.time && <b className="ch-num">{model.answer.time}</b>}
+            <span>{model.answer.lead}</span> {model.answer.time && <b className="ch-num">{model.answer.time}</b>} {model.answer.later && <span className="ch-num">{model.answer.later}</span>}
           </div>
           <dl>
             {model.answer.counts.map((c) => (

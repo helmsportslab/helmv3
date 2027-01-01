@@ -291,10 +291,30 @@
   gap: var(--ch-space-1);
   padding-block: var(--ch-space-1);
 }
+/* Each lane says whose it is, in a gutter the hours keep clear of too. */
+.ch-ca-strip.has-names > :is(.ch-ca-strip__plot, .ch-ca-strip__axis) {
+  margin-inline-start: calc(28 * var(--ch-type-k));
+}
+.ch-ca-strip__who {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--ch-space-2));
+  font: var(--ch-type-12);
+  color: var(--ch-text-secondary);
+  transform: translateY(-50%);
+}
+.ch-ca-strip__key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-inline-end: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: color-mix(in srgb, var(--ch-green-600) 30%, transparent);
+}
 .ch-ca-strip__lane,
 .ch-ca-strip__bar {
   position: relative;
-  height: 6px;
+  height: calc(16 * var(--ch-type-k));
 }
 .ch-ca-strip__bar {
   height: 12px;
@@ -302,8 +322,8 @@
 .ch-ca-strip__block,
 .ch-ca-strip__slot {
   position: absolute;
-  top: 0;
-  height: 100%;
+  top: 3px;
+  bottom: 3px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-ink-400);
 }
@@ -330,7 +350,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--ch-green-600) 16%, transparent);
+  background: color-mix(in srgb, var(--ch-green-600) 30%, transparent);
 }
 .ch-ca-strip__now {
   position: absolute;

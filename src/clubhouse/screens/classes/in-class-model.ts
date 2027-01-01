@@ -37,7 +37,7 @@ export type SheetRow = {
   label: string;
 };
 
-export type StripLane = { playerId: string; blocks: Array<{ left: number; width: number; exam: boolean }> };
+export type StripLane = { playerId: string; /** Whose lane it is. */ initials: string; blocks: Array<{ left: number; width: number; exam: boolean }> };
 export type StripDensity = { slots: Array<{ left: number; width: number; height: 0 | 3 | 6 | 9 | 12 }>; teamSize: number };
 export type SheetStrip = {
   /** Hour ticks, as percentages along the strip. */
@@ -47,10 +47,12 @@ export type SheetStrip = {
   /** The now line, a percentage, or null outside the strip. */
   now: number | null;
   free: { left: number; width: number; label: string } | null;
+  /** Every stretch left today that the players with class status share, the one the sheet leads with and the later ones. */
+  bands: Array<{ left: number; width: number }>;
 };
 
-/** The sheet's one answer, when the players with a schedule are all out of class: words, the time, and what the counts under it add up to. */
-export type SheetAnswer = { lead: string; time: string | null; counts: Array<{ key: string; n: number; label: string }> };
+/** The sheet's one answer, when the players with class status are all out of class: words, the time, the other shared stretches left today, and where everyone is now. */
+export type SheetAnswer = { lead: string; time: string | null; later: string | null; counts: Array<{ key: string; n: number; label: string }> };
 
 export type SheetModel = {
   title: string;
@@ -147,27 +149,45 @@ export function sheetModel(day: ChClassDay, now: number, o: ChStatusTextOptions)
   };
 }
 
+/** The players waited for, when any of them is still in class today, and each stretch of an hour or more they then share before the cutoff. */
+function shared(day: ChClassDay, now: number) {
+  const counted = day.players.filter((p) => p.tracked && !p.onCourse && !p.away?.confirmed);
+  const busy = mergeIslands(counted.flatMap((p) => p.blocks), 0).filter((i) => i.endsAt > now);
+  const cutoff = instantAt(day.on, HOME_LINE_UNTIL_HOUR * HOUR, day.classTimeZone) ?? now;
+  const open = busy.map((b, i) => ({ from: b.endsAt, to: busy[i + 1]?.startsAt ?? null })).filter((w) => w.from + 3_600_000 <= cutoff && (w.to == null || w.to - w.from >= 3_600_000));
+  return { counted, busy, open, cutoff };
+}
+
+/**
+ * When everyone is out, in words that hold at every hour. Out now is said first, until the next class; with someone in class, the next
+ * hour or more that everyone shares. A player on the course or on a trip isn't in class, so only the rest are waited for.
+ */
 function answerOf(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: ReturnType<typeof teamNow>, n: { inBlock: number; away: number; none: number }): SheetAnswer {
-  const who = tn.tracked < day.players.length ? 'Everyone with a schedule' : 'Everyone';
-  const fw = tn.freeWindow;
-  const said =
-    fw === 'none_before_cutoff'
-      ? { lead: `${who} is never out at once before`, time: statusClock(instantAt(day.on, HOME_LINE_UNTIL_HOUR * HOUR, day.classTimeZone) ?? now, o) }
-      : fw == null
-        ? { lead: `${who} is done with class today`, time: null }
-        : fw.from <= now
-          ? { lead: fw.to != null ? `${who} is out of class until` : `${who} is out of class for the day`, time: fw.to != null ? statusClock(fw.to, o) : null }
-          : { lead: `${who} is out of class ${fw.to != null ? '' : 'from'}`.trim(), time: fw.to != null ? windowRange(fw.from, fw.to, o) : statusClock(fw.from, o) };
+  const who = tn.tracked < day.players.length ? 'Everyone with class status' : 'Everyone';
+  const { counted, busy, open, cutoff } = shared(day, now);
+  const on = busy[0] && busy[0].startsAt <= now ? busy[0] : null;
+  const words = (w: { from: number; to: number | null }) => (w.to != null ? windowRange(w.from, w.to, o) : `from ${statusClock(w.from, o)}`) ?? '';
+  let said: Pick<SheetAnswer, 'lead' | 'time'>;
+  let later = open;
+  if (counted.length === 0) said = { lead: 'Everyone with class status is on the course or travelling', time: null };
+  else if (!busy.length) said = { lead: `${who} is out of class for the day`, time: null };
+  else if (!on) said = { lead: `${who} is out of class until`, time: statusClock(busy[0]!.startsAt, o) };
+  else if (open.length) {
+    const [first, ...rest] = open;
+    later = rest;
+    said = first!.to != null ? { lead: `${who} is next out of class`, time: windowRange(first!.from, first!.to, o) } : { lead: `${who} is out of class from`, time: statusClock(first!.from, o) };
+  } else said = now < cutoff ? { lead: 'No hour with everyone out of class before', time: statusClock(cutoff, o) } : { lead: `${who} is out of class at`, time: statusClock(busy.at(-1)!.endsAt, o) };
   const onCourse = day.players.filter((p) => p.tracked && p.onCourse && !p.away?.confirmed).length;
   const out = day.players.length - n.inBlock - n.away - n.none - onCourse;
   return {
     ...said,
+    later: later.length ? `Then ${later.map(words).join(', and ')}` : null,
     counts: [
       { key: 'in', n: n.inBlock, label: 'In class' },
       { key: 'out', n: Math.max(0, out), label: 'Out of class' },
       ...(onCourse ? [{ key: 'course', n: onCourse, label: 'On the course' }] : []),
       ...(n.away ? [{ key: 'away', n: n.away, label: 'Travelling' }] : []),
-      ...(n.none ? [{ key: 'none', n: n.none, label: 'No schedule' }] : []),
+      ...(n.none ? [{ key: 'none', n: n.none, label: 'No class status' }] : []),
     ],
   };
 }
@@ -176,7 +196,7 @@ const HOUR = 60;
 
 function buildStrip(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: ReturnType<typeof teamNow>): SheetStrip | null {
   const zone = day.classTimeZone;
-  const lanesRaw: Array<{ playerId: string; blocks: Array<{ s: number; e: number; exam: boolean }> }> = [];
+  const lanesRaw: Array<{ playerId: string; initials: string; blocks: Array<{ s: number; e: number; exam: boolean }> }> = [];
   let min = 8 * HOUR;
   let max = 19 * HOUR;
   for (const p of day.players) {
@@ -190,7 +210,7 @@ function buildStrip(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: Re
       min = Math.min(min, Math.floor(s / HOUR) * HOUR);
       max = Math.max(max, Math.ceil(e / HOUR) * HOUR);
     }
-    if (blocks.length) lanesRaw.push({ playerId: p.playerId, blocks });
+    if (blocks.length) lanesRaw.push({ playerId: p.playerId, initials: [p.firstName, p.lastName].map((x) => x?.trim()[0] ?? '').join('').toUpperCase(), blocks });
   }
   if (lanesRaw.length === 0) return null;
   min = Math.max(min, 6 * HOUR);
@@ -200,6 +220,7 @@ function buildStrip(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: Re
   const pct = (m: number) => Math.max(0, Math.min(100, ((m - min) / span) * 100));
   const lanes: StripLane[] = lanesRaw.map((l) => ({
     playerId: l.playerId,
+    initials: l.initials,
     blocks: l.blocks.map((b) => ({ left: pct(b.s), width: Math.max(0.5, pct(b.e) - pct(b.s)), exam: b.exam })),
   }));
   const dense = lanes.length > DENSITY_ABOVE_LANES;
@@ -214,9 +235,9 @@ function buildStrip(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: Re
         return { slots, teamSize: lanesRaw.length };
       })()
     : null;
-  // Labels every 2 hours (the sheet drops to every 4 at accessibility sizes in CSS).
+  // Labels every 2 hours, every 3 on a day of ten hours or more, where eight would touch (the sheet drops to every 4 at accessibility sizes in CSS).
   const ticks: SheetStrip['ticks'] = [];
-  for (let m = Math.ceil(min / HOUR) * HOUR; m <= max; m += 2 * HOUR) ticks.push({ at: pct(m), label: clockFromMinutes(m, o.clock).replace(':00', '') });
+  for (let m = Math.ceil(min / HOUR) * HOUR; m <= max; m += (span >= 10 * HOUR ? 3 : 2) * HOUR) ticks.push({ at: pct(m), label: clockFromMinutes(m, o.clock).replace(':00', '') });
   const nowMin = minutesOfDay(now, zone);
   const fw = tn.freeWindow;
   let free: SheetStrip['free'] = null;
@@ -227,7 +248,13 @@ function buildStrip(day: ChClassDay, now: number, o: ChStatusTextOptions, tn: Re
     const range = fw.to != null ? windowRange(fw.from, fw.to, o) : statusClock(fw.from, o);
     if (from != null && to != null && range) free = { left: pct(from), width: Math.max(0, pct(to) - pct(from)), label: `${tn.tracked < day.players.length ? 'Tracked players' : 'Everyone'} out ${fw.to != null ? '' : 'from '}${range}` };
   }
-  return { ticks, lanes, density, now: nowMin != null && nowMin >= min && nowMin <= max ? pct(nowMin) : null, free };
+  const { busy, open } = shared(day, now);
+  const bands = [...(busy[0] && busy[0].startsAt > now ? [{ from: now, to: busy[0].startsAt }] : []), ...open].flatMap((w) => {
+    const from = minutesOfDay(w.from, zone);
+    const to = w.to != null ? minutesOfDay(w.to, zone) : max;
+    return from != null && to != null && to > from && from < max ? [{ left: pct(from), width: pct(to) - pct(from) }] : [];
+  });
+  return { ticks, lanes, density, bands, now: nowMin != null && nowMin >= min && nowMin <= max ? pct(nowMin) : null, free };
 }
 
 /** The footer's term row: "Fall 2026 · Aug 24 to Dec 11 · exams to Dec 18", or null with no term. */

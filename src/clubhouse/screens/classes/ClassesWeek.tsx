@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, ChevronRight, MapPin, TriangleAlert } from 'lucide-react';
-import { clockLabel, dateOf, DAY_LONG, eventLabel, eventWhen, inTerm, isFlexible, shortDay, tabParts, timeLabel, timeRange, toMinutes, DAY_SHORT, dayToken, longDay, type ChClass, type ChTeamEvent, type ChTerm } from '../../data/classes-shape';
-import { dayHref, daysBetween, eventHref, longestOpen, nextUpName, OPEN_FROM, OPEN_TO, spanWords, type ChGrid, type ChGridDay, type ChNextUp, type ChTrip, type ChTripClasses } from '../../data/classes-week';
+import { ChevronDown, ChevronRight, MapPin, Plus, TriangleAlert } from 'lucide-react';
+import { clockLabel, dateOf, DAY_LONG, eventLabel, eventWhen, eventWindowOn, inTerm, isFlexible, shortDay, tabParts, timeLabel, timeRange, toMinutes, DAY_SHORT, dayToken, longDay, type ChClass, type ChTeamEvent, type ChTerm } from '../../data/classes-shape';
+import { dayHref, daysBetween, eventHref, isAway, longestOpen, meetingsHit, nextUpName, OPEN_FROM, OPEN_TO, spanWords, type ChGrid, type ChGridDay, type ChNextUp, type ChTrip, type ChTripClasses } from '../../data/classes-week';
 import type { ChClock } from '../../lib/clock-cookie';
 import { clockFromMinutes } from '../../lib/clock-format';
 import { formatWith } from '../../lib/dates';
@@ -16,7 +16,10 @@ import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { RefreshNotice } from '../../ui/RefreshNotice';
 import { EmptyState } from '../../ui/States';
-import { Tile } from '../../ui/Tile';
+import { Swap } from '../../ui/Swap';
+import { Tile, TileLoading } from '../../ui/Tile';
+import { Menu } from '../../ui/Menu';
+import { Button } from '../../ui/Button';
 import { TYPE_ICON } from '../calendar/type-icon';
 import type { ChExam } from './class-status-writes';
 import { examsOfClass } from './exam-form';
@@ -27,31 +30,35 @@ const hrefOf = (e: ChTeamEvent | ChTrip) => ('href' in e ? e.href : eventHref(e)
 
 // ── Next up ──────────────────────────────────────────────────────────────────
 
-/** How long until it, or until it ends: "in 42 min", "3 min left". Another day is its name. */
-function nextWhen(n: ChNextUp, todayIso: string, minute: number): string {
-  if (n.now) return `${spanWords(n.to - minute)} left`;
-  const days = daysBetween(todayIso, n.iso);
-  if (days === 0) return `in ${spanWords(n.from - minute)}`;
-  if (days === 1) return 'tomorrow';
-  return days < 7 ? DAY_LONG[dayToken(n.iso)]! : longDay(n.iso);
+const dayName = (iso: string, todayIso: string) => {
+  const days = daysBetween(todayIso, iso);
+  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : days > 0 && days < 7 ? DAY_LONG[dayToken(iso)]! : longDay(iso);
+};
+
+/** The lead's three words: what the large time is, the time, and how far off it is. An end is only said when one is saved. */
+function leadOf(n: ChNextUp, todayIso: string, minute: number): { k: string; at: number; far: string } {
+  if (!n.now) return { k: 'Next up', at: n.from, far: n.iso === todayIso ? `in ${spanWords(n.from - minute)}` : dayName(n.iso, todayIso) };
+  if (!n.until) return { k: 'On now, since', at: n.from, far: '' };
+  return n.until.iso === todayIso ? { k: 'On now, until', at: n.until.minute, far: `${spanWords(n.until.minute - minute)} left` } : { k: 'On now, until', at: n.until.minute, far: dayName(n.until.iso, todayIso) };
 }
 
 /** The page's lead: where to be next. The time is the one large brass figure on the page; the whole of it opens the class or the event. */
 export function NextUp({ next, then, todayIso, minute, onOpen }: { next: ChNextUp; /** What follows it. */ then: readonly ChNextUp[]; todayIso: string; minute: number; onOpen: (c: ChClass) => void }) {
   const hours = useChClock();
-  const time = at(n(next), hours);
+  const lead = leadOf(next, todayIso, minute);
+  const time = at(lead.at % 1440, hours);
   const [figure, half] = time.split(' ');
   const where = next.kind === 'class' ? next.c.location : next.e.where;
   const code = next.kind === 'class' && next.c.code ? next.c.code : null;
   const body = (
     <>
-      <span className="ch-cl-up__k">{next.now ? 'On now, until' : 'Next up'}</span>
+      <span className="ch-cl-up__k">{lead.k}</span>
       <Icon icon={ChevronRight} size={18} className="ch-cl-up__go" />{' '}
       <span className="ch-cl-up__t ch-num">
         {figure}
         {half && <em> {half}</em>}
       </span>{' '}
-      <span className="ch-cl-up__in ch-num">{nextWhen(next, todayIso, minute)}</span>{' '}
+      <span className="ch-cl-up__in ch-num">{lead.far}</span>{' '}
       <span className="ch-cl-up__n">
         <b>{nextUpName(next)}</b>{' '}
         {(code || where) && (
@@ -70,6 +77,7 @@ export function NextUp({ next, then, todayIso, minute, onOpen }: { next: ChNextU
   );
   return (
     <>
+      <Swap swapKey={`${next.iso}${next.kind === 'class' ? next.c.id : next.e.id}${next.now}`}>
       {next.kind === 'class' ? (
         <button data-ctl="CTL-P012-072" type="button" className="ch-cl-up" onClick={() => onOpen(next.c)}>
           {body}
@@ -79,6 +87,7 @@ export function NextUp({ next, then, todayIso, minute, onOpen }: { next: ChNextU
           {body}
         </Link>
       )}
+      </Swap>
       {then.length > 0 && (
         <ul className="ch-cl-then" aria-label="After that">
           {then.map((x, i) => {
@@ -86,8 +95,8 @@ export function NextUp({ next, then, todayIso, minute, onOpen }: { next: ChNextU
             const row = (
               <>
                 <span className="ch-num">
-                  {day && <em>{day} </em>}
-                  {at(x.from, hours)}
+                  {day && !x.now && <em>{day} </em>}
+                  {x.now ? 'Now' : at(x.from, hours)}
                 </span>{' '}
                 <b>{nextUpName(x)}</b>
               </>
@@ -111,7 +120,6 @@ export function NextUp({ next, then, todayIso, minute, onOpen }: { next: ChNextU
     </>
   );
 }
-const n = (x: ChNextUp) => (x.now ? x.to : x.from);
 
 // ── The week ─────────────────────────────────────────────────────────────────
 
@@ -121,9 +129,9 @@ const sizeOf = (from: number, to: number) => (to - from < 45 ? 's' : to - from <
 
 /**
  * The week as a timetable: a column a day, each class at its hour in its own tone, team events in green behind them, and a brass line at
- * now. Every block opens what it is. A class a team event meets wears the amber ring its card does.
+ * now. Every block opens what it is, and the class that is on fills with brass as it runs. A class a team event meets wears the amber ring its card does.
  */
-export function WeekTile({ grid, todayIso, minute, partial, onOpen }: { grid: ChGrid; todayIso: string; minute: number | null; /** The team's events didn't load. */ partial: boolean; onOpen: (c: ChClass) => void }) {
+export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial, onOpen }: { title?: string; grid: ChGrid; todayIso: string; minute: number | null; /** Some of the team's events didn't load. */ partial: boolean; onOpen: (c: ChClass) => void }) {
   const hours = useChClock();
   const place = (from: number, to: number): CSSProperties => {
     const a = Math.max(from, grid.from);
@@ -142,7 +150,7 @@ export function WeekTile({ grid, todayIso, minute, partial, onOpen }: { grid: Ch
   }, [todayIso]);
   const meta = grid.inClass > 0 ? `${spanWords(grid.inClass)} in class` : undefined;
   return (
-    <Tile title="Your week" meta={meta} flush className="ch-cl-week">
+    <Tile title={title} meta={meta} flush className="ch-cl-week">
       <div ref={box} className={'ch-cl-tt' + (allDay ? ' has-all' : '')} style={{ '--n': grid.days.length, '--hrs': (grid.to - grid.from) / 60 } as CSSProperties}>
         <div className="ch-cl-tt__rail ch-num" aria-hidden="true">
           <div className="ch-cl-tt__hrs">
@@ -180,12 +188,13 @@ export function WeekTile({ grid, todayIso, minute, partial, onOpen }: { grid: Ch
                 <Link key={e.id} data-ctl="CTL-P012-075" href={hrefOf(e)} className="ch-cl-tt__b is-team" data-size={sizeOf(from, to)} data-under={d.classes.some((k) => k.from < from + 40 && k.to > from) ? '' : undefined} style={place(from, to)}>
                   <b>{eventLabel(e)}</b> <span className="ch-sr-only">{eventWhen(e, d.iso, hours)}</span>
                   <span className="ch-num" aria-hidden="true">
-                    {from === 0 ? 'Away' : clockFromMinutes(from, hours, false)}
+                    {from === 0 ? (isAway(e) ? 'Away' : '') : clockFromMinutes(from, hours, false)}
                   </span>
                 </Link>
               ))}
               {d.classes.map(({ c, from, to, lane, lanes, clash }) => {
                 const tab = tabParts(c);
+                const on = d.iso === todayIso && minute != null && from <= minute && minute < to;
                 return (
                   <button
                     key={c.id}
@@ -193,8 +202,9 @@ export function WeekTile({ grid, todayIso, minute, partial, onOpen }: { grid: Ch
                     type="button"
                     className={`ch-cl-tt__b is-class ch-cl-t-${c.tone}${clash ? ' is-clash' : ''}`}
                     data-size={sizeOf(from, to)}
-                    data-on={d.iso === todayIso && minute != null && from <= minute && minute < to ? '' : undefined}
-                    style={{ ...place(from, to), '--l': lane, '--ls': lanes } as CSSProperties}
+                    data-on={on ? '' : undefined}
+                    title={[c.code && c.name, timeRange(c.start, c.end, hours), c.location].filter(Boolean).join('\n')}
+                    style={{ ...place(from, to), '--l': lane, '--ls': lanes, ...(on && { '--gone': `${((minute - from) / (to - from)) * 100}%` }) } as CSSProperties}
                     onClick={() => {
                       haptic('select');
                       onOpen(c);
@@ -221,7 +231,7 @@ export function WeekTile({ grid, todayIso, minute, partial, onOpen }: { grid: Ch
                   <b>{x.label || 'Exam'}</b> <span className="ch-sr-only">{timeRange(x.start, x.end, hours)}</span>
                 </span>
               ))}
-              {showNow && <i className={'ch-cl-tt__now' + (d.iso === todayIso ? ' is-here' : '')} style={place(minute, minute)} aria-hidden="true" />}
+              {showNow && d.iso === todayIso && <i className="ch-cl-tt__now" style={place(minute, minute)} aria-hidden="true" />}
             </div>
             <footer className="ch-cl-tt__f ch-num">
               {d.inClass ? (
@@ -237,13 +247,13 @@ export function WeekTile({ grid, todayIso, minute, partial, onOpen }: { grid: Ch
                     ))}
                 </>
               ) : (
-                <span className="ch-cl-tt__free">{d.allDay.length ? 'Away' : 'Free'}</span>
+                <span className="ch-cl-tt__free">{d.allDay.some(isAway) ? 'Away' : 'No class'}</span>
               )}
             </footer>
           </section>
         ))}
       </div>
-      {partial && <p className="ch-cl-tilefoot">Practice and travel didn’t load, so only your classes are here.</p>}
+      {partial && <p className="ch-cl-tilefoot">Some of the team’s events didn’t load, so they are missing here.</p>}
     </Tile>
   );
 }
@@ -267,11 +277,11 @@ const dates = (from: string, to: string) => (from === to ? longDay(from) : `${lo
 /** Every trip, tournament and qualifier left this term, and each class that meets while it is on: what a player has to tell their professors. */
 export function TripsTile({ list, term, error, covered }: { list: readonly ChTripClasses[]; term: ChTerm; error: boolean; covered: boolean }) {
   const [all, setAll] = useState(false);
-  const total = list.reduce((s, t) => s + t.meetings, 0);
+  const total = meetingsHit(list);
   // Only what meets a class is listed, as long as anything does; the rest is named under it.
   const meets = list.filter((t) => t.hits.length > 0);
   const rows = meets.length > 0 ? meets : list;
-  const clear = list.length - rows.length;
+  const clear = list.filter((t) => !rows.includes(t));
   const shown = all ? rows : rows.slice(0, TRIPS_SHOWN);
   return (
     <Tile title="Golf during class" meta={total > 0 ? `${plural(total, 'class meeting')} affected` : undefined} flush list={!error && list.length > 0} className="ch-cl-trips">
@@ -316,7 +326,7 @@ export function TripsTile({ list, term, error, covered }: { list: readonly ChTri
               <Icon icon={ChevronDown} size={16} className="ch-chev" />
             </button>
           )}
-          {total > 0 && <p className="ch-cl-tilefoot">If you’re going, tell these professors early.{clear > 0 && ` ${plural(clear, 'other trip or event', 'other trips and events')} this term ${clear === 1 ? 'meets' : 'meet'} no class.`}</p>}
+          {total > 0 && <p className="ch-cl-tilefoot">If you’re going, tell these professors early.{clear.length === 1 ? ` ${eventLabel(clear[0]!.trip)} meets no class.` : clear.length > 1 ? ` ${clear.length} other trips and events this term meet no class.` : ''}</p>}
         </>
       )}
     </Tile>
@@ -325,11 +335,28 @@ export function TripsTile({ list, term, error, covered }: { list: readonly ChTri
 
 // ── Exams ────────────────────────────────────────────────────────────────────
 
-/** The exams still to come, soonest first, each counted down and checked against the trips. Adding and removing one stays in its class. */
-export function ExamsTile({ exams, failed, loading, onRetry, classes, trips, term, todayIso, onOpen }: { exams: readonly ChExam[]; failed: boolean; loading: boolean; onRetry: () => void; classes: readonly ChClass[]; trips: readonly ChTripClasses[]; term: ChTerm; todayIso: string; onOpen: (c: ChClass) => void }) {
+/** The exams still to come, soonest first, each counted down and checked against the trips. Adding one starts from its class. */
+export function ExamsTile({ exams, ready, failed, loading, onRetry, classes, trips, term, todayIso, onOpen, onAdd }: { exams: readonly ChExam[]; /** The read has answered once. Until then nothing is said about there being none. */ ready: boolean; failed: boolean; loading: boolean; onRetry: () => void; classes: readonly ChClass[]; trips: readonly ChTrip[]; term: ChTerm; todayIso: string; onOpen: (c: ChClass) => void; /** Opens the class with its exam form up. */ onAdd: (c: ChClass) => void }) {
   const hours = useChClock();
+  if (!ready) return <TileLoading title="Exams" rows={2} lead flush className="ch-cl-exams" />;
   const mine = classes.filter((c) => inTerm(c, term));
   const rows = [...exams].filter((x) => x.on >= todayIso).sort((a, b) => a.on.localeCompare(b.on) || a.start.localeCompare(b.start));
+  const awayFor = (x: ChExam) =>
+    trips.find((t) => {
+      const w = eventWindowOn(t, x.on);
+      return w && w[0] < (toMinutes(x.end) ?? 1440) && (toMinutes(x.start) ?? 0) < w[1];
+    });
+  const add = mine.length > 0 && (
+    <Menu
+      label="Add an exam for"
+      items={mine.map((c) => ({ label: codeOf(c), caption: c.code ? c.name : undefined, onSelect: () => onAdd(c) }))}
+      trigger={(p) => (
+        <Button data-ctl="CTL-P012-079" size="sm" leftIcon={Plus} menu={p}>
+          Add exam
+        </Button>
+      )}
+    />
+  );
   return (
     <Tile title="Exams" meta={rows.length ? `${rows.length} to come` : undefined} flush list={!failed && rows.length > 0} className="ch-cl-exams">
       {failed ? (
@@ -338,54 +365,45 @@ export function ExamsTile({ exams, failed, loading, onRetry, classes, trips, ter
         </div>
       ) : (
         <>
-        {rows.length > 0 && <GroupList inset="var(--ch-tile-inset)">
-          {rows.map((x) => {
-            const c = classes.find((k) => examsOfClass([x], k, classes).length > 0);
-            const days = daysBetween(todayIso, x.on);
-            const away = trips.find((t) => t.from <= x.on && x.on <= t.to);
-            const body = (
-              <>
-                <span className="ch-cl-count ch-num" data-soon={days <= 7 ? '' : undefined}>
-                  <b>{days === 0 ? 'Today' : days}</b> {days > 0 && <em>{days === 1 ? 'day' : 'days'}</em>}
-                </span>{' '}
-                <span className="ch-cl-wr__b">
-                  <b>{x.label || 'Exam'}</b>{' '}
-                  <span className="ch-num">
-                    {longDay(x.on)}, {timeRange(x.start, x.end, hours)}
-                  </span>{' '}
-                  {away && <span className="ch-cl-chip is-warn">During {eventLabel(away.trip)}</span>}
-                </span>
-              </>
-            );
-            return (
-              <GroupRow key={x.id} twoLine className="ch-cl-wr">
-                {c ? (
-                  <button data-ctl="CTL-P012-080" type="button" className="ch-cl-wr__btn" onClick={() => onOpen(c)}>
-                    {body}
-                    <Icon icon={ChevronRight} size={16} />
-                  </button>
-                ) : (
-                  <span className="ch-cl-wr__btn">{body}</span>
-                )}
-              </GroupRow>
-            );
-          })}
-        </GroupList>}
-        <div className="ch-cl-exnone">
-          <p>{rows.length ? 'Add another to' : mine.length ? 'No exams added. Pick a class to add its dates, and they count as class time for your coach.' : 'Exams you add to a class count down here.'}</p>
-          {mine.length > 0 && (
-            <ul>
-              {mine.map((c) => (
-                <li key={c.id}>
-                  <button data-ctl="CTL-P012-079" type="button" className={`ch-cl-pick ch-cl-t-${c.tone}`} onClick={() => onOpen(c)}>
-                    <span className="ch-sr-only">Exams for</span>{' '}
-                    {codeOf(c)}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {rows.length > 0 && (
+            <GroupList inset="var(--ch-tile-inset)">
+              {rows.map((x) => {
+                const c = [...mine, ...classes].find((k) => examsOfClass([x], k, classes).length > 0);
+                const days = daysBetween(todayIso, x.on);
+                const away = awayFor(x);
+                const body = (
+                  <>
+                    <span className="ch-cl-count ch-num" data-soon={days <= 7 ? '' : undefined}>
+                      <b>{days === 0 ? 'Today' : days}</b> {days > 0 && <em>{days === 1 ? 'day' : 'days'}</em>}
+                    </span>{' '}
+                    <span className="ch-cl-wr__b">
+                      <b>{x.label || 'Exam'}</b>{' '}
+                      <span className="ch-num">
+                        {longDay(x.on)}, {timeRange(x.start, x.end, hours)}
+                      </span>{' '}
+                      {away && <span className="ch-cl-chip is-warn">During {eventLabel(away)}</span>}
+                    </span>
+                  </>
+                );
+                return (
+                  <GroupRow key={x.id} twoLine className="ch-cl-wr">
+                    {c ? (
+                      <button data-ctl="CTL-P012-080" type="button" className="ch-cl-wr__btn" onClick={() => onOpen(c)}>
+                        {body}
+                        <Icon icon={ChevronRight} size={16} />
+                      </button>
+                    ) : (
+                      <span className="ch-cl-wr__btn">{body}</span>
+                    )}
+                  </GroupRow>
+                );
+              })}
+            </GroupList>
           )}
-        </div>
+          <div className="ch-cl-exnone">
+            {rows.length === 0 && <p>{mine.length ? 'No exams added. Each one you add counts down here, and counts as class time for your coach.' : 'Exams you add to a class count down here.'}</p>}
+            {add}
+          </div>
         </>
       )}
     </Tile>
@@ -397,16 +415,15 @@ export function ExamsTile({ exams, failed, loading, onRetry, classes, trips, ter
 const along = (m: number) => `${((Math.max(OPEN_FROM, Math.min(OPEN_TO, m)) - OPEN_FROM) / (OPEN_TO - OPEN_FROM)) * 100}%`;
 const wide = (from: number, to: number) => `${((Math.min(OPEN_TO, to) - Math.max(OPEN_FROM, from)) / (OPEN_TO - OPEN_FROM)) * 100}%`;
 
-/** The longest open stretch of each day left this week. Only with the team's events: without them an afternoon of practice would read as free. */
-export function OpenTile({ days, todayIso, minute, error, covered }: { days: readonly ChGridDay[]; todayIso: string; minute: number; error: boolean; covered: boolean }) {
+/** The longest open stretch of each of the next five weekdays. Only with the team's events: without them an afternoon of practice would read as free. */
+export function OpenTile({ days, todayIso, minute, error, covered, examsMissing = false }: { examsMissing?: boolean; days: readonly ChGridDay[]; todayIso: string; minute: number; error: boolean; covered: boolean }) {
   const hours = useChClock();
-  const rows = days.filter((d) => d.iso >= todayIso).map((d) => ({ d, open: longestOpen(d, d.iso === todayIso ? minute : undefined) }));
-  const best = rows.reduce<(typeof rows)[number] | null>((m, r) => (r.open && (!m?.open || r.open.to - r.open.from > m.open.to - m.open.from) ? r : m), null);
+  const rows = days.map((d) => ({ d, open: longestOpen(d, d.iso === todayIso ? minute : undefined) }));
   return (
-    <Tile title="Open time" meta={error || !best || rows.length < 2 ? undefined : `Most on ${DAY_LONG[best.d.token]}`} flush list={!error} className="ch-cl-open">
+    <Tile title="Open time" meta={error ? undefined : 'Next five weekdays'} flush list={!error} className="ch-cl-open">
       {error ? (
         <div className="ch-cl-tilenote">
-          <RefreshNotice code="CH-12207" title="Practice and travel didn’t load" body="Open time can’t be worked out without them. Try again." covered={covered} />
+          <RefreshNotice code="CH-12207" title="The team’s events didn’t load" body="Open time can’t be worked out without them. Try again." covered={covered} />
         </div>
       ) : (
         <>
@@ -417,7 +434,7 @@ export function OpenTile({ days, todayIso, minute, error, covered }: { days: rea
                   <span className="ch-cl-ol__d">{d.iso === todayIso ? 'Today' : DAY_SHORT[d.token]}</span>{' '}
                   <span className="ch-cl-ol__bar" aria-hidden="true">
                     {[...d.classes, ...d.events, ...d.exams].map((b, i) => (b.to > OPEN_FROM && b.from < OPEN_TO ? <i key={i} style={{ left: along(b.from), width: wide(b.from, b.to) }} /> : null))}
-                    {d.allDay.length > 0 && <i style={{ left: 0, width: '100%' }} />}
+                    {d.allDay.some(isAway) && <i style={{ left: 0, width: '100%' }} />}
                     {open && <b style={{ left: along(open.from), width: wide(open.from, open.to) }} />}
                   </span>
                   <span className="ch-cl-ol__t ch-num">
@@ -426,14 +443,14 @@ export function OpenTile({ days, todayIso, minute, error, covered }: { days: rea
                         <b>{spanWords(open.to - open.from)}</b> <span>from {at(open.from, hours)}</span>
                       </>
                     ) : (
-                      <span>{d.allDay.length ? 'Away all day' : d.iso === todayIso && minute >= OPEN_TO - 30 ? 'Day’s over' : 'No gap of 30 min'}</span>
+                      <span>{d.allDay.some(isAway) ? 'Away all day' : d.iso === todayIso && minute >= OPEN_TO - 30 ? 'Day’s over' : 'No gap of 30 min'}</span>
                     )}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="ch-cl-tilefoot">The longest stretch each day with no class or team event, 7 AM to 7 PM.</p>
+          <p className="ch-cl-tilefoot">{examsMissing ? 'Your exams didn’t load, so they aren’t counted. ' : ''}{'The longest stretch with no class or team event, 7\u00a0AM to 7\u00a0PM.'}</p>
         </>
       )}
     </Tile>
@@ -448,9 +465,10 @@ export function LeftLine({ c, left, next, todayIso, minute }: { c: ChClass; left
     <span className="ch-cl-card__left ch-num">
       {next ? (
         <>
-          <b>{left}</b> {left === 1 ? 'meeting left' : 'meetings left'}
           <span>
-            {' '}
+            <b>{left}</b> {left === 1 ? 'meeting left' : 'meetings left'}
+          </span>{' '}
+          <span>
             {next === todayIso && (toMinutes(c.start) ?? 1440) <= minute ? `On now, until ${timeLabel(c.end, hours)}` : <>Next {next === todayIso ? 'today' : daysBetween(todayIso, next) < 7 ? DAY_LONG[dayToken(next)] : shortDay(next)}, {timeLabel(c.start, hours)}</>}
           </span>
         </>

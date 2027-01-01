@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ChClass, ChTeamEvent, ChTerm } from '../classes-shape';
-import { comingUp, longestOpen, meetingsLeft, nextUp, spanWords, termWeeks, tripClasses, tripsFrom, weekGrid } from '../classes-week';
+import { toTeamEvent, type ChClass, type ChTeamEvent, type ChTerm } from '../classes-shape';
+import { classesOn, comingUp, daysAhead, longestOpen, meetingsHit, meetingsLeft, nextUp, spanWords, termWeeks, tripClasses, tripsFrom, weekGrid, weekShown } from '../classes-week';
 import type { ChHomeTripRow } from '../home-trips';
 
 /** The figures on Classes' timetable, next up, golf during class and open time, worked out by hand. */
@@ -39,7 +39,8 @@ describe('tripClasses', () => {
     const [s, ...rest] = tripClasses(trips, [STAT, HIST], TERM, '2026-11-02');
     expect(rest).toEqual([]);
     // Thursday's history falls under the bus; Friday's statistics under the tournament.
-    expect(s).toMatchObject({ key: 'cup', from: '2026-11-12', to: '2026-11-13', meetings: 2 });
+    expect(s).toMatchObject({ key: 'cup', from: '2026-11-12', to: '2026-11-13' });
+    expect(meetingsHit([s!])).toBe(2);
     expect(s!.hits.map((h) => [h.c.id, h.dates])).toEqual([
       ['stat', ['2026-11-13']],
       ['hist', ['2026-11-12']],
@@ -47,19 +48,31 @@ describe('tripClasses', () => {
   });
   it('a class that ends before the bus leaves is not missed, nor one on a no-class day or after the term', () => {
     const trips = (from: [string, number], to: [string, number]) => tripsFrom([ev('bus', 'travel', from, to)], [], '2026-11-02');
-    expect(tripClasses(trips(['2026-11-13', 600], ['2026-11-13', 1020]), [STAT], TERM, '2026-11-02')[0]!.meetings).toBe(0);
+    expect(meetingsHit(tripClasses(trips(['2026-11-13', 600], ['2026-11-13', 1020]), [STAT], TERM, '2026-11-02'))).toBe(0);
     const off = { ...TERM, breaks: [{ startsOn: '2026-11-13', endsOn: '2026-11-13', label: null }] };
-    expect(tripClasses(trips(['2026-11-13', 480], ['2026-11-13', 1020]), [STAT], off, '2026-11-02')[0]!.meetings).toBe(0);
-    expect(tripClasses(trips(['2026-12-14', 0], ['2026-12-16', 1020]), [STAT], TERM, '2026-11-02')[0]!.meetings).toBe(0);
+    expect(meetingsHit(tripClasses(trips(['2026-11-13', 480], ['2026-11-13', 1020]), [STAT], off, '2026-11-02'))).toBe(0);
+    expect(tripClasses(trips(['2026-12-14', 0], ['2026-12-16', 1020]), [STAT], TERM, '2026-11-02')).toEqual([]);
+  });
+  it('two competitions on the same days stay two, each opening its own event, and a class under both is one missed meeting', () => {
+    const list = tripClasses(tripsFrom([ev('qual', 'qualifier', ['2026-11-12', 480], ['2026-11-13', 1020]), ev('cup', 'tournament', ['2026-11-13', 480], ['2026-11-13', 900])], [], '2026-11-02'), [STAT, HIST], TERM, '2026-11-02');
+    expect(list.map((t) => [t.key, t.trip.href, t.hits.map((h) => h.c.id)])).toEqual([
+      ['qual', '/golf/dashboard/calendar?date=2026-11-12&event=qual', ['stat', 'hist']],
+      ['cup', '/golf/dashboard/calendar?date=2026-11-13&event=cup', ['stat']],
+    ]);
+    expect(meetingsHit(list)).toBe(2);
+  });
+  it('days already gone by on a trip under way are not counted', () => {
+    const list = tripClasses(tripsFrom([ev('cup', 'tournament', ['2026-11-02', 480], ['2026-11-04', 1020])], [], '2026-11-02'), [STAT, HIST], TERM, '2026-11-03');
+    expect(list[0]!.hits.map((h) => h.dates)).toEqual([['2026-11-04'], ['2026-11-03']]);
   });
 });
 
 describe('weekGrid', () => {
   const grid = (classes: ChClass[], events: ChTeamEvent[] = [], exams: Array<{ id: string; on: string; start: string; end: string; label: string }> = []) => weekGrid({ classes, events, dates: WEEK, term: TERM, exams });
-  it('draws Monday to Friday, 8 to 6, and adds the minutes in class', () => {
+  it('draws Monday to Friday, 9 to 3, and adds the minutes in class', () => {
     const g = grid([STAT, HIST]);
     expect(g.days.map((d) => d.iso)).toEqual(WEEK.slice(0, 5));
-    expect([g.from, g.to]).toEqual([480, 1080]);
+    expect([g.from, g.to]).toEqual([540, 900]);
     expect(g.days.map((d) => d.inClass)).toEqual([50, 75, 50, 75, 50]);
     expect(g.inClass).toBe(300);
   });
@@ -89,6 +102,38 @@ describe('weekGrid', () => {
   });
 });
 
+describe('a class or an event saved oddly', () => {
+  it('a doubled import is one class, in the timetable and in the hours', () => {
+    const d = weekGrid({ classes: [STAT, { ...STAT, id: 'stat-again' }], events: [], dates: WEEK, term: TERM }).days[0]!;
+    expect(d.classes.map((b) => [b.c.id, b.lanes])).toEqual([['stat', 1]]);
+    expect(d.inClass).toBe(50);
+    expect(classesOn([STAT, cls('lab', ['M'], '09:00', '09:50')], WEEK[0]!, TERM)).toHaveLength(2);
+  });
+  it('an event that ends at midnight holds nothing of the next day, and one with no end says so', () => {
+    const row = { id: 'e', title: 'Dinner', event_type: 'other', status: null, all_day: false, location: null, start_time: '2026-11-03T00:00:00Z' } as unknown as Parameters<typeof toTeamEvent>[0];
+    expect(toTeamEvent({ ...row, end_time: '2026-11-03T05:00:00Z' }, 'America/New_York')).toMatchObject({ startDate: '2026-11-02', startMin: 1140, endDate: '2026-11-02', endMin: 1440 });
+    expect(toTeamEvent({ ...row, end_time: '2026-11-03T05:00:00Z' }, 'America/New_York')).not.toHaveProperty('noEnd');
+    expect(toTeamEvent({ ...row, end_time: null }, 'America/New_York')).toMatchObject({ noEnd: true });
+  });
+});
+
+describe('the week the page looks at', () => {
+  const input = (classes: ChClass[], events: ChTeamEvent[] = []) => ({ classes, events, dates: WEEK, term: TERM });
+  it('is this one until its last class has ended, then the next', () => {
+    expect(weekShown(input([STAT]), '2026-11-06', 589)).toEqual(WEEK);
+    expect(weekShown(input([STAT]), '2026-11-06', 590)[0]).toBe('2026-11-09');
+    expect(weekShown(input([STAT]), '2026-11-07', 600)[0]).toBe('2026-11-09');
+  });
+  it('stays while Sunday still holds a practice, and when the next week is empty too', () => {
+    expect(weekShown(input([STAT], [ev('p', 'practice', ['2026-11-08', 600], ['2026-11-08', 700])]), '2026-11-07', 600)).toEqual(WEEK);
+    expect(weekShown({ ...input([STAT]), term: { ...TERM, end: '2026-11-06' } }, '2026-11-07', 600)).toEqual(WEEK);
+  });
+  it('open time looks at the next five weekdays, over a weekend', () => {
+    expect(daysAhead({ classes: [STAT], events: [], term: TERM }, '2026-11-05').map((d) => d.iso)).toEqual(['2026-11-05', '2026-11-06', '2026-11-09', '2026-11-10', '2026-11-11']);
+    expect(daysAhead({ classes: [STAT], events: [], term: TERM }, '2026-11-07').map((d) => d.iso)[0]).toBe('2026-11-09');
+  });
+});
+
 describe('longestOpen', () => {
   const day = (events: ChTeamEvent[] = []) => weekGrid({ classes: [STAT], events, dates: WEEK, term: TERM }).days[0]!;
   it('is the longest gap between 7 AM and 7 PM, from now on a day under way, and never on a day away', () => {
@@ -98,6 +143,9 @@ describe('longestOpen', () => {
     expect(longestOpen(day(), 1120)).toBeNull();
     expect(longestOpen(day([ev('c', 'tournament', ['2026-11-01', 0], ['2026-11-03', 0])]))).toBeNull();
   });
+  it('an all-day entry that takes no one away leaves the day open', () => {
+    expect(longestOpen(day([ev('dues', 'other', ['2026-11-02', 0], ['2026-11-02', 1440], { allDay: true })]))).toEqual({ from: 590, to: 1140 });
+  });
   it('says a span in hours and minutes', () => {
     expect([0, 45, 60, 135].map(spanWords)).toEqual(['0 min', '45 min', '1 h', '2 h 15 min']);
   });
@@ -106,9 +154,23 @@ describe('longestOpen', () => {
 describe('what is next', () => {
   const at = (todayIso: string, minute: number, events: ChTeamEvent[] = []) => ({ classes: [STAT, HIST], events, term: TERM, todayIso, minute });
   it('is the class that is on, else the next one, across days and not past the term', () => {
-    expect(nextUp(at('2026-11-02', 560))).toMatchObject({ now: true, iso: '2026-11-02', to: 590 });
+    expect(nextUp(at('2026-11-02', 560))).toMatchObject({ now: true, iso: '2026-11-02', until: { iso: '2026-11-02', minute: 590 } });
     expect(nextUp(at('2026-11-02', 590))).toMatchObject({ now: false, iso: '2026-11-03', from: 780 });
     expect(nextUp(at('2026-12-11', 600))).toBeNull();
+  });
+  it('a bus home past midnight is still where the player is, until the time it gets in', () => {
+    const bus = ev('bus', 'travel', ['2026-11-02', 1200], ['2026-11-03', 90]);
+    expect(nextUp(at('2026-11-02', 1300, [bus]))).toMatchObject({ kind: 'event', now: true, until: { iso: '2026-11-03', minute: 90 } });
+    expect(nextUp(at('2026-11-03', 60, [bus]))).toMatchObject({ kind: 'event', now: true, until: { iso: '2026-11-03', minute: 90 } });
+    expect(nextUp(at('2026-11-03', 90, [bus]))).toMatchObject({ kind: 'class', now: false, iso: '2026-11-03' });
+  });
+  it('an event with no end saved claims none', () => {
+    const lift = ev('lift', 'workout', ['2026-11-02', 600], ['2026-11-02', 600], { noEnd: true });
+    expect(nextUp(at('2026-11-02', 610, [lift]))).toMatchObject({ kind: 'event', now: true, until: null });
+  });
+  it('says nothing past the last day the events were read for', () => {
+    expect(nextUp({ ...at('2026-11-06', 600), through: '2026-11-08' })).toBeNull();
+    expect(nextUp({ ...at('2026-11-06', 600), through: '2026-11-09' })).toMatchObject({ iso: '2026-11-09' });
   });
   it('lists what follows in the order it happens, an event once and never an all-day one', () => {
     const events = [ev('range', 'practice', ['2026-11-02', 840], ['2026-11-02', 960]), ev('cup', 'tournament', ['2026-11-03', 480], ['2026-11-05', 900]), ev('hol', 'other', ['2026-11-04', 0], ['2026-11-04', 1440], { allDay: true })];

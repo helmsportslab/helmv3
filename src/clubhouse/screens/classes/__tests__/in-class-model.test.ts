@@ -58,19 +58,38 @@ describe('In class now sheet model (P-10)', () => {
     const answer = (list: ChClassDayPlayer[], now: string) => sheetModel(day(list), at(now), o).answer;
     const a = answer(players, '14:30')!;
     // Theo and Avery are in until 12:15 PM, Jordan from 1:00: no whole hour is shared before 2:15 PM.
-    expect(a).toMatchObject({ lead: 'Everyone with a schedule is out of class from', time: '2:15 PM' });
+    expect(a).toMatchObject({ lead: 'Everyone with class status is out of class from', time: '2:15 PM', later: null });
     expect(a.counts).toEqual([
       { key: 'in', n: 2, label: 'In class' },
       { key: 'out', n: 1, label: 'Out of class' },
       { key: 'away', n: 1, label: 'Travelling' },
-      { key: 'none', n: 2, label: 'No schedule' },
+      { key: 'none', n: 2, label: 'No class status' },
     ]);
     expect(a.counts.reduce((n, c) => n + c.n, 0)).toBe(players.length);
     const pair = [player('a', 'A', { blocks: [block('13:30', '14:00'), block('17:00', '18:00')] }), player('b', 'B', { onCourse: true })];
     expect(answer(pair, '14:30')).toMatchObject({ lead: 'Everyone is out of class until', time: '1:00 PM', counts: [{ key: 'in', n: 0 }, { key: 'out', n: 1 }, { key: 'course', n: 1 }] });
-    expect(answer(pair, '13:45')).toMatchObject({ lead: 'Everyone is out of class', time: '10:00 AM to 1:00 PM' });
-    expect(answer(pair, '18:30')).toMatchObject({ lead: 'Everyone is done with class today', time: null });
+    // In class until 10:00, then free to 1:00 PM, then from 2:00 PM.
+    expect(answer(pair, '13:45')).toMatchObject({ lead: 'Everyone is next out of class', time: '10:00 AM to 1:00 PM', later: 'Then from 2:00 PM' });
+    expect(answer(pair, '14:30')).toMatchObject({ later: 'Then from 2:00 PM' });
+    expect(answer(pair, '18:30')).toMatchObject({ lead: 'Everyone is out of class for the day', time: null, later: null });
     expect(answer([player('a', 'A')], '14:30')).toBeNull();
+  });
+
+  it('waits only for players who are here: travelling or on the course, no one is waited for', () => {
+    const away = { destination: 'Pinehurst', returnDate: '2026-10-29', confirmed: true };
+    const list = [player('a', 'A', { away, blocks: [block('13:30', '15:50')] }), player('b', 'B', { onCourse: true, blocks: [block('13:30', '15:50')] })];
+    expect(sheetModel(day(list), at('14:30'), o).answer).toMatchObject({ lead: 'Everyone with class status is on the course or travelling', time: null, later: null });
+  });
+  it('a gap under an hour is no answer, and an evening class is said plainly', () => {
+    // 9:30 to 10:00 AM is free and too short to use; the day ends at 8:30 PM, past the hour the sheet looks to.
+    const list = [player('a', 'A', { blocks: [block('12:00', '13:30'), block('14:00', '22:20')] }), player('b', 'B', { blocks: [block('22:30', '23:59')] })];
+    expect(sheetModel(day(list), at('12:30'), o).answer).toMatchObject({ lead: 'No hour with everyone out of class before', time: '7:00 PM', later: null });
+    expect(sheetModel(day(list), at('23:30'), o).answer).toMatchObject({ lead: 'Everyone is out of class at', time: '7:59 PM' });
+  });
+  it('the strip shades every stretch the answer names, and the time out now', () => {
+    const pair = [player('a', 'A', { blocks: [block('13:30', '14:00'), block('17:00', '18:00')] })];
+    const bands = (now: string) => sheetModel(day(pair), at(now), o).strip!.bands.length;
+    expect([bands('13:45'), bands('14:30'), bands('18:30')]).toEqual([2, 2, 0]);
   });
 
   it('reads each row as one sentence for assistive tech', () => {

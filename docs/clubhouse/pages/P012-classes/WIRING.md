@@ -25,8 +25,8 @@ Clubhouse route adapter: src/clubhouse/routes/classes.tsx ClubhouseClassesRoute 
 Server loader:           src/clubhouse/data/classes.ts loadClasses (one read for the player), with its pure steps in
                          classes-shape.ts; each failed read logs through chLogServer('classes', …) and is flagged, never
                          thrown. The loader throws only when it can find no academic term for the day
-Screen:                  src/clubhouse/screens/classes/Classes.tsx (the live wrapper) -> ClassesView.tsx -> parts.tsx,
-                         ClassForm.tsx, ClassDetail.tsx and ImportSchedule.tsx; since P-10 class awareness (2026-10-25)
+Screen:                  src/clubhouse/screens/classes/Classes.tsx (the live wrapper) -> ClassesView.tsx -> ClassesCrh.tsx,
+                         ClassesWeek.tsx, parts.tsx, ClassForm.tsx, ClassDetail.tsx and ImportSchedule.tsx; since P-10 class awareness (2026-10-25)
                          also ClassStatusPanel.tsx, ClassStatusDetail.tsx, ExamSheet.tsx and NoClassTodaySheet.tsx
 Skeleton:                src/clubhouse/screens/classes/ClassesSkeleton.tsx (CH-12401), from classes/loading.tsx (always;
                          Fairway's skeleton for anyone else went with Fairway on 2026-11-14)
@@ -90,7 +90,7 @@ failure toast carries Retry, which runs the whole action again (121401).
 | `screens/classes/TermSheet.tsx`, `term-form.ts`, `TeamBreakSheet.tsx`, `InClassSheet.tsx`, `TodayStrip.tsx`, `in-class-model.ts` | P-10, coach: the term, a team break and In class now, opened from Coach Home | — |
 | `screens/classes/own-changes.ts` | What this page has just saved or removed, kept over a server list read before it: a calendar write answers with the page as it was read while that write ran | — |
 | `screens/classes/sheet-focus.ts` | Where focus goes when a save is refused, when a sheet's opener has closed, and when a key goes with its own answer | — |
-| `screens/classes/ClassesCrh.tsx` | The term card, This week and its day card, Next up, the class list and Overlaps | CH-12202, CH-12207 |
+| `screens/classes/ClassesCrh.tsx` | The term card with its week bar and Soon list, Today, and Overlaps (each opens its event) | CH-12202, CH-12207 |
 | `screens/classes/ClassesWeek.tsx`, `data/classes-week.ts` | Next up, Your week (the timetable), Golf during class, Exams, Open time and a class's meetings left; the model is pure and every figure is counted from rows the page read | CH-12207, CH-12210 |
 | `screens/classes/exams.tsx` | The player's exams: the read, the list and the remove question, in a class's sheet and in the status card | CH-12210, CH-12570, CH-12076 |
 | `screens/classes/Classes.tsx` | The live wrapper: server data and the live writes | — |
@@ -157,12 +157,24 @@ Write path: the browser client to golf_player_classes, and the server actions ab
 ### DATA-CLASSES-AHEAD
 
 - `loadAhead` in `data/classes.ts` reads the team's trips, tournaments and
-  qualifiers from today to the term's last day (`golf_events`) and Team Hub's
-  own trips (`golf_travel_itineraries`, the columns Home reads). Both are under
-  the player's own policies; no new table, column or function.
+  qualifiers from this week's Monday to the end of exams (`golf_events`) and
+  Team Hub's own trips (`golf_travel_itineraries`, the columns Home reads). All
+  are under the player's own policies; no new table, column or function.
 - A trip linked to an event is that event, widened to when the team leaves and
-  is back. A trip whose event the player can't see is left out.
-- If either read fails, Golf during class says so and is never "no trips".
+  is back. An event outside that list (another type, or other dates) is read by
+  its id. A trip whose event is cancelled, or not the player's to see, is left
+  out.
+- If any of these reads fails, Golf during class says so and is never "no
+  trips".
+- The same trips feed the timetable, Overlaps, Next up, Open time, the term's
+  marks and the warning in the class and exam forms, so no two disagree.
+- The team's other events are read for this week and 14 days on (`through`).
+  Next up names nothing after that day, since a practice could be missing.
+- Once nothing is left of this week, the timetable and Overlaps are next
+  week's and say so (`weekShown`). Open time is the next five weekdays.
+- Exams are read in the browser (`useExams`), as the class sheet reads them.
+  Until the first answer the Exams card waits; a failed read says so there, and
+  Open time says exams aren't counted.
 
 ## Held dependencies
 

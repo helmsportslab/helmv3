@@ -29,22 +29,29 @@ function TermWaiting({ desk }: { desk: boolean }) {
             <GreenBar line={20} bar={12} width={120} />
           </span>
         </span>
+        <div className="ch-cl-then">
+          {Array.from({ length: desk ? 3 : 2 }, (_, i) => (
+            <div key={i} className="ch-cl-then__r">
+              <GreenBar line={20} bar={12} width={56} />
+              <GreenBar line={20} bar={12} width={i % 2 ? 120 : 150} />
+            </div>
+          ))}
+        </div>
       </div>
       <div className="ch-cl-term__main">
       <div className="ch-cl-term__top">
-        <span className="ch-cl-term__wk" />
         <span className="ch-cl-term__h">
-          <GreenBar line={28} bar={20} width={desk ? 220 : 90} />
-          <GreenBar line={desk ? 20 : 40} bar={12} width={desk ? 240 : 150} />
+          <GreenBar line={28} bar={20} width={150} />
+          <GreenBar line={20} bar={12} width={200} />
         </span>
       </div>
-      <div className="ch-cl-term__credits">
-        {!desk && <GreenBar line={18} bar={12} width="100%" />}
-        <span className="ch-cl-term__bar">
-          <i className="ch-cl-sk__bar" style={{ flexGrow: 1 }} />
+      <div className="ch-cl-weeks">
+        <span className="ch-cl-weeks__bar">
+          {Array.from({ length: 16 }, (_, i) => (
+            <i key={i} />
+          ))}
         </span>
       </div>
-      <span className="ch-cl-term__line" />
       <dl className="ch-cl-term__soon">
         {[0, 1, 2, 3].map((i) => (
           <div key={i}>
@@ -62,7 +69,7 @@ function TermWaiting({ desk }: { desk: boolean }) {
 function WeekWaiting() {
   return (
     <TileLoading title="Your week" flush className="ch-cl-week">
-      <div className="ch-cl-tt" style={{ '--n': 5, '--hrs': 10 } as CSSProperties}>
+      <div className="ch-cl-tt" style={{ '--n': 5, '--hrs': 8 } as CSSProperties}>
         <div className="ch-cl-tt__rail" />
         {[0, 1, 2, 3, 4].map((d) => (
           <div key={d} className="ch-cl-tt__day">
@@ -85,28 +92,19 @@ function WeekWaiting() {
   );
 }
 
-/** One class card in waiting: its number, name, instructor, week and room. */
+/** One class in waiting: its code, name, hours and what is left. */
 function CardWaiting() {
   return (
     <div className="ch-cl-card ch-cl-t-stone">
-      <span className="ch-cl-card__top">
-        <SkelLine line={34} bar={22} width={112} />
-        <Skeleton width={40} height={26} />
-      </span>
+      <span className="ch-cl-card__code" />
       <span className="ch-cl-card__n">
-        <SkelLine line={22} bar={14} width="72%" />
-        <SkelLine line={20} bar={11} width="38%" />
+        <SkelLine line={22} bar={14} width={150} />
       </span>
-      <span className="ch-cl-card__week">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} />
-        ))}
+      <span className="ch-cl-card__when">
+        <SkelLine line={22} bar={12} width={190} />
       </span>
       <span className="ch-cl-card__l">
-        <SkelLine line={20} bar={12} width={130} />
-      </span>
-      <span className="ch-cl-card__f">
-        <SkelLine line={20} bar={11} width={120} />
+        <SkelLine line={20} bar={12} width={110} />
       </span>
     </div>
   );
@@ -172,7 +170,7 @@ export function ClassesSkeleton() {
           <WeekWaiting />
           <div className="ch-cl-dgrid__side">
             <TileLoading title="Today" rows={3} lead flush className="ch-cl-today" />
-            <TileLoading title="Open time" rows={2} lead flush />
+            <TileLoading title="Open time" rows={5} lead flush />
           </div>
         </div>
         <div className="ch-cl-dgrid is-ahead">
@@ -199,7 +197,10 @@ export function ClassesSkeleton() {
           <SkelRows rows={3} lead />
         </TileLoading>
         <WeekWaiting />
-        <Deck cards={3} />
+        <TileLoading title="Golf during class" rows={2} lead flush />
+        <TileLoading title="Exams" rows={2} lead flush />
+        <TileLoading title="Open time" rows={5} lead flush />
+        <Deck cards={5} />
       </div>
     </PageLoading>
   );

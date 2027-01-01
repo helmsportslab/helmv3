@@ -41,18 +41,20 @@ describe('Home, Classes and Roster lane', () => {
   });
 
   const classes = css('classes');
-  it('a binder has one definition: the card paper and the card edge, the same for every binder and while pressed (CRH-14, CRH-28; RD-011)', () => {
-    // One generation of rules: the binder is defined once, so no older rule can take its ring or its gap away again.
+  it('the class list has one definition: one card with the card paper and edge, and its rows draw none of their own (CRH-14, CRH-28; RD-011)', () => {
+    // One generation of rules: the list and its row are defined once, so no older rule can take the card's ring away again.
     expect(classes.match(/^\.ch-cl-card \{/gm)).toHaveLength(1);
     expect(classes.match(/^\.ch-cl-deck \{/gm)).toHaveLength(1);
-    const binder = rule(classes, '\n.ch-cl-card');
-    expect(binder).toContain('background: var(--ch-card-bg)');
-    expect(binder).toContain('box-shadow: var(--ch-elevation-card-banded)');
-    expect(rule(classes, '\n.ch-cl-deck')).toContain('gap: 12px');
-    // Pressed, it scales and keeps its fill: nothing repaints it.
-    const pressed = rule(classes, '.ch-cl-card[data-ch-pressed]');
-    expect(pressed).toContain('transform: scale(0.97)');
-    expect(pressed).not.toContain('background');
+    const deck = rule(classes, '\n.ch-cl-deck');
+    expect(deck).toContain('background: var(--ch-card-bg)');
+    expect(deck).toContain('box-shadow: var(--ch-elevation-card-banded)');
+    const row = rule(classes, '\n.ch-cl-card');
+    expect(row).toContain('background: none');
+    expect(row).not.toContain('box-shadow');
+    // Pressed, a row washes in place: it neither leaves the list nor draws a card's shadow.
+    const pressed = rule(classes, '.ch-cl-deck > .ch-cl-card[data-ch-pressed]');
+    expect(pressed).toContain('translate: none');
+    expect(pressed).toContain('box-shadow: none');
     // The shadow values sit on the card, where its tone exists: declared at the root they computed to nothing.
     expect(classes).not.toContain('--ch-classes-shadow-2');
     expect(classes).not.toMatch(/--ch-classes-x[345]:/);

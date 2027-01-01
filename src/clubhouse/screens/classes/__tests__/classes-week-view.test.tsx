@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChClass, ChTeamEvent, ChTerm } from '../../../data/classes-shape';
-import { comingUp, tripClasses, tripsFrom, weekGrid } from '../../../data/classes-week';
+import { comingUp, daysAhead, tripClasses, tripsFrom, weekGrid } from '../../../data/classes-week';
 import type { ChExam } from '../class-status-writes';
 import { ExamsTile, LeftLine, NextUp, OpenTile, TripsTile, WeekTile } from '../ClassesWeek';
 
@@ -61,7 +61,7 @@ describe('Your week', () => {
   });
   it('says so when the team’s events are missing', () => {
     render(<WeekTile grid={grid()} todayIso={TODAY} minute={null} partial onOpen={() => {}} />);
-    expect(screen.getByText(/didn’t load, so only your classes/)).toBeTruthy();
+    expect(screen.getByText('Some of the team’s events didn’t load, so they are missing here.')).toBeTruthy();
   });
 });
 
@@ -71,7 +71,7 @@ describe('Golf during class', () => {
     show([ev('Cup', 'tournament', ['2026-11-12', 480], ['2026-11-13', 1020]), ev('Qualifier', 'qualifier', ['2026-11-17', 600], ['2026-11-17', 900])]);
     expect(screen.getByText('1 class meeting affected')).toBeTruthy();
     expect(screen.getAllByRole('link').map(plain)).toEqual([expect.stringMatching(/Cup Thu, Nov 12 to Fri 13 STAT 201 Fri$/)]);
-    expect(screen.getByText(/1 other trip or event this term meets no class/)).toBeTruthy();
+    expect(screen.getByText('If you’re going, tell these professors early. Qualifier meets no class.')).toBeTruthy();
   });
   it('with nothing met, lists them all and asks for nothing', () => {
     show([ev('Qualifier', 'qualifier', ['2026-11-17', 600], ['2026-11-17', 900])]);
@@ -97,9 +97,9 @@ describe('Golf during class', () => {
 
 describe('Exams', () => {
   const exam = (on: string): ChExam => ({ id: on, on, start: '18:00', end: '20:00', label: 'STAT 201' });
-  const show = (exams: ChExam[], failed = false) => {
-    const fns = { onOpen: vi.fn(), onRetry: vi.fn() };
-    render(<ExamsTile exams={exams} failed={failed} loading={false} classes={[STAT]} trips={away([ev('Cup', 'tournament', ['2026-11-12', 480], ['2026-11-13', 1020])])} term={TERM} todayIso={TODAY} {...fns} />);
+  const show = (exams: ChExam[], failed = false, ready = true) => {
+    const fns = { onOpen: vi.fn(), onRetry: vi.fn(), onAdd: vi.fn() };
+    render(<ExamsTile exams={exams} ready={ready} failed={failed} loading={false} classes={[STAT]} trips={tripsFrom([ev('Cup', 'tournament', ['2026-11-12', 480], ['2026-11-13', 1020])], [], TODAY)} term={TERM} todayIso={TODAY} {...fns} />);
     return fns;
   };
   it('counts down the ones to come, soonest first, and warns of one during a trip', () => {
@@ -107,10 +107,20 @@ describe('Exams', () => {
     const rows = screen.getAllByRole('button', { name: /^\d+ days?/ }).map(plain);
     expect(rows).toEqual([expect.stringMatching(/^1 day STAT 201 Tue, Nov 3/), expect.stringMatching(/^10 days STAT 201 Thu, Nov 12.*During Cup$/)]);
   });
-  it('with none, each class is a way to add one', async () => {
-    const { onOpen } = show([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Exams for STAT 201' }));
-    expect(onOpen).toHaveBeenCalledWith(STAT);
+  it('Add exam names each class of the term and starts that class’s exam, with exams there or not', async () => {
+    for (const list of [[], [exam('2026-11-03')]]) {
+      const { onAdd, onOpen } = show(list);
+      await userEvent.click(screen.getByRole('button', { name: 'Add exam' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: /^STAT 201/ }));
+      expect(onAdd).toHaveBeenCalledWith(STAT);
+      expect(onOpen).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+  it('before the read has answered it waits, and never says there are none', () => {
+    show([], false, false);
+    expect(screen.queryByText(/No exams added/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add exam' })).toBeNull();
   });
   it('a failed read says so and tries again', async () => {
     const { onRetry } = show([], true);
@@ -121,15 +131,22 @@ describe('Exams', () => {
 });
 
 describe('Open time and what is left', () => {
-  it('gives each day left its longest stretch and opens that day; a failed read gives none', () => {
-    render(<OpenTile days={grid().days} todayIso="2026-11-05" minute={900} error={false} covered={false} />);
+  it('gives each of the next five weekdays its longest stretch and opens that day; a failed read gives none', () => {
+    render(<OpenTile days={daysAhead({ classes: [STAT], events: [], term: TERM }, '2026-11-05')} todayIso="2026-11-05" minute={900} error={false} covered={false} />);
     expect(screen.getAllByRole('link').map((a) => [plain(a), a.getAttribute('href')])).toEqual([
       ['Today 4 h from 3:00 PM', '/golf/dashboard/calendar?date=2026-11-05'],
       ['Fri 9 h 10 min from 9:50 AM', '/golf/dashboard/calendar?date=2026-11-06'],
+      ['Mon 9 h 10 min from 9:50 AM', '/golf/dashboard/calendar?date=2026-11-09'],
+      ['Tue 12 h from 7:00 AM', '/golf/dashboard/calendar?date=2026-11-10'],
+      ['Wed 9 h 10 min from 9:50 AM', '/golf/dashboard/calendar?date=2026-11-11'],
     ]);
     cleanup();
     render(<OpenTile days={grid().days} todayIso={TODAY} minute={0} error covered={false} />);
     expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+  it('says when exams are missing from it', () => {
+    render(<OpenTile days={grid().days} todayIso={TODAY} minute={0} error={false} covered={false} examsMissing />);
+    expect(screen.getByText(/^Your exams didn’t load, so they aren’t counted\./)).toBeTruthy();
   });
   it('says the meetings left, and that a class is on', () => {
     const { container, rerender } = render(<LeftLine c={STAT} left={12} next={TODAY} todayIso={TODAY} minute={500} />);

@@ -8,7 +8,7 @@ import { playerSeesMeeting } from '../screens/calendar/model';
 import { homeClock } from './home';
 import { loadTeamBreaks } from './class-day';
 import { readTeamTerms } from './class-day-read';
-import { tripsFrom, type ChAhead } from './classes-week';
+import { AWAY_TYPES, tripsFrom, type ChAhead } from './classes-week';
 import { tripsInWindowFilter } from './calendar-trips';
 import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import { addDays, classesOffCalendar, inOwnTerm, termNamer, termOn, toChClasses, toTeamEvent, weekDates, zonedParts, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent, type ChTerm } from './classes-shape';
@@ -74,12 +74,19 @@ async function classesOnCalendar(supabase: Awaited<ReturnType<typeof createClien
   return new Set(rows.map((r) => classIdFromDescription(r.description)).filter((id): id is string => id != null));
 }
 
-/** Away from campus: what the trips card lists. */
-const AWAY_TYPES = ['travel', 'tournament', 'qualifier'];
+/** Finals come after the last day of classes, and a trip can run into them. */
+const EXAM_DAYS = 21;
+/** How far past this week the events are read: next up, open time and a weekend's look at next week all need practice as well as trips. */
+const AHEAD_DAYS = 14;
 
-/** The team's trips from today to the term's last day: its events of those types, and the trips Team Hub holds with no event. A failed read of either says so, since a list with one missing would read as the whole term. */
-async function loadAhead(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, term: ChTerm, todayIso: string, tz: string): Promise<ChAhead> {
-  const fromIso = `${addDays(todayIso, -1)}T00:00:00Z`;
+/**
+ * The team's trips from this week's Monday to the end of exams: its events of the away types, and the trips Team Hub holds. A trip linked to an
+ * event outside that list (another type, or other dates) has that event read by its id, so a trip is only left out when its event is
+ * cancelled or not the player's to see. A failed read of any says so, since a list with one missing would read as the whole term.
+ */
+async function loadAhead(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, term: ChTerm, since: string, tz: string): Promise<ChAhead> {
+  const fromIso = `${addDays(since, -1)}T00:00:00Z`;
+  const last = addDays(term.end, EXAM_DAYS);
   const [events, trips] = await Promise.all([
     supabase
       .from('golf_events')
@@ -87,16 +94,28 @@ async function loadAhead(supabase: Awaited<ReturnType<typeof createClient>>, tea
       .eq('team_id', teamId)
       .in('event_type', AWAY_TYPES)
       .or(`end_time.gte.${fromIso},start_time.gte.${fromIso}`)
-      .lt('start_time', `${addDays(term.end, 2)}T00:00:00Z`)
+      .lt('start_time', `${addDays(last, 2)}T00:00:00Z`)
       .order('start_time', { ascending: true })
       .limit(200),
-    supabase.from('golf_travel_itineraries').select(HOME_TRIP_COLUMNS).eq('team_id', teamId).eq('is_test', false).lte('departure_date', term.end).or(tripsInWindowFilter(todayIso)).order('departure_date', { ascending: true }).limit(100),
+    supabase.from('golf_travel_itineraries').select(HOME_TRIP_COLUMNS).eq('team_id', teamId).eq('is_test', false).lte('departure_date', last).or(tripsInWindowFilter(since)).order('departure_date', { ascending: true }).limit(100),
   ]);
   if (events.error) log('ahead', events.error);
   if (trips.error) log('trips', trips.error);
   if (events.error || trips.error) return { trips: [], error: true };
-  const shaped = ((events.data ?? []) as ChEventRow[]).map((r) => toTeamEvent(r, tz)).filter((e): e is ChTeamEvent => e != null && e.startDate <= term.end);
-  return { trips: tripsFrom(shaped, (trips.data ?? []) as ChHomeTripRow[], todayIso), error: false };
+  const rows = (events.data ?? []) as ChEventRow[];
+  const list = (trips.data ?? []) as ChHomeTripRow[];
+  const have = new Set(rows.map((r) => r.id));
+  const missing = [...new Set(list.map((t) => t.event_id).filter((id): id is string => id != null && !have.has(id)))];
+  if (missing.length) {
+    const linked = await supabase.from('golf_events').select(EVENT_COLUMNS).eq('team_id', teamId).in('id', missing);
+    if (linked.error) {
+      log('tripEvents', linked.error);
+      return { trips: [], error: true };
+    }
+    rows.push(...((linked.data ?? []) as ChEventRow[]));
+  }
+  const shaped = rows.map((r) => toTeamEvent(r, tz)).filter((e): e is ChTeamEvent => e != null);
+  return { trips: tripsFrom(shaped, list, since), error: false };
 }
 
 export async function loadClasses(input: { playerId: string; teamId: string }): Promise<ChClassesPage> {
@@ -107,7 +126,8 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
   const dates = weekDates(todayIso);
   // A trip that left a few days before Monday still touches the week; rows are placed by their zoned date below.
   const fromIso = `${addDays(dates[0]!, -3)}T00:00:00Z`;
-  const toIso = `${addDays(dates[6]!, 2)}T00:00:00Z`;
+  const through = addDays(dates[6]!, AHEAD_DAYS);
+  const toIso = `${addDays(through, 2)}T00:00:00Z`;
 
   // P-10: the rows carry `status_enabled`. If the column is not there yet (the migration is held) the read
   // is repeated without it, so the page never loses its classes to a column that has not arrived.
@@ -149,7 +169,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
 
   // Not asked when no class could be missing.
   const could = classesOffCalendar(list, new Set(), term, todayIso).length > 0;
-  const [placed, ahead] = await Promise.all([could ? classesOnCalendar(supabase, input.teamId, term) : new Set<string>(), loadAhead(supabase, input.teamId, term, todayIso, clock.tz)]);
+  const [placed, ahead] = await Promise.all([could ? classesOnCalendar(supabase, input.teamId, term) : new Set<string>(), loadAhead(supabase, input.teamId, term, dates[0]!, clock.tz)]);
 
   return {
     clock: { tz: clock.tz, day: todayIso, minute: zonedParts(now.toISOString(), clock.tz).minutes },
@@ -159,7 +179,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
     datesError: savedTerms.kind === 'error' || breaks == null,
     classes: { list, error: !!classesRes.error },
     ...(placed && { offCalendar: classesOffCalendar(list, placed, term, todayIso) }),
-    week: { dates, events, error: !!eventsRes.error },
+    week: { dates, events, error: !!eventsRes.error, through },
     ahead,
   };
 }

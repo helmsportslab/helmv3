@@ -18,8 +18,9 @@ the page gives a Clubhouse player the new screen and everyone else the current
 one. Spec: `docs/clubhouse/phone/classes.md`. Boards: `design/handoff/Player -
 Classes.html` and `Player - Classes - Mobile.html`.
 
-The player's class schedule by term: the term at a glance, every class as a
-card, this week's overlaps with the team's events, and the sheets to add, edit,
+The player's class schedule by term: where to be next, the term at a glance, the
+week as a timetable, overlaps with the team's events, the trips that meet a
+class, exams, open time, every class as a row, and the sheets to add, edit,
 import and remove, and Delete all classes. A class is a row of
 `golf_player_classes`, put on the team calendar by `syncClassToCalendar` and
 taken off it by `removeClassFromCalendar` (the same tables and actions the
@@ -28,10 +29,10 @@ current page uses).
 Where things live:
 
 - Code: `src/clubhouse/screens/classes/` (`Classes` live wrapper, `ClassesView`,
-  `parts`, `ClassForm`, `ClassDetail`, `ImportSchedule`, `import-read`,
+  `ClassesCrh`, `ClassesWeek`, `parts`, `ClassForm`, `ClassDetail`, `ImportSchedule`, `import-read`,
   `writes`, `ClassesSkeleton`, `ClassesNoTeam`)
 - Loader: `src/clubhouse/data/classes.ts` (`loadClasses`), with its pure steps
-  in `classes-shape.ts`
+  in `classes-shape.ts` and `classes-week.ts`
 - Route: `src/clubhouse/routes/classes.tsx`; page:
   `src/app/golf/(dashboard)/dashboard/classes/page.tsx` (`LegacyClassesPage.tsx`
   is the current page, kept for everyone else)
