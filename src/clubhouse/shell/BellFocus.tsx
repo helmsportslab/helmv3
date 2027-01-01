@@ -9,6 +9,7 @@ import { useChMotionMode } from '../lib/reduced-motion';
 import { chLiveX, chLiveY } from '../lib/sheet-drag';
 import { Icon } from '../ui/Icon';
 import { BellAvatar, BellModule } from './BellCards';
+import { RowFacts, RowMark } from './BellRow';
 import { BellTicket } from './BellTicket';
 import { BellViewSwitch } from './BellViewSwitch';
 import {
@@ -26,6 +27,7 @@ import {
   focusSummary,
   moreAfter,
 } from './bell-briefing';
+import { rowFacts } from './bell-detail';
 import { headlineFor, previewFor, rowWords, senderFor, sourceWords, wordsFor } from './bell-preview';
 import { useChClock } from '../lib/use-clock';
 import { ago, notificationKey } from './notification-stacks';
@@ -238,22 +240,28 @@ export function BellFocus({
             {rest.length > 0 && (
               <div className="ch-bf__next" aria-label="Up next" role="group">
                 <h4>Up next</h4>
-                {rest.map((it) => {
-                  const sender = senderFor(it, KIND_WORDS[it.category].label);
-                  const { lead, news, more, fact } = rowWords(it, sender, clock);
-                  return (
-                    <div key={notificationKey(it)} className="ch-bf__nrow">
-                      <BellAvatar sender={sender} kind={it.category} size={28} />
-                      <span className="ch-bf__nrow-t">
-                        <b>{lead}</b>
-                        <span>{news ?? fact ?? more ?? sender.name}</span>
-                      </span>
-                      <time className="ch-num" dateTime={it.created_at}>
-                        {ago(it.created_at)}
-                      </time>
-                    </div>
-                  );
-                })}
+                <div className="ch-bf__nlist ch-br-rim">
+                  {rest.map((it) => {
+                    const sender = senderFor(it, KIND_WORDS[it.category].label);
+                    const { lead, news, more } = rowWords(it, sender, clock);
+                    const under = news ?? more ?? (it.detail && rowFacts(it.detail, clock, true) ? null : sender.name);
+                    const other = otherTeamOf(it, activeTeamId);
+                    return (
+                      <div key={notificationKey(it)} className="ch-bf__nrow">
+                        <RowMark item={it} sender={sender} />
+                        <span className="ch-bf__nrow-t">
+                          <b>{lead}</b>
+                          {under && <span className="ch-bf__nrow-w">{under}</span>}
+                          <RowFacts item={it} sender={sender} />
+                          {other && <span className="ch-bf-team">{other.name}</span>}
+                        </span>
+                        <time className="ch-num" dateTime={it.created_at}>
+                          {ago(it.created_at)}
+                        </time>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -484,7 +492,7 @@ function FocusCard({
         </b>
       </span>
       <div className="ch-bf-card__who">
-        <BellAvatar sender={sender} kind={item.category} size={40} />
+        <BellAvatar sender={sender} kind={item.category} />
         <span className="ch-bf-who">
           <b>{sender.name}</b>
           <span>
@@ -682,7 +690,7 @@ function FullView({
           <span className="ch-grab" />
         </div>
         <div className="ch-bf-x__head">
-          <BellAvatar sender={sender} kind={item.category} size={40} />
+          <BellAvatar sender={sender} kind={item.category} />
           <span className="ch-bf-who">
             <b>{sender.name}</b>
             <span>

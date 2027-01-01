@@ -2,7 +2,7 @@ import type { NotificationDetail, NotificationPreviewData, UnifiedNotificationIt
 import type { ChClock } from '../lib/clock-cookie';
 import { formatWith } from '../lib/dates';
 import { formatFixed } from '../lib/format';
-import { detailLine } from './bell-detail';
+import { rowFacts } from './bell-detail';
 
 /**
  * A bell card's rich module per kind (docs/clubhouse/notifications SPEC 11), from the keys the server writes into a
@@ -193,20 +193,19 @@ export interface RowWords {
   lead: string;
   news: string | null;
   more: string | null;
-  /** The fact that settles it, read live. */
-  fact: string | null;
 }
 
 export function rowWords(item: UnifiedNotificationItem, sender: BellSender, clock: ChClock): RowWords {
   const p = previewFor(item);
   const headline = headlineFor(item, p);
   const words = wordsFor(item, p);
-  const fact = item.detail ? detailLine(item.detail, clock) : null;
+  // The facts a row draws under its words (BellRow.tsx), read live.
+  const fact = !!item.detail && !!rowFacts(item.detail, clock, false);
   const other = words && words !== headline ? words : null;
-  if (sender.kind !== 'person') return { lead: headline, news: null, more: other, fact };
+  if (sender.kind !== 'person') return { lead: headline, news: null, more: other };
   // "Pat Sample changed to going. …" under Pat Sample's name is "Changed to going", and then to what.
   const [did, ...rest] = item.category === 'events' && other?.startsWith(`${sender.name} `) ? other.slice(sender.name.length + 1).split('. ') : [];
-  if (did && did.length < 24) return { lead: sender.name, news: `${did[0]!.toUpperCase()}${did.slice(1).replace(/\.$/, '')} · ${headline}`, more: rest.join('. ') || null, fact };
+  if (did && did.length < 24) return { lead: sender.name, news: `${did[0]!.toUpperCase()}${did.slice(1).replace(/\.$/, '')} · ${headline}`, more: rest.join('. ') || null };
   // A sentence that starts with the name above it says little the headline and the fact don't.
-  return { lead: sender.name, news: p.t === 'message' && p.context ? `${p.context}: ${headline}` : headline, more: fact && other?.startsWith(sender.name) ? null : other, fact };
+  return { lead: sender.name, news: p.t === 'message' && p.context ? `${p.context}: ${headline}` : headline, more: fact && other?.startsWith(sender.name) ? null : other };
 }

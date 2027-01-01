@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NotificationDetail, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { headlineFor, previewFor, rowWords, senderFor, sourceWords, wordsFor } from '../bell-preview';
-import { detailLine, dueWords, lengthWords, spanWords, timeWords, toParFigure, waitingWords } from '../bell-detail';
+import { dueWords, lengthWords, rowFacts, rowSeat, spanWords, timeWords, toParFigure, waitingWords } from '../bell-detail';
 
 const EVENT: Extract<NotificationDetail, { t: 'event' }> = {
   t: 'event',
@@ -29,16 +29,39 @@ describe('a bell ticket’s words', () => {
   });
 
   it('a list row says what decides whether to open it', () => {
-    const line = (d: NotificationDetail) => detailLine(d, '12')?.replace(/\s/g, ' ');
-    expect(line(EVENT)).toBe('Thu, Oct 15, 9:30 PM · North range');
-    expect(line({ ...EVENT, allDay: true, startsAt: '2026-10-15T00:00:00+00:00', endsAt: null })).toBe('Thu, Oct 15, all day · North range');
-    expect(line({ ...EVENT, replies: { going: 3, waiting: 2, invited: 6, faces: [] } })).toMatch(/3 of 6 going$/);
-    expect(line({ ...EVENT, cancelled: true, replies: { going: 3, waiting: 2, invited: 6, faces: [] } })).toMatch(/Cancelled$/);
-    expect(line({ ...EVENT, own: 'pending' })).toMatch(/Needs your answer$/);
-    expect(line({ t: 'task', title: 'Send your schedule', dueOn: '2026-10-12', inDays: -2, late: true, done: null, of: null, own: 'open' })).toBe('Due Mon, Oct 12 · Past due');
-    expect(line({ t: 'post', acknowledged: 2, of: 5, own: null })).toBe('2 of 5 acknowledged');
-    expect(line({ t: 'dates', what: 'tournament', firstDay: '2026-10-12', lastDay: '2026-10-14', place: 'Tar Heel', facts: [] })).toBe('Oct 12 to Oct 14 · Tar Heel');
-    expect(line({ t: 'round', course: 'Pine', day: '2026-10-12', score: 72, toPar: 0, holes: 18, gained: [] })).toBe('72 (E) · Pine');
+    const at = (d: NotificationDetail, seated = false) => {
+      const f = rowFacts(d, '12', seated);
+      return f && { ...f, when: f.when?.replace(/\s/g, ' ') ?? null };
+    };
+    const TASK = { t: 'task', title: 'Send your schedule', dueOn: '2026-10-12', inDays: -2, late: true, done: null, of: null, own: 'open' } as const;
+    const replies = { going: 3, waiting: 2, invited: 6, faces: [] };
+    expect(at(EVENT)).toMatchObject({ said: null, when: 'Thu, Oct 15, 9:30 PM to 11:00 PM', place: 'North range', share: null, chip: null });
+    expect(at({ ...EVENT, allDay: true, endsAt: null })?.when).toBe('Thu, Oct 15, all day');
+    expect(at({ ...EVENT, allDay: true, lastDay: '2026-10-17' }, true)?.when).toBe('Thu to Sat, Oct 17');
+    expect(at({ ...EVENT, endsAt: '2026-10-17T20:00:00Z', lastDay: '2026-10-17' }, true)?.when).toBe('Thu, 9:30 PM to Sat, Oct 17');
+    expect(at({ t: 'round', course: 'Pine', day: '2026-10-12', score: 38, toPar: 2, holes: 9, gained: [] }, true)?.when).toBe('Mon, Oct 12, 9 holes');
+    expect(at({ ...EVENT, replies })).toMatchObject({ share: { n: 3, of: 6, did: 'going' }, chip: null });
+    expect(at({ ...EVENT, cancelled: true, replies })).toMatchObject({ share: null, chip: { text: 'Cancelled' } });
+    expect(at({ ...EVENT, own: 'pending' })?.chip).toEqual({ text: 'Needs your answer', ask: true });
+    expect(at(TASK)).toMatchObject({ when: '2 days past due (Mon, Oct 12)', late: true, chip: { text: 'Still to do', ask: true } });
+    expect(at({ ...TASK, dueOn: null, own: null })).toBeNull();
+    expect(at({ t: 'post', acknowledged: 2, of: 5, own: null })?.share).toEqual({ n: 2, of: 5, did: 'acknowledged' });
+    expect(at({ t: 'joiner', gradYear: 2028, handicap: 2.1, from: 'Cary, NC' })).toMatchObject({ pairs: [['Class of', '2028'], ['Handicap', '2.1']], place: 'Cary, NC' });
+    expect(at({ t: 'joiner', gradYear: null, handicap: null, from: null })).toBeNull();
+    expect(at({ t: 'dates', what: 'tournament', firstDay: '2026-10-12', lastDay: '2026-10-14', place: 'Tar Heel', facts: [] })).toMatchObject({ when: 'Oct 12 to Oct 14', place: 'Tar Heel' });
+    const gained: Array<[string, number]> = [['Off the tee', 0.6], ['Approach', -0.8], ['Around the green', 0.2], ['Putting', 0.4]];
+    expect(at({ t: 'round', course: 'Pine', day: '2026-10-12', score: 72, toPar: 0, holes: 18, gained })).toMatchObject({ pairs: [['Score', '72 (E)']], when: 'Mon, Oct 12', place: 'Pine', gained: [['Off the tee', 0.6], ['Approach', -0.8]] });
+  });
+
+  it('what a row’s seat shows is not drawn again beside it, and is still said aloud', () => {
+    const round: NotificationDetail = { t: 'round', course: 'Pine', day: '2026-10-12', score: 72, toPar: 3, holes: 18, gained: [] };
+    expect(rowSeat(EVENT)).toEqual({ figure: '15', word: 'Oct', wordFirst: true, off: false });
+    expect(rowSeat({ ...EVENT, cancelled: true })?.off).toBe(true);
+    expect(rowSeat(round)).toMatchObject({ figure: '72', word: '+3' });
+    expect(rowSeat({ t: 'post', acknowledged: 2, of: 5, own: null })).toBeNull();
+    expect(rowFacts(EVENT, '12', true)).toMatchObject({ said: 'Oct 15' });
+    expect(rowFacts(EVENT, '12', true)?.when).toMatch(/^Thu, 9:30/);
+    expect(rowFacts(round, '12', true)).toMatchObject({ said: '72 (+3)', pairs: [] });
   });
 
   it('a due day is told from today', () => {
@@ -71,12 +94,12 @@ describe('a bell ticket’s words', () => {
     } as unknown as UnifiedNotificationItem;
     expect(rowWords(item, senderFor(item, 'Events'), '12')).toMatchObject({ lead: 'Pat Sample', news: 'Changed to going · Range work: 4 going, 1 not going', more: 'Not going: Ada Quill.' });
     const join = { category: 'pipeline', title: 'New Player Joined', body: 'Ada Quill has joined Duke. Class of 2027.', person: { id: 'a', name: 'Ada Quill' }, detail: { t: 'joiner', gradYear: 2027, handicap: null, from: null } } as unknown as UnifiedNotificationItem;
-    expect(rowWords(join, senderFor(join, 'Team updates'), '12')).toEqual({ lead: 'Ada Quill', news: 'New Player Joined', more: null, fact: 'Class of 2027' });
+    expect(rowWords(join, senderFor(join, 'Team updates'), '12')).toEqual({ lead: 'Ada Quill', news: 'New Player Joined', more: null });
   });
 
   it('a kind’s row leads with the news, and a poll still says it is one, in its chat', () => {
     const task = { category: 'tasks', title: 'Task finished', body: 'All done', detail: undefined } as unknown as UnifiedNotificationItem;
-    expect(rowWords(task, senderFor(task, 'Tasks'), '12')).toEqual({ lead: 'Task finished', news: null, more: 'All done', fact: null });
+    expect(rowWords(task, senderFor(task, 'Tasks'), '12')).toEqual({ lead: 'Task finished', news: null, more: 'All done' });
     const poll = { category: 'messages', title: 'Poll from Coach Reed', body: 'Which van?', chat: 'Team chat', person: { id: 'c', name: 'Coach Reed' } } as unknown as UnifiedNotificationItem;
     expect(rowWords(poll, senderFor(poll, 'Messages'), '12').news).toBe('Poll: Which van?');
     expect([sourceWords(poll, 'Messages'), sourceWords({ ...poll, title: 'Message from Coach Reed' }, 'Messages'), sourceWords(task, 'Tasks')]).toEqual(['Poll in Team chat', 'Team chat', 'Tasks']);

@@ -38,6 +38,19 @@ re-invented.
 
 ### Row (New and Earlier)
 
+Since 1 Jan 2027 (More detail, round 2) a row carries the top card's detail, drawn by
+`shell/BellRow.tsx` in Up next, New and Earlier:
+
+- **Seat.** A person's notice keeps their coin. A kind's notice leads with its one
+  figure on a green seat: the day (event, trip, tournament, qualifier, due task) or
+  the score (round). No figure: the kind's tile. Read or cancelled: the quiet seat.
+- **Facts** under the words: when and where; a bar with "6 of 11 going", "done" or
+  "acknowledged" for a coach; the player's own answer as a chip; class, handicap and
+  home for a joiner; the best and worst part of a round against the Tour; the chat
+  for a message. Nothing is drawn for a fact the read didn't return.
+
+The older notes below still hold where they don't differ.
+
 - Left: 36px rounded-square well with the kind icon (Lucide, as
   `CH_NOTIFICATION_KIND` in BellStacks.tsx:17-25). Unread well = solid forest
   with ivory glyph; read well = pale green with forest glyph.
@@ -67,7 +80,7 @@ components/bell-briefing.ts; change its sort to oldest first).
 | Progress | One 4px segment per item. Green when read or opened, gold when kept, tinted for the current one. |
 | Card (compact) | Avatar 44 + sender 17/22 + "Kind · 9 min ago" 13/18; headline 20/26 when the kind has one; **one meta line** for the kind (§11, `metaLine()`), 15/22, three lines at most. Two buttons: **More** (secondary, chevron down) and the kind's button word (primary). |
 | Behind the card | Two depth edges (no content). They rise as the card leaves. |
-| Under the card | Hint on the first card only: "Swipe left to clear, right to keep for tomorrow". On screens 760pt and taller, **Up next**: the rest of the queue as compact rows (§11 layout note). |
+| Under the card | Hint on the first card only: "Swipe left to clear, right to keep for tomorrow". On screens 760pt and taller, **Up next**: the rest of the queue as rows in one card with a brass hairline, each with the same seat and facts as a list row (1 Jan 2027, round 2). |
 | Bottom bar | **Keep until tomorrow** (brass) and "4 more after this". |
 | Swipe left | Clear = mark read. Past 110px, or past 40px at more than 650 px/s. The card washes green and shows "Mark read" once armed. |
 | Swipe right | Keep until tomorrow, same thresholds, gold wash, "Until tomorrow". |
@@ -281,9 +294,8 @@ profile to coaches; nothing here adds data a recipient can't already open.
 ### Focus layout on tall phones (Dec 13)
 
 The card sits at the top under the progress segments, sized to its content. The
-room below it holds **Up next**: the rest of the queue as compact rows (28px
-avatar, sender 15/20, headline or body 13/18 one line, time in tabular
-numerals), with a 28px fade at the bottom edge. The keep row stays pinned at the
+room below it holds **Up next**: the rest of the queue as rows in one card
+with a brass hairline (see "Row"), with a 28px fade at the bottom edge. The keep row stays pinned at the
 bottom and now says "4 more after this". When the screen is shorter than 760pt,
 Up next is hidden and the card and keep row keep their room. Up next rows are a
 preview, not buttons; tapping through stays one card at a time.

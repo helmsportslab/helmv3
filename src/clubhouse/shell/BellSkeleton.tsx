@@ -5,7 +5,7 @@ import { BellViewSwitch } from './BellViewSwitch';
 
 const row = (k: number) => (
   <div key={k} className="ch-bb__skel-row">
-    <Skeleton width={40} height={40} radius={20} />
+    <Skeleton width={48} height={48} radius={12} />
     <span>
       <Skeleton width="46%" height={12} />
       <Skeleton width="82%" height={12} />
@@ -18,13 +18,13 @@ const row = (k: number) => (
 export function BellSkeleton() {
   return (
     <div role="status" className="ch-bb__skel" aria-busy="true" aria-label="Loading notifications" data-ch-code="CH-1401" data-shape="list">
-      <div className="ch-bb__list">{[0, 1, 2].map(row)}</div>
+      <div className="ch-bb__list ch-br-rim">{[0, 1, 2].map(row)}</div>
     </div>
   );
 }
 
 /** Up next holds about this many rows before the sheet ends. */
-const MAX_NEXT = 6;
+const MAX_NEXT = 5;
 
 /**
  * The one-at-a-time view while it loads, on that view's own boxes (BellFocus): its top line, a segment for each of the
@@ -77,15 +77,17 @@ export function BellCardSkeleton({ count, glass = false }: { count: number; glas
             <span className="ch-bf-skel__h">
               <Skeleton width={56} height={12} />
             </span>
-            {Array.from({ length: Math.min(count - 1, MAX_NEXT) }, (_, k) => (
-              <div key={k} className="ch-bf__nrow">
-                <Skeleton width={28} height={28} radius={14} />
-                <span className="ch-bf-skel__t">
-                  <Skeleton width="34%" height={12} />
-                  <Skeleton width="62%" height={12} />
-                </span>
-              </div>
-            ))}
+            <div className="ch-bf__nlist ch-br-rim">
+              {Array.from({ length: Math.min(count - 1, MAX_NEXT) }, (_, k) => (
+                <div key={k} className="ch-bf__nrow">
+                  <Skeleton width={48} height={48} radius={12} />
+                  <span className="ch-bf-skel__t">
+                    <Skeleton width="44%" height={14} />
+                    <Skeleton width="72%" height={12} />
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
