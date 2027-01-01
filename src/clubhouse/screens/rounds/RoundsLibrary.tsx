@@ -428,15 +428,21 @@ export function RoundsLibrary({
   const opening = { href: (r: ChLibraryRound) => roundsLinks.review(r.id), onOpen: (r: ChLibraryRound) => openingRound(r, roundsLinks.review(r.id)), bind: postedCtx.bind };
   const told = story.low != null;
   // "All courses" turns the list to courses, clears a search that would hide some, and goes to it.
+  const [toCourses, setToCourses] = useState(0);
   const showCourses = () => {
     setQ('');
     setGroup('course');
+    setToCourses((n) => n + 1);
+  };
+  // Once the list stands by course: iPhone drops a scroll that is under way when the list under it changes height, and stops partway.
+  useLayoutEffect(() => {
+    if (!toCourses) return;
     const tools = reach('.ch-rd-tools');
-    tools?.scrollIntoView({ block: 'start', behavior: chMotionModeNow() === 'full' ? 'smooth' : 'auto' });
+    tools?.scrollIntoView({ block: 'start', behavior: 'instant' });
     Array.from(tools?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])
       .at(-1)
       ?.focus({ preventScroll: true });
-  };
+  }, [toCourses]);
   // One round has no usual, no spread and nothing to compare: its plaque says it all.
   const many = story.recent != null;
   const partCards = many && (
