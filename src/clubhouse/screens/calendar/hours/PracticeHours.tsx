@@ -155,7 +155,7 @@ function HoursTable({ week, title, today, openId, onToggle, when }: { week: ChHo
         <div className="ch-hrs-tr ch-hrs-tr--head" role="row">
           <span role="columnheader">Player</span>
           {week.days.map((d) => (
-            <span key={d} role="columnheader" className={'r' + (d === today ? ' is-today' : '')} aria-current={d === today ? 'date' : undefined}>
+            <span key={d} role="columnheader" className={'r' + (d === today ? ' is-today ch-br-chosen' : '')} aria-current={d === today ? 'date' : undefined}>
               <span className="ch-hrs-dow">{dowOf(d)}</span> <span className="ch-num">{dayNum(d)}</span>
               {week.rows.some((r) => r.days.some((c) => c.date === d && c.competition)) && (
                 <>
@@ -579,19 +579,21 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
           retrying={refreshing}
         />
       ) : noRoster ? (
-        <EmptyState
-          size="page"
-          code="CH-6380"
-          icon={Users}
-          title="No players on the team yet"
-          body="Each player’s practice hours show here once they join the roster."
-          // #2922: the one way on from an empty roster is to invite, on Roster's invite sheet (it reads `?invite=1`).
-          action={
-            <Button data-ctl="CTL-P006-182" variant="primary" leftIcon={UserPlus} href="/golf/dashboard/roster?invite=1">
-              Invite players
-            </Button>
-          }
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            size="page"
+            code="CH-6380"
+            icon={Users}
+            title="No players on the team yet"
+            body="Each player’s practice hours show here once they join the roster."
+            // #2922: the one way on from an empty roster is to invite, on Roster's invite sheet (it reads `?invite=1`).
+            action={
+              <Button data-ctl="CTL-P006-182" variant="primary" leftIcon={UserPlus} href="/golf/dashboard/roster?invite=1">
+                Invite players
+              </Button>
+            }
+          />
+        </div>
       ) : (
         <>
           {data.partial && (
@@ -667,18 +669,20 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                 <PresenceRow as="div" key="counted">
                   <Section id="ch-hrs-ev" title="What counted" meta={week.lines.length ? `Every event on the calendar ${wk}` : undefined}>
                     {week.lines.length === 0 ? (
-                      <EmptyState
-                        kind="first-run"
-                        code="CH-6382"
-                        compact
-                        icon={Clock}
-                        title={thisWeek ? EMPTY_COPY.noEvents('this week') : 'No events that week'}
-                        body={
-                          coach
-                            ? 'Practices, qualifiers, tournaments and meetings you add show here with their hours.'
-                            : 'Events your coach invites you to will show up here with their hours.'
-                        }
-                      />
+                      <div className="ch-br-empty">
+                        <EmptyState
+                          kind="first-run"
+                          code="CH-6382"
+                          compact
+                          icon={Clock}
+                          title={thisWeek ? EMPTY_COPY.noEvents('this week') : 'No events that week'}
+                          body={
+                            coach
+                              ? 'Practices, qualifiers, tournaments and meetings you add show here with their hours.'
+                              : 'Events your coach invites you to will show up here with their hours.'
+                          }
+                        />
+                      </div>
                     ) : (
                       <div className="ch-hrs-counted">
                         <MadeOf week={week} coach={coach} />

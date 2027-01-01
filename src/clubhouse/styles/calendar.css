@@ -7311,24 +7311,18 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 }
 
 /* ---- The List with its weeks, its dates and its replies (1 Jan 2027) ----
-   Brass: today's leaf, a competition's seat and its day in the week's strip. Everything else stays green or plain. */
+   Brass is the shared one (styles/brass.css): today's leaf, a competition's seat and its day in the week's strip. */
 .ch-ag__seat {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-md);
+  width: min(calc(30 * var(--ch-type-k)), 45px);
+  aspect-ratio: 1;
+  border-radius: var(--ch-radius-sm);
   background: var(--ch-bg-inset);
   color: var(--ch-text-secondary);
 }
 .ch-ag__seat.is-green { background: var(--ch-green-100); color: var(--ch-green-700); }
-.ch-ag__seat.is-brass {
-  background: var(--ch-hn-brass-bg);
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--ch-hn-brass) 45%, transparent);
-  color: var(--ch-hn-brass);
-}
 .ch-ag__wk {
   display: flex;
   align-items: flex-end;
@@ -7365,9 +7359,9 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 }
 .ch-ag__load i.is-none { background: var(--ch-border-hairline); }
 .ch-ag__load .is-past i:not(.is-none) { background: color-mix(in srgb, var(--ch-green-600) 62%, var(--ch-card-bg)); }
-.ch-ag__load .is-comp i { background: var(--ch-band-accent); border: 1px solid var(--ch-hn-brass); }
+.ch-ag__load .is-comp i { background: var(--ch-brass); border: 1px solid var(--ch-brass-mark); }
 .ch-ag__load small { font: var(--ch-type-caption); font-size: min(calc(12 * var(--ch-type-k)), 15px); letter-spacing: var(--ch-track-11); color: var(--ch-text-secondary); }
-.ch-ag__load .is-today small { min-width: 18px; border-radius: var(--ch-radius-sm); line-height: var(--ch-lead-label); background: var(--ch-band-accent); text-align: center; color: var(--ch-on-brass-ink); }
+.ch-ag__load small.ch-br-chosen { min-width: 18px; border-radius: var(--ch-radius-sm); line-height: var(--ch-lead-label); text-align: center; }
 
 /* The day's leaf: month over number, as a desk calendar reads. */
 .ch-ag .ch-ag__leaf {
@@ -7381,21 +7375,17 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   padding: var(--ch-space-1);
   border-radius: var(--ch-radius-md);
   background: var(--ch-bg-inset);
-  color: var(--ch-text-primary);
 }
+.ch-ag .ch-ag__when > .ch-ag__leaf { color: var(--ch-text-primary); }
 .ch-ag__leaf small { font: var(--ch-type-footnote); font-size: calc(13 * var(--ch-type-k)); line-height: var(--ch-lead-tight); color: var(--ch-text-secondary); }
 .ch-ag__leaf strong { font: var(--ch-type-title); line-height: var(--ch-lead-tight); letter-spacing: var(--ch-track-22); }
-.ch-ag .ch-ag__when.is-today > .ch-ag__leaf {
-  background: var(--ch-band-accent);
-  border: 1px solid color-mix(in srgb, var(--ch-hn-brass) 62%, transparent);
-  color: var(--ch-on-brass-ink);
-}
-.ch-ag .ch-ag__when.is-today > .ch-ag__leaf small { color: inherit; }
+.ch-ag .ch-ag__when.is-today > .ch-ag__leaf { color: var(--ch-brass-on); }
+.ch-ag .ch-ag__leaf.ch-br-chosen small { color: inherit; }
 .ch-ag .ch-ag__name { display: grid; min-width: 0; }
 .ch-ag .ch-ag__sum { display: grid; gap: var(--ch-space-0_5); font: var(--ch-type-footnote); line-height: var(--ch-lead-caption); color: var(--ch-text-secondary); }
 
-.ch-ag__dot.is-seat { display: grid; width: 32px; height: 32px; border-radius: var(--ch-radius-md); background: none; box-shadow: none; }
-.ch-ag__dot.is-next { outline: 1.5px solid var(--ch-hn-brass); outline-offset: 2px; }
+.ch-ag__dot.is-seat { display: grid; width: auto; height: auto; border-radius: var(--ch-radius-sm); background: none; box-shadow: none; }
+.ch-ag__dot.is-next { outline: 1.5px solid var(--ch-brass-mark); outline-offset: 2px; }
 .ch-ag__dot:not(.is-seat) { justify-self: center; }
 .ch-ag__next { margin-right: var(--ch-space-2); font-weight: var(--ch-fw-600); color: var(--ch-text-primary); }
 
@@ -7416,11 +7406,11 @@ html[data-fw-theme='dark'] .ch-ag__out.is-all { color: var(--ch-green-500); }
   .ch-cal[data-canopy] .ch-ag__when { flex-flow: row wrap; align-content: flex-start; align-items: center; gap: var(--ch-space-3); padding: var(--ch-space-4); }
   .ch-cal[data-canopy] .ch-ag__name { flex: 1; }
   .ch-cal[data-canopy] .ch-ag__sum { flex-basis: 100%; }
-  .ch-cal[data-canopy] .ch-ag__row { grid-template-columns: max(70px, calc(56 * var(--ch-type-k))) 32px minmax(0, 1fr) auto; padding-inline: var(--ch-space-4); }
+  .ch-cal[data-canopy] .ch-ag__row { grid-template-columns: max(70px, calc(56 * var(--ch-type-k))) auto minmax(0, 1fr) auto; padding-inline: var(--ch-space-4); }
   @container (max-width: 999.98px) {
     .ch-cal[data-canopy] .ch-ag__when { align-items: center; gap: var(--ch-space-2) var(--ch-space-3); }
     .ch-cal[data-canopy] .ch-ag__sum { flex: none; justify-items: end; text-align: right; }
-    .ch-cal[data-canopy] .ch-ag__row { grid-template-columns: max(66px, calc(56 * var(--ch-type-k))) 32px minmax(0, 1fr) auto; }
+    .ch-cal[data-canopy] .ch-ag__row { grid-template-columns: max(66px, calc(56 * var(--ch-type-k))) auto minmax(0, 1fr) auto; }
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -7428,18 +7418,19 @@ html[data-fw-theme='dark'] .ch-ag__out.is-all { color: var(--ch-green-500); }
   .ch-calm .ch-ag__when { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--ch-space-3); padding-bottom: var(--ch-space-2); }
   .ch-calm .ch-ag__name { flex: 1 1 calc(86 * var(--ch-type-k)); }
   .ch-calm .ch-ag__sum { justify-items: end; text-align: right; }
-  .ch-calm .ch-ag__dot.is-seat, .ch-calm .ch-ag__dot .ch-ag__seat { width: 28px; height: 28px; }
+  .ch-calm .ch-ag__dot .ch-br-seat { --ch-br-seat-d: 28; }
+  .ch-calm .ch-ag__dot .ch-ag__seat { width: min(calc(28 * var(--ch-type-k)), 42px); }
   .ch-calm .ch-ag__row,
-  .ch-calm .ch-ag__row:first-child { grid-template-columns: calc(64 * var(--ch-type-k)) 28px minmax(0, 1fr) auto; }
+  .ch-calm .ch-ag__row:first-child { grid-template-columns: calc(64 * var(--ch-type-k)) auto minmax(0, 1fr) auto; }
   /* The replies take a line of their own under the words: the name keeps the row's width. */
   .ch-calm .ch-ag__row > .ch-ag__dot ~ .ch-ag__rsvp:not(span:has(> .ch-ag__a)) { grid-area: 4 / 3 / auto / -1; justify-self: start; margin-block: var(--ch-space-1) 0; }
   .ch-calm .ch-ag__row:has(> .ch-ag__rsvp) > :is(.ch-ag__t, .ch-ag__dot) { grid-row: 1 / span 4; }
   @container ch-aglist (max-width: 20em) {
     .ch-calm .ch-ag__row,
-    .ch-calm .ch-ag__row:first-child { grid-template-columns: calc(64 * var(--ch-type-k)) 28px minmax(0, 1fr); }
+    .ch-calm .ch-ag__row:first-child { grid-template-columns: calc(64 * var(--ch-type-k)) auto minmax(0, 1fr); }
     .ch-calm .ch-ag__rsvp { max-width: 100%; }
     .ch-calm .ch-ag__rsvp-t { min-width: 0; }
     .ch-calm .ch-ag__out { white-space: normal; }
   }
 }
-.ch-ag__dot.ch-cal-blank { width: 32px; height: 32px; border-radius: var(--ch-radius-md); box-shadow: none; }
+.ch-ag__dot.ch-cal-blank { width: 30px; height: 30px; border-radius: var(--ch-radius-sm); box-shadow: none; }

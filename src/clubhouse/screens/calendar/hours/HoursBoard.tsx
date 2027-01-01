@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, Trophy, TriangleAlert } from 'lucide-react';
+import { CalendarOff, CalendarRange, ChevronRight, Clock, Trophy, TriangleAlert } from 'lucide-react';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Avatar } from '../../../ui/Avatar';
+import { StatFigure } from '../../../ui/Brass';
 import { Button } from '../../../ui/Button';
 import { DigitRoll } from '../../../ui/DigitRoll';
 import { Icon } from '../../../ui/Icon';
@@ -45,7 +46,7 @@ export function LeadFigure({ week, coach, today, limitKnown, onOpen }: { week: C
   if (!lead) {
     const all = !coach && limit != null && !past;
     return (
-      <div className="ch-hrs-lead is-quiet" role="group" aria-label={coach ? 'Closest to the limit' : `Hours ${wk}`}>
+      <div className="ch-hrs-lead ch-br-green is-quiet" role="group" aria-label={coach ? 'Closest to the limit' : `Hours ${wk}`}>
         <span className="ch-hrs-lead__k">{all ? `Hours left ${wk}` : wk === 'this week' ? 'This week' : 'That week'}</span>
         <span className="ch-hrs-lead__n ch-num">
           <b>{all ? fmtHours(limit) : '0'}</b>
@@ -98,10 +99,11 @@ export function LeadFigure({ week, coach, today, limitKnown, onOpen }: { week: C
         <span>{unit}</span>
       </span>
       {limit != null && (
-        <span className="ch-hrs-lead__bar" aria-hidden="true" style={vars({ done: share(row.done), all: share(row.total), cap: limit / Math.max(limit, row.total) })}>
-          <i className="is-plan" />
-          <i className="is-done" />
-          {over && <i className="is-cap" />}
+        // The shared Meter, drawn in its parts: it holds one value, and this week is two, done and planned.
+        <span className="ch-br-meter ch-hrs-lead__bar" aria-hidden="true" style={vars({ done: share(row.done), all: share(row.total), cap: limit / Math.max(limit, row.total) })}>
+          <i className="ch-br-meter__fill is-plan" />
+          <i className="ch-br-meter__fill is-done" />
+          <i className="ch-br-meter__tick is-cap" />
         </span>
       )}
       {foot.length > 0 && <span className="ch-hrs-lead__f ch-num">{foot.join(' · ')}</span>}
@@ -111,7 +113,7 @@ export function LeadFigure({ week, coach, today, limitKnown, onOpen }: { week: C
     <button
       type="button"
       data-ctl="CTL-P006-230"
-      className="ch-hrs-lead"
+      className="ch-hrs-lead ch-br-green"
       data-ch-press-scale=".98"
       onClick={() => {
         haptic('select');
@@ -121,7 +123,7 @@ export function LeadFigure({ week, coach, today, limitKnown, onOpen }: { week: C
       {body}
     </button>
   ) : (
-    <div className="ch-hrs-lead" role="group" aria-label={kicker}>
+    <div className="ch-hrs-lead ch-br-green" role="group" aria-label={kicker}>
       {body}
     </div>
   );
@@ -148,7 +150,7 @@ function DayCol({ bar, scale, today, coach, people, onOpen }: { bar: ReturnType<
           </i>
         )}
       </span>
-      <span className="ch-hrs-day__d" aria-hidden="true">
+      <span className={'ch-hrs-day__d' + (today ? ' ch-br-chosen' : '')} aria-hidden="true">
         <span>{dowOf(bar.date)}</span>
         <b className="ch-num">{dayNum(bar.date)}</b>
       </span>
@@ -180,7 +182,7 @@ export function DayByDay({ week, coach, today, head, onDay, children }: { week: 
   const anyDone = bars.some((b) => b.done > 0);
   const anyPlan = bars.some((b) => b.hours - b.done > 1e-6);
   return (
-    <Tile className="ch-hrs-w ch-hrs-w--days" title={coach ? 'Day by day' : 'Your week'} meta={coach ? 'The most any player has' : head} code="CH-6880">
+    <Tile className="ch-hrs-w ch-hrs-w--days" icon={Clock} rank="rim" title={coach ? 'Day by day' : 'Your week'} meta={coach ? 'The most any player has' : head} code="CH-6880">
       <div className="ch-hrs-plot">
         {cap != null && <span className="ch-hrs-cap" style={vars({ v: cap / scale })} aria-hidden="true" />}
         <ol className="ch-hrs-days" aria-label={cap != null ? `Hours each day, against a limit of ${fmtHours(cap)}` : 'Hours each day'}>
@@ -217,33 +219,37 @@ export function DaysOff({ week, coach, today, limitKnown, onOpen }: { week: ChHo
   const first = off.team ? undefined : off.short[0];
   const short = off.team ? off.teamDays.length < need : off.short.length > 0;
   const wk = inWeek(week, today);
-  let figure: ReactNode;
-  let line: string;
+  let label: string;
+  let value: string;
+  let unit: string | undefined;
   let foot: string;
   if (coach) {
     const each = need > 0 && !off.team;
-    figure = each ? <><b>{off.have}</b> of {week.rows.length}</> : <b>{off.teamDays.length}</b>;
     // With no season dates the number needed isn't known: what they have is said, never that it is enough.
-    line = each ? `${pluralWord(week.rows.length, 'player has', 'players have')} ${limitKnown ? `their ${what}` : 'a day off'}` : `${pluralWord(off.teamDays.length, 'day')} with the whole team off`;
+    label = each ? `Players with ${limitKnown ? `their ${what}` : 'a day off'}` : 'Whole team off';
+    value = String(each ? off.have : off.teamDays.length);
+    unit = each ? `of ${week.rows.length}` : pluralWord(off.teamDays.length, 'day');
     foot = off.team && short ? `${need === 1 ? 'One is' : `${need} are`} needed` : off.teamDays.length > 3 ? `Whole team off ${plural(off.teamDays.length, 'day')}` : off.teamDays.length ? `Whole team off ${list(off.teamDays.map((d) => dowOf(d)))}` : 'No day with the whole team off';
   } else {
     const next = wk === 'this week' ? (off.teamDays.find((d) => d >= today) ?? null) : null;
-    figure = <b>{next ? (next === today ? 'Today' : shortDay(next)) : off.teamDays.length || 'None'}</b>;
-    line = next ? 'is your next day off' : off.teamDays.length ? `${pluralWord(off.teamDays.length, 'day')} off ${wk}` : `No day off ${wk}`;
+    label = next ? 'Your next day off' : `Days off ${wk}`;
+    value = next ? (next === today ? 'Today' : shortDay(next)) : off.teamDays.length ? String(off.teamDays.length) : 'None';
     foot = need > 0 && limitKnown ? `${plural(off.teamDays.length, 'day')} off ${wk}, ${need} needed` : plural(off.teamDays.length, 'day') + ` off ${wk}`;
   }
   return (
-    <Tile className={'ch-hrs-w ch-hrs-w--off' + (short ? ' is-short' : '')} title={coach ? 'Days off' : 'Your day off'} meta={coach ? 'Players off each day' : undefined}>
-      <p className="ch-hrs-fig ch-num">
-        <span>{figure}</span>
-        <span className="ch-hrs-fig__l">{line}</span>
-      </p>
+    <Tile className={'ch-hrs-w ch-hrs-w--off' + (short ? ' is-short' : '')} icon={CalendarOff} title={coach ? 'Days off' : 'Your day off'}>
+      <StatFigure label={label} value={value} unit={unit} size="lg" />
+      {coach && (
+        <p className="ch-hrs-offs__k" aria-hidden="true">
+          Players off each day
+        </p>
+      )}
       <ol className="ch-hrs-offs" aria-label={coach ? 'Players off each day' : 'Your days'}>
         {bars.map((b) => (
-          <li key={b.date} className={(b.allOff ? 'is-all' : b.off ? 'is-some' : '') + (b.date === today ? ' is-today' : '')}>
+          <li key={b.date} className={b.allOff ? 'is-all' : b.off ? 'is-some' : undefined}>
             <span className="ch-sr-only">{`${shortDay(b.date)}: ${b.allOff ? (coach ? 'everyone off' : 'off') : coach ? `${b.off} off` : 'not off'}`}</span>
             <i aria-hidden="true" className="ch-num">{b.allOff ? 'Off' : coach && b.off ? b.off : ''}</i>
-            <span aria-hidden="true">{dowOf(b.date).slice(0, 1)}</span>
+            <span aria-hidden="true" className={b.date === today ? 'ch-br-chosen' : undefined}>{dowOf(b.date).slice(0, 1)}</span>
           </li>
         ))}
       </ol>
@@ -268,7 +274,7 @@ export function WeekByWeek({ weeks, shown, today, coach, limitKnown, onWeek, onR
   const title = 'Week by week';
   if (!weeks)
     return (
-      <Tile className="ch-hrs-w ch-hrs-w--weeks" title={title}>
+      <Tile className="ch-hrs-w ch-hrs-w--weeks" icon={CalendarRange} title={title}>
         <InlineNotice title="The other weeks didn’t load" body="This week’s hours are all here." onRetry={onRetry} retrying={retrying} />
       </Tile>
     );
@@ -285,7 +291,7 @@ export function WeekByWeek({ weeks, shown, today, coach, limitKnown, onWeek, onR
       ? 'Next week has nothing planned'
       : `Next week has ${hoursCell(next.hours, next.unknown)} planned${room == null ? '' : room < 0 ? `, ${fmtHours(-room)} over` : `, ${fmtHours(room)} left`}`;
   return (
-    <Tile className="ch-hrs-w ch-hrs-w--weeks" title={title} meta={coach ? 'The most any player has' : 'Your hours'}>
+    <Tile className="ch-hrs-w ch-hrs-w--weeks" icon={CalendarRange} title={title} meta={coach ? 'The most any player has' : 'Your hours'}>
       <ol className="ch-hrs-weeks">
         {weeks.map((w) => {
           const over = w.limit != null && w.hours > w.limit;
@@ -318,7 +324,7 @@ export function WeekByWeek({ weeks, shown, today, coach, limitKnown, onWeek, onR
                   {/* Over the bar, so a week past its limit still shows where the limit was. */}
                   {w.limit != null && <i className="ch-hrs-wk__cap" />}
                 </span>
-                <span className="ch-hrs-wk__d ch-num" aria-hidden="true">
+                <span className={'ch-hrs-wk__d ch-num' + (w.from === shown ? ' ch-br-chosen' : '')} aria-hidden="true">
                   <span>{monthName(w.from).slice(0, 3)}</span>
                   <b>{dayNum(w.from)}</b>
                 </span>

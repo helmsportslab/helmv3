@@ -250,10 +250,6 @@
 .ch-hrs-tr--head .is-today {
   padding-inline: var(--ch-space-2);
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-hrs-brass);
-  box-sizing: border-box;
-  border: 1px solid var(--ch-hrs-brass-rim);
-  color: var(--ch-hrs-brass-ink);
 }
 .ch-hrs-tr--head .is-today .ch-hrs-dow {
   color: inherit;
@@ -529,35 +525,24 @@
 }
 
 /* ---- At a glance (1 Jan 2027) ----
-   Brass has a job here: the figure the page is about, today (and this week), and a competition. A limit is ink and a
-   warning keeps its own brown, so neither is ever taken for brass. It is a fill under dark ink or
-   a line with words beside it, never words on white. One block, so the shared values replace it in one place. */
+   Brass is the shared one (styles/brass.css): the widgets' seats, the figure on green, today and the week shown, the
+   limit lines, and a competition. A warning keeps its own brown and its sign. */
 .ch-hrs {
-  --ch-hrs-brass: var(--ch-band-accent);
-  --ch-hrs-brass-ink: var(--ch-on-brass-ink);
-  --ch-hrs-brass-line: var(--ch-hn-brass);
-  --ch-hrs-brass-rim: color-mix(in srgb, var(--ch-hrs-brass-line) 62%, transparent);
   --ch-hrs-plan: color-mix(in srgb, var(--ch-green-600) 24%, var(--ch-card-bg));
 }
 .ch-hrs-seat {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-md);
+  width: min(calc(30 * var(--ch-type-k)), 45px);
+  aspect-ratio: 1;
+  border-radius: var(--ch-radius-sm);
   background: var(--ch-bg-inset);
   color: var(--ch-text-secondary);
 }
 .ch-hrs-seat.is-green {
   background: var(--ch-green-100);
   color: var(--ch-green-700);
-}
-.ch-hrs-seat.is-brass {
-  background: var(--ch-hn-brass-bg);
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--ch-hn-brass) 45%, transparent);
-  color: var(--ch-hn-brass);
 }
 
 /* The lead figure, on the green head. */
@@ -573,7 +558,8 @@
   padding: var(--ch-space-4) var(--ch-space-5);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-on-green-wash-10);
-  border: 1px solid color-mix(in srgb, var(--ch-hrs-brass) 42%, transparent);
+  border: 0;
+  box-shadow: var(--ch-brass-ring-green);
   color: var(--ch-on-green-ink);
   text-align: left;
 }
@@ -589,7 +575,7 @@ button.ch-hrs-lead:focus-visible {
   align-items: center;
   gap: var(--ch-space-1);
   font: var(--ch-type-callout);
-  color: var(--ch-hrs-brass);
+  color: var(--ch-brass-bright);
 }
 .ch-hrs-lead__who {
   display: inline-flex;
@@ -612,39 +598,20 @@ button.ch-hrs-lead:focus-visible {
 .ch-hrs-lead__n b {
   font: var(--ch-type-hn-count-phone);
   letter-spacing: -0.03em;
-  color: var(--ch-hrs-brass);
+  color: var(--ch-brass-bright);
 }
-.ch-hrs-lead__bar {
-  position: relative;
-  display: block;
+.ch-hrs-lead .ch-hrs-lead__bar {
   width: 100%;
-  height: 8px;
-  margin-block: var(--ch-space-1);
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-on-green-wash-10);
-  box-sizing: border-box;
-  border: 1px solid var(--ch-on-green-ink-meta);
-}
-.ch-hrs-lead__bar > i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
 }
 .ch-hrs-lead__bar > .is-plan {
   width: calc(var(--ch-hrs-all) * 100%);
-  background: color-mix(in srgb, var(--ch-hrs-brass) 48%, transparent);
+  opacity: 0.5;
 }
 .ch-hrs-lead__bar > .is-done {
   width: calc(var(--ch-hrs-done) * 100%);
-  background: var(--ch-hrs-brass);
 }
 .ch-hrs-lead__bar > .is-cap {
-  top: calc(-1 * var(--ch-space-1));
-  bottom: calc(-1 * var(--ch-space-1));
   left: calc(var(--ch-hrs-cap) * 100%);
-  transform: translateX(-50%);
-  width: 2px;
-  background: var(--ch-on-green-ink);
 }
 .ch-hrs-lead__f {
   font: var(--ch-type-callout);
@@ -758,6 +725,7 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
 }
 .ch-hrs-day__d,
 .ch-hrs-wk__d {
+  box-sizing: border-box;
   display: grid;
   justify-items: center;
   min-width: 34px;
@@ -773,20 +741,12 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
-/* Today, and this week: one brass plate, the same on both charts. */
-.ch-hrs-day.is-today .ch-hrs-day__d,
-.ch-hrs-wk.is-now .ch-hrs-wk__d {
-  background: var(--ch-hrs-brass);
-  box-sizing: border-box;
-  border: 1px solid var(--ch-hrs-brass-rim);
-  color: var(--ch-hrs-brass-ink);
-}
-:is(.ch-hrs-day.is-today .ch-hrs-day__d, .ch-hrs-wk.is-now .ch-hrs-wk__d) b {
+:is(.ch-hrs-day__d, .ch-hrs-wk__d).ch-br-chosen b {
   color: inherit;
 }
 .ch-hrs-day__c {
   height: 14px;
-  color: var(--ch-hrs-brass-line);
+  color: var(--ch-brass-mark);
 }
 /* The limit runs across the columns; the key names it. */
 .ch-hrs-cap {
@@ -805,7 +765,7 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
   right: 0;
   bottom: calc(var(--ch-hrs-v) * 100% - 1px);
   left: 0;
-  border-top: 2px dashed var(--ch-text-secondary);
+  border-top: 2px dashed var(--ch-brass-mark);
   content: '';
 }
 .ch-hrs-cap::before {
@@ -842,29 +802,10 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
   border: 1px solid var(--ch-green-600);
 }
 .ch-hrs-key svg {
-  color: var(--ch-hrs-brass-line);
+  color: var(--ch-brass-mark);
 }
 
 /* Days off. */
-.ch-hrs-fig {
-  display: grid;
-  gap: var(--ch-space-0_5);
-  margin: 0;
-  font: var(--ch-type-body);
-  letter-spacing: var(--ch-track-17);
-  color: var(--ch-text-secondary);
-}
-.ch-hrs-fig b {
-  margin-right: var(--ch-space-1);
-  font: var(--ch-type-large-title);
-  letter-spacing: var(--ch-track-34);
-  color: var(--ch-text-primary);
-}
-.ch-hrs-fig__l {
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  text-wrap: balance;
-}
 /* Its circles stand on the same floor as the charts beside them. */
 .ch-hrs-w--off .ch-hrs-offs {
   margin-top: auto;
@@ -900,13 +841,18 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
   border: 1.5px solid var(--ch-green-600);
   color: var(--ch-green-700);
 }
-/* Today is the brass plate here too. */
-.ch-hrs-offs .is-today > span:last-child {
+.ch-hrs-offs .ch-br-chosen {
   min-width: 22px;
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-hrs-brass);
   text-align: center;
-  color: var(--ch-hrs-brass-ink);
+}
+.ch-hrs-offs__k {
+  margin: auto 0 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-offs__k + .ch-hrs-offs.ch-hrs-offs {
+  margin-top: 0;
 }
 .ch-hrs-w .ch-hrs-w__foot {
   margin: auto 0 0;
@@ -927,11 +873,11 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
 }
 .ch-hrs-w__lim::before {
   width: 14px;
-  border-top: 2px solid var(--ch-text-primary);
+  border-top: 2px solid var(--ch-brass-mark);
   content: '';
 }
 .ch-hrs-w__lim.is-day::before {
-  border-top: 2px dashed var(--ch-text-secondary);
+  border-top: 2px dashed var(--ch-brass-mark);
 }
 .ch-hrs-w__go.ch-btn {
   align-self: flex-start;
@@ -981,20 +927,14 @@ button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
   width: min(40px, 86%);
   height: 6px;
   border-block: 2px solid var(--ch-card-bg);
-  background: var(--ch-text-primary);
+  background: var(--ch-brass-mark);
 }
-/* The week on the page is outlined; today's week has the brass plate. */
-.ch-hrs-wk.is-shown {
-  background: var(--ch-selected-tint);
-  outline: 2px solid var(--ch-green-600);
-  outline-offset: -2px;
+/* The week on the page is the chosen one; today's week, when the page is on another, keeps a ring. */
+.ch-hrs-wk.is-now:not(.is-shown) .ch-hrs-wk__d {
+  box-shadow: var(--ch-brass-ring);
 }
-.ch-hrs-wk.is-shown .ch-hrs-wk__cap {
-  border-color: transparent;
-}
-button.ch-hrs-wk.is-shown:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 1px;
+.ch-hrs-wk.is-shown .ch-hrs-wk__track {
+  background: color-mix(in srgb, var(--ch-text-primary) 10%, transparent);
 }
 
 /* A chart's words grow with Text Size until seven columns are full: past that the table and the words under it carry it. */
@@ -1032,7 +972,7 @@ button.ch-hrs-wk.is-shown:focus-visible {
 }
 .ch-hrs-comp {
   margin-left: var(--ch-space-0_5);
-  color: var(--ch-hrs-brass-line);
+  color: var(--ch-brass-mark);
 }
 .is-today > .ch-hrs-comp {
   color: inherit;
@@ -1141,15 +1081,15 @@ button.ch-hrs-wk.is-shown:focus-visible {
   --ch-hrs-part: var(--ch-green-600);
 }
 .ch-hrs-made .is-qualifier {
-  --ch-hrs-part: var(--ch-hn-brass-bg);
+  --ch-hrs-part: var(--ch-brass-wash);
 }
 .ch-hrs-made .is-tournament {
-  --ch-hrs-part: var(--ch-hrs-brass);
+  --ch-hrs-part: var(--ch-brass);
 }
 .ch-hrs-made__bar > :is(.is-tournament, .is-qualifier),
 .ch-hrs-made__l :is(.is-tournament, .is-qualifier)::before {
   box-sizing: border-box;
-  border: 1px solid var(--ch-hrs-brass-line);
+  border: 1px solid var(--ch-brass-mark);
 }
 .ch-hrs-made__bar > i {
   min-width: 4px;
@@ -1214,8 +1154,8 @@ button.ch-hrs-wk.is-shown:focus-visible {
   transform: translateX(-50%);
   width: 6px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hrs-brass);
-  border: 1px solid var(--ch-hrs-brass-line);
+  background: var(--ch-brass);
+  border: 1px solid var(--ch-brass-mark);
   outline: 2px solid var(--ch-card-bg);
 }
 .ch-hrs-season__m {

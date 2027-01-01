@@ -446,16 +446,16 @@ describe('Practice hours · at a glance (1 Jan 2027)', () => {
     const events = PREVIEW_HOURS.days.map((date, i) => ({ ...base, id: `d${i}`, date, people: i === 0 ? [one] : i === 1 ? [two] : [one, two], invitedList: true }));
     page({ ...PREVIEW_HOURS, people: PREVIEW_HOURS.people.slice(0, 2), marks: {}, adjustments: {}, settings: { ...PREVIEW_HOURS.settings, division: 'd3' }, events });
     const off = tile('Days off').textContent;
-    expect(off).toMatch(/0\s*days with the whole team off/);
+    expect(off).toMatch(/Whole team off\s*0\s*days/);
     expect(off).toContain('One is needed');
-    expect(off).not.toContain('have their');
+    expect(off).not.toContain('with their');
   });
 
   it('with no season dates nothing says how much is left or that the days off are enough', () => {
     page();
     expect(tile('Week by week').textContent).toContain('Next week has 14 planned');
     expect(tile('Week by week').textContent).not.toContain('left');
-    expect(tile('Days off').textContent).toContain('players have a day off');
+    expect(tile('Days off').textContent).toMatch(/Players with a day off\s*\d/);
   });
 
   it('with no season dates a player is not told hours left: the limit may be the lower one', () => {

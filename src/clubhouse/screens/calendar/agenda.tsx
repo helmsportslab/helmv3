@@ -59,9 +59,9 @@ function WeekHead({ week, listed, all, today, title, owed, fromToday, most }: { 
       </div>
       <span className="ch-ag__load" aria-hidden="true">
         {load.map((l) => (
-          <span key={l.date} className={(l.date === today ? 'is-today' : '') + (l.comp ? ' is-comp' : '') + (l.date < today ? ' is-past' : '')}>
+          <span key={l.date} className={(l.comp ? 'is-comp' : '') + (l.date < today ? ' is-past' : '')}>
             <i className={l.any ? undefined : 'is-none'} style={vars({ v: l.any ? Math.max(0.14, l.hours / most) : 0 })} />
-            <small>{dowOf(l.date).slice(0, 1)}</small>
+            <small className={l.date === today ? 'ch-br-chosen' : undefined}>{dowOf(l.date).slice(0, 1)}</small>
           </span>
         ))}
       </span>
@@ -188,7 +188,7 @@ export function AgendaView({
         </div>
       )}
       {/* Only earlier days, folded (F22): the control alone left the page blank under it (iPhone pass, 12 Dec 2026). */}
-      {list.length === 0 && <EmptyState compact shape="week" title="No events coming up" body="New events show here as they’re scheduled." />}
+      {list.length === 0 && <div className="ch-br-empty"><EmptyState compact shape="week" title="No events coming up" body="New events show here as they’re scheduled." /></div>}
       <ListPresence cut={last.cut}>
         {list.flatMap((d, at) => {
           const week = weekStart(d);
@@ -305,7 +305,7 @@ export function AgendaView({
             <PresenceRow as="section" key={d} className={'ch-ag__day' + (d === now.date ? ' is-today' : '')} aria-label={label(d)} data-ag-latest={d === past.at(-1) ? '' : undefined}>
               <div className={'ch-ag__when' + (d === now.date ? ' is-today' : '')}>
                 {/* The day's leaf: its number leads, and today's is brass. */}
-                <span className="ch-ag__leaf ch-num">
+                <span className={'ch-ag__leaf ch-num' + (d === now.date ? ' ch-br-chosen' : '')}>
                   <small>{monthName(d).slice(0, 3)}</small>
                   <strong>{dayNum(d)}</strong>
                 </span>

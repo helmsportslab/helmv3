@@ -1,4 +1,5 @@
 import { Ban } from 'lucide-react';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import type { ChCalType } from './model';
 import { TYPE_ICON } from './type-icon';
@@ -11,9 +12,9 @@ type SeatBase = 'ch-ag__seat' | 'ch-hrs-seat';
  * written beside it, so the picture is never the only word.
  */
 export function EventSeat({ base, type, cancelled = false }: { base: SeatBase; type: ChCalType; cancelled?: boolean }) {
-  const tone = cancelled ? 'plain' : type === 'tournament' || type === 'qualifier' ? 'brass' : type === 'practice' ? 'green' : 'plain';
+  if (!cancelled && (type === 'tournament' || type === 'qualifier')) return <BrassSeat icon={TYPE_ICON[type]} />;
   return (
-    <span className={`${base} is-${tone}`} aria-hidden="true">
+    <span className={`${base} is-${!cancelled && type === 'practice' ? 'green' : 'plain'}`} aria-hidden="true">
       <Icon icon={cancelled ? Ban : TYPE_ICON[type]} size={16} />
     </span>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { CalendarOff, CalendarRange, Clock } from 'lucide-react';
 import { useClubhouseRole } from '../../../shell/context';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { PageLoading } from '../../../ui/PageLoading';
@@ -77,14 +78,14 @@ function ColumnsSkeleton({ weeks }: { weeks?: boolean }) {
 function BoardSkeleton({ player }: { player: boolean }) {
   return (
     <div className="ch-hrs-board" aria-hidden="true">
-      <Tile className="ch-hrs-w ch-hrs-w--days" title={player ? 'Your week' : 'Day by day'}>
+      <Tile className="ch-hrs-w ch-hrs-w--days" icon={Clock} rank="rim" title={player ? 'Your week' : 'Day by day'}>
         <ColumnsSkeleton />
         <SkelLine line={18} bar={10} width={150} />
       </Tile>
-      <Tile className="ch-hrs-w ch-hrs-w--off" title={player ? 'Your day off' : 'Days off'}>
-        <div className="ch-hrs-fig">
-          <SkelLine line={41} bar={26} width={96} />
-          <SkelLine line={20} bar={12} width={150} />
+      <Tile className="ch-hrs-w ch-hrs-w--off" icon={CalendarOff} title={player ? 'Your day off' : 'Days off'}>
+        <div className="ch-br-fig">
+          <SkelLine line={18} bar={11} width={130} />
+          <SkelLine line={44} bar={28} width={96} />
         </div>
         <div className="ch-hrs-offs">
           {DAYS.map((d) => (
@@ -93,7 +94,7 @@ function BoardSkeleton({ player }: { player: boolean }) {
         </div>
         <SkelLine line={20} bar={11} width={130} />
       </Tile>
-      <Tile className="ch-hrs-w ch-hrs-w--weeks" title="Week by week">
+      <Tile className="ch-hrs-w ch-hrs-w--weeks" icon={CalendarRange} title="Week by week">
         <ColumnsSkeleton weeks />
         <SkelLine line={18} bar={10} width={170} />
       </Tile>
@@ -158,11 +159,11 @@ export function HoursSkeleton() {
             <SkelLine line={24} bar={15} width={190} />
             <SkelLine line={18} bar={11} width={320} />
           </div>
-          <div className="ch-hrs-lead" aria-hidden="true">
+          <div className="ch-hrs-lead ch-br-green" aria-hidden="true">
             <SkelLine line={20} bar={11} width={120} />
             {!player && <SkelLine line={28} bar={15} width={160} />}
             <SkelLine line={48} bar={34} width={110} />
-            <span className="ch-hrs-lead__bar" />
+            <span className="ch-br-meter ch-hrs-lead__bar" />
             <SkelLine line={20} bar={11} width={180} />
           </div>
           <div className="ch-hrs-tools">
@@ -202,7 +203,7 @@ export function HoursSkeleton() {
               <div className="ch-hrs-ev__l">
                 {Array.from({ length: lines }, (_, j) => (
                   <div key={j} className="ch-hrs-ln">
-                    <Skeleton width={32} height={32} radius={9} />
+                    <Skeleton width={30} height={30} radius={8} />
                     <span className="ch-hrs-ln__main">
                       <SkelLine line={21} bar={13} width={[180, 150, 200][i + j]!} />
                       <SkelLine line={18} bar={10} width={120} />
