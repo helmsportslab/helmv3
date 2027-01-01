@@ -1,10 +1,11 @@
-import type { ChCoachQueue, ChHomeDay, ChLatestRound, ChNewestDay } from '../../data/home';
+import type { ChCoachQueue, ChHomeDay, ChHomeDayEvent, ChLatestRound, ChNewestDay } from '../../data/home';
 import type { ChPlayerAsks } from '../../data/player-home';
 import type { ChPlayerHome } from '../../data/player-home';
 import { weekdayMonthDay } from '../../lib/dates';
 import { formatSigned, toParWords } from '../../lib/format';
 import { changeSe, deltaWords, halvesTone, type DeltaTone } from '../../lib/stats-signal';
-import { queueParts } from './CoachQueue';
+import { rebuiltHref } from '../../shell/nav';
+import { queueParts, type ChQueuePart } from './CoachQueue';
 import { askNote, asksParts, firstAsk } from './asks-parts';
 import { PLAN_REASSURE } from './todays-plan-model';
 
@@ -20,6 +21,8 @@ export const TILE_FAILED = {
   scoring: { what: 'Scoring', reassure: 'Your rounds are safe.', part: 'scoring' },
   rounds: { what: 'Recent rounds', reassure: 'Posted rounds are safe.', part: 'recent rounds' },
   week: { what: 'This week’s schedule', reassure: 'Your events are safe.', part: 'this week’s schedule' },
+  game: { what: 'The team’s game', reassure: 'Posted rounds are safe.', part: 'the team’s game' },
+  players: { what: 'Players', reassure: 'Posted rounds are safe.', part: 'players' },
   waiting: { what: 'Waiting on you', reassure: 'Nothing was lost.', part: 'what’s waiting on you' },
 } as const;
 
@@ -41,7 +44,7 @@ export interface WeekDot {
 
 const FULL_DAY: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 
-/** The seven day letters of the week tile, from the loader's days: letters only, no dates under them (helm-redesigns' call). */
+/** The seven days of the week tile, from the loader's days: the letter, and how much is on. */
 export function weekDots(days: readonly ChHomeDay[]): WeekDot[] {
   return days.map((d) => ({
     date: d.date,
@@ -60,7 +63,80 @@ export const weekIsEmpty = (days: readonly ChHomeDay[]): boolean => days.every((
 /** The tile's one line: the next notable event ("Fri Qualifier"), or null. */
 export const weekLine = (note: { weekday: string; title: string } | null | undefined): string | null => (note ? `${note.weekday.slice(0, 3)} ${note.title}` : null);
 
+/** "Oct 12 to 18", "Sep 28 to Oct 4": the week's own dates, for the title row. */
+export function weekRange(from: string, to: string): string {
+  const md = (d: string) => weekdayMonthDay(d).split(', ')[1]!;
+  const [a, b] = [md(from), md(to)];
+  return `${a} to ${a.split(' ')[0] === b.split(' ')[0] ? b.split(' ')[1] : b}`;
+}
+
+export interface WeekUpcoming {
+  id: string;
+  /** YYYY-MM-DD: the day it is on (the first of this week's days still ahead, for a longer one). */
+  date: string;
+  /** "Today", "Tomorrow" or "Fri". */
+  day: string;
+  today: boolean;
+  /** "3:30 PM", or "All day". */
+  time: string;
+  title: string;
+  type: ChHomeDayEvent['type'];
+}
+
+/** An event a day holds that is already over: its end has passed, or the day has. */
+export const eventOver = (e: Pick<ChHomeDayEvent, 'endIso'>, day: Pick<ChHomeDay, 'date'>, today: string | null, now: Date | null): boolean =>
+  (!!today && day.date < today) || (day.date === today && !!e.endIso && !!now && Date.parse(e.endIso) <= now.getTime());
+
+/**
+ * What is still ahead this week, once each and in order, without the event Up next already carries (`skip`): the phone's list under
+ * the seven days. Days with no named events (an older read) give nothing; the strip still says how many they hold.
+ */
+export function weekAhead(days: readonly ChHomeDay[], now: Date | null, skip: string | null = null): WeekUpcoming[] {
+  const at = days.findIndex((d) => d.isToday);
+  const today = at < 0 ? null : days[at]!.date;
+  const seen = new Set<string>(skip ? [skip] : []);
+  return days.flatMap((d, i) =>
+    at >= 0 && i < at
+      ? []
+      : (d.events ?? []).flatMap((e) => {
+          if (seen.has(e.id) || eventOver(e, d, today, now)) return [];
+          seen.add(e.id);
+          return [{ id: e.id, date: d.date, day: i === at ? 'Today' : at >= 0 && i === at + 1 ? 'Tomorrow' : d.weekday.slice(0, 3), today: i === at, time: e.startLabel ?? 'All day', title: e.title, type: e.type }];
+        }),
+  );
+}
+
 /* ── Waiting on you / From your coach ── */
+
+/** One kind of thing that waits on a coach, as the card lists it: clear kinds and unread ones are said too. */
+export interface QueueRow {
+  key: 'joins' | 'replies' | 'tasks' | 'posts' | 'close';
+  label: string;
+  /** Null when it didn't load: never a zero. */
+  count: number | null;
+  /** "3 events", "Fall Qualifier": where the count is. */
+  sub?: string;
+  href: string | null;
+}
+
+/** The coach's five kinds in one fixed order, so a kind is always found in the same place. */
+export function coachQueueRows(queue: ChCoachQueue | null | undefined): QueueRow[] {
+  if (!queue) return [];
+  const { parts } = queueParts(queue);
+  const of = (key: string) => parts.find((p) => p.key === key);
+  const closing = queue.endedQualifiers;
+  const row = (key: QueueRow['key'], label: string, count: number | null, part = of(key)): QueueRow => ({ key, label, count, ...(part?.sub ? { sub: part.sub } : {}), href: part?.href ?? null });
+  return [
+    row('replies', 'Not accepted', queue.replies ? queue.replies.missing : null),
+    row('joins', 'Join requests', queue.joinRequests),
+    row('tasks', 'Tasks overdue', queue.overdueTasks),
+    row('posts', 'Posts not acknowledged', queue.unackedPosts),
+    // Absent is an older fixture, not a failure.
+    ...(closing === undefined
+      ? []
+      : [{ ...row('close', 'Qualifiers to close', closing === null ? null : closing.length, parts.find((p) => p.key.startsWith('close-'))), ...(closing?.length ? { sub: closing.map((q) => q.name).join(', '), ...(closing.length > 1 ? { href: rebuiltHref('/golf/dashboard/qualifiers', 'coach') } : {}) } : {}) }]),
+  ];
+}
 
 export interface QueueKind {
   key: string;
@@ -70,6 +146,8 @@ export interface QueueKind {
   href: string | null;
   title?: string;
   sub?: string;
+  /** The events behind "not accepted", for the sheet. */
+  events?: ChQueuePart['events'];
 }
 
 export interface QueueTileModel {
@@ -113,7 +191,7 @@ export function coachQueueTile(queue: ChCoachQueue | null | undefined): QueueTil
   if (!queue) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: false };
   const { parts, failed } = queueParts(queue);
   const allNull = queue.joinRequests == null && queue.replies == null && queue.overdueTasks == null && queue.unackedPosts == null && queue.endedQualifiers == null;
-  const kinds = sortKinds(parts.map((p) => ({ key: p.key, count: p.count, text: p.text, href: p.href, title: p.title, sub: p.sub })));
+  const kinds = sortKinds(parts.map((p) => ({ key: p.key, count: p.count, text: p.text, href: p.href, title: p.title, sub: p.sub, events: p.events })));
   return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: failed && !allNull, failed: allNull };
 }
 

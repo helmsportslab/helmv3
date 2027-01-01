@@ -15,7 +15,7 @@ import { ToastProvider } from '../../../ui/Toast';
 import { queueParts } from '../CoachQueue';
 import { QueueTile } from '../QueueTile';
 import { RoundsTile } from '../RoundsTile';
-import { coachQueueTile } from '../board-model';
+import { coachQueueRows, coachQueueTile } from '../board-model';
 import { fullDay, roundSaid, toParWords } from '../latest-round-model';
 import '../../../__tests__/dialog-polyfill';
 
@@ -73,7 +73,7 @@ describe('Recent rounds says whose rounds they are and that more exist (HOME-8)'
 
   it('a practice round says it is one, on the newest round and on a row', () => {
     const { container } = mount(null, [{ ...ROUNDS[0]!, kind: 'practice' }, { ...ROUNDS[1]!, day: 'Mon, Nov 30', kind: 'practice' }]);
-    expect(container.querySelector('.ch-h-rd.is-newest .ch-h-rd__b > span')!.textContent).toContain('Practice');
+    expect(container.querySelector('.ch-h-rd.is-newest .ch-h-rd__b')!.textContent).toContain('Practice');
     expect(container.querySelector('.ch-h-rd__row.is-compact .ch-h-rd__b > span')!.textContent).toBe('Mon, Nov 30 · Practice');
   });
 
@@ -125,13 +125,13 @@ describe('Waiting on you says how many events are not accepted, in words (HOME-1
   const open = (q: ReturnType<typeof queue>) => {
     render(
       <ToastProvider>
-        <QueueTile who="coach" model={coachQueueTile(q)} fail={false} />
+        <QueueTile who="coach" model={coachQueueTile(q)} rows={coachQueueRows(q)} fail={false} />
       </ToastProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: /^Waiting on you: \d+\. Open the list/ }));
   };
 
-  it('several events: the tile’s line is the largest kind, and its sheet row says how many events', () => {
+  it('several events: the card and its sheet row say how many, and the sheet lists each with how many haven’t accepted it', () => {
     const q = queue([
       { id: 'e1', date: '2026-12-04', missing: 3, title: 'Qualifier' },
       { id: 'e2', date: '2026-12-05', missing: 1, title: 'Practice' },
@@ -139,10 +139,15 @@ describe('Waiting on you says how many events are not accepted, in words (HOME-1
     ]);
     expect(queueParts(q).parts[0]!.sub).toBe('3 events');
     open(q);
-    expect(document.querySelector('.ch-h-qline')!.textContent).toBe('5 not accepted');
+    expect(document.querySelector('.ch-h-q__row')!.textContent).toBe('Not accepted3 events5');
     const row = document.querySelector('a.ch-h-qsheet__row') as HTMLElement;
     expect(row.querySelector('.ch-h-qsheet__n')!.textContent).toBe('5');
     expect(row.querySelector('.ch-h-qsheet__t')!.textContent).toBe('not accepted · 3 events');
+    expect([...document.querySelectorAll('.ch-h-qsheet__ev')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['QualifierFri, Dec 43 not accepted', '/golf/dashboard/calendar?date=2026-12-04&event=e1'],
+      ['PracticeSat, Dec 51 not accepted', '/golf/dashboard/calendar?date=2026-12-05&event=e2'],
+      ['EventSun, Dec 61 not accepted', '/golf/dashboard/calendar?date=2026-12-06&event=e3'],
+    ]);
     expect(row.getAttribute('title')).toBe('across 3 events');
     expect(row.getAttribute('href')).toMatch(/calendar/);
   });

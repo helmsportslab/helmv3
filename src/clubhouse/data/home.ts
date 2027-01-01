@@ -65,6 +65,19 @@ export interface ChHomeDay {
    * a mark on the day, not one of its events (`eventCount`). Absent on an older fixture.
    */
   trip?: string | null;
+  /** The day's events themselves, in time order, so the week can name them. The same rows `eventCount` counts. Absent on an older fixture. */
+  events?: ChHomeDayEvent[];
+}
+
+/** One event on one day of Home's week. */
+export interface ChHomeDayEvent {
+  id: string;
+  title: string;
+  type: ChHomeEvent['type'];
+  /** "3:30 PM" on the day it starts, in the team's zone; null for an all-day event and for the later days of a longer one. */
+  startLabel: string | null;
+  /** When it ends, so a day's finished events can step back. Null with no end and for an all-day event. */
+  endIso: string | null;
 }
 
 export interface ChAgendaRow {
@@ -897,6 +910,7 @@ export async function loadHomeWeek(
   const events: WeekRow[] = [...eventRows, ...weekTrips.filter((x) => !x.linked).map((x) => x.row)].sort(byStart);
   const runsOn = (e: WeekRow, date: string) => e.localDate <= date && e.lastDate >= date;
   const notOver = (e: WeekRow) => e.all_day ? e.lastDate >= today : new Date(e.end_time ?? e.start_time) > now;
+  const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
   const days: ChHomeDay[] = WEEKDAYS.map((weekday, i) => {
     const date = addDays(weekStart, i);
     // A trip marks its days (Team Hub's week, linked to an event or not); it is not one of the day's events.
@@ -914,10 +928,16 @@ export async function loadHomeWeek(
           ? 'qualifier'
           : null,
       trip: weekTrips.find(({ row }) => runsOn(row, date))?.row.title ?? null,
+      events: dayEvents.map((e) => ({
+        id: e.id,
+        title: e.title,
+        type: HOME_TYPES.has(e.event_type) ? (e.event_type as ChHomeEvent['type']) : 'other',
+        startLabel: e.all_day || e.localDate !== date ? null : timeFmt.format(new Date(e.start_time)),
+        endIso: e.all_day ? null : (e.end_time ?? null),
+      })),
     };
   });
 
-  const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
   const clock = (iso: string) => timeFmt.format(new Date(iso)).replace(/\s?[AP]M$/, '');
   const hmFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
   const clockHm = (iso: string) => hmFmt.format(new Date(iso));

@@ -13,6 +13,7 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { BoardPage, useBoardNow } from './HomeBoard';
 import { asksParts } from './asks-parts';
 import { SinceYouLooked } from './DayCard';
+import { PlayerGameTile } from './GameTile';
 import { OwnLiveCard } from './OwnLiveCard';
 import { QueueTile } from './QueueTile';
 import { RoundsTile } from './RoundsTile';
@@ -29,8 +30,8 @@ import { messageCoachHref, postRoundHref } from './player-links';
 import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use-day-rollover';
 
 /**
- * Player Home on the Tile board (RD-002): the coach's six tiles read for the player. Up next, Today's plan, Scoring, Your rounds,
- * This week and From your coach. A player's empty cards say who fills them and carry no button; the head keeps Message coach and
+ * Player Home on the Tile board: the coach's board read for the player, their own figures only. Up next, Today's plan, This week,
+ * From your coach, Scoring, Your game (the four parts against the Tour) and Your rounds. A player's empty cards say who fills them and carry no button; the head keeps Message coach and
  * New round (call C-14). A player with nothing yet is greeted "Welcome to the team" over every empty card (call C-11).
  */
 export function PlayerHome(props: {
@@ -131,17 +132,20 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
               <TodaysPlan who="player" practice={practice} serverNow={serverNow} quiet={count > 1} />
             </SectionBoundary>
           )}
-          <SectionBoundary surface="home.form" label="Scoring" code="CH-2212">
-            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
-          </SectionBoundary>
-          <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
-            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
-          </SectionBoundary>
           <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-            <WeekTile days={data.week.days} note={data.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} who="player" />
+            <WeekTile days={data.week.days} note={data.weekNote} fail={fail(data.week.error)} desk={!phone} now={now} skip={upE?.id ?? null} who="player" />
           </SectionBoundary>
           <SectionBoundary surface="home.queue" label="From your coach">
             <QueueTile who="player" model={asks} fail={fail(asks.failed)} asks={data.asks} today={data.clock?.day ?? null} />
+          </SectionBoundary>
+          <SectionBoundary surface="home.form" label="Scoring" code="CH-2212">
+            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
+          </SectionBoundary>
+          <SectionBoundary surface="home.game" label="Your game">
+            <PlayerGameTile legs={data.legs} fail={fail(!data.legs && data.scoring.error)} />
+          </SectionBoundary>
+          <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
+            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
           </SectionBoundary>
         </>
       }

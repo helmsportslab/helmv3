@@ -140,8 +140,8 @@ describe('Each control on Home carries its own ledger id', () => {
   const goId = (tile: string) => document.querySelector<HTMLElement>(`[data-tile="${tile}"] .ch-h-tile__go`)?.dataset.ctl;
 
   it.each([
-    ['coach', { scoring: 'CTL-P002-100', rounds: 'CTL-P002-099', week: 'CTL-P002-105', queue: 'CTL-P002-107' }],
-    ['player', { scoring: 'CTL-P002-101', rounds: 'CTL-P002-099', week: 'CTL-P002-105', queue: 'CTL-P002-107' }],
+    ['coach', { scoring: 'CTL-P002-100', rounds: 'CTL-P002-099', week: 'CTL-P002-105', queue: 'CTL-P002-107', game: 'CTL-P002-108', players: 'CTL-P002-110' }],
+    ['player', { scoring: 'CTL-P002-101', rounds: 'CTL-P002-099', week: 'CTL-P002-105', queue: 'CTL-P002-107', game: 'CTL-P002-115' }],
   ] as const)('the %s board', (who, tiles) => {
     for (const phone of [false, true]) {
       device({ phone });

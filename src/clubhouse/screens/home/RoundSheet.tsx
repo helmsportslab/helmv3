@@ -70,6 +70,40 @@ function CrhScorecard({ holes }: { holes: NonNullable<ChLatestRound['holes']> })
   );
 }
 
+/** The round hole by hole as one bar: how many birdies, pars, bogeys and worse, each named with its count. */
+export function roundMix(holes: NonNullable<ChLatestRound['holes']>): Array<{ key: 'birdie' | 'par' | 'bogey' | 'double'; n: number; text: string }> {
+  const count = { birdie: 0, par: 0, bogey: 0, double: 0 };
+  for (const h of holes) {
+    if (h.score == null || h.par == null) continue;
+    const d = h.score - h.par;
+    count[d < 0 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'double'] += 1;
+  }
+  const words = { birdie: ['birdie or better', 'birdies or better'], par: ['par', 'pars'], bogey: ['bogey', 'bogeys'], double: ['double or worse', 'doubles or worse'] } as const;
+  return (['birdie', 'par', 'bogey', 'double'] as const).filter((k) => count[k] > 0).map((k) => ({ key: k, n: count[k], text: `${count[k]} ${words[k][count[k] === 1 ? 0 : 1]}` }));
+}
+
+function RoundMix({ holes }: { holes: NonNullable<ChLatestRound['holes']> }) {
+  const mix = roundMix(holes);
+  if (!mix.length) return null;
+  return (
+    <div className="ch-hm-mix">
+      <span className="ch-hm-mix__bar" aria-hidden="true">
+        {mix.map((m) => (
+          <i key={m.key} className={`is-${m.key}`} style={{ flexGrow: m.n }} />
+        ))}
+      </span>
+      <ul>
+        {mix.map((m) => (
+          <li key={m.key} className="ch-num">
+            <i className={`is-${m.key}`} aria-hidden="true" />
+            {m.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function RoundSheet({ round, holesError, onClose }: { round: ChLatestRound | null; holesError: boolean; onClose: () => void }) {
   const message = round ? rebuiltHref(`/golf/dashboard/messages?player=${round.playerId}`) : null;
   const recap = round ? roundHref(round.id, 'coach') : null;
@@ -134,7 +168,10 @@ export function RoundSheet({ round, holesError, onClose }: { round: ChLatestRoun
               Hole-by-hole scores didn’t load for this round. The total is right.
             </p>
           ) : round.holes ? (
-            <CrhScorecard holes={round.holes} />
+            <>
+              <RoundMix holes={round.holes} />
+              <CrhScorecard holes={round.holes} />
+            </>
           ) : (
             <p className="ch-hm-muted" data-ch-code="CH-2303">
               {noCardNote(round, recap ? 'Open the round recap' : null)}

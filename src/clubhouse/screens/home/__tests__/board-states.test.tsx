@@ -219,20 +219,22 @@ function slot() {
 }
 
 describe('Waiting on you category summary', () => {
-  it('keeps the full list action and accounts for remaining items, not remaining categories', () => {
+  it('keeps the full list action and names every kind with its count, each opening the screen that holds it', () => {
     draw({ ...PREVIEW_HOME, queue: { joinRequests: 6, replies: { missing: 4, events: [] }, overdueTasks: 3, unackedPosts: 2 } });
     const queue = within(tile('queue'));
     expect(queue.getByRole('button', { name: 'Waiting on you: 15. Open the list' })).toBeTruthy();
     expect(queue.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '6 join requests', '4 not accepted', '3 tasks overdue', '+ 2 more',
+      'Not accepted4', 'Join requests6', 'Tasks overdue3', 'Posts not acknowledged2',
     ]);
-    expect(queue.queryAllByRole('link')).toHaveLength(0);
+    expect(queue.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/golf/dashboard/calendar', '/golf/dashboard/roster?tab=requests', '/golf/dashboard/team-hub?tab=tasks', '/golf/dashboard/team-hub?tab=ann',
+    ]);
   });
 
-  it('shows only known categories and keeps the partial warning', () => {
+  it('a clear kind says so, one that didn’t load is never a zero, and the partial warning stays', () => {
     draw({ ...PREVIEW_HOME, queue: { ...ZERO_QUEUE, joinRequests: 2, overdueTasks: 1, unackedPosts: null } });
     const queue = within(tile('queue'));
-    expect(queue.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['2 join requests', '1 task overdue']);
+    expect(queue.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Not acceptedClear', 'Join requests2', 'Tasks overdue1', 'Posts not acknowledgedDidn’t load']);
     expect(queue.getByText('Some items didn’t load')).toBeTruthy();
   });
 });

@@ -31,12 +31,21 @@ describe('ink that holds at night', () => {
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const home = readFileSync(join(dir, 'home.css'), 'utf8');
-    for (const sel of [".ch-h-plan__seg[data-state='next']", '.ch-h-wk > li.is-today > span:first-child']) {
+    for (const sel of [".ch-h-plan__seg[data-state='next']"]) {
       const at = home.indexOf(`html[data-fw-theme='dark'] ${sel}`);
       expect(at, `${sel} has a night rule`).toBeGreaterThan(-1);
       const fill = /background: var\((--ch-[\w-]+)\);/.exec(home.slice(at, home.indexOf('}', at)))?.[1] ?? '';
       const [ink, under] = [lum(hex('--ch-text-on-accent')), lum(hex(fill))];
       expect((ink + 0.05) / (under + 0.05), sel).toBeGreaterThanOrEqual(4.5);
+    }
+    // Today is a brass chip (Nick, 1 Jan 2027): one dark ink on one brass, by day and at night, read from the tokens themselves.
+    const chip = home.slice(home.indexOf('.ch-h-wk > li.is-today .ch-h-wk__date {'));
+    expect(chip.slice(0, chip.indexOf('}'))).toMatch(/background: var\(--ch-h-brass-fill\);\s*color: var\(--ch-h-brass-on\);/);
+    expect(home).toMatch(/--ch-h-brass-fill: var\(--ch-band-accent\);\s*--ch-h-brass-on: var\(--ch-on-brass-ink\);/);
+    for (const block of [src, night]) {
+      const of = (name: string) => new RegExp(`${name}: (#[0-9a-f]{6});`).exec(block)?.[1] ?? new RegExp(`${name}: (#[0-9a-f]{6});`).exec(src)![1]!;
+      const [ink, brass] = [lum(of('--ch-on-brass-ink')), lum(of('--ch-band-accent'))];
+      expect((Math.max(ink, brass) + 0.05) / (Math.min(ink, brass) + 0.05)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

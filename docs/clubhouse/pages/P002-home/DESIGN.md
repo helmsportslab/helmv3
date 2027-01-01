@@ -21,6 +21,13 @@ implementation owners; source token durations do not certify smoothness,
 visual fidelity or device behavior.
 <!-- clubhouse:release-audit:end -->
 
+## The board — 2027-01-01 (Nick: more brass, widgets and detail)
+
+Coach: what is next for my team, and who or what needs me before then? Player: what is next for me, and is my game getting
+better? Desktop is 12 columns: Up next 5 and Today's plan 7; This week 12; Waiting 4 and scoring 8; then the team's game 7
+and Players 5 with Recent rounds 12 (coach), or Your game 5 and Your rounds 7 (player). iPhone is the same order in one
+column. Brass marks one thing a card. This replaces the order and card list in the sections below.
+
 ## Package
 
 ```text

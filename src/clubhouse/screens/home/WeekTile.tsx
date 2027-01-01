@@ -1,35 +1,43 @@
 'use client';
 
+import { Bus } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { ChAgendaRow, ChHomeDay } from '../../data/home';
-import { useChClock } from '../../lib/use-clock';
+import type { ChHomeDay } from '../../data/home';
+import { useChClockText } from '../../lib/use-clock';
 import { rebuiltHref } from '../../shell/nav';
 import { HomeTile } from './HomeTile';
 import { EMPTY_COPY } from '../../ui/empty-copy';
+import { Icon } from '../../ui/Icon';
 import { weekdayMonthDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
-import { TILE_FAILED, weekDots, weekIsEmpty, weekLine, type WeekDot } from './board-model';
+import { chTrail } from '../../lib/track';
+import { TYPE_ICON } from '../calendar/type-icon';
+import { TILE_FAILED, eventOver, weekAhead, weekDots, weekIsEmpty, weekLine, weekRange, type WeekDot, type WeekUpcoming } from './board-model';
 import type { Fail } from './board-fail';
-import { agendaDetail, agendaTime } from './agenda-clock';
 import { CALENDAR } from './event-links';
 
-/** The desk card lists at most this many events. */
-const AGENDA_ROWS = 3;
+/** How many of a day's events the desk's column names before "1 more". */
+const DAY_EVENTS = 3;
+/** How many of the week's events the phone lists under its seven days. */
+const AHEAD_ROWS = 3;
 
-/** "Wednesday, Dec 23, today: 2 events": a day in words, for its link into the calendar. */
-const dayWords = (d: WeekDot) =>
-  `${d.name}, ${weekdayMonthDay(d.date).split(', ')[1]}${d.today ? ', today' : ''}: ${d.events === 0 ? 'no events' : plural(d.events, 'event')}${d.ring ? ', a competition or trip' : ''}`;
+/** "Wednesday, Dec 23, today: 2 events, Team practice and Short game": a day in words, for its link into the calendar. */
+const dayWords = (d: WeekDot, day: ChHomeDay) => {
+  const names = (day.events ?? []).slice(0, DAY_EVENTS).map((e) => e.title);
+  return `${d.name}, ${weekdayMonthDay(d.date).split(', ')[1]}${d.today ? ', today' : ''}: ${d.events === 0 ? 'no events' : plural(d.events, 'event')}${names.length ? `, ${names.join(', ')}` : ''}${day.trip ? `, on the road for ${day.trip}` : ''}${d.ring && !day.trip ? ', a competition' : ''}`;
+};
 
-const OUTLINE_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const OUTLINE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** The empty card's outline: the day letters, today ringed with an outlined pill, one hollow dot under each day. */
-function OutlineWeek({ todayAt }: { todayAt: number }) {
+/** The empty card's outline: the week's seven days with their dates, and nothing on them. */
+function OutlineWeek({ days }: { days: readonly ChHomeDay[] }) {
   return (
     <ol className="ch-h-wk is-outline" aria-hidden="true">
       {OUTLINE_DAYS.map((l, i) => (
-        <li key={i} className={i === todayAt ? 'is-today' : undefined}>
-          <span>{l}</span>
+        <li key={l} className={days[i]?.isToday ? 'is-today' : undefined}>
+          <em className="ch-h-wk__wd">{l.slice(0, 1)}</em>
+          <b className="ch-h-wk__date ch-num">{days[i]?.dayOfMonth ?? ''}</b>
           <i className="ch-h-wk__dot is-hollow" />
         </li>
       ))}
@@ -37,93 +45,151 @@ function OutlineWeek({ todayAt }: { todayAt: number }) {
   );
 }
 
-/** Today's events, then the competitions later this week, as a short list for the desk's wider card: the time or day, the title and where. */
-function Agenda({ rows }: { rows: ChAgendaRow[] }) {
-  const clock = useChClock();
-  if (!rows.length) return null;
+/** A day on the desk: what is on, in time order, each with its time; a trip across it; and nothing said as nothing. */
+function DayEvents({ day, today, now }: { day: ChHomeDay; today: string | null; now: Date | null }) {
+  const t = useChClockText();
+  const events = day.events ?? [];
+  const more = day.eventCount - Math.min(events.length, DAY_EVENTS);
   return (
-    <ul className="ch-h-agenda">
-      {rows.map((r) => (
-        <li key={r.id}>
-          <span className="ch-h-agenda__t ch-num">{agendaTime(r, clock)}</span>
-          <span className="ch-h-agenda__b">
-            <b>{r.title}</b>
-            {agendaDetail(r, clock) && <span>{agendaDetail(r, clock)}</span>}
-          </span>
-        </li>
+    <div className="ch-h-wk__ev" aria-hidden="true">
+      {day.trip && (
+        <span className="ch-h-wk__trip">
+          <Icon icon={Bus} size={14} />
+          {day.trip}
+        </span>
+      )}
+      {events.slice(0, DAY_EVENTS).map((e) => (
+        <span key={e.id} className={'ch-h-wk__e is-' + e.type + (eventOver(e, day, today, now) ? ' is-over' : '')}>
+          <span className="ch-num">{e.startLabel ? t(e.startLabel) : 'All day'}</span>
+          <b>{e.title}</b>
+        </span>
       ))}
+      {more > 0 && <span className="ch-h-wk__more ch-num">{events.length ? `${more} more` : plural(more, 'event')}</span>}
+      {day.eventCount === 0 && !day.trip && <span className="ch-h-wk__free">Nothing on</span>}
+    </div>
+  );
+}
+
+/** The phone's list under its seven days: what is still ahead after Up next, each opening its event. */
+function Ahead({ rows, calendar }: { rows: WeekUpcoming[]; calendar: string | null }) {
+  const t = useChClockText();
+  return (
+    <ul className="ch-h-wkl">
+      {rows.slice(0, AHEAD_ROWS).map((r) => {
+        const body = (
+          <>
+            <span className="ch-h-wkl__t ch-num">
+              <b>{r.day}</b>
+              <span>{t(r.time)}</span>
+            </span>
+            <span className="ch-h-wkl__title">{r.title}</span>
+            {(r.type === 'qualifier' || r.type === 'tournament') && (
+              <span className="ch-h-wkl__mark" aria-hidden="true">
+                <Icon icon={TYPE_ICON[r.type]} size={16} />
+              </span>
+            )}
+          </>
+        );
+        return (
+          <li key={r.id}>
+            {calendar ? (
+              <Link data-ctl="CTL-P002-113" prefetch={false} href={`${calendar}?date=${r.date}&event=${r.id}`} className="ch-h-wkl__row" onClick={() => chTrail('home open week event')}>
+                {body}
+              </Link>
+            ) : (
+              <span className="ch-h-wkl__row">{body}</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 /**
- * This week: day letters M to S with no dates under them, today as a pill, a dot per event, a ring for a qualifier,
- * tournament or trip, and one line for the next notable event. On the desk each day opens the calendar on that day; the
- * phone's half card is too narrow for seven of them (about 16 px a day), so there the card is the one link. The desk lists today's events
- * and the week's competitions, and then leaves out the line, which would name one of them twice. Empty when no event and no trip.
+ * This week. On the desk it is the full-width ribbon: seven dated days, each with its events by time, today in brass, and every day
+ * opens the calendar on that day. On the phone the seven days are the strip (a day opens the calendar on it), and under it the next
+ * events after the one Up next carries. Empty when no event and no trip.
  */
 export function WeekTile({
   days,
   note,
-  agenda,
   fail,
   desk = false,
   action,
   className,
   who = 'coach',
+  now = null,
+  skip = null,
 }: {
   days: readonly ChHomeDay[];
   note: { weekday: string; title: string } | null | undefined;
-  agenda?: ChAgendaRow[];
   fail: Fail;
   desk?: boolean;
   /** A coach's New event, on the phone and only if Up next didn't carry it. */
   action?: ReactNode;
   className?: string;
   who?: 'coach' | 'player';
+  /** The page's clock, so an event that has ended steps back. */
+  now?: Date | null;
+  /** The event Up next already shows: the phone's list starts after it. */
+  skip?: string | null;
 }) {
   const base = { tile: 'week', title: 'This week', className } as const;
   if (fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.week.what} reassure={TILE_FAILED.week.reassure} quiet={fail === 'quiet'} />;
-  if (weekIsEmpty(days)) {
-    const at = days.findIndex((d) => d.isToday);
+  if (weekIsEmpty(days))
     return (
       <HomeTile
         {...base}
         mode="empty"
-        visual={<OutlineWeek todayAt={at < 0 ? 0 : at} />}
+        visual={<OutlineWeek days={days} />}
         line={EMPTY_COPY.noEvents('this week')}
-        sentence={who === 'coach' ? 'Events you add show as a dot on their day.' : 'Your coach’s events show as a dot on their day.'}
+        sentence={who === 'coach' ? 'Events you add show on their day.' : 'Your coach’s events show on their day.'}
         action={action}
       />
     );
-  }
   const dots = weekDots(days);
-  const line = weekLine(note);
-  const listed = desk ? (agenda ?? []).slice(0, AGENDA_ROWS) : [];
+  const today = days.find((d) => d.isToday)?.date ?? null;
   const calendar = rebuiltHref(CALENDAR, who);
+  const ahead = desk ? [] : weekAhead(days, now, skip);
+  const named = days.some((d) => d.events);
+  // Without the events' names (an older read), the line for the next notable one stands in for the list.
+  const line = named ? null : weekLine(note);
+  const left = ahead.length - AHEAD_ROWS;
   return (
-    <HomeTile data-ctl="CTL-P002-105" {...base} href={calendar} linkLabel="Open the calendar">
-      <ol className="ch-h-wk">
-        {dots.map((d) => (
-          <li key={d.date} className={d.today ? 'is-today' : undefined} aria-current={d.today ? 'date' : undefined}>
-            <span aria-hidden="true">{d.letter}</span>
-            <span className="ch-h-wk__dots" aria-hidden="true">
-              {d.events + (d.ring && d.events === 0 ? 1 : 0) === 0 ? (
-                <i className="ch-h-wk__dot is-muted" />
+    <HomeTile data-ctl="CTL-P002-105" {...base} meta={days.length === 7 ? weekRange(days[0]!.date, days[6]!.date) : undefined} href={calendar} linkLabel="Open the calendar">
+      <ol className={'ch-h-wk' + (desk ? ' is-ribbon' : '')}>
+        {dots.map((d, i) => {
+          const day = days[i]!;
+          return (
+            <li key={d.date} className={[d.today && 'is-today', today && d.date < today && 'is-past', d.ring && 'is-big'].filter(Boolean).join(' ') || undefined} aria-current={d.today ? 'date' : undefined}>
+              <em className="ch-h-wk__wd" aria-hidden="true">
+                {desk ? day.weekday.slice(0, 3) : d.letter}
+              </em>
+              <b className="ch-h-wk__date ch-num" aria-hidden="true">
+                {day.dayOfMonth}
+              </b>
+              {desk ? (
+                <DayEvents day={day} today={today} now={now} />
               ) : (
-                Array.from({ length: Math.max(1, d.dots) }, (_, i) => <i key={i} className={'ch-h-wk__dot' + (d.ring && i === 0 ? ' is-ring is-flag' : '')} />)
+                <span className="ch-h-wk__dots" aria-hidden="true">
+                  {Array.from({ length: d.dots }, (_, n) => (
+                    <i key={n} className={'ch-h-wk__dot' + (d.ring && n === 0 ? ' is-big' : '')} />
+                  ))}
+                </span>
               )}
-            </span>
-            {desk && calendar ? (
-              <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?view=day&date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d)} />
-            ) : (
-              <span className="ch-sr-only">{dayWords(d)}</span>
-            )}
-          </li>
-        ))}
+              {calendar ? (
+                <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?view=day&date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d, day)} />
+              ) : (
+                <span className="ch-sr-only">{dayWords(d, day)}</span>
+              )}
+            </li>
+          );
+        })}
       </ol>
-      {line && !listed.some((r) => r.when === 'later') && <p className="ch-h-wk__line">{line}</p>}
-      <Agenda rows={listed} />
+      {line && <p className="ch-h-wk__line">{line}</p>}
+      {!desk && named && (ahead.length > 0 ? <Ahead rows={ahead} calendar={calendar} /> : <p className="ch-h-wk__line is-quiet">Nothing else this week</p>)}
+      {left > 0 && <p className="ch-h-wk__line is-quiet ch-num">{`${left} more this week`}</p>}
     </HomeTile>
   );
 }

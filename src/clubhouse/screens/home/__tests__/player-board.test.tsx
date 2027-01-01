@@ -204,7 +204,7 @@ describe('RoundsTile as the player’s Your rounds', () => {
     expect(t.querySelector('.ch-h-rd.is-newest')!.textContent).toContain('Course 1');
     const compact = [...t.querySelectorAll('.ch-h-rd__row.is-compact')];
     // A player's rows are their own: the course and day, not a first name.
-    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Course 2 · Mon, Oct 2 · Member tees', 'Course 3 · Mon, Oct 3 · Member tees']);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__b b')!.textContent)).toEqual(['Course 2 · Mon, Oct 2 · Member tees', 'Course 3 · Mon, Oct 3 · Member tees']);
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['72', '73']);
     expect(t.querySelectorAll('.ch-h-strip')).toHaveLength(1);
     expect(within(t).getByRole('link', { name: 'Open your rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
@@ -247,7 +247,7 @@ const asksOf = (items: ChAskItem[]): ChPlayerAsks => ({
 });
 
 describe('QueueTile as the player’s From your coach', () => {
-  it('the total, one dot per ask with the largest kind in the lead, and the ask to answer first by name; a tap opens the sheet that lists the asks', async () => {
+  it('the total, the asks by name with the one to answer first leading, and how many more; a tap opens the sheet that lists the asks', async () => {
     const user = userEvent.setup();
     // Four asks, three drawn (ASKS_SHOWN): the rest are a See all in Team Hub away.
     const asks = asksOf([ev('a'), ack('c'), task('d'), ev('b')]);
@@ -255,9 +255,9 @@ describe('QueueTile as the player’s From your coach', () => {
     const t = tile('queue');
     expect(t.getAttribute('data-ch-mode')).toBe('ready');
     expect(t.querySelector('.ch-h-total')!.textContent).toBe('4');
-    expect(t.querySelectorAll('.ch-h-dots i')).toHaveLength(4);
-    expect(t.querySelectorAll('.ch-h-dots i.is-lead')).toHaveLength(2);
-    expect([...t.querySelectorAll('.ch-h-qline')].map((x) => x.textContent)).toEqual(['Event a', expect.stringMatching(/^To accept · .+ · and 3 more$/)]);
+    expect([...t.querySelectorAll('.ch-h-q__b > b')].map((x) => x.textContent)).toEqual(['Event a', 'Post c', 'Task d']);
+    expect(t.querySelector('.ch-h-q__b > span')!.textContent).toMatch(/^To accept · /);
+    expect(t.querySelector('.ch-h-qline')!.textContent).toBe('1 more');
     // The sheet is closed until the chevron is tapped, and it is a button (the card opens a sheet, not a page).
     expect(document.querySelector('dialog')!.textContent).toBe('');
     await user.click(within(t).getByRole('button', { name: 'From your coach: 4. Open the list' }));
@@ -331,8 +331,8 @@ describe('the player’s board, first run', () => {
   it('a player with nothing yet is greeted "Welcome to the team" and the cards do the explaining', () => {
     show(<PlayerHome data={PREVIEW_PLAYER_HOME_EMPTY} now={PREVIEW_HOME_NOW} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome to the team');
-    expect(document.querySelectorAll('.ch-h-tile.is-empty')).toHaveLength(5);
-    for (const line of ['No events coming up', 'No scoring line yet', 'No rounds posted yet this season', 'No events this week', 'Nothing from your coach']) expect(screen.getByText(line)).toBeTruthy();
+    expect(document.querySelectorAll('.ch-h-tile.is-empty')).toHaveLength(6);
+    for (const line of ['No events coming up', 'No scoring line yet', 'No parts to compare yet', 'No rounds posted yet this season', 'No events this week', 'Nothing from your coach']) expect(screen.getByText(line)).toBeTruthy();
     expect(document.querySelector('.ch-h-main--first, [data-ch-code="CH-2312"]')).toBeNull();
   });
 

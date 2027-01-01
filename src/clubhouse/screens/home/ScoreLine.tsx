@@ -15,7 +15,7 @@ export interface ScoreLinePoint {
   date?: string;
 }
 
-export function ScoreLine({ points, format, par = null, parLabel, label }: { points: readonly ScoreLinePoint[]; format: (v: number) => string; par?: number | null; parLabel?: string; label: string }) {
+export function ScoreLine({ points, format, par = null, parLabel, label, best = false }: { points: readonly ScoreLinePoint[]; format: (v: number) => string; par?: number | null; parLabel?: string; label: string; /** Ring the lowest point (the newest of them), unless it is the last, which has its own mark. */ best?: boolean }) {
   const descriptionId = useId();
   if (!points.length) return null;
   const rows = points.map((p, i) => [p.date || p.label || `Point ${i + 1}`, Number.isFinite(p.value) ? format(p.value) : null]);
@@ -36,6 +36,7 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${r2(x(i))} ${r2(y(p.value))}`).join(' ');
   const last = points[points.length - 1]!;
   const first = points[0]!;
+  const low = best && points.length > 2 ? points.reduce((at, p, i) => (p.value <= points[at]!.value ? i : at), 0) : -1;
   return (
     <>
       <figure className="ch-h-line" aria-label={label} aria-describedby={descriptionId}>
@@ -55,7 +56,7 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
             <path className="ch-h-line__path" d={d} />
           </svg>
           {points.slice(0, -1).map((p, i) => (
-            <i key={i} className="ch-h-line__dot" style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
+            <i key={i} className={'ch-h-line__dot' + (i === low ? ' is-best' : '')} style={{ left: `${x(i)}%`, top: `${y(p.value)}%` } as CSSProperties} />
           ))}
           <i className="ch-h-line__dot is-end" style={{ left: '100%', top: `${y(last.value)}%` } as CSSProperties} />
           <b className="ch-h-line__end ch-num" style={{ top: `${y(last.value)}%` } as CSSProperties}>
