@@ -106,6 +106,7 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
   const [leaving, setLeaving] = useState(false);
   // Someone who has touched the cards, or is moving through them by keyboard, is reading: the phone stops going on by itself.
   const [held, setHeld] = useState(false);
+  const reading = { onPointerDown: () => setHeld(true), onFocus: () => setHeld(true) };
   const started = useRef(false);
   const timer = useRef<number | null>(null);
 
@@ -218,7 +219,7 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
             )}
           </h1>
         </m.div>
-        <m.div className="ch-au-wl-board" variants={welcomeCard} custom={custom} onPointerDown={() => setHeld(true)} onFocus={() => setHeld(true)}>
+        <m.div className="ch-au-wl-board" variants={welcomeCard} custom={custom} {...reading}>
           <div className="ch-au-wl-widgets">
             <Suspense fallback={<ArrivalShapes />}>
               <Arrival load={arrival} go={leaveFor} />

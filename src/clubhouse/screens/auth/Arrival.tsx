@@ -22,9 +22,9 @@ export const handOver = (go: ArrivalGo, href: string) => (e: MouseEvent) => {
 const Opens = () => <Icon icon={ChevronRight} size={16} className="ch-au-wg__go" />;
 
 /** A widget with no figure yet: it says what is true, never calls a failed read empty, and opens the page that settles it. */
-function Quiet({ k, title, body, failed, code, to, go, 'data-ctl': ctl }: { k: string; title: string; body: string; failed?: boolean; code: string; to: string; go: ArrivalGo; 'data-ctl': string }) {
+function Quiet({ k, title, body, failed, code, href, go, 'data-ctl': ctl }: { k: string; title: string; body: string; failed?: boolean; code: string; href: string; go: ArrivalGo; 'data-ctl': string }) {
   return (
-    <Link data-ctl={ctl} href={to} prefetch={false} className="ch-au-wg" data-quiet="" data-ch-code={code} data-ch-press-scale=".98" onClick={handOver(go, to)}>
+    <Link data-ctl={ctl} href={href} prefetch={false} className="ch-au-wg" data-quiet="" data-ch-code={code} data-ch-press-scale=".98" onClick={handOver(go, href)}>
       <span className="ch-au-wg__main">
         <span className="ch-au-wg__k">
           {failed && <Icon icon={CircleAlert} size={14} />}
@@ -40,8 +40,8 @@ function Quiet({ k, title, body, failed, code, to, go, 'data-ctl': ctl }: { k: s
 
 export function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArrival['role']; go: ArrivalGo }) {
   const clock = useChClockText();
-  if (next.status === 'failed') return <Quiet data-ctl="CTL-P015-113" go={go} to="/golf/dashboard/calendar" k="Next up" failed code="CH-15202" title="The calendar didn’t load" body="Open Calendar to try again." />;
-  if (next.status === 'none') return <Quiet data-ctl="CTL-P015-114" go={go} to={role === 'coach' ? '/golf/dashboard/calendar?new=1' : '/golf/dashboard/calendar'} k="Next up" code="CH-15304" title="Nothing on the calendar yet" body={role === 'coach' ? 'Add the first event and it shows here.' : 'The next event your coach adds shows here.'} />;
+  if (next.status === 'failed') return <Quiet data-ctl="CTL-P015-113" go={go} href="/golf/dashboard/calendar" k="Next up" failed code="CH-15202" title="The calendar didn’t load" body="Open Calendar to try again." />;
+  if (next.status === 'none') return <Quiet data-ctl="CTL-P015-114" go={go} href={role === 'coach' ? '/golf/dashboard/calendar?new=1' : '/golf/dashboard/calendar'} k="Next up" code="CH-15304" title="Nothing on the calendar yet" body={role === 'coach' ? 'Add the first event and it shows here.' : 'The next event your coach adds shows here.'} />;
   const leaf = leafOf(next.date);
   return (
     <Link data-ctl="CTL-P015-109" href={next.href} prefetch={false} className="ch-au-wg" data-feature="" data-ch-press-scale=".98" onClick={handOver(go, next.href)}>
@@ -62,8 +62,8 @@ export function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArriva
 }
 
 function LastRound({ round, go }: { round: ChArrivalRound; go: ArrivalGo }) {
-  if (round.status === 'failed') return <Quiet data-ctl="CTL-P015-115" go={go} to="/golf/dashboard/rounds" k="Your last round" failed code="CH-15203" title="Your rounds didn’t load" body="They’re safe. Open Rounds to try again." />;
-  if (round.status === 'none') return <Quiet data-ctl="CTL-P015-116" go={go} to="/golf/dashboard/rounds/new" k="Your last round" code="CH-15305" title="No rounds yet" body="Post your first one. It starts your stats." />;
+  if (round.status === 'failed') return <Quiet data-ctl="CTL-P015-115" go={go} href="/golf/dashboard/rounds" k="Your last round" failed code="CH-15203" title="Your rounds didn’t load" body="They’re safe. Open Rounds to try again." />;
+  if (round.status === 'none') return <Quiet data-ctl="CTL-P015-116" go={go} href="/golf/dashboard/rounds/new" k="Your last round" code="CH-15305" title="No rounds yet" body="Post your first one. It starts your stats." />;
   const change = changeWords(round.change);
   return (
     <Link data-ctl="CTL-P015-110" href={round.href} prefetch={false} className="ch-au-wg" data-ch-press-scale=".98" onClick={handOver(go, round.href)}>
@@ -104,8 +104,8 @@ function WeekBars({ days }: { days: Extract<ChArrivalWeek, { status: 'week' }>['
 }
 
 function TeamWeek({ week, go }: { week: ChArrivalWeek; go: ArrivalGo }) {
-  if (week.status === 'failed') return <Quiet data-ctl="CTL-P015-117" go={go} to="/golf/dashboard/rounds" k="Team rounds" failed code="CH-15204" title="Team rounds didn’t load" body="Open Rounds to try again." />;
-  if (week.roster === 0) return <Quiet data-ctl="CTL-P015-118" go={go} to="/golf/dashboard/roster" k="Team rounds" code="CH-15306" title="No players yet" body="Invite them from Roster and their rounds show here." />;
+  if (week.status === 'failed') return <Quiet data-ctl="CTL-P015-117" go={go} href="/golf/dashboard/rounds" k="Team rounds" failed code="CH-15204" title="Team rounds didn’t load" body="Open Rounds to try again." />;
+  if (week.roster === 0) return <Quiet data-ctl="CTL-P015-118" go={go} href="/golf/dashboard/roster" k="Team rounds" code="CH-15306" title="No players yet" body="Invite them from Roster and their rounds show here." />;
   return (
     <Link data-ctl="CTL-P015-111" href={week.href} prefetch={false} className="ch-au-wg" data-ch-press-scale=".98" onClick={handOver(go, week.href)}>
       <span className="ch-au-wg__main">

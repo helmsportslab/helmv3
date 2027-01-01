@@ -175,8 +175,9 @@ export function SignIn({
         </div>
         <div className="ch-au-bottom">
           {/* The other two ways in, each saying who it is for. Web only: both make an account, and the app never creates one
-              (owner, 2026-12-14; App Review refused it before). */}
-          <div className="ch-au-ways" data-ch-web-only="">
+              (owner, 2026-12-14; App Review refused it before). They belong to signing in: the reset form is about one thing,
+              so they step out of it and their place is held. */}
+          <div className="ch-au-ways" data-ch-web-only="" data-away={view === 'signin' ? undefined : ''} inert={view !== 'signin'}>
             {!native && (
               <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-way" data-ch-press-scale=".98" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode" aria-labelledby="ch-au-way-code" aria-describedby="ch-au-way-code-s">
                 <span className="ch-au-way__ic">

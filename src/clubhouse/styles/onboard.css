@@ -775,47 +775,13 @@
   color: var(--ch-warning-600);
 }
 
-/* The team a code matched: its name and the season, nothing about its people before you're on it. */
+/* The team a code matched, as the pass the other invitations are (auth.css): its name, nothing about its people before
+   you're on it. Here it only arrives; the pass draws itself. */
 .ch-ox-team {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 16px;
-  align-items: center;
-  padding: 16px 16px;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
   animation: chOxCard var(--ch-ox-t-step) var(--ch-ox-ease) both;
 }
-.ch-ox-crest {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--ch-radius-lg);
-  background: radial-gradient(120% 120% at 30% 10%, #1e6a45, var(--ch-ox-felt) 70%);
-  box-shadow: 0 0 0 1px #082b1c, inset 0 0 0 3px var(--ch-ox-felt), inset 0 0 0 4px rgb(220 205 166 / 0.4), 0 10px 20px -12px rgb(11 58 37 / 0.8);
-  color: var(--ch-ox-ivory);
-  font: 600 17px/1 var(--ch-font-sans);
-  letter-spacing: -0.02em;
-}
-.ch-ox-crest[data-size='s'] {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--ch-radius-sm);
-  font-size: 11px;
-  box-shadow: none;
-}
-.ch-ox-team__n {
-  font: var(--ch-type-20-strong);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: var(--ch-track-20);
-  color: var(--ch-text-primary);
-}
-.ch-ox-team__m {
-  margin-top: 4px;
-  font: var(--ch-type-14);
-  color: var(--ch-text-tertiary);
+.ch-ox-team .ch-au-pass {
+  margin-top: 0;
 }
 
 /* ── Name ────────────────────────────────────────────────────────────────── */
@@ -1543,6 +1509,10 @@
   overflow: hidden;
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-ox-sum + .ch-au-steps {
+  max-width: 440px;
+  margin-top: var(--ch-space-3);
 }
 .ch-ox-sum > div {
   display: grid;
@@ -2330,9 +2300,7 @@
   .ch-ox-mc__stamp {
     font-size: calc(12 * var(--ch-type-k));
   }
-  /* The crest's letter sits in a 22px tile and the handicap scale's marks are placed along the slider by percentage:
-     both keep their size. */
-  .ch-ox-crest[data-size='s'],
+  /* The handicap scale's marks are placed along the slider by percentage: they keep their size. */
   .ch-ox-scale {
     font-size: 12px;
   }
@@ -2552,7 +2520,6 @@ html[data-fw-theme='dark'] .ch-ox[data-phase='fold'] {
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
-  .ch-ox-team,
   .ch-ox-tile[aria-checked='true'],
   .ch-ox-hcp,
   .ch-ox-prow,

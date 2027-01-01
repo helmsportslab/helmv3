@@ -42,7 +42,8 @@ Sign in without thinking, and arrive knowing what is waiting.
 
 Sign in: the course, then the ivory panel, then the two fields and the button;
 the tagline and the mark are quiet. Welcome: the greeting, then the name, then
-the card with what is new, then Continue. After dark the type is ivory.
+the next event on the green, what just happened beside it, the card with what is
+new, then Continue. After dark the type is ivory.
 
 **Type exception (2026-10-16, owner):** the wordmark "Golfhelm" is set in a
 script face (Norican, `--ch-font-script`, preloaded), but in the sidebar's brand
@@ -59,6 +60,11 @@ Sans.
 `tokens.css`, `base.css` and `ui.css` the rest of Clubhouse uses.
 
 ### New Clubhouse components
+
+`Pass` (the team someone is asked onto: the matched code, the join page, the
+staff invitation and "you're on" are this one object, stamped once joined),
+`Arrival` (the welcome's two cards; `NextUp` also ends sign-up), `InviteQr`, and
+the request's steps (`.ch-au-steps`: waiting for approval, access request).
 
 `SignIn`, `SignInForm` (the same behaviour as the current form), `AuthNotice`,
 `AuthFrame` (the page frame, the motion features and the phase), `Welcome`,

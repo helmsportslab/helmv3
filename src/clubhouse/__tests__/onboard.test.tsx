@@ -113,7 +113,7 @@ describe('the code (Q-96: a roster code is a player, a staff code an assistant)'
     expect(await screen.findByText('Welcome to Varsity Golf.', {}, { timeout: 2500 })).toBeTruthy();
     expect(w.checkCode).toHaveBeenCalledTimes(1);
     // Nothing about the team's people is shown before membership: the name and the kind of code, nothing else.
-    expect(screen.getByText('Team code · player')).toBeTruthy();
+    expect(document.querySelector('.ch-au-pass')?.textContent).toBe('Varsity GolfJoining asPlayer');
   });
 
   it('does not check a 9-character code at 8 while it is still being typed', async () => {

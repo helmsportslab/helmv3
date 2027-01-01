@@ -42,6 +42,7 @@ import { formatHcp } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { NextUp } from '../auth/Arrival';
 import { AuthNotice } from '../auth/AuthNotice';
+import { Pass } from '../auth/Pass';
 import { greetingWord } from '../auth/scene-sky';
 import { saveDraftNow, useFlowHold, type Draft } from './flow';
 import {
@@ -189,14 +190,6 @@ const Tick = () => (
     <Icon icon={Check} size={12} />
   </span>
 );
-
-const crestOf = (team: string | null): string =>
-  (team ?? '')
-    .split(/\s+/)
-    .filter((w) => /^[A-Za-z]/.test(w))
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('') || 'GH';
 
 function Who({ d, path }: { d: Draft; path: OnboardPath }) {
   const name = `${d.first} ${d.last}`.trim();
@@ -446,11 +439,11 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
         )}
         {d.kind && (
           <div className="ch-ox-team">
-            <span className="ch-ox-crest">{staff ? <Icon icon={ClipboardList} size={22} /> : crestOf(d.teamName)}</span>
-            <div>
-              <div className="ch-ox-team__n">{staff ? 'Coaching staff' : d.teamName ?? 'Your team'}</div>
-              <div className="ch-ox-team__m">{staff ? 'Staff invite · assistant coach' : 'Team code · player'}</div>
-            </div>
+            <Pass
+              seal={staff ? <Icon icon={ClipboardList} size={22} /> : undefined}
+              team={staff ? 'Coaching staff' : d.teamName ?? 'Your team'}
+              fields={[['Joining as', staff ? 'Assistant coach' : 'Player']]}
+            />
           </div>
         )}
       </div>
@@ -1574,6 +1567,32 @@ export function Sent({ d, dir }: StepProps) {
           </div>
         ))}
       </div>
+      {/* What happens now, in the words the questions used: nothing here is dated but what has happened. */}
+      <ol className="ch-au-steps" aria-label="Your request">
+        <li data-state="done">
+          <span className="ch-au-steps__mark" aria-hidden="true">
+            <Icon icon={Check} size={14} />
+          </span>
+          <div>
+            <b>Your request is in</b>
+            <span>Today</span>
+          </div>
+        </li>
+        <li data-state="now" aria-current="step">
+          <span className="ch-au-steps__mark" aria-hidden="true" />
+          <div>
+            <b>{r.who === 'player' ? 'We reach out to your coach' : 'We set your program up by hand'}</b>
+            <span>Nothing else is needed from you</span>
+          </div>
+        </li>
+        <li data-state="next">
+          <span className="ch-au-steps__mark" aria-hidden="true" />
+          <div>
+            <b>We email you</b>
+            <span>When your access is ready</span>
+          </div>
+        </li>
+      </ol>
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-088" size="lg" href="/golf/login" replace>
           Back to sign in
