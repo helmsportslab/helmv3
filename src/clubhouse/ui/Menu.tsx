@@ -4,7 +4,7 @@ import { useBackCloses } from '../lib/back-closes';
 import { chFocusQuietly } from '../lib/focus-quietly';
 import { useChPhone } from '../lib/use-phone';
 import { AnimatePresence, m } from 'motion/react';
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -58,6 +58,7 @@ export function Menu({
   open: controlledOpen,
   onOpenChange,
   className,
+  head,
 }: {
   trigger: (props: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void; 'aria-expanded': boolean; 'aria-haspopup': 'menu'; 'aria-controls': string | undefined }) => ReactNode;
   items: MenuItem[];
@@ -72,6 +73,11 @@ export function Menu({
   onOpenChange?: (open: boolean) => void;
   /** A screen's own class on the list: it is portaled out of the screen, so no ancestor of the screen's reaches it. */
   className?: string;
+  /**
+   * Drawn above the rows, outside the menu a screen reader hears (an identity card). It is a picture of what the rows are
+   * about: put nothing pressable in it, since the keys move between the rows.
+   */
+  head?: ReactNode;
 }) {
   const id = useId();
   const reduced = useChReducedMotion();
@@ -87,6 +93,8 @@ export function Menu({
   const [pos, setPos] = useState<{ left: number; top: number; maxHeight: number; origin: string } | null>(null);
   const btn = useRef<HTMLButtonElement | null>(null);
   const list = useRef<HTMLDivElement | null>(null);
+  // With a head the popover holds it over the menu; without one the popover is the menu.
+  const rows = useRef<HTMLDivElement | null>(null);
 
   // Focus handed back to the trigger is code's, not the person arriving on it: no tooltip for it (audit 2026-11-18).
   const close = useCallback((focus = true) => {
@@ -158,7 +166,7 @@ export function Menu({
     document.addEventListener('mousedown', onDown);
     // MENU-01 (S3.5): focus lands on the menu itself, never on an item, so a menu that opens on Delete can't start it on a
     // stray Enter; the arrows (or Home, End) step into the rows from there.
-    const frame = requestAnimationFrame(() => (keepFocus && !window.matchMedia('(pointer: fine)').matches ? null : list.current)?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => (keepFocus && !window.matchMedia('(pointer: fine)').matches ? null : (rows.current ?? list.current))?.focus({ preventScroll: true }));
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('mousedown', onDown);
@@ -175,6 +183,9 @@ export function Menu({
         close(false);
       },
     });
+
+  const menu = { id, role: 'menu', 'aria-label': label, tabIndex: -1 } as const;
+  const menuRows = <MenuItems items={items} onClose={close} replace={backEntry.replaces()} onFollow={backEntry.forget} run={backEntry.release} />;
 
   return (
     <>
@@ -194,17 +205,27 @@ export function Menu({
             {open && (
               <m.div
                 ref={list}
-                id={id}
-                role="menu"
-                aria-label={label}
-                tabIndex={-1}
+                {...(head == null ? menu : {})}
+                // A press on the head picks nothing, and must not take the focus (so the arrows and Escape) from the rows.
+                onMouseDown={head == null ? undefined : (e) => {
+                  if (!rows.current?.contains(e.target as Node)) e.preventDefault();
+                }}
                 className={className ? `ch-menu ch-popover ${className}` : 'ch-menu ch-popover'}
                 data-ui="clubhouse"
                 style={{ left: pos?.left ?? -9999, top: pos?.top, maxHeight: pos?.maxHeight, width, transformOrigin: pos?.origin }}
                 {...chMenuMotion(reduced)}
                 onKeyDown={onKey}
               >
-                <MenuItems items={items} onClose={close} replace={backEntry.replaces()} onFollow={backEntry.forget} run={backEntry.release} />
+                {head == null ? (
+                  menuRows
+                ) : (
+                  <>
+                    {head}
+                    <div ref={rows} className="ch-menu__rows" {...menu}>
+                      {menuRows}
+                    </div>
+                  </>
+                )}
               </m.div>
             )}
           </AnimatePresence>,
@@ -314,6 +335,12 @@ export function MenuItems({
             )}
             {it.count && <CountPill {...it.count} />}
             {it.shortcut && <span className="ch-menu__shortcut">{it.shortcut}</span>}
+            {/* A chosen row with no icon of its own says so with a tick at its end, not by weight alone. */}
+            {it.checked && !it.icon && (
+              <span className="ch-menu__tick">
+                <Icon icon={Check} size={15} />
+              </span>
+            )}
           </>
         );
         const cls = 'ch-menu__item' + (it.danger ? ' is-danger' : '') + (it.caption ? ' has-caption' : '');
