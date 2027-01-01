@@ -43,6 +43,7 @@ import { classNoteFor, NO_CLASS_LINES, type RosterClassLine, type RosterClassLin
 import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
 import type { AvailabilityControl, NoteSaved } from './RosterPeek';
 import { RosterLeaders } from './RosterLeaders';
+import { TeamParts } from './RosterParts';
 import { RosterQuietLine } from './RosterQuietLine';
 import { RosterProfileCrh } from './RosterProfileCrh';
 import { RosterTeamCard } from './RosterTeamCard';
@@ -250,7 +251,7 @@ export function RosterPhoneCrh({
               </div>
             )}
             <div className="ch-rsx-sec is-tight">
-              <RosterLeaders players={players} statsError={data.statsError} clock={clock} onOpen={onOpen} />
+              <RosterLeaders players={players} statsError={data.statsError} clock={clock} teamAvg={data.teamAvg} onOpen={onOpen} />
             </div>
             <SectionBoundary surface="roster.requests" label="Join requests" code="CH-3204">
               <RequestsRow jr={jr} error={data.requestsError} covered={covered} clock={clock} onRetry={onRetry} onOpen={() => setTapped(true)} />
@@ -337,6 +338,9 @@ export function RosterPhoneCrh({
                 {/* ROS-2: what a row does besides a tap, said once under the list (VoiceOver has each row's Actions). */}
                 <p className="ch-rsx-hint">Swipe a player for Message or availability. Hold for a peek.</p>
               </div>
+            </SectionBoundary>
+            <SectionBoundary surface="roster.parts" label="Best in each part of the game" code="CH-3205">
+              <TeamParts players={players} statsError={data.statsError} clock={clock} onOpen={onOpen} sgBasisUnknown={!!data.sgBasisUnknown} />
             </SectionBoundary>
           </>
         )}

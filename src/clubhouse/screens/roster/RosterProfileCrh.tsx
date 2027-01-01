@@ -6,7 +6,6 @@ import Link from 'next/link';
 import type { ChRosterHelm, ChRosterPlayer } from '../../data/roster';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
-import { CrhLine } from '../../ui/CrhLine';
 import { InlineNotice } from '../../ui/Notices';
 import { Surface } from '../../ui/Surface';
 import { changeTone, formatFixed, formatHcp, formatSigned, formatToPar } from '../../lib/format';
@@ -14,6 +13,10 @@ import { NoData } from '../../ui/NoData';
 import { sgWindowLine } from '../../lib/sg-window-line';
 import { rebuiltHref } from '../../shell/nav';
 import { AvailabilityPanel, CoachNote, HelmPanel, insightsHref, type AvailabilityControl, type NoteSaved } from './RosterPeek';
+import { RosterTrend } from './RosterTrend';
+import { partRows } from './parts';
+import { PlayerParts } from './RosterParts';
+import { PlayerWork } from './RosterPlayerCards';
 import { AVAILABILITY_WORD, roundDay, rowNote, yearKeyOf, yearLineOf, type RosterClock } from './format';
 
 /**
@@ -60,7 +63,7 @@ export function RosterProfileCrh({
     ['Hometown', p.hometown ?? <NoData />],
     ['High school', p.highSchool ?? <NoData />],
     ['On GolfHelm since', p.joined ?? <NoData />],
-    ['Rounds this season', String(p.roundsAll ?? p.rounds)],
+    ['Rounds this season', statsError ? 'Didn’t load' : String(p.roundsAll ?? p.rounds)],
     ...(p.practices === null ? ([['Practices this season', 'Didn’t load']] as Array<[string, ReactNode]>) : []),
     ...(p.practices?.taken ? ([['Practices this season', `${p.practices.attended} of ${p.practices.taken}`]] as Array<[string, ReactNode]>) : []),
     ...(p.practices?.missed.length ? ([['Practices missed', p.practices.missed.join(', ')]] as Array<[string, ReactNode]>) : []),
@@ -145,13 +148,25 @@ export function RosterProfileCrh({
                 <p className="ch-rsx-none" data-ch-code="CH-3305">
                   No 18-hole rounds this season. Form appears once rounds are posted.
                 </p>
+              ) : p.trend.length === 1 ? (
+                <p className="ch-rsx-none ch-num">One 18-hole round so far, a {p.trend[0]}. The trend draws from two.</p>
               ) : (
-                <CrhLine data={p.trend} dates={p.trendDates} height={84} label={`${p.name}, last rounds: ${p.trend.join(', ')}`} meanLabel={`mean ${formatFixed(p.trend.reduce((a, b) => a + b, 0) / p.trend.length)}`} />
+                <RosterTrend name={p.name} scores={p.trend} dates={p.trendDates} />
               )}
             </div>
           </Surface>
         )}
       </div>
+
+      {partRows(p) && (
+        <div className="ch-rsx-sec is-tight">
+          <Surface variant="card" level={2} padded={false} title="Where the strokes go">
+            <div className="ch-rsx-pad">
+              <PlayerParts p={p} vs={sgVs} />
+            </div>
+          </Surface>
+        </div>
+      )}
 
       {p.recent.length > 0 && (
         <div className="ch-rsx-sec is-tight">
@@ -172,6 +187,14 @@ export function RosterProfileCrh({
           </Surface>
         </div>
       )}
+
+      <div className="ch-rsx-sec is-tight">
+        <Surface variant="card" level={2} padded={false} title="Working on">
+          <div className="ch-rsx-pad">
+            <PlayerWork p={p} />
+          </div>
+        </Surface>
+      </div>
 
       <div className="ch-rsx-sec is-tight">
         <Surface variant="card" level={2} padded={false} title="About">

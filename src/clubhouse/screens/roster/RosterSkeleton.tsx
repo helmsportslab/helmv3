@@ -34,12 +34,19 @@ function TeamRosterDeskSkeleton() {
     <div className="ch-rs-skel-desk">
       <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
-          <Skeleton width={180} height={30} radius={15} />
-          <Skeleton width={180} height={40} radius={10} />
-          <Skeleton width={200} height={15} />
+          <Skeleton width={180} height={18} />
+          <Skeleton width={130} height={40} radius={10} />
         </div>
       </header>
-      <div className="ch-rs-list ch-rs-list--team ch-rs-coaches ch-sheet" aria-hidden="true">
+      <div className="ch-rs-ptop" aria-hidden="true">
+      <div className="ch-rs-tcard ch-rs-tcard--skel is-player">
+        <Skeleton width="44%" height={20} />
+        <Skeleton width="100%" height={10} />
+        <Skeleton width="70%" height={12} />
+        <Skeleton width="52%" height={14} />
+        <Skeleton width="38%" height={14} />
+      </div>
+      <div className="ch-rs-list ch-rs-list--team ch-rs-coaches ch-sheet">
         <div className="ch-rs-row ch-rs-row--head ch-well-soft">
           <span>
             <Skeleton width={40} height={10} />
@@ -61,6 +68,7 @@ function TeamRosterDeskSkeleton() {
             </span>
           </div>
         ))}
+      </div>
       </div>
       <div className="ch-rs-bar">
         <Skeleton width={320} height={36} radius={10} />
@@ -136,6 +144,7 @@ function RosterDeskSkeletonCrh() {
         <Skeleton width={360} height={34} radius={12} />
       </div>
       <div className="ch-rs-body has-peek" aria-hidden="true">
+        <div className="ch-rs-main">
         <div className="ch-rs-list">
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="ch-rs-sk-row">
@@ -149,11 +158,27 @@ function RosterDeskSkeletonCrh() {
             </div>
           ))}
         </div>
+        <div className="ch-rs-best">
+          <Skeleton width={230} height={22} />
+          <div className="ch-rs-best__g ch-rs-sk-best">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i}>
+                <Skeleton width="46%" height={28} />
+                <Skeleton width="60%" height={28} />
+                <Skeleton width="100%" height={10} />
+              </span>
+            ))}
+          </div>
+        </div>
+        </div>
         <div className="ch-rs-peek ch-rs-sk-peek">
           <Skeleton width={84} height={84} radius={42} />
           <Skeleton width={170} height={20} />
           <Skeleton width={150} height={26} radius={13} />
-          <Skeleton width="100%" height={72} radius={12} />
+          <Skeleton width="100%" height={36} radius={18} />
+          <Skeleton width="100%" height={168} radius={12} />
+          <Skeleton width="100%" height={140} radius={12} />
+          <Skeleton width="100%" height={200} radius={12} />
         </div>
       </div>
     </div>
@@ -174,7 +199,7 @@ function RosterPhoneSkeletonCrh({ title }: { title: string }) {
         <LargeTitle as="p" hidden>Roster</LargeTitle>
         <Skeleton width={150} height={22} />
       </div>
-      <div className={'ch-rs-tcard ch-rs-tcard--skel' + (coach ? ' is-coach' : '')} aria-hidden="true">
+      <div className={'ch-rs-tcard ch-rs-tcard--skel' + (coach ? ' is-coach' : ' is-player')} aria-hidden="true">
         <Skeleton width="44%" height={14} />
         <Skeleton width="30%" height={12} />
         <Skeleton width="100%" height={10} />

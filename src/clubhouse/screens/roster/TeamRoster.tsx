@@ -16,12 +16,12 @@ import { TERMS } from '../../lib/glossary';
 import { useChSessionState } from '../../lib/session-state';
 import { useChPhone } from '../../lib/use-phone';
 import { coachMessageHref, TEAMMATES_ARRIVE, TeamRosterPhoneCrh } from './TeamRosterPhoneCrh';
+import { RosterTeamCard } from './RosterTeamCard';
 import { useHomeDayRollover } from '../home/use-day-rollover';
 import { CLASS_NOT_SET, yearKeyOf, yearLineOf, type RosterClock } from './format';
-import { sortTeammates, type TeamSort } from './team';
+import { classmatesOf, handicapPlace, sortTeammates, type TeamSort } from './team';
 import '../../styles/roster.css';
 import { SideScroll } from '../../ui/SideScroll';
-import { pluralWord } from '../../lib/plural';
 
 /**
  * The player's Roster (owner, 2026-10-01: "the same thing as coach except they can't click"): the coach's screen
@@ -44,6 +44,8 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
   const { players } = data;
   // A joined player is always on their own roster, so a new team's first run is a roster of one (CH-3309).
   const solo = players.length === 1 && players[0]!.isYou;
+  // The season stands once: on the card, or beside the team's name when there is no card.
+  const carded = !data.playersError && players.length > 0;
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return sortTeammates(
@@ -69,18 +71,17 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
       <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
           <span className="ch-rs-team">
-            <span className="ch-rs-team__name">{[data.teamName, data.season].filter(Boolean).join(' · ')}</span>
+            <span className="ch-rs-team__name">{carded ? data.teamName : [data.teamName, data.season].filter(Boolean).join(' · ')}</span>
           </span>
           <h1 className="ch-display">Roster</h1>
-          {!data.playersError && players.length > 0 && (
-            <p>
-              <span className="ch-num">{players.length}</span> {pluralWord(players.length, 'player')} on the roster.
-            </p>
-          )}
         </div>
       </header>
 
-      <TeamCoaches coaches={data.coaches} onRetry={() => router.refresh()} />
+      {/* The season and who is on it beside who to ask: the same card the phone leads with. */}
+      <div className="ch-rs-ptop">
+        {carded && <RosterTeamCard viewer="player" season={data.season} players={players} classmates={classmatesOf(players)} place={handicapPlace(players)} clock={data.clock} />}
+        <TeamCoaches coaches={data.coaches} onRetry={() => router.refresh()} />
+      </div>
 
       {data.playersError ? (
         <InlineNotice
@@ -199,13 +200,13 @@ function TeammateList({ rows, q, onClearSearch, clock }: { rows: ChTeammate[]; q
         </span>
       </div>
       {rows.map((p) => (
-        <div key={p.id} role="row" className="ch-rs-row">
+        <div key={p.id} role="row" className={'ch-rs-row' + (p.isYou ? ' is-you' : '')}>
           <span role="cell" className="ch-rs-who__cell">
             <span className="ch-rs-who ch-rs-who--static">
               <Avatar name={p.name} id={p.id} size="lg" year={yearKeyOf(p.gradYear, clock)} />
               <span>
                 <b>{p.name}</b>
-                {p.isYou && <span className="ch-rs-who__m">You</span>}
+                {p.isYou && <span className="ch-rsx-chip is-you">You</span>}
               </span>
             </span>
           </span>

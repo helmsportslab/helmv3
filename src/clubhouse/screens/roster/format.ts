@@ -56,6 +56,12 @@ export const STALE_INJURY_DAYS = 21;
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
+/** "Nov 12" from a round's date (YYYY-MM-DD), the same text on the server and in the browser. */
+export function shortDate(day: string): string {
+  const [, m, d] = day.slice(0, 10).split('-').map(Number) as [number, number, number];
+  return `${MONTH[m - 1]} ${d}`;
+}
+
 /** Whole calendar days from `iso` to `now` in the team's zone (the product default when there is none); 0 for today. */
 export function daysSince(iso: string, now: Date, tz?: string): number {
   const a = Date.parse(`${isoDay(iso, tz)}T12:00:00Z`);

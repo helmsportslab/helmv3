@@ -40,6 +40,25 @@ Skeleton:                src/clubhouse/screens/roster/RosterSkeleton.tsx (CH-340
 Route error view:        roster/error.tsx (RouteErrorBoundary)
 ```
 
+## Added detail (1 January 2027)
+
+Nothing new is read: every figure comes from `loadRoster` or
+`loadPlayerRoster` as they stood. Ids are in
+`config/clubhouse/controls/P003.json`.
+
+| What | Who | Source | Opens |
+| --- | --- | --- | --- |
+| Best in each part of the game (`TeamParts`, CTL-P003-072) | Coach | `sgLegs` of active players with 3 counting rounds (`parts.ts` `teamParts`) | The leader's panel, or profile on iPhone |
+| Where the strokes go (`PlayerParts`, CTL-P003-071) | Coach | `sgLegs`, rounded to add up to `sgPerRound` (`partRows`) | `stats?player=…&window=last10&tab=game#gm-<part>` |
+| Scoring trend with average and low (`RosterTrend`) | Coach | `trend`, `trendDates` | |
+| Recent rounds on the desktop panel (`PeekRounds`, CTL-P003-074) | Coach | `recent` | `rounds/<id>` |
+| Working on (`PlayerWork`, CTL-P003-073) | Coach | `focusAreas`, `goals`, CoachHelm's counts | `stats?player=…&tab=dev`, or the deep dive |
+| A leader's line of context (`leaderContext`) | Coach | `teamAvg`, the player's `avg` | |
+| In your class, Your handicap (`RosterTeamCard`) | Player | `gradYear` and `handicap` of `ChTeammate` (`classmatesOf`, `handicapPlace`) | |
+
+A count that didn't load says "Didn't load" or a dash, never 0. Players still
+get no teammate's score, average, strokes gained or form.
+
 ## End-to-end graph
 
 ```text
