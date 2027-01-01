@@ -23,8 +23,9 @@ drawn.
   the last spot on a line of to par a round, rounds still to come and who owes
   them, the low round and the biggest climb. Each opens the page its figure
   comes from. Before the first score: days to go, the field and the seats.
-- **The active card shows the squad if it ended now**, a seat a player. Players
-  level at the line are not given a seat: it says Tied.
+- **The active card shows who is on score now**, a seat a player. Players level
+  at the line are not given a seat: it says Tied. It goes once the squad is
+  confirmed.
 - **Rows say more.** A live row names its leader and how much is in; a finished
   one its winner, the margin and, for a coach, the confirmed squad.
 - **Across the season:** a coach sees who keeps making the squad, a player
@@ -50,3 +51,9 @@ drawn.
 
 Whose low round a teammate's is, who owes rounds, and the squads of other
 qualifiers. The loader asks for the squads only for a coach.
+
+### What the figures count
+
+Only rounds the board counts, in the place it counts them. A score a coach
+entered for a round nobody posted keeps its figure and has no link, since there
+is no card behind it. A confirmed squad keeps a player who has since left.

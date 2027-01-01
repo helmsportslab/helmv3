@@ -1005,7 +1005,7 @@ describe('Qualifiers · one qualifier', () => {
     expect([...document.querySelectorAll('.ch-qf-facts dt')].map((t) => t.textContent)).toEqual(['Dates', 'Entrants', 'Rounds submitted', 'Course', 'Spots']);
     expect(fact('Dates')).toMatch(/2026 · 3 rounds$/);
     expect(fact('Entrants')).toBe('Entrants8players');
-    expect(fact('Rounds submitted')).toBe('Rounds submitted13of 24');
+    expect(fact('Rounds submitted')).toBe('Rounds submitted13 of 24 ');
     expect(fact('Course')).toBe('CourseFinley GCPar by round');
     expect(fact('Spots')).toBe('Spots54 on score · 1 pick');
     // Two facts drawn (decorative): 13 of 24 rounds along a bar, and five seats, four won on score and one pick.

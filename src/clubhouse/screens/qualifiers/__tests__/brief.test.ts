@@ -117,3 +117,39 @@ describe('againstField', () => {
     expect(of('sam')).toBeNull();
   });
 });
+
+describe('what the board does not count, and who has left', () => {
+  const entered = (playerId: string, number: number, toPar: number): ChQRound => ({ ...round(playerId, number, toPar), id: `entered:q1:${playerId}:${number}`, holesPlayed: null, corrected: { from: null } });
+  it('a round the coach entered keeps its figure and has no card to open', () => {
+    const b = board([...ROUNDS, entered('sam', 1, -6)]);
+    const low = briefOf(b, coach).low!;
+    expect(low).toMatchObject({ toPar: -6, name: 'Sam Duarte' });
+    expect(low.roundId).toBeUndefined();
+    const first = roundSpreads(b, 3, { coach: true, playerId: 'sam' })[0]!;
+    expect(first).toMatchObject({ low: -6, lowName: 'Sam Duarte', mark: { toPar: -6 } });
+    expect(first.lowId).toBeUndefined();
+    expect(first.mark!.id).toBeUndefined();
+  });
+  it('a second card in the same round is neither the low round nor in the spread', () => {
+    const b = board([...ROUNDS, { ...round('ava', 1, -9), id: 'ava-again' }]);
+    expect(briefOf(b, coach).low?.roundId).toBe('theo-2');
+    expect(roundSpreads(b, 3, { coach: true, playerId: null })[0]).toMatchObject({ cards: 3, low: 1 });
+  });
+  it('a round with no stored number is drawn in the place it counts in', () => {
+    const b = board([round('theo', 1, 2), round('eli', 1, 1), round('eli', 2, 0), { ...round('theo', 1, -3), id: 'theo-loose', numbered: false }]);
+    expect(briefOf(b, coach).low).toMatchObject({ roundId: 'theo-loose', round: 2 });
+    expect(roundSpreads(b, 3, { coach: true, playerId: null }).map((s) => [s.number, s.cards, s.low])).toEqual([[1, 2, 1], [2, 2, -3]]);
+  });
+  it('a confirmed squad keeps a player who has since left the team', () => {
+    const b = buildBoard({ entrants: FIELD.map((e) => (e.playerId === 'eli' ? { ...e, out: 'left' as const } : e)), rounds: ROUNDS, squad: 3, picks: 1, status: 'completed', selectionState: 'selected', selections: null, numRounds: 3 });
+    expect(briefOf(b, { ...coach, status: 'completed', selectionState: 'selected', squadIds: ['theo', 'eli'] }).squad?.map((p) => p.name)).toEqual(['Theo Marchetti', 'Eli Brandt']);
+  });
+  it('says nobody is holding a place once the squad is confirmed', () => {
+    expect(briefOf(board(ROUNDS, 'in_progress', 'selected'), { ...coach, selectionState: 'selected' })).toMatchObject({ holding: [], level: null });
+  });
+});
+
+it('recent form leaves out rounds the row already shows', () => {
+  expect(formShort({ last: [73, 71, 70], avg: 71.8 }, [70, 71, 73])).toBe('season average 71.8');
+  expect(formShort({ last: [74, 71, 70], avg: 71.8 }, [70, 71, 73])).toContain('Last 3: 74, 71, 70');
+});

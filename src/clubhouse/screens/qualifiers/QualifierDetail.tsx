@@ -381,8 +381,8 @@ function Facts({ data, topScore }: { data: ChQDetailCore; topScore: number }) {
     ['Entrants', data.entriesError ? '—' : String(data.entrants), 'players'],
     [
       'Rounds submitted',
-      data.board ? String(data.board.submitted) : '—',
-      data.entriesError ? '' : `of ${due}`,
+      data.board ? (data.entriesError ? String(data.board.submitted) : `${data.board.submitted} of ${due}`) : '—',
+      '',
       data.board && due > 0 && !data.entriesError ? (
         <span className="ch-qf-bar">
           <i style={{ width: `${Math.min(100, (data.board.submitted / due) * 100)}%` }} />

@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import { TERMS } from '@/clubhouse/lib/glossary';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
-import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds } from './SkeletonListParts';
+import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonGo, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds, SkeletonSeason } from './SkeletonListParts';
 import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
+import '../../styles/tile.css';
 import '../../styles/qualifiers.css';
 import '../../styles/qualifier-widgets.css';
 
@@ -39,10 +40,13 @@ function StripWords({ wide = false }: { wide?: boolean }) {
   return (
     <div className="ch-qf-ws" data-n={n} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
-        <section key={i} className={`ch-tile ch-qf-w${wide && i === 0 ? ' is-wide' : ''}`}>
+        <section key={i} className={`ch-tile ch-qf-w${wide && i === 0 ? ' is-wide is-lead' : ''}`}>
           <div className="ch-tile__head">
             <h3 className="ch-tile__title">
-              <Words>Low round</Words>
+              <span className="ch-qf-w__t">
+                <span className="ch-qf-w__i" />
+                <Words>Low round</Words>
+              </span>
             </h3>
           </div>
           <div className="ch-tile__body">
@@ -65,6 +69,7 @@ function StripWords({ wide = false }: { wide?: boolean }) {
                 </p>
               </>
             )}
+            {wide && <SkeletonGo />}
           </div>
         </section>
       ))}
@@ -83,6 +88,17 @@ function CardWords() {
         </div>
         <Skeleton width={72} height={24} radius={6} />
       </div>
+      <span className="ch-qf-res">
+        <span className="ch-qf-res__t">
+          <b>
+            <Words>Player name</Words>
+          </b>
+          <small>
+            <Words>Won by 2 shots</Words>
+          </small>
+        </span>
+        <Skeleton width={34} height={24} radius={6} />
+      </span>
       <MetaWords />
       <SkeletonMine />
       <span className="ch-qf-cta is-quiet">
@@ -163,9 +179,12 @@ export function QualifiersSkeleton() {
       </section>
       <section className="ch-qf-sec is-done">
         <SkeletonDoneHeading />
-        <div className="ch-qf-grid is-ledger">
-          <CardWords />
-          <CardWords />
+        <div className="ch-qf-past">
+          <div className="ch-qf-grid is-ledger">
+            <CardWords />
+            <CardWords />
+          </div>
+          <SkeletonSeason />
         </div>
       </section>
     </main>
@@ -432,6 +451,33 @@ export function QualifierSelectionSkeleton() {
             <Words>{stageNoteText(0, { topN: 4, picks: 1 })}</Words>
           </p>
         </div>
+        <section className="ch-tile ch-qf-w ch-qf-sb" aria-hidden="true">
+          <div className="ch-tile__head">
+            <h2 className="ch-tile__title">
+              <span className="ch-qf-w__t">
+                <span className="ch-qf-w__i" />
+                <Words>The squad as it stands</Words>
+              </span>
+            </h2>
+          </div>
+          <div className="ch-tile__body">
+            <ol className="ch-qf-sb__seats" data-short="">
+              {Array.from({ length: 5 }, (_, i) => (
+                <li key={i}>
+                  <span className="ch-qf-sb__face" />
+                  <b>
+                    <Words>Name</Words>
+                  </b>
+                  {i === 4 && (
+                    <small>
+                      <Words>Pick</Words>
+                    </small>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
         <div className="ch-qf-body">
           <div className="ch-qf-col">
             <section className="ch-qf-panel">

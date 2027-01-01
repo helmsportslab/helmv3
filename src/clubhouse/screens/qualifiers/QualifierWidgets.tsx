@@ -6,7 +6,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import type { ChQList, ChQListItem } from '../../data/qualifiers';
 import { chTrail } from '../../lib/track';
 import { formatSigned, formatToPar, printedDelta } from '../../lib/format';
-import { firstName } from '../../lib/names';
+import { chipNames, firstName } from '../../lib/names';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
@@ -59,23 +59,39 @@ const Said = ({ segments }: { segments: readonly ChSegment[] }) => (
   </>
 );
 
+/** Two players this close on the line would cover each other: the second is drawn over the first. */
+const DOT_APART = 5;
+const LANE = 16;
 const TICKS = [-2, 0, 2, 4, 6, 8] as const;
 
 /** The scored field on one line of to par a round, the score line across it. For the eye: the sentence beside it says what it shows. */
 export function FieldLine({ race, viewerId }: { race: ChRace; viewerId?: string | null }) {
   const span = race.axis.max - race.axis.min;
   const pct = (x: number) => ((x - race.axis.min) / span) * 100;
+  const lanes: number[] = [];
+  const dots = [...race.dots]
+    .sort((a, b) => a.x - b.x)
+    .map((d) => {
+      const x = pct(d.x);
+      const free = lanes.findIndex((last) => x - last > DOT_APART);
+      const lane = free === -1 ? lanes.length : free;
+      lanes[lane] = x;
+      return { ...d, x, lane };
+    });
+  const height = Math.max(2, lanes.length) * LANE;
+  // They stand on the axis, a level player on the shoulders of the one below; one row alone sits mid-plot.
+  const foot = lanes.length > 1 ? LANE / 2 + 1 : height / 2;
   return (
     <div className="ch-qf-fl" aria-hidden="true">
-      <div className="ch-qf-fl__plot">
+      <div className="ch-qf-fl__plot" style={{ height }}>
         {race.scoreLine != null && (
           <>
             <i className="ch-qf-fl__in" style={{ width: `${pct(race.scoreLine)}%` }} />
             <i className="ch-qf-fl__cut" style={{ left: `${pct(race.scoreLine)}%` }} />
           </>
         )}
-        {race.dots.map((d) => (
-          <i key={d.playerId} className="ch-qf-fl__dot" data-zone={d.zone} data-me={(viewerId != null && d.playerId === viewerId) || undefined} style={{ left: `${pct(d.x)}%` }} />
+        {dots.map((d) => (
+          <i key={d.playerId} className="ch-qf-fl__dot" data-zone={d.zone} data-me={(viewerId != null && d.playerId === viewerId) || undefined} style={{ left: `${d.x}%`, top: height - foot - d.lane * LANE }} />
         ))}
       </div>
       <div className="ch-qf-fl__axis ch-num">
@@ -92,6 +108,7 @@ export function FieldLine({ race, viewerId }: { race: ChRace; viewerId?: string 
 /** The squad as seats: a face in each one taken, an open seat for each one not, and the coach's own seats rimmed in brass. */
 export function Seats({ squad, picks, taken = [], named = false, level = false }: { squad: number; picks: number; /** A word under each seat: who is in it, or how it is won. */ named?: boolean; /** The seats nobody holds yet are tied for, not empty. */ level?: boolean; taken?: ReadonlyArray<{ playerId: string; name: string } | null> }) {
   const onScore = Math.max(0, squad - picks);
+  const names = chipNames(taken.map((t) => t?.name ?? ''));
   return (
     <span className="ch-qf-st" aria-hidden="true">
       {Array.from({ length: squad }, (_, i) => {
@@ -104,7 +121,7 @@ export function Seats({ squad, picks, taken = [], named = false, level = false }
         return named ? (
           <span key={i} className="ch-qf-st__n">
             {seat}
-            <small>{who ? firstName(who.name) : i >= onScore ? 'Pick' : level ? 'Tied' : 'Open'}</small>
+            <small>{who ? names[i] : i >= onScore ? 'Pick' : level ? 'Tied' : 'Open'}</small>
           </span>
         ) : (
           seat
@@ -170,7 +187,7 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
     if (!list) {
       if (coach && brief.edge) {
         widgets.push(
-          <Tile key="line" level={3} className="ch-qf-w" title={<Head icon={Crosshair}>The last spot</Head>}>
+          <Tile key="line" level={3} className="ch-qf-w is-lead" title={<Head icon={Crosshair}>The last spot</Head>}>
             <p className="ch-qf-w__fig ch-num">
               <b className="ch-num">{brief.edge.gap}</b> {brief.edge.unit}
             </p>
@@ -182,7 +199,7 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
       }
     } else if (brief.race && (brief.line || brief.mine)) {
       widgets.push(
-        <Tile key="line" level={3} className="ch-qf-w is-wide" title={<Head icon={Crosshair}>{coach ? 'The last spot' : 'You and the line'}</Head>} meta="To par a round">
+        <Tile key="line" level={3} className="ch-qf-w is-wide is-lead" title={<Head icon={Crosshair}>{coach || !brief.mine ? 'The last spot' : 'You and the line'}</Head>} meta="To par a round">
           <p className="ch-qf-w__say ch-num">{!coach && brief.mine ? (
               brief.mine
             ) : brief.level ? (
@@ -220,7 +237,8 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
           <p className="ch-qf-w__fig ch-num">
             <b className="ch-num">{owed}</b> {pluralWord(owed, 'round')}
           </p>
-          {due > 0 && (
+          {/* On the qualifier's own page the facts draw this bar. */}
+          {list && due > 0 && (
             <span className="ch-qf-bar" aria-hidden="true">
               <i style={{ width: `${Math.min(100, (item.submitted / due) * 100)}%` }} />
             </span>
@@ -228,7 +246,7 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
           <p className="ch-qf-w__sub ch-num">{owed === 0 ? 'Every round is in' : brief.owing.length ? owingText(brief.owing) : `${item.submitted} of ${due} in`}</p>
           {list && coach && (
             <Go href={page} data-ctl="CTL-P009-091" note={note}>
-              Open the leaderboard
+              Leaderboard
             </Go>
           )}
         </Tile>,
@@ -276,7 +294,7 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
   );
 }
 
-/** In the question that closes a qualifier: the places as they would stand. */
+/** In the question that closes a qualifier: the places on score now. What closing moves is said under it (ClosingMoves). */
 export function ClosingSquad({ board, squad, picks }: { board: Pick<ChQBoard, 'rows' | 'topScore'> | null | undefined; squad: number; picks: number }) {
   if (!board?.rows.length || squad <= 0 || squad > 12 || board.topScore <= 0) return null;
   const holding = holdingOf(board);
@@ -311,6 +329,7 @@ export function ResultLine({ brief }: { brief: ChQBrief | null | undefined }) {
             {squad.slice(0, 6).map((p) => (
               <Avatar key={p.playerId} name={p.name} id={p.playerId} size="sm" />
             ))}
+            {squad.length > 6 && <small>+{squad.length - 6}</small>}
           </span>
         </span>
       )}
@@ -513,28 +532,32 @@ export function SquadBoard({ onScore, picks, scoreSeats, pickSeats, confirmed }:
   if (size <= 0) return null;
   return (
     <Tile className="ch-qf-w ch-qf-sb" title={<Head icon={Armchair}>{confirmed ? 'The squad' : 'The squad as it stands'}</Head>} meta={`${onScore.length + picks.length} of ${size} filled`}>
-      <SquadSeats onScore={onScore} picks={picks} scoreSeats={scoreSeats} pickSeats={pickSeats} />
+      <SquadSeats short onScore={onScore} picks={picks} scoreSeats={scoreSeats} pickSeats={pickSeats} />
     </Tile>
   );
 }
 
-/** The seats themselves, named: on the board above, and in the question that confirms them. */
-export function SquadSeats({ onScore, picks, scoreSeats, pickSeats }: { onScore: readonly SeatTaken[]; picks: readonly SeatTaken[]; scoreSeats: number; pickSeats: number }) {
+/**
+ * The seats themselves, named. `short`: the board over the lists, which say each player's place and score themselves; the question that
+ * confirms the squad says them in full.
+ */
+export function SquadSeats({ onScore, picks, scoreSeats, pickSeats, short = false }: { short?: boolean; onScore: readonly SeatTaken[]; picks: readonly SeatTaken[]; scoreSeats: number; pickSeats: number }) {
   // A pick beyond the coach's own seats (a seat on score given away) still shows: nobody chosen is left off the board.
   const rows: Array<{ key: string; who: SeatTaken | null; pick: boolean }> = [
     ...Array.from({ length: Math.max(scoreSeats, onScore.length) }, (_, i) => ({ key: `s${i}`, who: onScore[i] ?? null, pick: false })),
     ...Array.from({ length: Math.max(pickSeats, picks.length) }, (_, i) => ({ key: `p${i}`, who: picks[i] ?? null, pick: true })),
   ];
   // Whoever took a seat since the page opened arrives in it; everyone already seated is just there.
+  const names = short ? chipNames(rows.map((r) => r.who?.name ?? '')) : rows.map((r) => r.who?.name ?? '');
   const [seated] = useState(() => new Set([...onScore, ...picks].map((p) => p.playerId)));
   return (
-    <ol className="ch-qf-sb__seats">
-      {rows.map(({ key, who, pick }) => (
+    <ol className="ch-qf-sb__seats" data-short={short || undefined}>
+      {rows.map(({ key, who, pick }, i) => (
         <li key={who?.playerId ?? key} data-new={(who && !seated.has(who.playerId)) || undefined} data-pick={pick || undefined} data-open={!who || undefined}>
           <span className="ch-qf-sb__face">{who ? <Avatar name={who.name} id={who.playerId} size="lg" /> : <Icon icon={pick ? UserPlus : User} size={20} />}</span>
-          <b>{who ? who.name : 'Open'}</b>
-          <small>{pick ? 'Coach’s pick' : 'On score'}</small>
-          {who && (who.place || who.toPar != null) && (
+          <b>{who ? names[i] : 'Open'}</b>
+          {(!short || pick || !who) && <small>{!pick ? 'On score' : short ? 'Pick' : 'Coach’s pick'}</small>}
+          {!short && who && (who.place || who.toPar != null) && (
             <small className="ch-num">
               <span className="ch-sr-only">, place </span>
               {[who.place, who.toPar != null ? formatToPar(who.toPar) : null].filter(Boolean).join(' · ')}
@@ -548,12 +571,15 @@ export function SquadSeats({ onScore, picks, scoreSeats, pickSeats }: { onScore:
 
 /** The new qualifier drawn from the form as it is filled in: the seats to win, the rounds to expect and how long it runs. */
 export function FormPreview({ squad, picks, players, rounds, countBest, startDate, endDate }: { squad: number; picks: number; players: number; rounds: number; countBest: number | null; startDate: string; endDate: string }) {
-  const days = startDate && endDate && endDate >= startDate ? dayGap(startDate, endDate) + 1 : null;
-  const each = countBest != null && countBest < rounds ? `best ${countBest} of ${rounds} count` : rounds > 1 ? `all ${rounds} count` : null;
+  // No last day is a qualifier of one day, as the live page reads it.
+  const backwards = !!startDate && !!endDate && endDate < startDate;
+  const days = startDate && !backwards ? dayGap(startDate, endDate || startDate) + 1 : null;
+  const best = countBest != null && countBest < rounds ? countBest : null;
+  const each = best ? `best ${best} of ${rounds} count` : rounds > 1 ? `all ${rounds} count` : null;
   const facts: Array<[string, string, string | null]> = [
-    ['Rounds to expect', players > 0 && rounds > 0 ? String(players * rounds) : '—', players > 0 && rounds > 0 ? `${plural(players, 'player')}, ${plural(rounds, 'round')} each` : 'Add players and rounds'],
+    ['Rounds to expect', players > 0 && rounds > 0 ? String(players * (best ?? rounds)) : '—', players > 0 && rounds > 0 ? `${plural(players, 'player')}, ${best ? `best ${best} of ${rounds}` : plural(rounds, 'round')} each` : 'Add players and rounds'],
     ['Scoring', rounds > 0 ? (each ? each[0]!.toUpperCase() + each.slice(1) : 'One round') : '—', null],
-    ['Runs', days != null ? plural(days, 'day') : startDate ? 'No last day' : '—', startDate ? shortRange(startDate, endDate || null) : 'Pick a start date'],
+    ['Runs', days != null ? plural(days, 'day') : '—', backwards ? 'The last day is before the first' : startDate ? shortRange(startDate, endDate || null) : 'Pick a start date'],
   ];
   return (
     <div className="ch-qf-fp">

@@ -352,12 +352,6 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
         </h2>
         {item.description && <p>{item.description}</p>}
         <Meta startDate={item.startDate} endDate={item.endDate} squad={item.squad} course={item.course} today={today} />
-        {live && item.brief && item.squad <= 12 && item.topScore > 0 && (
-          <span className="ch-qf-hero__sq">
-            <span>If it ended now</span>
-            <Seats named squad={item.squad} picks={item.picks} taken={item.brief.holding} level={!!item.brief.level} />
-          </span>
-        )}
         <LiveLine line={line} />
         {!standingsError && <Mine item={item} carry={carry} />}
         {/* With a foot under the card, the foot carries this link's words. */}
@@ -368,6 +362,13 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
           </span>
         )}
       </div>
+      {live && item.brief && item.squad <= 12 && (item.brief.holding.length > 0 || item.brief.level) && (
+        <span className="ch-qf-hero__sq">
+          <span>On score now</span>
+          <span className="ch-sr-only">{[...item.brief.holding.map((p) => p.name), item.brief.level && `${item.brief.level.names} level`].filter(Boolean).join(', ')}</span>
+          <Seats named squad={item.squad} picks={item.picks} taken={item.brief.holding} level={!!item.brief.level} />
+        </span>
+      )}
       {live && (
         <div className="ch-qf-lead ch-scoreboard">
           <div className="ch-qf-lead__h ch-num">
@@ -416,10 +417,11 @@ function Card({ item, standingsError, today, line, coach = false, carry = false 
         </div>
         <StatusPill status={item.status} startDate={item.startDate} today={today} ended={ended} viewer={coach ? 'coach' : 'player'} />
       </div>
+      {/* A player's own place comes before who leads. */}
+      {!standingsError && <Mine item={item} carry={carry} />}
       {!standingsError && (item.status === 'completed' ? <ResultLine brief={item.brief} /> : <RowNow item={item} />)}
       <Meta startDate={item.startDate} endDate={item.endDate} squad={item.squad} course={item.course} today={today} />
       <LiveLine line={line} />
-      {!standingsError && <Mine item={item} carry={carry} />}
       <span className="ch-qf-cta is-quiet">
         {ctaLabel(item.status, coach && !!ended)}
         <Icon icon={ArrowRight} size={15} />

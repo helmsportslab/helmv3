@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { previewList } from '../../../preview/fixtures-qualifiers';
 import { briefOf, roundSpreads } from '../brief';
 import { buildBoard, type ChQRound } from '../model';
-import { ClosingSquad, FormPreview, QualifierStrip, ResultLine, RoundSpreads, SeasonWidget, SquadBoard, type StripItem } from '../QualifierWidgets';
+import { ClosingSquad, FieldLine, FormPreview, QualifierStrip, ResultLine, RoundSpreads, SeasonWidget, SquadBoard, type StripItem } from '../QualifierWidgets';
 
 afterEach(cleanup);
 
@@ -81,7 +81,7 @@ describe('the squad drawn as seats', () => {
   it('names who holds each, and leaves the coach’s own open until picked', () => {
     render(<SquadBoard onScore={[{ playerId: 'theo', name: 'Theo Marchetti', place: '1', toPar: 0 }]} picks={[]} scoreSeats={2} pickSeats={1} confirmed={false} />);
     expect(screen.getByText('1 of 3 filled')).toBeTruthy();
-    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('b')!.textContent + [...li.querySelectorAll('small')].map((x) => x.textContent).join(''))).toEqual(['Theo MarchettiOn score, place 1 · E', 'OpenOn score', 'OpenCoach’s pick']);
+    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('b')!.textContent + [...li.querySelectorAll('small')].map((x) => x.textContent).join(''))).toEqual(['Theo', 'OpenOn score', 'OpenPick']);
   });
   it('still shows a pick beyond the coach’s own seats', () => {
     const p = (playerId: string, name: string) => ({ playerId, name, place: null, toPar: null });
@@ -106,7 +106,24 @@ it('a finished row says who finished first and the squad', () => {
 
 it('the new qualifier’s preview counts the rounds to expect, and asks for what is missing', () => {
   const { rerender } = render(<FormPreview squad={5} picks={1} players={7} rounds={3} countBest={2} startDate="2026-09-21" endDate="2026-09-23" />);
-  expect(document.body.textContent).toMatch(/Rounds to expect217 players, 3 rounds each.*Best 2 of 3 count.*3 days/);
+  expect(document.body.textContent).toMatch(/Rounds to expect147 players, best 2 of 3 each.*3 days/);
+  rerender(<FormPreview squad={5} picks={1} players={7} rounds={3} countBest={null} startDate="2026-09-21" endDate="" />);
+  expect(document.body.textContent).toMatch(/Rounds to expect217 players, 3 rounds each.*Runs1 day/);
+  rerender(<FormPreview squad={5} picks={1} players={7} rounds={3} countBest={null} startDate="2026-09-21" endDate="2026-09-20" />);
+  expect(document.body.textContent).toMatch(/Runs—The last day is before the first/);
   rerender(<FormPreview squad={5} picks={1} players={0} rounds={3} countBest={null} startDate="" endDate="" />);
   expect(document.body.textContent).toMatch(/Add players and rounds.*All 3 count.*Pick a start date/);
+});
+
+it('draws every player on the line, level ones one above the other', () => {
+  const b = brief(true, null, [round('theo', 1, 0), round('eli', 1, 2), round('ava', 1, 2)]);
+  const { container } = render(<FieldLine race={b.race!} />);
+  const dots = [...container.querySelectorAll<HTMLElement>('.ch-qf-fl__dot')].map((d) => `${d.style.left} ${d.style.top}`);
+  expect(new Set(dots).size).toBe(3);
+});
+
+it('calls the card the last spot for a player with no place of their own', () => {
+  render(<QualifierStrip item={item} brief={brief(false, 'sam')} coach={false} viewerId="sam" from="list" />);
+  expect(screen.queryByRole('region', { name: 'You and the line' })).toBeNull();
+  expect(card('The last spot')).toBeTruthy();
 });

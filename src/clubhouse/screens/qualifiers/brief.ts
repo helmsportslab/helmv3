@@ -1,9 +1,9 @@
 import { firstName } from '../../lib/names';
 import { formatAvg } from '../../lib/format';
 import { plural, pluralWord } from '../../lib/plural';
-import { roundsOwed } from '@/lib/coachhelm/v3/qualifying/ranking';
+import { roundsOwed, slottedRounds } from '@/lib/coachhelm/v3/qualifying/ranking';
 import { cutLine, namesOf, oneDecimal, perRound, raceOf, wonBy, type ChRace, type ChSegment } from './board-v2/derive';
-import { findViewer, isFullRound, lineGapText, sameRounds, viewerVsLines, type ChQBoard, type ChQRow, type ChQSelectionState, type ChQStatus } from './model';
+import { findViewer, isFullRound, lineGapText, sameRounds, viewerVsLines, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from './model';
 
 /**
  * What the list says about a qualifier beyond its top few rows, and how each round of it played. All of it is read off the board the
@@ -57,14 +57,30 @@ export interface ChQBrief {
   ranked: number;
 }
 
+/** A full round as the board counts it: one a slot, in the slot it counts in. */
+type CountedRound = ChQRound & { total: number; toPar: number };
+
+/** The rounds of a row the board counts (`slottedRounds`, its own rule): a second card in the same slot is left out, and a round with no stored number takes the slot it fills. */
+function countedFull(row: ChQRow, numRounds: number): CountedRound[] {
+  return slottedRounds(
+    row.rounds.map((r) => ({ number: r.numbered === false ? null : r.number, total: r.total, toPar: r.toPar })),
+    numRounds,
+  )
+    .map((s) => ({ ...row.rounds[s.index]!, number: s.slot }) as CountedRound)
+    .filter(isFullRound)
+    .sort((a, b) => a.number - b.number);
+}
+
+/** The round's page, when it has one: a score the coach entered for a round nobody posted has no card behind it. */
+const cardId = (r: Pick<ChQRound, 'id' | 'corrected'>): string | undefined => (r.corrected && r.corrected.from === null ? undefined : r.id);
+
 /** The lowest full round on the board; the earlier round, then the board's order, settles a tie. */
-function lowOf(board: Pick<ChQBoard, 'rows'>): { row: ChQRow; id: string; strokes: number; toPar: number; round: number } | null {
+function lowOf(board: Pick<ChQBoard, 'rows'>, numRounds: number): { row: ChQRow; id: string | undefined; strokes: number; toPar: number; round: number } | null {
   let best: ReturnType<typeof lowOf> = null;
   for (const row of board.rows) {
-    for (const r of row.rounds) {
-      if (r.total == null || r.toPar == null || !isFullRound(r)) continue;
+    for (const r of countedFull(row, numRounds)) {
       if (!best || r.toPar < best.toPar || (r.toPar === best.toPar && (r.total < best.strokes || (r.total === best.strokes && r.number < best.round)))) {
-        best = { row, id: r.id, strokes: r.total, toPar: r.toPar, round: r.number };
+        best = { row, id: cardId(r), strokes: r.total, toPar: r.toPar, round: r.number };
       }
     }
   }
@@ -100,14 +116,16 @@ export function briefOf(
   const field = [...board.rows, ...board.unscored];
   const me = q.coach ? null : findViewer(board, q.viewerId);
   const race = raceOf(board, new Set());
-  const low = lowOf(board);
+  const low = lowOf(board, q.numRounds);
   const lowIsMine = !!low && !!me && low.row.playerId === me.playerId;
   const climber = board.rows.reduce<ChQRow | null>((best, r) => (r.move != null && r.move > 0 && (!best || r.move > best.move!) ? r : best), null);
   const first = board.rows.filter((r) => r.position === 1);
   const vs = me && q.selectionState !== 'selected' ? viewerVsLines(board, me.playerId, 'open', q.numRounds) : null;
   const gap = vs?.gaps[0];
-  const holding = holdingOf(board);
-  const level = board.rows.filter((r) => r.state === 'tie');
+  // A confirmed squad is the answer: nobody is "holding" a place after it, whatever the standings say.
+  const decided = q.selectionState === 'selected';
+  const holding = decided ? [] : holdingOf(board);
+  const level = decided ? [] : board.rows.filter((r) => r.state === 'tie');
   const ids = q.squadIds ? new Set(q.squadIds) : null;
   return {
     race: race.dots.length >= 2 ? race : null,
@@ -123,13 +141,14 @@ export function briefOf(
             .filter((r) => r.rounds > 0)
             .sort((a, b) => b.rounds - a.rounds)
         : [],
-    low: low ? { strokes: low.strokes, toPar: low.toPar, round: low.round, ...(q.coach || lowIsMine ? { name: low.row.name, roundId: low.id } : {}), ...(lowIsMine ? { isYou: true } : {}) } : null,
+    low: low ? { strokes: low.strokes, toPar: low.toPar, round: low.round, ...(q.coach || lowIsMine ? { name: low.row.name, ...(low.id ? { roundId: low.id } : {}) } : {}), ...(lowIsMine ? { isYou: true } : {}) } : null,
     climb: climber ? { playerId: climber.playerId, name: climber.name, places: climber.move! } : null,
     result:
       q.status === 'completed' && first.length && first[0]!.toPar != null
         ? { winners: first.length > 1 ? namesOf(first) : first[0]!.name, tied: first.length > 1, toPar: first[0]!.toPar, margin: first.length > 1 ? null : (wonBy(board)?.shots ?? null) }
         : null,
-    squad: ids ? field.filter((r) => ids.has(r.playerId)).map((r) => ({ playerId: r.playerId, name: r.name })) : null,
+    // Someone who has left the team since is still on the squad they made.
+    squad: ids ? [...field, ...(board.out ?? [])].filter((r) => ids.has(r.playerId)).map((r) => ({ playerId: r.playerId, name: r.name })) : null,
     ranked: board.rows.length,
   };
 }
@@ -160,7 +179,7 @@ export interface ChQRoundSpread {
   lowName?: string;
   lowId?: string;
   /** The one player marked on every row: the viewer, or a coach's leader. */
-  mark: { toPar: number; id: string } | null;
+  mark: { toPar: number; id?: string } | null;
 }
 
 /**
@@ -168,8 +187,9 @@ export interface ChQRoundSpread {
  * coach, the leader). Nine-hole cards are left out, since their to par isn't comparable. A round with fewer than two cards has no spread.
  */
 export function roundSpreads(board: Pick<ChQBoard, 'rows'>, numRounds: number, view: { coach: boolean; playerId: string | null | undefined }): ChQRoundSpread[] {
+  const counted = board.rows.map((row) => ({ row, rounds: countedFull(row, numRounds) }));
   return Array.from({ length: Math.max(0, numRounds) }, (_, i) => i + 1).flatMap((number) => {
-    const cards = board.rows.flatMap((row) => row.rounds.filter((r) => r.number === number && r.total != null && r.toPar != null && isFullRound(r)).map((r) => ({ row, r, toPar: r.toPar! })));
+    const cards = counted.flatMap(({ row, rounds }) => rounds.filter((r) => r.number === number).map((r) => ({ row, r, toPar: r.toPar })));
     if (cards.length < 2) return [];
     const low = cards.reduce((a, b) => (b.toPar < a.toPar ? b : a));
     const courses = new Set(cards.map((c) => c.r.course).filter((c): c is string => !!c));
@@ -182,8 +202,8 @@ export function roundSpreads(board: Pick<ChQBoard, 'rows'>, numRounds: number, v
         low: low.toPar,
         high: Math.max(...cards.map((c) => c.toPar)),
         avg: cards.reduce((t, c) => t + c.toPar, 0) / cards.length,
-        ...(view.coach ? { lowName: low.row.name, lowId: low.r.id } : {}),
-        mark: mine ? { toPar: mine.toPar, id: mine.r.id } : null,
+        ...(view.coach ? { lowName: low.row.name, ...(cardId(low.r) ? { lowId: cardId(low.r) } : {}) } : {}),
+        mark: mine ? { toPar: mine.toPar, ...(cardId(mine.r) ? { id: cardId(mine.r) } : {}) } : null,
       },
     ];
   });
@@ -233,8 +253,13 @@ export const placeNumber = (position: string | null): number | null => {
 
 // ── Selections ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Recent form in the fewest words a row holds: "Last 3: 74, 71, 78 · avg 74.6". */
-export function formShort(form: { last: number[]; avg: number | null } | undefined): string | null {
+/**
+ * Recent form in the fewest words a row holds: "Last 3: 74, 71, 78 · season average 74.6". `here`: the rounds the row already shows, in
+ * order. When the last few are just those, only the average is new.
+ */
+export function formShort(form: { last: number[]; avg: number | null } | undefined, here: readonly number[] = []): string | null {
   if (!form || !form.last.length) return null;
-  return [`${form.last.length > 1 ? `Last ${form.last.length}` : 'Last round'}: ${form.last.join(', ')}`, form.avg != null ? `season average ${formatAvg(form.avg)}` : null].filter(Boolean).join(' · ');
+  const recent = [...here].reverse();
+  const same = recent.length >= form.last.length && form.last.every((t, i) => t === recent[i]);
+  return [same ? null : `${form.last.length > 1 ? `Last ${form.last.length}` : 'Last round'}: ${form.last.join(', ')}`, form.avg != null ? `season average ${formatAvg(form.avg)}` : null].filter(Boolean).join(' · ') || null;
 }

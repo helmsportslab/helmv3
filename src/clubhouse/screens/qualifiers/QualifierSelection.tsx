@@ -757,7 +757,7 @@ const seatOf = (c: ChQCandidate): SeatTaken => ({ playerId: c.playerId, name: c.
 /** What a coach weighs a player on, under their row: each round here, then their recent form (both already read for the page). */
 function CandidateForm({ c }: { c: ChQCandidate }) {
   const rounds = (c.slots ?? []).flatMap((t, i) => (t == null ? [] : [{ n: i + 1, t }]));
-  const form = formShort(c.form);
+  const form = formShort(c.form, rounds.map((r) => r.t))?.split(' · ');
   if (!rounds.length && !form) return null;
   return (
     <p className="ch-qfs-form ch-num">
@@ -770,7 +770,11 @@ function CandidateForm({ c }: { c: ChQCandidate }) {
           ))}
         </span>
       )}
-      {form && <span>{form}</span>}
+      {form?.map((f) => (
+        <span key={f} data-avg={f.startsWith('season') || undefined}>
+          {f[0]!.toUpperCase() + f.slice(1)}
+        </span>
+      ))}
     </p>
   );
 }
