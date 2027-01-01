@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
@@ -11,6 +11,7 @@ import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
 import { teamPlayerHref } from '../links';
+import { arrowRows } from './arrow-rows';
 import { LEDGER_LEG_PILLARS } from './ledger-pillars';
 import { changeChip, figureOf, heatBest, heatMax, heatMix, heatRows, isEarlyRead, noParts, sgTone } from './ledger-model';
 import { LedgerChip, LedgerSpark } from './LedgerParts';
@@ -18,18 +19,6 @@ import { PlayerScoring } from './PlayerScoring';
 
 const WEEKS = 8;
 const HEADS = ['Tee', 'Approach', TERMS.shortGame.short, 'Putting'] as const;
-
-/** Arrow keys move between the rows' links, as the player list does (changes/2026-10-24-player-list-arrow-keys.md). */
-export function arrowRows(e: KeyboardEvent<HTMLElement>) {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-  const links = [...(e.currentTarget.closest('.ch-stl-card') ?? document).querySelectorAll<HTMLAnchorElement>('a[data-ch-ledger-player]')];
-  const at = links.indexOf(document.activeElement as HTMLAnchorElement);
-  if (at < 0) return;
-  const next = links[at + (e.key === 'ArrowDown' ? 1 : -1)];
-  if (!next) return;
-  e.preventDefault();
-  next.focus();
-}
 
 /** A click anywhere on a player's row follows the row's own link, so its arrow keeps its word; the link stays the one tab stop. */
 function openRow(e: MouseEvent<HTMLTableRowElement>) {

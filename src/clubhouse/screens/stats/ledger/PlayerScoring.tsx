@@ -10,7 +10,7 @@ import { NoData } from '../../../ui/NoData';
 import { teamPlayerHref } from '../links';
 import { LedgerSpark } from './LedgerParts';
 import { scoringRows } from './ledger-model';
-import { arrowRows } from './PlayerHeat';
+import { arrowRows } from './arrow-rows';
 
 /**
  * The players by their scoring, lowest average first: what the page shows in the strokes gained table's place while no round on it has

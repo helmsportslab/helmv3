@@ -2,7 +2,6 @@ import 'server-only';
 import type { createClient } from '@/lib/supabase/server';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { fromUntyped } from '@/lib/supabase/untyped';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { resolveEngineOwner } from '@/lib/coachhelm/engine-owner';
 import { getPlayerSignalSettings } from '@/lib/golf/player-signal-settings';
@@ -176,10 +175,10 @@ async function readPhones(supabase: Supabase, userId: string): Promise<ChPhoneFa
 
 async function readSetUp(supabase: Supabase, teamId: string, now: number): Promise<ChSetUpFact> {
   const today = new Date(now).toISOString().slice(0, 10);
-  const [terms, course] = await Promise.all([readTeamTerms(supabase, teamId), fromUntyped(supabase, 'golf_team_settings').select('course_latitude').eq('team_id', teamId).maybeSingle()]);
+  const [terms, course] = await Promise.all([readTeamTerms(supabase, teamId), supabase.from('golf_team_settings').select('course_latitude').eq('team_id', teamId).maybeSingle()]);
   if (terms.kind === 'error') throw terms.error;
   if (course.error) throw course.error;
-  return { term: terms.kind === 'ok' && terms.value.some((t) => t.examsEnd >= today), course: (course.data as { course_latitude: number | null } | null)?.course_latitude != null };
+  return { term: terms.kind === 'ok' && terms.value.some((t) => t.examsEnd >= today), course: course.data?.course_latitude != null };
 }
 
 /** `user`: the sign-in record the page already reads, awaited here rather than asked for twice. */
