@@ -1,8 +1,8 @@
-import { Bus, Medal, Trophy } from 'lucide-react';
+import { Bus, CalendarDays, GraduationCap, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { formatFixed } from '../lib/format';
 import { plural } from '../lib/plural';
 import { Icon } from '../ui/Icon';
-import type { MenuDay, MenuScore } from './menu-data';
+import type { MenuDay, MenuScore, MenuUpNext } from './menu-data';
 
 /**
  * The marks the phone's section menu and the search draw from their own reads (More detail, 1 Jan 2027): the week on the Up
@@ -10,11 +10,24 @@ import type { MenuDay, MenuScore } from './menu-data';
  * now: today, who is coming, the newest round. Styles: section-menu.css.
  */
 
+const KIND_ICON: Record<string, LucideIcon> = {
+  Practice: Target,
+  Qualifier: Trophy,
+  'Tournament round': Medal,
+  'Team meeting': Users,
+  Travel: Bus,
+  Class: GraduationCap,
+};
+
+/** What the next event is, without "Up next", and the icon that stands for it. */
+export const kindOf = (next: Pick<MenuUpNext, 'kind'>): string => next.kind.replace(/^Up next · /, '');
+export const kindIcon = (next: Pick<MenuUpNext, 'kind'>): LucideIcon => KIND_ICON[kindOf(next)] ?? CalendarDays;
+
 const MARK = { tournament: Medal, qualifier: Trophy, trip: Bus } as const;
 const MARK_WORD = { tournament: 'tournament', qualifier: 'qualifier', trip: 'trip' } as const;
 
 /** "Wed 14, today, 2 events, qualifier". */
-const daySays = (d: MenuDay): string => [`${d.weekday} ${d.day}`, d.today && 'today', d.events ? plural(d.events, 'event') : 'nothing on', d.mark && MARK_WORD[d.mark]].filter(Boolean).join(', ');
+const daySays = (d: MenuDay): string => [`${d.weekday} ${d.day}`, d.today && 'today', d.unread ? null : d.events ? plural(d.events, 'event') : 'nothing on', d.mark && MARK_WORD[d.mark]].filter(Boolean).join(', ');
 
 export function WeekStrip({ days }: { days: readonly MenuDay[] }) {
   const today = days.find((d) => d.today)?.date;

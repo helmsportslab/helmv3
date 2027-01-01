@@ -176,7 +176,7 @@ export function TeamSwitch({
                         </span>
                         <span className="ch-tsw__name">
                           {c.label}
-                          {on && about && <small>{about}</small>}
+                          {on && about && !sw.pending && <small>{about}</small>}
                         </span>
                         {waiting && <CountPill {...unreadCount(waiting)} />}
                         {on && <Icon icon={Check} size={16} className="ch-tsw__tick" />}

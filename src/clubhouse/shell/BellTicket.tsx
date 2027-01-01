@@ -7,7 +7,7 @@ import { formatHcp, formatSG } from '../lib/format';
 import { useChClock } from '../lib/use-clock';
 import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
-import { REPLY_WORDS, dayOfInstant, dayWords, dueWords, spanWords, ticketDay, timeWords, toParFigure, waitingWords, type TicketDay } from './bell-detail';
+import { REPLY_WORDS, dayWords, dueWords, lengthWords, ticketDay, timeWords, toParFigure, waitingWords, type TicketDay } from './bell-detail';
 
 /**
  * What a notice is about, on one ticket (More detail, 1 Jan 2027): the green stub carries the one figure to remember (the
@@ -19,7 +19,7 @@ export function BellTicket({ detail: d }: { detail: NotificationDetail }) {
   const clock = useChClock();
   switch (d.t) {
     case 'event': {
-      const day = dayOfInstant(d.startsAt, d.zone);
+      const day = ticketDay(d.firstDay);
       return (
         <Ticket stub={<DayStub day={day} />} off={d.cancelled}>
           <b className="ch-bt__lead">{timeWords(d, clock)}</b>
@@ -113,7 +113,7 @@ export function BellTicket({ detail: d }: { detail: NotificationDetail }) {
         </Ticket>
       );
     case 'dates': {
-      const span = spanWords(d.firstDay, d.lastDay);
+      const span = lengthWords(d.firstDay, d.lastDay);
       const day = ticketDay(d.firstDay);
       return (
         <Ticket stub={<DayStub day={day} />}>
@@ -138,8 +138,9 @@ export function BellTicket({ detail: d }: { detail: NotificationDetail }) {
         <Ticket stub={<Stub over={d.holes && d.holes !== 18 ? `${d.holes} holes` : 'Score'} figure={String(d.score)} under={d.toPar === null ? undefined : toParFigure(d.toPar)} />}>
           {d.course && <b className="ch-bt__lead">{d.course}</b>}
           <span className="ch-bt__sub">{dayWords(ticketDay(d.day))}</span>
+          {d.gained.length > 0 && <span className="ch-bt__sub ch-bt__head">Strokes gained vs Tour</span>}
           {d.gained.length > 0 && (
-            <dl className="ch-bt__sg" aria-label="Strokes gained">
+            <dl className="ch-bt__sg">
               {d.gained.map(([label, v]) => (
                 <div key={label}>
                   <dt>{label}</dt>
@@ -189,7 +190,7 @@ function Place({ children }: { children: ReactNode }) {
 function Share({ n, of }: { n: number; of: number }) {
   return (
     <span className="ch-bt__share" aria-hidden="true">
-      <i style={{ width: `${(Math.min(n, of) / of) * 100}%` }} data-full={n >= of || undefined} data-none={n === 0 || undefined} />
+      <i style={{ ['--ch-bt-w' as string]: `${(Math.min(n, of) / of) * 100}%` }} data-full={n >= of || undefined} data-none={n === 0 || undefined} />
     </span>
   );
 }

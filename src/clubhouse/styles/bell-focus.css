@@ -513,6 +513,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* The news itself leads a kind's row: two lines of it before it is cut. */
+.ch-bs .ch-bb__l1[data-headline] b {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .ch-bs .ch-bb__row[data-unread] .ch-bb__l1 b {
   font-weight: var(--ch-fw-700);
 }
@@ -1576,26 +1583,43 @@
 .ch-bs .ch-bt__faces {
   display: flex;
 }
+.ch-bs .ch-bt__faces .ch-avatar {
+  outline: 2px solid var(--ch-well-bg-flat);
+}
 .ch-bs .ch-bt__faces .ch-avatar + .ch-avatar {
-  margin-left: calc(-1 * var(--ch-space-1_5));
+  margin-left: calc(-1 * var(--ch-space-1));
 }
 .ch-bs .ch-bt__share {
   position: relative;
   display: block;
   height: 6px;
+  margin: var(--ch-space-1) 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-separator);
 }
 .ch-bs .ch-bt__share i {
   display: block;
+  width: var(--ch-bt-w);
   height: 100%;
   border-radius: var(--ch-radius-full) 0 0 var(--ch-radius-full);
-  border-right: 3px solid var(--ch-bell-kept);
   background: var(--ch-accent-ink);
 }
+/* Where it stands: a brass tick taller than the bar, cut clear of the green on either side. */
+.ch-bs .ch-bt__share i::after {
+  position: absolute;
+  top: -3px;
+  left: var(--ch-bt-w);
+  width: 3px;
+  height: 12px;
+  outline: 2px solid var(--ch-well-bg-flat);
+  background: var(--ch-bell-kept);
+  content: '';
+}
 .ch-bs .ch-bt__share i[data-full] {
-  border-right: 0;
   border-radius: var(--ch-radius-full);
+}
+.ch-bs .ch-bt__share i[data-full]::after {
+  display: none;
 }
 .ch-bs .ch-bt__share i[data-none] {
   display: none;
@@ -1614,12 +1638,16 @@
   margin: 0;
   font-weight: var(--ch-fw-600);
 }
+.ch-bs .ch-bt__head {
+  margin-top: var(--ch-space-1);
+}
 .ch-bs .ch-bt__sg {
+  container-type: inline-size;
   margin: var(--ch-space-1) 0 0;
 }
 .ch-bs .ch-bt__sg > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px 36px;
+  grid-template-columns: minmax(0, 1fr) 72px calc(36px * var(--ch-type-scale-read, var(--ch-type-scale, 1)));
   align-items: center;
   gap: var(--ch-space-2);
   font: var(--ch-type-footnote);
@@ -1636,7 +1664,17 @@
   position: relative;
   height: 14px;
 }
-/* The even line: what the field averages. Gains go right of it, losses left. */
+/* Largest text on a small phone: the part's name takes its own row, its bar and figure the next. */
+@container (max-width: 15em) {
+  .ch-bs .ch-bt__sg > div {
+    grid-template-columns: minmax(0, 1fr) calc(36px * var(--ch-type-scale-read, var(--ch-type-scale, 1)));
+    margin-bottom: var(--ch-space-1);
+  }
+  .ch-bs .ch-bt__sg dt {
+    grid-column: 1 / -1;
+  }
+}
+/* The even line: what the Tour averages. Gains go right of it, losses left. */
 .ch-bs .ch-bt__axis::before {
   position: absolute;
   inset: 0 auto 0 50%;

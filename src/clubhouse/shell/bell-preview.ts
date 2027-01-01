@@ -1,6 +1,8 @@
 import type { NotificationDetail, NotificationPreviewData, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import type { ChClock } from '../lib/clock-cookie';
 import { formatWith } from '../lib/dates';
 import { formatFixed } from '../lib/format';
+import { detailLine } from './bell-detail';
 
 /**
  * A bell card's rich module per kind (docs/clubhouse/notifications SPEC 11), from the keys the server writes into a
@@ -59,10 +61,19 @@ function coachhelmPreview(raw: unknown): BellPreview {
   return { t: 'plain' };
 }
 
-export function previewFor(item: Pick<UnifiedNotificationItem, 'category' | 'preview'> & Partial<Pick<UnifiedNotificationItem, 'body' | 'person' | 'joined'>>): BellPreview {
+/** A poll's row, which its writer heads "Poll from Coach Reed" (message-polls.ts): under a name and a question it must still say so. */
+const isPoll = (item: Partial<Pick<UnifiedNotificationItem, 'title'>>): boolean => !!item.title?.startsWith('Poll from ');
+
+/** What stands beside the time under a person's name: the chat a message came in, or the kind. */
+export function sourceWords(item: Pick<UnifiedNotificationItem, 'category' | 'title' | 'chat'>, kindLabel: string): string {
+  if (item.category !== 'messages') return kindLabel;
+  return [isPoll(item) ? 'Poll' : null, item.chat].filter(Boolean).join(' in ') || kindLabel;
+}
+
+export function previewFor(item: Pick<UnifiedNotificationItem, 'category' | 'preview'> & Partial<Pick<UnifiedNotificationItem, 'title' | 'body' | 'person' | 'joined'>>): BellPreview {
   const d = item.preview;
   // One message from someone we can name: their words lead the card, under their name. A chat's line for several keeps its count.
-  if (item.category === 'messages' && item.person && item.body && (item.joined?.unread ?? 1) < 2) return { t: 'message', quote: item.body, context: '' };
+  if (item.category === 'messages' && item.person && item.body && (item.joined?.unread ?? 1) < 2) return { t: 'message', quote: item.body, context: isPoll(item) ? 'Poll' : '' };
   switch (item.category) {
     case 'messages': {
       const quote = str(d, 'excerpt');
@@ -168,5 +179,34 @@ export function wordsFor(item: Pick<UnifiedNotificationItem, 'title' | 'body' | 
   if (namesTask(item)) return item.title.toLowerCase() === 'new task' ? 'New task' : 'Task reminder';
   // The ticket says the place on its own line.
   if (item.detail && 'place' in item.detail && item.detail.place && item.detail.place === item.body?.trim()) return null;
+  // The course and the score stand on the round's ticket.
+  if (item.detail?.t === 'round' && item.body) {
+    const rest = item.body.replace(item.detail.course ?? '', '').replace(String(item.detail.score), '');
+    if (!/[a-z]/i.test(rest.replace(/\bE\b/, ''))) return null;
+  }
   return item.detail?.t === 'event' ? item.detail.note : item.body;
+}
+
+/** One notice as a list row says it, the same in both lists (Up next and All). */
+export interface RowWords {
+  /** A person's name; a kind says nothing new, so there the news itself leads. */
+  lead: string;
+  news: string | null;
+  more: string | null;
+  /** The fact that settles it, read live. */
+  fact: string | null;
+}
+
+export function rowWords(item: UnifiedNotificationItem, sender: BellSender, clock: ChClock): RowWords {
+  const p = previewFor(item);
+  const headline = headlineFor(item, p);
+  const words = wordsFor(item, p);
+  const fact = item.detail ? detailLine(item.detail, clock) : null;
+  const other = words && words !== headline ? words : null;
+  if (sender.kind !== 'person') return { lead: headline, news: null, more: other, fact };
+  // "Pat Sample changed to going. …" under Pat Sample's name is "Changed to going", and then to what.
+  const [did, ...rest] = item.category === 'events' && other?.startsWith(`${sender.name} `) ? other.slice(sender.name.length + 1).split('. ') : [];
+  if (did && did.length < 24) return { lead: sender.name, news: `${did[0]!.toUpperCase()}${did.slice(1).replace(/\.$/, '')} · ${headline}`, more: rest.join('. ') || null, fact };
+  // A sentence that starts with the name above it says little the headline and the fact don't.
+  return { lead: sender.name, news: p.t === 'message' && p.context ? `${p.context}: ${headline}` : headline, more: fact && other?.startsWith(sender.name) ? null : other, fact };
 }

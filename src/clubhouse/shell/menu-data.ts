@@ -53,6 +53,10 @@ export interface MenuDay {
   events: number;
   /** What the day is for when it is more than practice. */
   mark: 'tournament' | 'qualifier' | 'trip' | null;
+  /** Today, once everything on it is over: it no longer counts as a day ahead. */
+  over?: true;
+  /** Drawn from the clock while the calendar is still being read: nothing is known of what is on it. */
+  unread?: true;
 }
 
 /** Rounds on one day, per 18 holes: the scoring line's points, oldest first. */
@@ -74,8 +78,8 @@ export interface MenuExtra {
   average?: { value: number; toPar: number | null; lastOn?: string | null; rounds?: number } | null;
   /** The team's (coach) or own (player) scoring on each of the newest round days behind `average`, oldest first. */
   scores?: MenuScore[];
-  /** A player's newest posted round. */
-  lastRound?: { score: number; toPar: number | null; day: string; course: string | null };
+  /** A player's newest posted round; `holes` only when it wasn't 18. Null: none posted. */
+  lastRound?: { score: number; toPar: number | null; day: string; course: string | null; holes?: number } | null;
   /** Home's week, Monday first. */
   week?: MenuDay[];
   /** A few of the team, in roster order, for the Roster tile (coach). */
@@ -104,6 +108,10 @@ export interface MenuTile {
   faces?: Array<{ id: string; name: string }>;
   /** The figure in a word or two, for the search's tile ("73.5 average"); the figure and its unit when left out. */
   brief?: string;
+  /** What the figure counts, where it stands without its tile (the account card); none for a word or nothing read. */
+  says?: string;
+  /** The reads behind it haven't answered: the line is a shape on its way, never a claim. */
+  coming?: boolean;
   /** Accessible name: label, figure and line in words. */
   name: string;
 }
@@ -119,6 +127,8 @@ export interface MenuRow {
 }
 
 export interface MenuUpNext {
+  /** The calendar is still being read: the card keeps a line's room for when and where. */
+  coming?: boolean;
   href: string;
   /** "Today · Wed 14 Oct" */
   eyebrow: string;
@@ -264,6 +274,18 @@ export function isRealUpNext(next: MenuUpNext): boolean {
   return next.kind !== 'Up next';
 }
 
+/** This week's days from the clock alone, so the strip has its place before the calendar answers. */
+export function bareWeek(now: Date, timeZone?: string): MenuDay[] {
+  const today = dayKey(now, timeZone);
+  const noon = Date.parse(`${today}T12:00:00Z`);
+  const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
+  return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((weekday, i) => {
+    const d = new Date(monday + i * 86_400_000);
+    const date = d.toISOString().slice(0, 10);
+    return { date, weekday, day: d.getUTCDate(), today: date === today, events: 0, mark: null, unread: true as const };
+  });
+}
+
 /** The Up next card (SPEC 3.1). `now` is null while the page hydrates: the server may have drawn it on another day, so the date waits for the browser. The server writes its labels (a tee time, a trip's first leg) in 12 hours; they are rewritten for the person's clock. */
 export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date | null, timeZone?: string, clock: ChClock = '12'): MenuUpNext {
   const eyebrow = now ? `Today · ${shortDate(now, timeZone)}` : 'Today';
@@ -271,7 +293,7 @@ export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date | null, tim
   const e = extra.nextEvent;
   const week = extra.week ?? [];
   if (e === undefined && extra.loading)
-    return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: 'Checking the calendar', when: null, where: null, status: null, waits: [], replies: null, week };
+    return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: 'Checking the calendar', when: null, where: null, status: null, waits: [], replies: null, coming: true, week: now ? bareWeek(now, timeZone) : week };
   if (e === undefined)
     return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: 'Calendar couldn’t load', when: null, where: null, status: null, waits: [], replies: null, week };
   if (e === null)
@@ -334,7 +356,10 @@ export function menuTiles(
     if (!item) continue;
     const t = tile(id, item);
     if (!t) continue;
-    out.push({ ...t, id, label: item.label, href: item.href, name: [item.label, t.unit ? `${t.figure} ${t.unit}` : t.figure, t.line].join(', ') });
+    // The first open's reads haven't answered: what a tile can't say yet it doesn't claim ("No rounds yet").
+    const coming = !!extra.loading && t.figure === '—';
+    const shown = coming ? { ...t, line: '', hot: false, coming } : t;
+    out.push({ ...shown, id, label: item.label, href: item.href, name: coming ? `${item.label}, loading` : [item.label, t.unit ? `${t.figure} ${t.unit}` : t.figure, t.line].join(', ') });
   }
   return out;
 
@@ -351,12 +376,25 @@ export function menuTiles(
       case 'calendar': {
         const e = extra.nextEvent;
         if (!e) return { figure: '—', line: 'Nothing this week', hot: false };
-        // With the week read, the tile counts it: the card above already says what is next and when.
-        const ahead = now ? (extra.week ?? []).filter((d) => d.date >= dayKey(now, tz)) : [];
-        const left = ahead.reduce((n, d) => n + d.events, 0);
-        const big = ahead.find((d) => d.mark === 'tournament' || d.mark === 'qualifier');
+        // With the week read, the tile counts the days still to come with something on: an event of three days is three of them,
+        // and a day whose events are over is none. The card above says what is next, so the line says what follows it.
+        const today = now ? dayKey(now, tz) : '';
+        const ahead = now ? (extra.week ?? []).filter((d) => d.date >= today && d.events > 0 && !d.over) : [];
+        const left = ahead.length;
+        const first = e.days?.first ?? dayKey(new Date(e.startsAt), tz);
+        const after = ahead.filter((d) => d.date > first);
+        const big = after.find((d) => d.mark === 'tournament' || d.mark === 'qualifier');
+        const then = after[0];
+        const last = ahead[left - 1];
         const soon = !!now && new Date(e.startsAt).getTime() - now.getTime() < 24 * 3600e3;
-        if (left > 0) return { figure: String(left), unit: 'this week', line: big ? `${big.mark === 'tournament' ? 'Tournament' : 'Qualifier'} ${big.today ? 'today' : big.weekday}` : e.title, hot: soon && e.rsvp === 'pending' };
+        if (last)
+          return {
+            figure: String(left),
+            unit: `event ${pluralWord(left, 'day')}`,
+            line: big ? `${big.mark === 'tournament' ? 'Tournament' : 'Qualifier'} ${big.weekday}` : then ? `Then ${then.weekday}` : `Nothing after ${last.today ? 'today' : last.weekday}`,
+            hot: soon && e.rsvp === 'pending',
+            says: `event ${pluralWord(left, 'day')} left`,
+          };
         return { ...nextWhenFigure(e, now, tz, clock), line: e.title, hot: soon && e.rsvp === 'pending' };
       }
       case 'roster': {
@@ -367,6 +405,7 @@ export function menuTiles(
           unit: size == null ? undefined : pluralWord(size, 'player'),
           line: req ? `${req} ${pluralWord(req, 'request')} to join` : 'Everyone’s in',
           hot: !!req,
+          ...(size == null ? {} : { says: pluralWord(size, 'player') }),
           ...(!req && extra.rosterFaces?.length ? { faces: extra.rosterFaces.slice(0, 3) } : {}),
         };
       }
@@ -378,12 +417,12 @@ export function menuTiles(
         // Beside each other (askOff), Rounds is the last one played and My stats is the average: one figure is never told twice.
         const last = extra.lastRound;
         if (role === 'player' && id === 'rounds' && last && tileIds(role, shell).includes('stats'))
-          return { figure: String(last.score), unit: last.toPar === null ? undefined : last.toPar === 0 ? 'E' : formatSigned(last.toPar, 0), line: `${dayMonth(last.day)}${last.course ? ` · ${last.course}` : ''}`, hot: false, brief: `Last ${last.score}` };
+          return { figure: String(last.score), unit: last.toPar === null ? undefined : last.toPar === 0 ? 'E' : formatSigned(last.toPar, 0), line: `${dayMonth(last.day)}${last.holes ? ` · ${last.holes} holes` : last.course ? ` · ${last.course}` : ''}`, hot: false, brief: `Last ${last.score}`, says: last.holes ? `last round, ${last.holes} holes` : 'last round' };
         // My stats stands beside Rounds here (askOff), which already says the average: it says what the scores are against par.
         if (role === 'player' && id === 'stats' && !a) return { figure: '—', line: 'Your trends', hot: false };
         if (role === 'player' && id === 'stats' && !last && a?.toPar != null) return { figure: fmtToPar(a.toPar), line: 'To par on average', hot: false };
-        if (!a) return { figure: '—', line: 'No rounds yet', hot: false };
-        const line = { brief: `${fmtAvg(a.value)} average`, ...(extra.scores && extra.scores.length > 1 ? { scores: extra.scores } : {}) };
+        if (!a) return { figure: '—', line: last ? 'No counted rounds yet' : 'No rounds yet', hot: false };
+        const line = { says: role === 'coach' ? 'team average' : 'average', brief: `${fmtAvg(a.value)} average`, ...(extra.scores && extra.scores.length > 1 ? { scores: extra.scores } : {}) };
         const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
         // Rounds older than the 30-day window: say which rounds and up to when, so the average never reads as the last round's score.
         if (a.lastOn) return { figure: fmtAvg(a.value), line: `${a.rounds && a.rounds > 1 ? `Last ${a.rounds} rounds, to` : 'Last round'} ${dayMonth(a.lastOn)}`, hot: false, ...line };
@@ -392,7 +431,7 @@ export function menuTiles(
       case 'hub': {
         const n = badgeCount(item, badges, shell) ?? 0;
         return n > 0
-          ? { figure: badgeText(n), unit: pluralWord(n, 'post'), line: extra.hubNewestAuthor ? `From ${extra.hubNewestAuthor}` : 'New in Team Hub', hot: true }
+          ? { figure: badgeText(n), unit: pluralWord(n, 'post'), line: extra.hubNewestAuthor ? `From ${extra.hubNewestAuthor}` : 'New in Team Hub', hot: true, says: 'to read' }
           : { figure: '0', line: 'All caught up', hot: false };
       }
       default:

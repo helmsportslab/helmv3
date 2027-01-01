@@ -71,6 +71,8 @@ export interface UnifiedNotificationItem {
   detail?: NotificationDetail;
   /** Who it is from or about, when that is one person the reader may see: their coin stands on the card. */
   person?: NotificationPerson;
+  /** A message's chat by its own name ("Team chat"), when it has one. */
+  chat?: string;
   /** Set when this one line stands for several message rows of the same chat (`joinMessagesByChat`). */
   joined?: JoinedMessages;
   /** A tagged CoachHelm row: like a calendar row, it stops counting as unread after CALENDAR_UNREAD_MAX_AGE_DAYS (SET-C7, lib/golf/bell-count.ts). */
@@ -97,6 +99,9 @@ export type NotificationDetail =
       startsAt: string;
       endsAt: string | null;
       allDay: boolean;
+      /** Its first and last day, YYYY-MM-DD, as Calendar places it: an all-day event is the day the team wrote, in any zone. */
+      firstDay: string;
+      lastDay: string;
       /** The team's zone: its events are told in it. */
       zone: string;
       place: string | null;

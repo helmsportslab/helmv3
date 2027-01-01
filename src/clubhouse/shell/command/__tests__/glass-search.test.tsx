@@ -188,7 +188,7 @@ describe('Glass search: missing data hides, never invents', () => {
   });
 
   it('the top hit’s figures are read once for the player it settles on', async () => {
-    const loadFigures = vi.fn(async () => ({ average: { value: 74.2, toPar: 2.2 }, scores: [{ day: '2026-10-10', value: 76 }, { day: '2026-10-12', value: 73 }], last: { score: 73, toPar: 1, day: '2026-10-12', course: 'Pine' } }));
+    const loadFigures = vi.fn(async () => ({ average: { value: 74.2, rounds: 10 }, scores: [{ day: '2026-10-10', value: 76 }, { day: '2026-10-12', value: 73 }], last: { score: 73, toPar: 1, day: '2026-10-12', course: 'Pine' } }));
     mount({ loadFigures });
     await openWithKeys();
     type('th');
@@ -196,7 +196,7 @@ describe('Glass search: missing data hides, never invents', () => {
     await act(() => new Promise<void>((r) => setTimeout(r, FIGURES_WAIT_MS + 40)));
     expect(loadFigures.mock.calls).toEqual([['p-theo']]);
     const hit = document.querySelector('.ch-gl-hit') as HTMLElement;
-    expect(hit.textContent).toMatch(/74\.2average, \+2\.2/);
+    expect(hit.textContent).toMatch(/74\.2average, last 10/);
     expect(hit.textContent).toMatch(/Last round 73 \(\+1\), 12 Oct at Pine|Last round 73 \(\+1\), Oct 12 at Pine/);
     expect(hit.querySelector('.ch-mline')).not.toBeNull();
   });

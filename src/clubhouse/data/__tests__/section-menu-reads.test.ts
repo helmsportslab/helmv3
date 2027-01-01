@@ -321,10 +321,15 @@ describe('the pieces', () => {
 
 describe('the marks (more detail, 1 Jan 2027)', () => {
   it('the week carries each day’s count and its competition', () => {
-    const days = menuWeekOf(week());
+    const days = menuWeekOf(week(), NOW);
     expect(days).toHaveLength(7);
     expect(days[2]).toEqual({ date: '2026-10-14', weekday: 'Wed', day: 14, today: true, events: 0, mark: null });
     expect(days[5]?.mark).toBe('tournament');
+    // Today once everything on it has finished.
+    const busy = week({ todayEvents: [{ ...EVENT, startIso: '2026-10-14T12:00:00Z', endIso: '2026-10-14T13:00:00Z' }] });
+    busy.week.days[2] = { ...busy.week.days[2]!, eventCount: 1 };
+    expect(menuWeekOf(busy, NOW)[2]).toMatchObject({ events: 1, over: true });
+    expect(menuWeekOf({ ...busy, todayEvents: [{ ...EVENT, endIso: '2026-10-14T23:59:00Z' }] }, NOW)[2]).not.toHaveProperty('over');
   });
 
   it('the scoring line is one point a day, oldest first, over the rounds the average counts', () => {
@@ -339,23 +344,32 @@ describe('the marks (more detail, 1 Jan 2027)', () => {
 });
 
 describe('loadPlayerFigures: the search’s top hit', () => {
-  const deps = (rounds: ChRound[], error = false) => ({ zone: async () => TZ, rounds: vi.fn(async () => ({ rounds, error })) as unknown as SectionMenuDeps['rounds'] });
+  const deps = (rounds: ChRound[], error = false) => ({ rounds: vi.fn(async () => ({ rounds, error })) as unknown as SectionMenuDeps['rounds'] });
   const db = (answer: unknown) => client({ golf_team_members: answer }) as unknown as Parameters<typeof loadPlayerFigures>[0];
 
   it('a player on the team: their average, their line and their last round', async () => {
-    const f = await loadPlayerFigures(db({ data: [{ player_id: 'p1' }], error: null }), 't1', 'p1', NOW, deps([round({ round_date: '2026-10-12', total_score: 74, score_to_par: 2, course_name: 'Pine' }), round({ total_score: 70, score_to_par: -2 })]));
-    expect(f).toEqual({ average: { value: 72, toPar: 0 }, scores: [{ day: '2026-10-10', value: 70 }, { day: '2026-10-12', value: 74 }], last: { score: 74, toPar: 2, day: '2026-10-12', course: 'Pine' } });
+    const f = await loadPlayerFigures(db({ data: [{ player_id: 'p1' }], error: null }), 't1', 'p1', deps([round({ round_date: '2026-10-12', total_score: 74, score_to_par: 2, course_name: 'Pine' }), round({ total_score: 70, score_to_par: -2 })]));
+    expect(f).toEqual({ average: { value: 72, rounds: 2 }, scores: [{ day: '2026-10-10', value: 70 }, { day: '2026-10-12', value: 74 }], last: { score: 74, toPar: 2, day: '2026-10-12', course: 'Pine' } });
   });
 
   it('a player who isn’t on the coach’s team gets nothing, and their rounds are never read', async () => {
     const d = deps([round({})]);
-    expect(await loadPlayerFigures(db({ data: [], error: null }), 't1', 'p9', NOW, d)).toBeNull();
+    expect(await loadPlayerFigures(db({ data: [], error: null }), 't1', 'p9', d)).toBeNull();
     expect(d.rounds).not.toHaveBeenCalled();
   });
 
   it('failed rounds are no figures, not "No rounds yet"; none at all is', async () => {
     const on = { data: [{ player_id: 'p1' }], error: null };
-    expect(await loadPlayerFigures(db(on), 't1', 'p1', NOW, deps([], true))).toBeNull();
-    expect(await loadPlayerFigures(db(on), 't1', 'p1', NOW, deps([]))).toEqual({ average: null, scores: [], last: null });
+    expect(await loadPlayerFigures(db(on), 't1', 'p1', deps([], true))).toBeNull();
+    expect(await loadPlayerFigures(db(on), 't1', 'p1', deps([]))).toEqual({ average: null, scores: [], last: null });
+  });
+
+  it('says the average their page opens on: nine-hole and practice rounds stay out, and only-practice still has a last round', async () => {
+    const on = { data: [{ player_id: 'p1' }], error: null };
+    const nine = round({ round_date: '2026-10-13', total_score: 41, score_to_par: 5, holes_played: 9, course_name: 'Pine' });
+    const f = await loadPlayerFigures(db(on), 't1', 'p1', deps([nine, round({ total_score: 75, score_to_par: 3 })]));
+    expect(f).toMatchObject({ average: { value: 75, rounds: 1 }, last: { score: 41, holes: 9 } });
+    const only = await loadPlayerFigures(db(on), 't1', 'p1', deps([round({ round_type: 'practice', total_score: 80, score_to_par: 8 })]));
+    expect(only).toMatchObject({ average: null, scores: [], last: { score: 80 } });
   });
 });

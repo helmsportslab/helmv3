@@ -104,6 +104,49 @@ describe('a player', () => {
   });
 });
 
+describe('an event’s ticket', () => {
+  const one = async (over: Record<string, unknown>, notice: Partial<NoticeRow> = {}, user = 'u-p2') => {
+    const t = tables();
+    Object.assign(t.golf_events[0]!, over);
+    fake = createFakeSupabase({ user: { id: user }, tables: t });
+    const d = (await read(user, [{ ...ROWS[0]!, ...notice }])).get('event')?.detail;
+    return d?.t === 'event' ? d : null;
+  };
+  const said = (kind: string, body: string) => one({}, { kind, item: { ...ROWS[0]!.item, body } }, 'u-coach').then((d) => d?.note);
+
+  it('an all-day event is the day the team wrote, and a span keeps its last', async () => {
+    expect(await one({ all_day: true, start_time: '2026-10-15T00:00:00+00:00', end_time: null })).toMatchObject({ firstDay: '2026-10-15', lastDay: '2026-10-15' });
+    expect(await one({ all_day: true, start_time: '2026-10-15T00:00:00+00:00', end_time: '2026-10-17T00:00:00+00:00' })).toMatchObject({ firstDay: '2026-10-15', lastDay: '2026-10-17' });
+    // 9:30 PM in New York is the next day in UTC.
+    expect(await one({ start_time: '2026-10-16T01:30:00Z', end_time: null })).toMatchObject({ firstDay: '2026-10-15' });
+  });
+  it('asks for an answer only while one can be given', async () => {
+    expect((await one({}))?.own).toBe('pending');
+    expect((await one({ start_time: '2026-10-13T13:00:00Z', end_time: null }))?.own).toBeNull();
+    expect((await one({ rsvp_deadline: '2026-10-14T12:00:00Z' }))?.own).toBeNull();
+    expect((await one({ requires_rsvp: null }))?.own).toBeNull();
+    // An answer already given still shows.
+    expect((await one({ rsvp_deadline: '2026-10-14T12:00:00Z' }, {}, 'u-p1'))?.own).toBe('accepted');
+  });
+  it('drops what the notice said of the time and the count, which the ticket says as they are now', async () => {
+    expect(await said('event_reminder_1h', 'Starts at 3:00 PM at X')).toBeNull();
+    expect(await said('event_updated:2026-10-15|x', 'Thu, Oct 15 at 9:00 AM at X')).toBeNull();
+    expect(await said('event_invitation', 'Thu, Oct 15 at 9:00 AM')).toBeNull();
+    expect(await said('event_invitation', 'Reply for each date.')).toBe('Reply for each date.');
+    expect(await said('rsvp_response', 'Ada Quill changed to going. Not going: Theo Marchetti. 3 have not answered.')).toBe('Ada Quill changed to going. Not going: Theo Marchetti.');
+    expect(await said('rsvp_response', 'Everyone has answered.')).toBeNull();
+  });
+});
+
+describe('an account with a coach and a player profile', () => {
+  it('is read as the app signs it in: an onboarded coach gets the counts', async () => {
+    const t = tables();
+    const coach = { ...t.golf_coaches[0]!, id: id(9), user_id: 'u-p2', onboarding_completed: true };
+    fake = createFakeSupabase({ user: { id: 'u-p2' }, tables: { ...t, golf_coaches: [...t.golf_coaches, coach] } });
+    expect((await read('u-p2')).get('event')?.detail).toMatchObject({ own: null, replies: { invited: 2 } });
+  });
+});
+
 describe('a read that fails', () => {
   const failing = (table: string) => {
     const from = fake.from.bind(fake);
@@ -116,6 +159,17 @@ describe('a read that fails', () => {
     failing('golf_events');
     await expect(read('u-coach')).resolves.toBeInstanceOf(Map);
     expect(logged.calls.join()).toMatch(/notificationFacts/);
+  });
+  it('one kind that can’t be read is left out and the others stay', async () => {
+    const from = fake.from.bind(fake);
+    const no: Record<string, unknown> = {};
+    for (const k of ['select', 'in', 'eq', 'order']) no[k] = () => no;
+    no.range = async () => ({ data: null, error: { message: 'timeout' } });
+    fake.from = ((t: string) => (t === 'golf_events' ? no : from(t))) as unknown as typeof fake.from;
+    const f = await read('u-coach');
+    expect(f.get('event')?.detail).toBeUndefined();
+    expect(f.get('task')?.detail).toMatchObject({ done: 1, of: 2 });
+    expect(logged.calls.join()).toMatch(/events read failed/);
   });
   it('who is asking can’t be read: nothing is told, rather than a coach’s counts to a player', async () => {
     const from = fake.from.bind(fake);

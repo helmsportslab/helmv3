@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bus, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Bus, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, MapPin, Search } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
@@ -13,7 +13,7 @@ import { useChMotionMode } from '../lib/reduced-motion';
 import { useHydrated } from '../lib/use-hydrated';
 import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
-import { FigureLine, RepliesRing, WeekStrip } from './menu-marks';
+import { FigureLine, RepliesRing, WeekStrip, kindIcon } from './menu-marks';
 import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
 import { openCommandPalette } from './command/palette-open';
@@ -121,15 +121,6 @@ export function SectionMenu({ name }: { /** Who is signed in: their coin stands 
     />
   );
 }
-
-const KIND_ICON: Record<string, LucideIcon> = {
-  Practice: Target,
-  Qualifier: Trophy,
-  'Tournament round': Medal,
-  'Team meeting': Users,
-  Travel: Bus,
-  Class: GraduationCap,
-};
 
 function Panel({
   open,
@@ -389,7 +380,7 @@ function Panel({
                   {t.scores && <FigureLine points={t.scores} />}
                 </span>
                 <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
-                  {t.line}
+                  {t.coming ? <i className="ch-smenu-tile__sk" /> : t.line}
                   {t.faces && (
                     <span className="ch-smenu-tile__faces">
                       {t.faces.map((f) => (
@@ -485,7 +476,6 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
   // so without this its hidden pill moved every time a page opened.
   const [first, setFirst] = useState(left);
   if (first === null && left !== null) setFirst(left);
-  const kindIcon = KIND_ICON[next.kind.replace(/^Up next · /, '')] ?? CalendarDays;
   return (
     // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
     // (MAC-12, link-prefetch.ts).
@@ -503,7 +493,7 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
       <span className="ch-smenu-next__body">
         <span className="ch-smenu-next__well" data-ring={next.replies ? '' : undefined}>
           {next.replies && <RepliesRing {...next.replies} />}
-          <Icon icon={kindIcon} size={22} />
+          <Icon icon={kindIcon(next)} size={22} />
         </span>
         <span className="ch-smenu-next__text">
           <span className="ch-smenu-next__kind">{next.kind}</span>
@@ -516,6 +506,7 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
               </span>
             )}
           </span>
+          {next.coming && <i className="ch-smenu-next__sk" />}
           {(next.when || next.where) && (
             <span className="ch-smenu-next__meta">
               {next.when && (

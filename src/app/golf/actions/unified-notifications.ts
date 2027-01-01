@@ -160,7 +160,8 @@ async function withTeams(
   return items.map((i) => {
     const ref = refs.get(keyOf(i));
     const team = ref ? teamOf.get(refKey(ref)) : null;
-    return { ...withChatName(i, (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null), team: team ?? null };
+    const chat = (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null;
+    return { ...withChatName(i, chat), ...(chat ? { chat } : {}), team: team ?? null };
   });
 }
 

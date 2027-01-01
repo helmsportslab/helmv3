@@ -26,8 +26,7 @@ import {
   focusSummary,
   moreAfter,
 } from './bell-briefing';
-import { detailLine } from './bell-detail';
-import { headlineFor, previewFor, senderFor, wordsFor } from './bell-preview';
+import { headlineFor, previewFor, rowWords, senderFor, sourceWords, wordsFor } from './bell-preview';
 import { useChClock } from '../lib/use-clock';
 import { ago, notificationKey } from './notification-stacks';
 import { otherTeamOf } from './notification-team';
@@ -240,22 +239,14 @@ export function BellFocus({
               <div className="ch-bf__next" aria-label="Up next" role="group">
                 <h4>Up next</h4>
                 {rest.map((it) => {
-                  const p = previewFor(it);
                   const sender = senderFor(it, KIND_WORDS[it.category].label);
-                  // A person leads with their name; a kind says nothing new, so there the news itself leads and the fact that
-                  // settles it follows.
-                  const headline = headlineFor(it, p);
-                  const fact = (it.detail && detailLine(it.detail, clock)) || wordsFor(it, p);
-                  const byPerson = sender.kind === 'person';
-                  // "Pat Sample accepted" under Pat Sample's name is "Accepted", and then to what.
-                  const words = p.t === 'plain' ? wordsFor(it, p) : null;
-                  const did = words?.startsWith(`${sender.name} `) ? words.slice(sender.name.length + 1) : null;
+                  const { lead, news, more, fact } = rowWords(it, sender, clock);
                   return (
                     <div key={notificationKey(it)} className="ch-bf__nrow">
                       <BellAvatar sender={sender} kind={it.category} size={28} />
                       <span className="ch-bf__nrow-t">
-                        <b>{byPerson ? sender.name : headline}</b>
-                        <span>{byPerson ? (did && did.length < 16 ? `${did[0]!.toUpperCase()}${did.slice(1)} · ${headline}` : headline) : (fact ?? sender.name)}</span>
+                        <b>{lead}</b>
+                        <span>{news ?? fact ?? more ?? sender.name}</span>
                       </span>
                       <time className="ch-num" dateTime={it.created_at}>
                         {ago(it.created_at)}
@@ -496,7 +487,7 @@ function FocusCard({
         <span className="ch-bf-who">
           <b>{sender.name}</b>
           <span>
-            {sender.name === kind.label ? agoLong(item.created_at) : `${kind.label} · ${agoLong(item.created_at)}`}
+            {sender.name === kind.label ? agoLong(item.created_at) : `${sourceWords(item, kind.label)} · ${agoLong(item.created_at)}`}
           </span>
         </span>
       </div>
@@ -694,7 +685,7 @@ function FullView({
           <span className="ch-bf-who">
             <b>{sender.name}</b>
             <span>
-              {sender.name === kind.label ? agoLong(item.created_at) : `${kind.label} · ${agoLong(item.created_at)}`}
+              {sender.name === kind.label ? agoLong(item.created_at) : `${sourceWords(item, kind.label)} · ${agoLong(item.created_at)}`}
             </span>
           </span>
           <button data-ctl="CTL-P001-078" ref={closeBtn} type="button" className="ch-bf-x__close" aria-label="Close" onClick={() => close()}>

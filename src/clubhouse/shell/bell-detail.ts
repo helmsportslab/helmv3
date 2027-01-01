@@ -19,10 +19,6 @@ export interface TicketDay {
 
 const noon = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
 
-export function dayOfInstant(iso: string, zone: string): TicketDay {
-  return ticketDay(isoDay(iso, zone));
-}
-
 export function ticketDay(day: string): TicketDay {
   const d = noon(day);
   return {
@@ -36,11 +32,17 @@ export function ticketDay(day: string): TicketDay {
 export const dayWords = (d: TicketDay): string => `${d.weekday}, ${d.month} ${d.day}`;
 
 /** "9:00 AM to 11:00 AM", "From 9:00 AM" when it ends on another day, "All day". */
-export function timeWords(e: Pick<EventDetail, 'startsAt' | 'endsAt' | 'allDay' | 'zone'>, clock: ChClock): string {
-  if (e.allDay) return 'All day';
+export function timeWords(e: Pick<EventDetail, 'startsAt' | 'endsAt' | 'allDay' | 'firstDay' | 'lastDay' | 'zone'>, clock: ChClock): string {
+  if (e.allDay) return lengthWords(e.firstDay, e.lastDay) ?? 'All day';
   const from = formatClock(e.startsAt, e.zone, clock);
   if (!e.endsAt || e.endsAt === e.startsAt) return from;
   return isoDay(e.endsAt, e.zone) === isoDay(e.startsAt, e.zone) ? `${from} to ${formatClock(e.endsAt, e.zone, clock)}` : `From ${from}`;
+}
+
+/** "3 days, to Sat, Mar 14" beside a stub that says the first; nothing for one day. */
+export function lengthWords(firstDay: string, lastDay: string | null): string | null {
+  const days = lastDay ? Math.round((noon(lastDay).getTime() - noon(firstDay).getTime()) / 86_400_000) + 1 : 1;
+  return lastDay && days > 1 ? `${days} days, to ${dayWords(ticketDay(lastDay))}` : null;
 }
 
 /** "Mar 12 to Mar 14", or nothing for one day (the stub already says it). */
@@ -83,7 +85,8 @@ export function detailLine(d: NotificationDetail, clock: ChClock): string | null
   const join = (...parts: Array<string | null | undefined | false>) => parts.filter(Boolean).join(' · ') || null;
   switch (d.t) {
     case 'event': {
-      const when = `${dayWords(dayOfInstant(d.startsAt, d.zone))}, ${d.allDay ? 'all day' : formatClock(d.startsAt, d.zone, clock)}`;
+      const span = d.allDay ? spanWords(d.firstDay, d.lastDay) : null;
+      const when = span ?? `${dayWords(ticketDay(d.firstDay))}, ${d.allDay ? 'all day' : formatClock(d.startsAt, d.zone, clock)}`;
       return join(when, d.cancelled ? 'Cancelled' : d.replies ? `${d.replies.going} of ${d.replies.invited} going` : d.own ? REPLY_WORDS[d.own].text : d.place);
     }
     case 'task':

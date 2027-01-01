@@ -180,6 +180,7 @@
   }
   .ch-smenu-next__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ch-space-2);
     min-width: 0;
@@ -298,14 +299,38 @@
     gap: var(--ch-space-1);
     align-items: center;
     margin-top: 0;
+    overflow: visible;
   }
   .ch-smenu-tile__faces {
     display: flex;
+    margin-right: var(--ch-space-1_5);
     margin-left: auto;
     letter-spacing: 0;
   }
+  /* Home's stack (home.css .ch-hm-stack): a wider overlap cuts the last letter of the initials beneath. */
+  .ch-smenu-tile__faces .ch-avatar {
+    outline: 2px solid var(--ch-card-bg);
+  }
   .ch-smenu-tile__faces .ch-avatar + .ch-avatar {
-    margin-left: calc(-1 * var(--ch-space-1_5));
+    margin-left: calc(-1 * var(--ch-space-1));
+  }
+  .ch-smenu-tile__fig .ch-mline {
+    margin-right: var(--ch-space-1_5);
+  }
+  /* Before the first reads answer: a line's room, not a claim. */
+  .ch-smenu-tile__sk,
+  .ch-smenu-next__sk {
+    display: inline-block;
+    width: 7em;
+    height: 0.7em;
+    border-radius: var(--ch-radius-xs);
+    background: var(--ch-skel-base);
+  }
+  .ch-smenu-next__sk {
+    display: block;
+    width: 60%;
+    margin-top: var(--ch-space-2);
+    background: var(--ch-feature-track);
   }
 
   /* ---------- Big tiles ---------- */
@@ -640,6 +665,13 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+  .ch-mweek__d[data-today] {
+    outline: 2px solid Highlight;
+  }
+  .ch-mweek__m i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 /* ---------- Reduce Motion (the OS setting, or the in-app one: data-motion='fade'): fades only, over 180 ms ---------- */
@@ -765,9 +797,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The newest round, cut out of the line by the card's own ground so the brass reads in both themes. */
 .ch-mline circle {
-  fill: var(--ch-band-accent);
-  stroke: var(--ch-accent-ink);
+  fill: var(--ch-bell-kept);
+  stroke: var(--ch-card-bg);
   stroke-width: 1.5;
 }
 
@@ -791,19 +824,22 @@
 }
 .ch-acard__me {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-2) var(--ch-space-3);
   padding: var(--ch-space-4);
 }
 .ch-acard__coin {
+  display: grid;
   flex: none;
   padding: var(--ch-space-0_5);
   border: 2px solid var(--ch-band-accent);
   border-radius: var(--ch-radius-full);
+  line-height: 0;
 }
 .ch-acard__tx {
   display: flex;
-  flex: 1;
+  flex: 1 1 calc(120px * var(--ch-type-scale, 1));
   flex-direction: column;
   min-width: 0;
   color: var(--ch-feature-ink-2);
@@ -823,12 +859,14 @@
 }
 .ch-acard__figs {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-3);
   margin: 0 var(--ch-space-4);
   border-top: var(--ch-hairline-w) solid var(--ch-feature-sep);
 }
 .ch-acard__fig {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 calc(72px * var(--ch-type-scale, 1));
   flex-direction: column;
   min-width: 0;
   min-height: 44px;

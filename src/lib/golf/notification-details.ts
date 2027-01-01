@@ -2,7 +2,10 @@ import type { createClient } from '@/lib/supabase/server';
 import type { NotificationDetail, NotificationPerson, NotificationReply, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { messageSender } from '@/app/golf/actions/unified-notifications-model';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
-import { getValidTimezone } from '@/lib/calendar/timezone';
+import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
+import { repliesCloseAt } from '@/lib/calendar/reply-lock';
+import { eventDaySpan, getValidTimezone } from '@/lib/calendar/timezone';
+import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { logServerError } from '@/lib/server-error-logger';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
@@ -60,8 +63,30 @@ export function subjectOf(url: string | null): Subject | null {
   return found?.[1] ? { kind: found[0], id: found[1] } : null;
 }
 
-/** An invitation and a reminder say when and where, which the card draws (and "Tomorrow" is wrong by the next day). */
-const SAYS_WHEN_AND_WHERE = new Set(['event_invitation', 'event_created', 'event_reminder', 'event_reminder_24h', 'event_reminder_manual', 'event_rsvp_reminder']);
+/**
+ * What a calendar notice adds to its ticket. A reminder, a change and an invitation say when and where as it was when they
+ * were written, which the ticket says as it is now ("Tomorrow" is wrong by the next day, a first move by the second), so
+ * only an invitation's ask ("Reply for each date.") is kept. A reply's last sentence counts who hasn't answered, which the
+ * ticket counts live.
+ */
+function noteOf(kind: string | null, body: string | null): string | null {
+  const said = body?.trim() || null;
+  if (!said || !kind) return said;
+  if (/^event_(reminder|updated)/.test(kind)) return null;
+  if (kind === 'event_invitation') return /^Reply /.test(said) ? said : null;
+  if (/^rsvp_response/.test(kind)) return said.replace(/\s*(\d+ ha(s|ve) not answered|Everyone has answered)\.$/, '').trim() || null;
+  return said;
+}
+
+/** A stored day span as written days. `eventDaySpan` answers in local midnights, so its own parts are the day. */
+function daysOf(e: { start_time: string; end_time: string | null; all_day: boolean | null }, zone: string): { firstDay: string; lastDay: string } {
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const span = eventDaySpan(e, zone);
+  return span ? { firstDay: iso(span.first), lastDay: iso(span.last) } : { firstDay: e.start_time.slice(0, 10), lastDay: e.start_time.slice(0, 10) };
+}
+
+/** How a trip travels, in Team Hub's words; anything else as it was typed. */
+const TRAVEL: Record<string, string> = { bus: 'Bus', van: 'Van', flight: 'Flight', carpool: 'Carpool' };
 
 const nameOf = (p: { first_name: string | null; last_name: string | null } | null | undefined): string => [p?.first_name?.trim(), p?.last_name?.trim()].filter(Boolean).join(' ');
 
@@ -76,6 +101,7 @@ function replyOf(status: string | null): NotificationReply {
     case 'declined':
     case 'not_attending':
     case 'excused':
+    case 'unexcused':
       return 'declined';
     default:
       return 'pending';
@@ -116,15 +142,20 @@ export async function notificationFacts(supabase: Client, userId: string, rows: 
 
   try {
     // Who is asking decides what is read next: a player's reads are cut to their own rows.
-    const me = await supabase.from('golf_players').select('id').eq('user_id', userId).maybeSingle();
-    if (me.error) {
-      await note('reader', me.error);
+    const [player, coach] = await Promise.all([
+      supabase.from('golf_players').select('id, onboarding_completed').eq('user_id', userId).maybeSingle(),
+      supabase.from('golf_coaches').select('id, onboarding_completed').eq('user_id', userId).maybeSingle(),
+    ]);
+    const unknown = player.error ?? coach.error;
+    if (unknown) {
+      await note('reader', unknown);
       return out;
     }
-    const own = me.data?.id ?? null;
+    // An account with both profiles is read as the app signs it in.
+    const own = player.data && pickGolfDashboardRole({ coach: coach.data, player: player.data }) !== 'coach' ? player.data.id : null;
     const [events, replies, tasks, assigned, posts, recipients, acks, trips, tournaments, qualifiers, plans, rounds, players, seats] = await Promise.all([
       read('events', idsOf('event'), (ids, a, b) =>
-        supabase.from('golf_events').select('id, title, start_time, end_time, all_day, location, requires_rsvp, status, cancelled_at, team:golf_teams(timezone, members:golf_team_members(player_id, status))').in('id', ids).order('id').range(a, b),
+        supabase.from('golf_events').select('id, title, start_time, end_time, all_day, location, requires_rsvp, rsvp_deadline, status, cancelled_at, team:golf_teams(timezone, members:golf_team_members(player_id, status))').in('id', ids).order('id').range(a, b),
       ),
       read('replies', idsOf('event'), (ids, a, b) => {
         const q = supabase.from('golf_event_attendance').select('id, event_id, player_id, status, player:golf_players(first_name, last_name)').in('event_id', ids);
@@ -142,13 +173,13 @@ export async function notificationFacts(supabase: Client, userId: string, rows: 
         return (own ? q.eq('player_id', own) : q).order('id').range(a, b);
       }),
       read('trips', idsOf('trip'), (ids, a, b) => supabase.from('golf_travel_itineraries').select('id, departure_date, return_date, destination, hotel_name, transportation_type').in('id', ids).order('id').range(a, b)),
-      read('tournaments', idsOf('tournament'), (ids, a, b) => supabase.from('golf_tournaments').select('id, start_date, end_date, host, rounds_count, field_size').in('id', ids).order('id').range(a, b)),
-      read('qualifiers', idsOf('qualifier'), (ids, a, b) => supabase.from('golf_qualifiers').select('id, start_date, end_date, course_name, num_rounds, selection_slots_total').in('id', ids).order('id').range(a, b)),
-      read('plans', idsOf('plan'), (ids, a, b) => supabase.from('golf_practice_plans').select('id, title, starts_at, ends_at, team:golf_teams(timezone), event:golf_events!golf_practice_plans_event_id_fkey(location)').in('id', ids).order('id').range(a, b)),
+      read('tournaments', idsOf('tournament'), (ids, a, b) => supabase.from('golf_tournaments').select('id, start_date, end_date, host, rounds_count, field_size, course:golf_courses(name)').in('id', ids).order('id').range(a, b)),
+      read('qualifiers', idsOf('qualifier'), (ids, a, b) => supabase.from('golf_qualifiers').select('id, start_date, end_date, course_name, num_rounds, selection_slots_total, selection_slots_coach_pick').in('id', ids).order('id').range(a, b)),
+      read('plans', idsOf('plan'), (ids, a, b) => supabase.from('golf_practice_plans').select('id, title, starts_at, ends_at, team:golf_teams(timezone), event:golf_events!golf_practice_plans_event_id_fkey(start_time, end_time, all_day, location, status, cancelled_at)').in('id', ids).order('id').range(a, b)),
       read('rounds', idsOf('round'), (ids, a, b) =>
         supabase
           .from('golf_rounds')
-          .select('id, course_name, round_date, total_score, score_to_par, holes_played, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting')
+          .select('id, course_name, round_date, total_score, front_nine, back_nine, score_to_par, holes_played, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting')
           .in('id', ids)
           .order('id')
           .range(a, b),
@@ -218,17 +249,23 @@ export async function notificationFacts(supabase: Client, userId: string, rows: 
           const there = onTeam(e.team);
           const asked = replies?.filter((r) => r.event_id === e.id && (own ? r.player_id === own : there.has(r.player_id))) ?? null;
           const going = asked?.filter((r) => replyOf(r.status) === 'accepted') ?? [];
-          const counts = !own && asked?.length && e.requires_rsvp !== false;
+          const zone = getValidTimezone(e.team?.timezone ?? null);
+          const counts = !own && asked?.length && e.requires_rsvp === true;
+          // Past its start or its deadline the server refuses an answer (`updateRSVP`), so none is asked for.
+          const closes = repliesCloseAt(e, zone);
+          const closed = (closes !== null && closes <= now.getTime()) || (!!e.rsvp_deadline && Date.parse(e.rsvp_deadline) < now.getTime());
+          const mine = own && asked?.[0] && e.requires_rsvp === true ? replyOf(asked[0].status) : null;
           return {
             t: 'event',
             title: e.title,
             startsAt: e.start_time,
             endsAt: e.end_time,
             allDay: e.all_day === true,
-            zone: getValidTimezone(e.team?.timezone ?? null),
+            ...daysOf(e, zone),
+            zone,
             place: e.location?.trim() || null,
             cancelled: !!e.cancelled_at || e.status === 'cancelled',
-            note: row.kind && SAYS_WHEN_AND_WHERE.has(row.kind) ? null : row.item.body?.trim() || null,
+            note: noteOf(row.kind, row.item.body),
             replies: counts
               ? {
                   going: going.length,
@@ -237,7 +274,7 @@ export async function notificationFacts(supabase: Client, userId: string, rows: 
                   faces: going.flatMap((r) => (nameOf(r.player) ? [{ id: r.player_id, name: nameOf(r.player) }] : [])).slice(0, FACES),
                 }
               : null,
-            own: own && asked?.[0] && e.requires_rsvp !== false ? replyOf(asked[0].status) : null,
+            own: mine === 'pending' && closed ? null : mine,
           };
         }
         case 'task': {
@@ -269,27 +306,44 @@ export async function notificationFacts(supabase: Client, userId: string, rows: 
         case 'trip': {
           const t = tripOf.get(s.id);
           return t?.departure_date
-            ? { t: 'dates', what: 'trip', firstDay: t.departure_date, lastDay: t.return_date, place: t.destination?.trim() || null, facts: facts(['Hotel', t.hotel_name?.trim()], ['Travel', t.transportation_type?.trim()]) }
+            ? { t: 'dates', what: 'trip', firstDay: t.departure_date, lastDay: t.return_date, place: t.destination?.trim() || null, facts: facts(['Hotel', t.hotel_name?.trim()], ['Travel', TRAVEL[t.transportation_type?.trim().toLowerCase() ?? ''] ?? t.transportation_type?.trim()]) }
             : null;
         }
         case 'tournament': {
           const t = tournamentOf.get(s.id);
-          return t ? { t: 'dates', what: 'tournament', firstDay: t.start_date, lastDay: t.end_date, place: t.host?.trim() || null, facts: facts(['Format', plain(t.rounds_count, 'round')], ['Field', plain(t.field_size, 'team')]) } : null;
+          return t ? { t: 'dates', what: 'tournament', firstDay: t.start_date, lastDay: t.end_date, place: t.course?.name?.trim() || null, facts: facts(['Host', t.host?.trim()], ['Format', plain(t.rounds_count, 'round')], ['Field', plain(t.field_size, 'team')]) } : null;
         }
         case 'qualifier': {
           const q = qualifierOf.get(s.id);
           return q
-            ? { t: 'dates', what: 'qualifier', firstDay: q.start_date, lastDay: q.end_date, place: q.course_name?.trim() || null, facts: facts(['Format', plain(q.num_rounds, 'round')], ['To win', plain(q.selection_slots_total, 'spot')]) }
+            ? { t: 'dates', what: 'qualifier', firstDay: q.start_date, lastDay: q.end_date, place: q.course_name?.trim() || null, facts: facts(['Format', plain(q.num_rounds, 'round')], ['To win', plain(q.selection_slots_total - q.selection_slots_coach_pick, 'spot')], ['Coach picks', plain(q.selection_slots_coach_pick, 'spot')]) }
             : null;
         }
         case 'plan': {
           const p = planOf.get(s.id);
-          return p?.starts_at
-            ? { t: 'event', title: p.title, startsAt: p.starts_at, endsAt: p.ends_at, allDay: false, zone: getValidTimezone(p.team?.timezone ?? null), place: p.event?.location?.trim() || null, cancelled: false, note: null, replies: null, own: null }
-            : null;
+          // A plan runs at its own time when a coach gave it one, else at its event's (lib/golf/practice-plan-time.ts). Only a
+          // coach may read the row; a player's card keeps the notice's own words.
+          const at = p?.starts_at ? { start_time: p.starts_at, end_time: p.ends_at, all_day: false } : p?.event;
+          if (!p || !at) return null;
+          const zone = getValidTimezone(p.team?.timezone ?? null);
+          return {
+            t: 'event',
+            title: p.title,
+            startsAt: at.start_time,
+            endsAt: at.end_time,
+            allDay: at.all_day === true,
+            ...daysOf(at, zone),
+            zone,
+            place: p.event?.location?.trim() || null,
+            cancelled: !!p.event?.cancelled_at || p.event?.status === 'cancelled',
+            note: row.item.body?.trim() || null,
+            replies: null,
+            own: null,
+          };
         }
         case 'round': {
-          const r = roundOf.get(s.id);
+          const stored = roundOf.get(s.id);
+          const r = stored && withCanonicalRoundTotal(stored);
           if (r?.total_score == null) return null;
           const gained = (
             [

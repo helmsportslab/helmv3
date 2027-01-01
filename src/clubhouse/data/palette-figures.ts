@@ -9,9 +9,9 @@ import { loadPlayerFigures } from './section-menu-reads';
 
 /** How one player is scoring, for the search's top hit. `average` null: they have no round a figure may count. */
 export interface ChPlayerFigures {
-  average: NonNullable<MenuExtra['average']> | null;
+  average: { value: number; rounds: number } | null;
   scores: MenuScore[];
-  last: { score: number; toPar: number | null; day: string; course: string | null } | null;
+  last: NonNullable<MenuExtra['lastRound']> | null;
 }
 
 /**
