@@ -4,6 +4,7 @@ import { WindowSwitch } from './WindowSwitch';
 import { Skeleton, SkelLine } from '../../ui/States';
 import '../../styles/stats.css';
 import '../../styles/stats-redesign.css';
+import '../../styles/stats-player.css';
 import { LedgerDeskSkeleton } from './ledger/LedgerSkeleton';
 
 /*
@@ -21,9 +22,9 @@ import { LedgerDeskSkeleton } from './ledger/LedgerSkeleton';
 
 const still = () => {};
 
-function Card({ title, height, feature = false, wide = false }: { title: string; height: number; feature?: boolean; /** Across both columns, as Strokes gained is loaded. */ wide?: boolean }) {
+function Card({ title, height, feature = false, wide = false, go }: { title: string; height: number; /** The loaded card's own name, for a card the grid places by it. */ go?: string; feature?: boolean; /** Across both columns, as Strokes gained is loaded. */ wide?: boolean }) {
   return (
-    <div className={'ch-shs-card ch-shs-skel-card' + (feature ? ' ch-shs-feature' : '')} data-ch-ground={feature ? 'paper' : undefined} data-ch-wide={wide ? '' : undefined} style={{ height: `calc(${height} * var(--ch-type-k))` }}>
+    <div className={'ch-shs-card ch-shs-skel-card' + (feature ? ' ch-shs-feature' : '')} data-ch-ground={feature ? 'paper' : undefined} data-go={go} data-ch-wide={wide ? '' : undefined} style={{ height: `calc(${height} * var(--ch-type-k))` }}>
       <div className="ch-shs-ah">
         <h3>{title}</h3>
         {!feature && <span className="ch-shs-skel ch-shs-skel--meta" aria-hidden="true" />}
@@ -133,8 +134,8 @@ export function StatsTeamBentoSkeleton({ filter = filterFor(), ledger = false }:
 
 /**
  * A player's stats on a desk while they load (CH-5403), their own or a coach's `?player=`: the head (for a coach the way back, the
- * player's name and three actions), the switch, Overview, the game (Strokes gained across, then the four parts on two shared
- * rows), and Rounds beside Development.
+ * player's name and three actions), the switch, Overview (the score, then Start here beside Strokes gained), the game's four
+ * parts on two shared rows, the hole by hole cards, and Rounds beside Development.
  */
 export function StatsPlayerBentoSkeleton({ filter = filterFor(), coach = false }: { filter?: ChFilter; /** A coach waiting on a player's page: the name is not known yet, and the game is not theirs. */ coach?: boolean }) {
   return (
@@ -175,29 +176,37 @@ export function StatsPlayerBentoSkeleton({ filter = filterFor(), coach = false }
         <div className="ch-shs-desk">
           <div className="ch-shs-desk__sum">
             <h2 className="ch-shs-sech">Overview</h2>
-            <Card title="Scoring average" height={350} feature />
-            <Card title="At a glance" height={239} />
-            <Card title="What changed" height={134} />
+            <Card title="Scoring average" height={coach ? 414 : 382} feature />
+            <Card title="Start here" height={393} go="start" />
+            <Card title="Strokes gained" height={393} go="sg" />
+            <Card title="At a glance" height={264} />
+            <Card title="What changed" height={148} />
             <h2 className="ch-shs-sech">{coach ? 'Game' : 'Your game'}</h2>
-            <Card title="Strokes gained" height={328} wide />
             <div className="ch-shs-duo">
               <div className="ch-shs-duo__col">
-                <Card title="Off the tee" height={285} />
-                <Card title="Approach" height={439} />
+                <Card title="Off the tee" height={320} />
+                <Card title="Approach" height={435} />
               </div>
               <div className="ch-shs-duo__col">
-                <Card title={TERMS.shortGame.long} height={285} />
-                <Card title="Putting" height={439} />
+                <Card title={TERMS.shortGame.long} height={320} />
+                <Card title="Putting" height={435} />
               </div>
+            </div>
+            <h2 className="ch-shs-sech">Hole by hole</h2>
+            <div className="ch-shp-pair">
+              <Card title="Taking the chances" height={316} />
+              <Card title="By par" height={316} />
+              <Card title="Toughest holes" height={280} />
+              <Card title="By kind of round" height={280} />
             </div>
             <div className="ch-shs-duo">
               <div className="ch-shs-duo__col">
                 <h2 className="ch-shs-sech">Rounds</h2>
-                <Card title="Round by round" height={310} />
+                <Card title="Round by round" height={382} />
               </div>
               <div className="ch-shs-duo__col">
                 <h2 className="ch-shs-sech">Development</h2>
-                <Card title="Goals and focus areas" height={310} />
+                <Card title="Goals and focus areas" height={382} />
                 {/* A coach's Add focus area under the goals, where the loaded page keeps it. */}
                 {coach && <Skeleton width={136} height={30} radius={10} />}
               </div>

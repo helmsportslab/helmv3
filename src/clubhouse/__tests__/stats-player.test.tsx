@@ -856,7 +856,7 @@ describe('Stats player · the page', () => {
       const rows = document.querySelectorAll('.ch-shs-ctl .ch-shs-ctl__row');
       expect(rows).toHaveLength(1);
       expect([...rows[0]!.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label') ?? r.textContent)).toEqual(['Last 5', 'Last 10', 'Last 20', 'Season', 'Qualifiers', 'All time']);
-      expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Your game', 'Rounds', 'Development']);
+      expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Your game', 'Hole by hole', 'Rounds', 'Development']);
       // What changed draws one measure and names it above its two bars.
       const changed = document.querySelector('[data-ch-stats-changed]');
       expect(changed).not.toBeNull();

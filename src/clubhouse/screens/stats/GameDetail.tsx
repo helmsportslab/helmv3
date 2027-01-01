@@ -620,7 +620,7 @@ export function GameDetail({
         id="scoring"
         detail={asDetail}
         extra={
-          <Panel title="Scoring by par" wide>
+          <Panel title="Scoring by par" anchor="by-par" wide>
             <ParTiles rows={pars} mark={sgBaseline(tour).mark} />
           </Panel>
         }
@@ -681,7 +681,7 @@ export function GameDetail({
           </Panel>
         )}
         {!asDetail && (
-          <Panel title="Scoring by par" wide>
+          <Panel title="Scoring by par" anchor="by-par" wide>
             <ParTiles rows={pars} mark={sgBaseline(tour).mark} />
           </Panel>
         )}

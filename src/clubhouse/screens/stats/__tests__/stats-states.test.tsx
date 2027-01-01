@@ -34,13 +34,13 @@ describe('loading', () => {
     expect(main.getAttribute('aria-busy')).toBe('true');
     expect(main.getAttribute('aria-label')).toBe('Loading stats');
     const heads = [...document.querySelectorAll('.ch-shs-skel-card h3')].map((h) => h.textContent);
-    expect(heads).toEqual(['Scoring average', 'At a glance', 'What changed', 'Strokes gained', 'Off the tee', 'Approach', expect.any(String), 'Putting', 'Round by round', 'Goals and focus areas']);
+    expect(heads).toEqual(['Scoring average', 'Start here', 'Strokes gained', 'At a glance', 'What changed', 'Off the tee', 'Approach', expect.any(String), 'Putting', 'Taking the chances', 'By par', 'Toughest holes', 'By kind of round', 'Round by round', 'Goals and focus areas']);
     for (const c of document.querySelectorAll<HTMLElement>('.ch-shs-skel-card')) expect(parseFloat(/calc\((\d+)/.exec(c.style.height)?.[1] ?? '')).toBeGreaterThan(100);
-    expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Your game', 'Rounds', 'Development']);
+    expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Your game', 'Hole by hole', 'Rounds', 'Development']);
     // A coach waiting on a player's page is not told the game is theirs; the name arrives with the page.
     cleanup();
     render(<ShsPlayerSkeleton coach />);
-    expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Game', 'Rounds', 'Development']);
+    expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Game', 'Hole by hole', 'Rounds', 'Development']);
   });
 
   it('the window switch is the real control on the address’s choice, held inert, and the bars are hidden from assistive tech', () => {

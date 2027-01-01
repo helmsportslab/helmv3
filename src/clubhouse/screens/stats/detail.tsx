@@ -42,9 +42,9 @@ export function How({ children }: { children: ReactNode }) {
 
 /** A panel of Game detail (a titled block in the two-column body). `how`: the method, behind "How this is measured" (the phone's, where `note` is the one short line). */
 /** Every panel opens on the green title bar (look-09 option F); the detail's one green card is its "The figures" card. */
-export function Panel({ title, note, how, wide, children }: { title: string; note?: string; how?: string; wide?: boolean; children: ReactNode }) {
+export function Panel({ title, note, how, wide, anchor, children }: { title: string; note?: string; how?: string; wide?: boolean; /** A place a card can land on. */ anchor?: string; children: ReactNode }) {
   return (
-    <div className={'ch-gm-p' + (wide ? ' is-wide' : '')}>
+    <div className={'ch-gm-p' + (wide ? ' is-wide' : '')} data-ch-anchor={anchor}>
       <div className="ch-gm-p__t">{title}</div>
       {children}
       {note && <p className="ch-gm-p__n">{note}</p>}

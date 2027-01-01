@@ -408,7 +408,8 @@ export async function loadPlayerProfile(input: {
       .from('golf_player_focus_areas')
       .select('id, title, baseline_value, current_value, target_value, target_metric, status')
       .eq('player_id', input.playerId)
-      .in('status', ['active', 'proposed'])
+      // Finished ones too: What’s new opens this page for them.
+      .in('status', ['active', 'proposed', 'completed'])
       .order('created_at', { ascending: false })
       .limit(DEV_LIST_CAP),
   );

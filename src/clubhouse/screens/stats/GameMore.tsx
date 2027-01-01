@@ -97,7 +97,7 @@ export function ScoringMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra
           )}
         </div>
       </Panel>
-      <Panel title="By round type" note={mixed ? 'Average score per 18 holes, by round type.' : 'Average score of 18-hole rounds of each type in this window.'} how={mixed ? 'Each type’s rounds in this window: a 9-hole score counts as half a round.' : undefined}>
+      <Panel title="By round type" anchor="round-type" note={mixed ? 'Average score per 18 holes, by round type.' : 'Average score of 18-hole rounds of each type in this window.'} how={mixed ? 'Each type’s rounds in this window: a 9-hole score counts as half a round.' : undefined}>
         <Tiles
           label="Scoring by round type"
           items={types.map(([l, avg, n]) => ({
@@ -121,7 +121,7 @@ export function ScoringMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra
           ]}
         />
       </Panel>
-      <Panel title="Toughest holes" wide note="Average to par by course and hole." how={`A hole needs ${x.toughest?.minPlays ?? 3} plays on its course to be ranked.`}>
+      <Panel title="Toughest holes" anchor="toughest" wide note="Average to par by course and hole." how={`A hole needs ${x.toughest?.minPlays ?? 3} plays on its course to be ranked.`}>
         <Shots error={x.holesError} code="CH-5209" what="Toughest holes" onRetry={onRetry}>
           {x.toughest && x.toughest.holes.length > 0 ? (
             <ol className="ch-gx-rank">
