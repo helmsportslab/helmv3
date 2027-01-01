@@ -1416,7 +1416,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
           {PARTS.map((p) => {
             const kf = keyFigure(data, p.id);
             const sg = legValue(data, p.leg);
-            const facts = partFacts(data, p.id);
+            const facts = partFacts(data, p.id) ?? [];
             const row = all.find((r) => r.key === p.leg);
             const costs = leak != null && row?.label === leak;
             return (

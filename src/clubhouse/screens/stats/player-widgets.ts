@@ -262,10 +262,10 @@ export interface PartFact {
   tour: string | null;
 }
 
-/** Two figures from inside a part, for the list that opens it. A rate under its floor is left out, never drawn thin. */
-export function partFacts(data: ChPlayerProfile, part: PartId): PartFact[] {
+/** Two figures from inside a part, for the list that opens it. A rate under its floor is left out, never drawn thin; null when the figures never loaded. */
+export function partFacts(data: ChPlayerProfile, part: PartId): PartFact[] | null {
   const s = data.stats;
-  if (!s || data.statsError) return [];
+  if (!s || data.statsError) return null;
   const rate = (label: string, kind: 'greens' | 'scramble' | 'make', value: number | null | undefined, n: number, tour: number | null = null): PartFact[] => {
     const r = lieRate(kind, value, n);
     return r.value == null || r.needs ? [] : [{ label, value: `${Math.round(r.value)}%`, tour: tour == null ? null : `${Math.round(tour)}%` }];

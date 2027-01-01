@@ -394,7 +394,7 @@
   & .ch-sv-rt__ref { stroke:var(--ch-brass-mark); }
   & .ch-sv-rt__key { fill:var(--ch-brass-mark); }
   & .ch-sv-rt__stem { stroke:var(--ch-player-muted); stroke-width:2; stroke-opacity:1; }
-  & .ch-sv-rt__stem.is-gain { stroke:var(--ch-player-action); }
+  & .ch-sv-rt__stem.is-gain { stroke:var(--ch-chart-gain); }
   & .ch-sv-rt__stem.is-loss { stroke:var(--ch-chart-loss); }
   & .ch-sv-rt__mean { stroke:var(--ch-player-muted); }
   & .ch-sv-rt__dot.is-best { fill:var(--ch-brass-mark); stroke:var(--ch-player-paper); }
