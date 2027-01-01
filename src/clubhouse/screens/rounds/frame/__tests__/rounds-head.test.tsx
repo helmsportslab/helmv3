@@ -92,7 +92,7 @@ describe('RoundsHead', () => {
   });
 
   it('reads lead, chart, figures on a phone, as the eye does, and figures beside their lead on a desk', () => {
-    const order = () => Array.from(document.querySelectorAll('.ch-rf__lead, .ch-rf__chart, .ch-rf__figs, .ch-rf__view')).map((el) => el.className.replace('ch-rf__', ''));
+    const order = () => Array.from(document.querySelectorAll('.ch-rf__lead, .ch-rf__chart, .ch-rf__figs, .ch-rf__view')).map((el) => el.classList[0]!.replace('ch-rf__', ''));
     const props = { ...HEADS.round!, figures: FIGURES };
     render(<RoundsHead {...props} />);
     expect(order()).toEqual(['lead', 'figs', 'chart', 'view']);
