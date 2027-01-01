@@ -11,7 +11,14 @@ export type TourBarsView = 'home' | 'desk' | 'review' | 'form' | 'lineup' | 'liv
 
 const Feature = ({ height }: { height: number }) => <Skeleton width="100%" height={height} radius={16} shape="feature" />;
 const Strip = ({ height = 44, width = '100%' }: { height?: number; width?: number | string }) => <Skeleton width={width} height={height} radius={12} />;
-const Plot = ({ height }: { height: number }) => <Skeleton width="100%" height={height} radius={12} shape="block" />;
+/** A chart in waiting: its figure, then its columns on their line. */
+const Plot = ({ height }: { height: number }) => (
+  <div className="ch-tour-wait-plot" style={{ height }}>
+    {[56, 84, 40, 68, 52].map((h, i) => (
+      <Skeleton key={i} width="12%" height={`${h}%`} radius={4} />
+    ))}
+  </div>
+);
 /** A card with no title of its own (the team's score, the comparison's sides): its face, with bars for its words. */
 const Card = ({ height, children }: { height: number; children: ReactNode }) => (
   <div className="ch-tile ch-tour-wait" style={{ minHeight: height }} aria-hidden="true">
@@ -28,7 +35,8 @@ const Cols = ({ table = false, left, right }: { table?: boolean; left: ReactNode
 /** A card that opens on a figure and its chart. */
 const ChartCard = ({ title, height }: { title: string; height: number }) => (
   <TileLoading title={title}>
-    <Plot height={height} />
+    <Skeleton width={180} height={34} radius={8} />
+    <Plot height={height - 50} />
   </TileLoading>
 );
 
@@ -41,7 +49,7 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
     <>
       {phone ? (
         <>
-          <Feature height={380} />
+          <Feature height={440} />
           <TileLoading title="Coming up" rows={1} trail />
           <ChartCard title="Team scoring" height={280} />
         </>
@@ -49,7 +57,7 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
         <Cols
           left={
             <>
-              <Feature height={300} />
+              <Feature height={408} />
               <ChartCard title="Team scoring" height={320} />
             </>
           }
@@ -57,10 +65,12 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
             <>
               <TileLoading title="Coming up" rows={1} trail />
               <TileLoading title="Who counts" rows={6} lead trail />
+              <TileLoading title="Against the field" rows={3} trail />
             </>
           }
         />
       )}
+      {!phone && <TileLoading title="Season ledger" rows={5} trail />}
     </>
   ),
   desk: (phone) => (
@@ -101,7 +111,7 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
   ),
   live: (phone) => (
     <>
-      <Feature height={phone ? 212 : 88} />
+      <Feature height={phone ? 212 : 122} />
       {phone ? <TileLoading title="Lineup" rows={5} lead trail /> : <Cols table left={<TileLoading title="Lineup" rows={5} lead trail />} right={<TileLoading title="The field" rows={6} trail />} />}
     </>
   ),

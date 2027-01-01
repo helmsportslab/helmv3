@@ -28,7 +28,8 @@ import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
-import { DaysOut, MyScoring } from './SeasonWidgets';
+import { CourseCard, daysToGo, RunIn } from './DeskWidgets';
+import { DaysOut, MyCourse, MyScoring } from './SeasonWidgets';
 import { LeadFigure, ParChart } from './ParChart';
 import { useSheet } from './use-sheet';
 import { useLeaveGuard } from '../../ui/use-leave-guard';
@@ -118,7 +119,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
       {rest}
     </TourCard>
   );
-  const scoring = played.length > 0 && <MyScoring rows={shown} before={played.filter((x) => seasonLabelOf(x.startDate) === seasons[seasons.indexOf(season ?? '') + 1])} season={season ?? ''} phone={phone} />;
+  const scoring = played.length > 0 && <MyScoring rows={shown} before={played.filter((x) => seasonLabelOf(x.startDate) === seasons[seasons.indexOf(season ?? '') + 1])} beforeName={seasons[seasons.indexOf(season ?? '') + 1] ?? ''} season={season ?? ''} phone={phone} />;
   return (
     <TourMain view="player" phone={phone} labelledBy={TITLE_ID} className="ch-tour-pl">
       <TourPhoneTop phone={phone} title="Tournaments" />
@@ -499,6 +500,17 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       </ul>
     </TourCard>
   );
+  // Before the event: how long is left, the course, and what they have shot there. Once it starts the page is their scores.
+  const ahead = daysToGo(e, data.now, data.team.timezone) != null;
+  const runIn = ahead && <RunIn event={e} now={data.now} timezone={data.team.timezone} player />;
+  const course = ahead && ev.courses.slice(0, 2).map((c) => <CourseCard key={c.id} course={c} />);
+  const here =
+    ahead &&
+    (data.errors.past ? (
+      <InlineNotice code="CH-16290" title="Your earlier rounds here didn’t load" body={FAILURE_COPY.shown} {...retry} />
+    ) : (
+      ev.courses.slice(0, 2).map((c) => <MyCourse key={c.id} rows={ev.past} course={c} phone={phone} />)
+    ));
   const reflection = reflects !== 'never' && (
     <Reflection ev={ev} wait={reflects === 'later' ? (started ? 'You can write a reflection once your score is in.' : 'You can write a reflection once the first round has started.') : null} error={!!data.errors.reflection} retry={retry} />
   );
@@ -526,9 +538,12 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
           can never fill. */}
       {phone ? (
         <div className="ch-tour-pl-body">
+          {runIn}
           {spot}
           {card}
           {rounds}
+          {here}
+          {course}
           {trip}
           {notes}
           {reflection}
@@ -536,14 +551,18 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       ) : (
         // A desktop sets the golf beside what the player reads and writes about it; a narrow window runs the phone's order.
         <div className="ch-tour-pl-body ch-tour-pl-body--event">
+          {runIn && <div className="ch-tour-pl-ahead">{runIn}</div>}
           <div className="ch-tour-pl-col">
-            {rounds}
+            {/* While they play, the card in hand comes before the list of days. */}
             {card}
+            {rounds}
+            {here}
             {trip}
           </div>
           <div className="ch-tour-pl-col ch-tour-pl-col--side">
             <div className="ch-tour-pl-spot">{spot}</div>
             {notes}
+            {course}
             {reflection}
           </div>
         </div>
@@ -559,15 +578,43 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
   return (
     <TourCard id="ch-tour-pl-card" title="Your card" count={`Round ${card.roundNumber}`}>
       <div className="ch-tour-pl-card" data-ch-card="">
-        <span className="ch-tour-pl-muted">
-          {line.thru === 0 ? 'Nothing scored yet.' : <>Through <span className="ch-num">{line.thru}</span> of <span className="ch-num">{card.holes.length}</span>{line.toPar != null && <> · <ToPar value={line.toPar} /></>}</>}
-        </span>
+        {line.thru === 0 ? (
+          <span className="ch-tour-pl-muted">Nothing scored yet.</span>
+        ) : (
+          <LeadFigure value={formatToPar(line.toPar)} unit={`Through ${line.thru} of ${card.holes.length}`}>
+            {line.thru < card.holes.length ? `${plural(card.holes.length - line.thru, 'hole')} to play` : 'Every hole is in'}
+          </LeadFigure>
+        )}
         <Button data-ctl="CTL-P016-101" variant="primary" onClick={() => sheet.show(true)}>
           {line.thru === 0 ? 'Score your round' : line.thru >= card.holes.length ? 'Check your card' : 'Continue your card'}
         </Button>
       </div>
+      {line.thru > 0 && <CardHoles holes={card.holes} />}
       {sheet.value && <HoleSheet key={`${card.roundEventId}:${sheet.key}`} open={sheet.open} onClose={sheet.hide} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
     </TourCard>
+  );
+}
+
+/** The card at a glance: a nine a row, each hole its strokes over its number, colored against par. A hole to play is a bare outline. */
+function CardHoles({ holes }: { holes: NonNullable<ChTourPlayerEvent['card']>['holes'] }) {
+  return (
+    <div className="ch-tour-holes is-card">
+      {[holes.slice(0, 9), holes.slice(9)].filter((n) => n.length).map((nine, k) => (
+        <ol key={k} aria-label={k ? 'Second nine' : 'First nine'}>
+          {nine.map((h) => {
+            const d = h.strokes == null ? null : h.strokes - h.par;
+            return (
+              <li key={h.n}>
+                <span className="ch-sr-only">{`Hole ${h.n}, par ${h.par}, ${h.strokes == null ? 'to play' : plural(h.strokes, 'stroke')}`}</span>
+                <i aria-hidden="true" data-d={d == null ? undefined : d < 0 ? 'under' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'worse'} />
+                <b className="ch-num" aria-hidden="true">{h.strokes ?? '\u00a0'}</b>
+                <span className="ch-num" aria-hidden="true">{h.n}</span>
+              </li>
+            );
+          })}
+        </ol>
+      ))}
+    </div>
   );
 }
 

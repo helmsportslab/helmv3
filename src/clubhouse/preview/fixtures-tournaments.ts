@@ -1164,7 +1164,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
   const list = [...all]
     .filter((e) => e.seasonId === '2026-27')
     .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
-    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
+    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', courseId: e.courseIds.length === 1 ? e.courseIds[0]! : null, status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
   const seasonRounds = pool.filter((r) => r.playerId === 'jonah' && r.date >= '2026-08-01');
   const per18 = (ctx: ChTourCompareRound['context']) => {
     const rs = seasonRounds.filter((r) => r.context === ctx && r.holes === 18);
@@ -1198,6 +1198,8 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
       event: {
         event: e,
         courseNames: e.courseIds.flatMap((id) => COURSES[id]?.name ?? []),
+        courses: e.courseIds.flatMap((id) => COURSES[id] ?? []),
+        past: e.status === 'upcoming' ? list.filter((x) => x.mine && x.startDate < e.startDate && x.courseId != null && e.courseIds.includes(x.courseId)) : [],
         reveal:
           revealed && entry
             ? {

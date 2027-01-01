@@ -53,6 +53,28 @@ describe('who counts', () => {
   });
 });
 
+describe('a score left out level with the last one in', () => {
+  const at = oakmont.playerRounds.filter((p) => p.roundNumber === 1 && p.role === 'lineup');
+  const scores = [70, 71, 72, 74, 74];
+  const counts = ['counted', 'counted', 'counted', 'counted', 'tie'] as const;
+  const tied = change(oakmont, { playerRounds: oakmont.playerRounds.map((p) => { const i = at.indexOf(p); return i < 0 ? p : { ...p, total: scores[i]!, count: counts[i]! }; }) });
+  it('is the first one out, so the closest count is level', () => {
+    expect(roundSpread(tied, 1)).toEqual({ counted: [70, 71, 72, 74], out: 74 });
+    expect(eventFacts(tied).find((f) => f.key === 'close')).toMatchObject({ value: 0, round: 1 });
+  });
+});
+
+describe('a place the host gave', () => {
+  const at = (finish: ChTourEvent['finish']) => seasonField([change(oakmont, { finish })], '2026-27')!.finishes[0]!;
+  it('is read against the field, never the few teams scored, and stays on the track', () => {
+    expect(at({ place: '8', placeN: 8, of: 3, field: 12 })).toMatchObject({ of: 12, words: 'of 12' });
+    expect(at({ place: '8', placeN: 8, of: 3, field: null })).toMatchObject({ words: '', at: 1 });
+  });
+  it('says scored where the field is larger than the scores entered', () => {
+    expect(at({ place: '4', placeN: 4, of: 4, field: 12 })).toMatchObject({ of: 4, words: 'of 4 scored', at: 1 });
+  });
+});
+
 describe('against the field', () => {
   it('adds the record up over the season and places each finish from first (0) to last (1)', () => {
     const s = seasonField(home.events, '2026-27')!;
@@ -94,7 +116,9 @@ describe('a round in play', () => {
     expect(countEdge([lanes[0]!, lane({ toPar: 1, count: 'dropped', status: 'wd' })])).toBeNull();
   });
   it('adds up the holes the lineup has left, and not for a card that cannot say', () => {
-    expect(holesLeft([lane({ thru: 14 }), lane({ thru: null }), lane({ thru: 9, role: 'individual' }), lane({ status: 'wd', thru: 3 })], 18)).toEqual({ left: 22, of: 36 });
+    expect(holesLeft([lane({ thru: 14 }), lane({ thru: 0 }), lane({ thru: 9, role: 'individual' }), lane({ status: 'wd', thru: 3 })], 18)).toEqual({ left: 22, of: 36 });
+    // One typed total and four players with no linked round: where those four stand isn't known.
+    expect(holesLeft([lane({ thru: 18 }), lane({ thru: null })], 18)).toBeNull();
     expect(holesLeft([lane({ thru: 9, wrongHoles: 9 })], 18)).toBeNull();
     expect(live).toBeTruthy();
   });

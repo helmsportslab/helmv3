@@ -450,11 +450,11 @@ function LiveFacts({ data }: { data: ChTourLiveSnapshot }) {
   const scored = (data.field?.teams ?? []).filter((t) => t.toPar != null && t.placeN != null);
   const us = scored.find((t) => t.us);
   const top = scored.find((t) => t.placeN === 1 && !t.us);
-  const left = playing ? holesLeft(data.lanes, data.event.format.holes) : null;
+  const left = playing && !data.errors.holes ? holesLeft(data.lanes, data.event.format.holes) : null;
   const edge = countEdge(data.lanes);
   if (data.round.cancelled || data.team.kind === 'none') return null;
   const facts = [
-    us && scored.length > 1 && { k: 'In the field', v: `${us.place}`, s: us.placeN === 1 ? `of ${scored.length} teams in` : top ? `${plural(us.toPar! - top.toPar!, 'stroke')} behind ${top.name}` : `of ${scored.length} teams in` },
+    us && scored.length > 1 && { k: 'In the field', v: `${us.place}`, s: us.placeN === 1 ? `of ${scored.length} teams in` : top ? (us.toPar === top.toPar ? `level with ${top.name}` : `${plural(us.toPar! - top.toPar!, 'stroke')} behind ${top.name}`) : `of ${scored.length} teams in` },
     left && left.left > 0 && { k: 'Left to play', v: `${left.left}`, s: `of ${left.of} holes` },
     edge && { k: 'Last score to count', v: formatToPar(edge.last.toPar), s: edge.gap > 0 ? `${first(edge.next.playerId)} is ${plural(edge.gap, 'stroke')} back` : `${first(edge.next.playerId)} is level with it` },
   ].filter((x): x is { k: string; v: string; s: string } => !!x);
@@ -474,7 +474,7 @@ function LiveFacts({ data }: { data: ChTourLiveSnapshot }) {
   );
 }
 
-/** A player's round so far, a mark a hole from the first to the last: under par in brass, over par hollow. Read out as "Thru". */
+/** A player's round so far, a mark a hole from the first to the last: the same colors as the key beside it. Read out as "Thru". */
 function HoleStrip({ lane: l, holes }: { lane: ChTourLivePlayer; holes: number }) {
   if (!l.holes.some((h) => h.strokes != null)) return null;
   return (

@@ -389,7 +389,12 @@ describe.each([
 
   it('says there are no scores yet for an event that has not been played, with where the lineup stands (CH-16320)', () => {
     const next = fixture.desks.e34!;
-    const c = draw(next, tab('overview'), { phone });
+    // Overview opens on what is still to come, so the empty scores stand under Who counted alone.
+    const over = draw(next, tab('overview'), { phone });
+    expect(over.querySelector('[data-ch-code="CH-16320"]')).toBeNull();
+    expect(text(over.querySelector('[aria-label="Time to go"]'))).toContain('Days to go');
+    cleanup();
+    const c = draw(next, tab('counted'), { phone });
     const empty = c.querySelector('[data-ch-code="CH-16320"]') as HTMLElement;
     expect(text(empty)).toContain('No scores yet');
     expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue, Oct 20, 7:50 AM ET.');

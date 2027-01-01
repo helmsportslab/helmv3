@@ -623,7 +623,7 @@ function PickedForm({ ids, stats, first, course, phone }: { ids: readonly string
   return (
     <TourCard id="ch-tour-lu-form" title="This lineup" count={`${f.rows.length} with scores`}>
       <LeadFigure value={perRound(f.average)} unit="to par, average of their last five">
-        {f.course.rounds > 0 ? `${f.course.players} of ${ids.length} have played ${course ?? 'this course'}${f.course.average != null ? `, averaging ${perRound(f.course.average)}` : ''}` : `Nobody picked has a round at ${course ?? 'this course'} yet`}
+        {f.course.rounds > 0 ? `${f.course.players} of ${ids.length} have played ${course ?? 'this course'}${f.course.average != null ? `, averaging ${perRound(f.course.average)}` : ''}` : course ? `Nobody picked has a round at ${course} yet` : null}
       </LeadFigure>
       <ParChart
         label="Each picked player’s average to par over their last five team rounds"

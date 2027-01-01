@@ -82,12 +82,22 @@ export function carryRows(events: readonly ChTourEvent[], players: readonly ChTo
 export interface SeasonFinish {
   event: ChTourEvent;
   place: string;
-  /** Teams with a score, ours included. */
+  /** The teams the place is out of: those with a score, or the whole field once the host's place is past them. */
   of: number;
-  /** Teams that finished behind us. */
-  beat: number;
+  /** "of 12", or "of 4 scored" where the field is larger than the scores entered. */
+  words: string;
   /** 0 is first, 1 is last. */
   at: number;
+}
+
+/** What a place is out of, for the track and for the words beside it. */
+function finishScale(f: NonNullable<ChTourEvent['finish']>): { of: number; words: string } {
+  // A place past the teams scored is the host's own, so it is read against the field they gave.
+  if (f.placeN > f.of) {
+    const of = Math.max(f.field ?? 0, f.placeN);
+    return { of, words: f.field != null && f.field >= f.placeN ? `of ${of}` : '' };
+  }
+  return { of: f.of, words: f.field != null && f.field > f.of ? `of ${f.of} scored` : `of ${f.of}` };
 }
 
 /** The season against the field: the record over every finished event with a field, and where each one ended, oldest first. */
@@ -100,8 +110,9 @@ export function seasonField(events: readonly ChTourEvent[], seasonId: string): {
     record,
     pct: (record.w + record.t / 2) / games,
     finishes: mine.map((event) => {
-      const { place, placeN, of } = event.finish!;
-      return { event, place, of, beat: event.record?.w ?? Math.max(0, of - placeN), at: (placeN - 1) / (of - 1) };
+      const { place, placeN } = event.finish!;
+      const { of, words } = finishScale(event.finish!);
+      return { event, place, of, words, at: Math.min(1, Math.max(0, (placeN - 1) / (of - 1))) };
     }),
   };
 }
@@ -181,11 +192,11 @@ export function myFigures(rounds: readonly MyRound[]): { average: number | null;
   };
 }
 
-/** The scores a team round took, best first, and the first one it left out. */
+/** The scores a team round took, best first, and the first one it left out (`tie` is a score left out level with the last one in). */
 export function roundSpread(event: ChTourEvent, roundNumber: number): { counted: number[]; out: number | null } {
   const round = event.rounds.find((r) => r.number === roundNumber);
   const rows = event.playerRounds.filter((p) => p.roundNumber === roundNumber && p.role === 'lineup' && scoreCounts(p, round));
-  const take = (dropped: boolean) => rows.filter((p) => (p.count === 'dropped') === dropped && p.count !== 'none').map((p) => p.total as number).sort((a, b) => a - b);
+  const take = (dropped: boolean) => rows.filter((p) => (p.count === 'dropped' || p.count === 'tie') === dropped && p.count !== 'none').map((p) => p.total as number).sort((a, b) => a - b);
   return { counted: take(false), out: take(true)[0] ?? null };
 }
 
@@ -200,10 +211,10 @@ export function countEdge(lanes: readonly ChTourLivePlayer[]): { last: ChTourLiv
   return last && next ? { last, next, gap: next.toPar! - last.toPar! } : null;
 }
 
-/** Holes the lineup still has to play, out of all of its holes. Null once a card can't say how far it is. */
+/** Holes the lineup still has to play, out of all of its holes. Null while any card can't say how far it is: a typed total or a player with no linked round says nothing about the others. */
 export function holesLeft(lanes: readonly ChTourLivePlayer[], holes: number): { left: number; of: number } | null {
   const playing = lanes.filter((l) => l.role === 'lineup' && l.status === 'ok');
-  if (!playing.length || playing.some((l) => l.wrongHoles != null)) return null;
+  if (!playing.length || playing.some((l) => l.wrongHoles != null || l.thru == null)) return null;
   return { left: playing.reduce((n, l) => n + Math.max(0, holes - (l.thru ?? 0)), 0), of: playing.length * holes };
 }
 

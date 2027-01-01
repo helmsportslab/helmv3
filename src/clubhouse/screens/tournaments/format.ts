@@ -188,3 +188,18 @@ export function finishOf(f: { of: number; field?: number | null }): string {
 export function finishTeams(f: { of: number; field?: number | null }): string {
   return f.field != null && f.field > f.of ? finishOf(f) : `of ${f.of} teams`;
 }
+
+const GENERIC_TAIL = /\s+(invitational|intercollegiate|classic|championships?|tournament|open|collegiate|cup)$/i;
+
+/**
+ * The event's name for tight places. The first word alone made "Tar" of the Tar Heel Invitational and "Fall vs Fall" of
+ * two fall events (audit 2026-10-31): a short name stays whole, a long one drops its generic last words, else keeps two.
+ */
+export function eventShortName(name: string): string {
+  const full = name.trim();
+  if (full.length <= 20) return full;
+  let s = full;
+  while (GENERIC_TAIL.test(s)) s = s.replace(GENERIC_TAIL, '');
+  if (s && s !== full && s.length <= 24) return s;
+  return full.split(/\s+/).slice(0, 2).join(' ');
+}

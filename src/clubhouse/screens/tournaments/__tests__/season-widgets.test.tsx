@@ -85,7 +85,7 @@ describe('the event’s own widgets', () => {
 
 describe('a player sees only their own golf', () => {
   it('reads their own scores in My scoring', () => {
-    render(<MyScoring rows={player.list.list} before={[]} season="2026–27" phone={false} />);
+    render(<MyScoring rows={player.list.list} beforeName="2025–26" before={[]} season="2026–27" phone={false} />);
     expect(screen.getByRole('link', { name: 'Oakmont Fall Classic: round 1, 75, +3; round 2, 76, +4; round 3, 69, −3' })).toBeTruthy();
   });
   it('never draws a teammate’s round on an event, whatever the page is handed', () => {

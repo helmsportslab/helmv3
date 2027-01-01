@@ -16,7 +16,7 @@ import { plural } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { deskRows, roundSets, type DeskRow, type HoleCardRow } from './desk-model';
-import { CourseCard, DaysCard, FieldCard, HolesCard, LineupCard, RoundsCard } from './DeskWidgets';
+import { CourseCard, DaysCard, FieldCard, HolesCard, LineupCard, RoundsCard, RunIn, daysToGo } from './DeskWidgets';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
 import { closeLabel, countLabel, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, teamFigure, tourDayTime, tourRange, tourRangeYear } from './format';
 import { HoleEntry } from './HoleEntry';
@@ -139,6 +139,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   // What stands beside Who counted: our place (or the way to add the field), and the rounds once there are two to compare.
   const placed = !!e.finish || (canField && e.status === 'complete');
   const rounded = e.team.rounds.filter((r) => r.kind === 'complete').length > 1;
+  const holes = <HolesCard event={e} ledger={data.holes} to={deskHref(paths, e.id, { ...state, tab: 'holes' })} wide={!placed && !rounded} />;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
   const openHole = (r: HoleCardRow) => {
     const pr = e.playerRounds.find((p) => p.playerId === r.playerId && p.roundNumber === r.card.roundNumber);
@@ -313,6 +314,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                     <TourCard id="ch-tour-desk-who" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
                       {data.errors.rounds ? <RoundsFailed onRetry={refresh} retrying={refreshing} /> : <WhoCounted event={e} rows={rows} round="all" view="team" phone={phone} onOpen={openScore} />}
                     </TourCard>
+                    {!phone && holes}
                   </div>
                   {(placed || rounded) && (
                     <div className="ch-tour-col">
@@ -321,7 +323,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                     </div>
                   )}
                 </div>
-                <HolesCard event={e} ledger={data.holes} to={deskHref(paths, e.id, { ...state, tab: 'holes' })} />
+                {phone && holes}
                 {data.findings.length > 0 && (
                   <TourCard id="ch-tour-desk-find" title="Where the event turned" note="Each finding opens its rounds">
                     <div className="ch-tour-desk-find">
@@ -334,21 +336,26 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
                 {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
               </>
             ) : (
+              <>
+              <RunIn event={cancelled ? { ...e, cancelled: true } : e} now={data.now} timezone={data.timezone} />
               <div className="ch-tour-cols is-two">
                 <div className="ch-tour-col">
-                  {!e.legacy && <LineupCard event={e} players={data.players} timezone={data.timezone} />}
-                  {courses.slice(0, 2).map((c) => (
-                    <CourseCard key={c.id} course={c} />
-                  ))}
+                  {!e.legacy && <LineupCard event={cancelled ? { ...e, cancelled: true } : e} players={data.players} timezone={data.timezone} />}
+                  {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
                 </div>
                 <div className="ch-tour-col">
                   <DaysCard event={e} courses={data.courses} timezone={data.timezone} />
-                  {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
-                  <TourCard id="ch-tour-desk-who" title="Who counted">
-                    <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />
-                  </TourCard>
+                  {courses.slice(0, 2).map((c) => (
+                    <CourseCard key={c.id} course={c} />
+                  ))}
+                  {daysToGo(e, data.now, data.timezone) == null && (
+                    <TourCard id="ch-tour-desk-who" title="Who counted">
+                      <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />
+                    </TourCard>
+                  )}
                 </div>
               </div>
+              </>
             )}
           </>
         )}

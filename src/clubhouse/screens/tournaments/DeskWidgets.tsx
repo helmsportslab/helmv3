@@ -2,17 +2,18 @@
 
 import { ArrowRight, ChevronRight, ListOrdered, Users } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { costliest, holeAverages, holeRows } from './desk-model';
-import { finishTeams, firstTeeLabel, formatToPar, plural, tourDay, tourDayTime } from './format';
+import { daysUntil, finishTeams, firstTeeLabel, formatToPar, inDays, plural, teamToday, tourDay, tourDayTime, tourTime } from './format';
 import { LeadFigure, ParChart } from './ParChart';
 import { ToPar, TourCard } from './parts';
 import { useTourPaths } from './paths';
 import { eventFacts, fieldAround, holeMix, type EventFact } from './season-model';
 import type { ChTourCourse, ChTourEvent, ChTourFieldTeam, ChTourHoleLedger, ChTourLivePlayer, ChTourPlayer } from './types';
+import '../../styles/tournaments-live.css';
 import '../../styles/tournaments-season.css';
 
 /**
@@ -29,15 +30,27 @@ function finishLine(rows: readonly ChTourFieldTeam[]): string | null {
   if (!us || us.total == null) return null;
   if (us.placeN === 1) {
     const next = rows.find((t) => !t.us && t.total != null);
-    return next ? (next.total === us.total ? `Level with ${next.name}` : `${gap(next.total!, us.total)} ahead of ${next.name}`) : null;
+    return next ? (next.total === us.total ? `Level on strokes with ${next.name}` : `${gap(next.total!, us.total)} ahead of ${next.name}`) : null;
   }
   const first = rows[0]!;
+  // Level totals with different places were settled by the host, in a playoff or on a card.
+  if (first.total === us.total) return `Level on strokes with ${first.name}`;
   return `${gap(us.total, first.total!)} behind ${first.name}`;
 }
 
 export function FieldCard({ event: e, onAdd }: { event: ChTourEvent; /** Opens the field sheet; absent when the results are settled. */ onAdd?: () => void }) {
   const title = e.status === 'complete' ? 'Where we finished' : 'Where we stand';
   const around = e.field ? fieldAround(e.field.teams) : null;
+  if (e.finish && !around) {
+    // The host's place is in, but our total or the others' isn't, so there is nothing to draw the gaps from.
+    return (
+      <TourCard id="ch-tour-desk-place" title={title}>
+        <LeadFigure value={e.finish.place} unit={e.finish.placeN > e.finish.of ? (e.finish.field ? `of ${plural(e.finish.field, 'team')}` : 'In the field') : finishTeams(e.finish)}>
+          The strokes between teams show once the totals are in
+        </LeadFigure>
+      </TourCard>
+    );
+  }
   if (!around || !e.finish) {
     if (!onAdd || e.status !== 'complete') return null;
     return (
@@ -51,10 +64,14 @@ export function FieldCard({ event: e, onAdd }: { event: ChTourEvent; /** Opens t
     );
   }
   const us = around.rows.find((t) => t.us)!;
+  // Every team behind us, whatever its division: said only when the whole field is placed.
+  const placed = e.field!.teams.filter((t) => t.placeN != null);
+  const behind = placed.filter((t) => t.placeN! > us.placeN!).length;
+  const whole = placed.length >= Math.max(e.finish.field ?? 0, e.field!.teams.length);
   return (
     <TourCard id="ch-tour-desk-place" title={title} count={finishTeams(e.finish)}>
       <LeadFigure value={e.finish.place} unit={finishLine(around.rows) ?? 'In the field'}>
-        {e.record ? `Ahead of ${plural(e.record.w, 'team')}` : undefined}
+        {whole && behind > 0 ? `Ahead of ${plural(behind, 'team')}` : undefined}
       </LeadFigure>
       <ol className="ch-tour-stand">
         {around.rows.map((t, i) => (
@@ -96,7 +113,7 @@ export function RoundsCard({ event: e, to, phone }: { event: ChTourEvent; to: (r
         height={phone ? 132 : 140}
         groups={rounds.map((r) => ({
           key: r.roundEventId,
-          name: `Round ${r.roundNumber}`,
+          name: phone ? `R${r.roundNumber}` : `Round ${r.roundNumber}`,
           sub: String(r.total),
           ctl: 'CTL-P016-205',
           href: to(r.roundNumber),
@@ -184,7 +201,7 @@ function MixFigures({ mix }: { mix: NonNullable<ReturnType<typeof holeMix>> }) {
   );
 }
 
-export function HolesCard({ event: e, ledger, to }: { event: ChTourEvent; ledger: ChTourHoleLedger | null; to: string }) {
+export function HolesCard({ event: e, ledger, to, wide = false }: { event: ChTourEvent; ledger: ChTourHoleLedger | null; to: string; /** The card has the page's whole width. */ wide?: boolean }) {
   if (!ledger) return null;
   const rows = e.rounds.filter((r) => !r.cancelled).flatMap((r) => holeRows(e, ledger, r.number).filter((x) => x.count !== 'individual' && x.count !== 'none'));
   const mix = holeMix(rows.map((r) => r.card));
@@ -195,14 +212,17 @@ export function HolesCard({ event: e, ledger, to }: { event: ChTourEvent; ledger
   const worst = costliest(averages, 3);
   return (
     <TourCard id="ch-tour-desk-mix" title="How the holes played" count={`${plural(rows.length, 'card')}, ${mix.holes} holes`}>
-      <div className="ch-tour-mix">
+      <div className={'ch-tour-mix' + (wide ? '' : ' is-narrow')}>
         <MixFigures mix={mix} />
         {worst.length > 0 && (
           <dl className="ch-tour-mix__part ch-tour-mix__figs" aria-label="The holes that cost the most, average to par">
-            {worst.map((i) => (
+            {worst.map((i, k) => (
               <div key={i}>
                 <dt>{`Hole ${i + 1}, par ${ledger.pars[i]}`}</dt>
-                <dd className="ch-num">{signed(averages[i]!)}</dd>
+                <dd className="ch-num">
+                  {k === 0 && <i className="ch-tour-dot" aria-hidden="true" />}
+                  {signed(averages[i]!)}
+                </dd>
               </div>
             ))}
           </dl>
@@ -234,18 +254,71 @@ const signed = (v: number) => (Math.abs(v) < 0.005 ? 'E' : `${v > 0 ? '+' : '−
 
 // ── Before it is played ────────────────────────────────────────────────────────────────────────────────────────
 
+/** The event's days to go, or null once its first day has passed. */
+export function daysToGo(e: ChTourEvent, now: string, timezone: string): number | null {
+  const days = daysUntil(teamToday(now, timezone), e.startDate);
+  return days >= 0 && e.show === 'upcoming' && !e.cancelled ? days : null;
+}
+
+/**
+ * What an event still to come opens on: how long is left, when the lineup locks and when the first group goes. The lock is
+ * the coach's deadline, so a player reads the last round there instead.
+ */
+export function RunIn({ event: e, now, timezone, player = false }: { event: ChTourEvent; now: string; timezone: string; player?: boolean }) {
+  const days = daysToGo(e, now, timezone);
+  if (days == null) return null;
+  const first = e.rounds.find((r) => !r.cancelled);
+  const last = player ? e.rounds.filter((r) => !r.cancelled && r !== first).at(-1) : undefined;
+  const open = e.lineup.status === 'none' || e.lineup.status === 'draft';
+  const short = (iso: string) => tourDay(iso, { weekday: 'short', month: 'short', day: 'numeric' });
+  const start = (r: ChTourEvent['rounds'][number]) => ({
+    k: r.startType === 'shotgun' ? 'Shotgun start' : 'First group',
+    v: firstTeeLabel(r.startType, r.firstTeeAt, timezone) ? tourTime(r.firstTeeAt!, timezone) : 'Not set',
+    s: `${short(r.date)}, round ${r.number}`,
+  });
+  const facts = [
+    !player && open && e.lineup.locksAt && { k: 'Lineup locks', v: tourTime(e.lineup.locksAt, timezone), s: short(teamToday(e.lineup.locksAt, timezone)) },
+    first && start(first),
+    last && { ...start(last), k: 'Last round' },
+  ].filter((x): x is { k: string; v: string; s: string } => !!x);
+  return (
+    <section className="ch-tour-live-team" aria-label="Time to go">
+      <div className="ch-tour-live-team__v">
+        <span className="ch-num">{days > 1 ? days : inDays(teamToday(now, timezone), e.startDate)}</span>
+      </div>
+      {days > 1 && (
+        <div className="ch-tour-live-team__t">
+          <b>Days to go</b>
+          <span className="ch-tour-live-muted">{`Starts ${tourDay(e.startDate, { weekday: 'long' })}`}</span>
+        </div>
+      )}
+      <dl className="ch-tour-live-facts">
+        {facts.map((f) => (
+          <div key={f.k}>
+            <dt>{f.k}</dt>
+            <dd>
+              <b className="ch-num">{f.v}</b>
+              <span>{f.s}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export function LineupCard({ event: e, players, timezone }: { event: ChTourEvent; players: readonly ChTourPlayer[]; timezone: string }) {
   const paths = useTourPaths();
   const l = e.lineup;
   const solo = e.format.kind === 'individual';
   const name = (id: string) => players.find((p) => p.id === id);
-  const team = e.entries.filter((x) => x.role === 'lineup').sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99));
-  const others = e.entries.filter((x) => x.role !== 'lineup');
+  const team = e.entries.filter((x) => x.role === 'lineup' || (solo && x.role === 'individual')).sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99));
+  const others = e.entries.filter((x) => !team.includes(x));
   const size = solo ? team.length : Math.max(e.format.players, ...team.map((x) => x.slot ?? 0));
   const spots = solo ? team : Array.from({ length: size }, (_, i) => team.find((x) => x.slot === i + 1) ?? null);
   const state = l.status === 'none' || l.status === 'draft' ? (l.locksAt ? `Locks ${tourDayTime(l.locksAt, timezone)}` : 'Not published yet') : l.status === 'locked' ? 'Locked' : `Published${l.seen ? `, seen by ${l.seen.by} of ${l.seen.of}` : ''}`;
   return (
-    <TourCard id="ch-tour-desk-lineup" title="Lineup" count={solo ? plural(team.length, 'player') : `${team.length} of ${size} set`} note={state}>
+    <TourCard id="ch-tour-desk-lineup" title={solo ? 'Players' : 'Lineup'} count={solo ? plural(team.length, 'player') : `${team.length} of ${size} set`} note={state}>
       <ol className="ch-tour-spots">
         {spots.map((x, i) => {
           const p = x && name(x.playerId);
@@ -270,9 +343,9 @@ export function LineupCard({ event: e, players, timezone }: { event: ChTourEvent
           ) : null;
         })}
       </ol>
-      {l.status !== 'locked' && (
+      {l.status !== 'locked' && !e.cancelled && (
         <Button data-ctl="CTL-P016-207" size="sm" leftIcon={Users} href={paths.lineup(e.id)}>
-          {team.length ? 'Change the lineup' : 'Pick the lineup'}
+          {`${team.length ? 'Change' : 'Pick'} the ${solo ? 'players' : 'lineup'}`}
         </Button>
       )}
     </TourCard>
@@ -330,7 +403,7 @@ export function CourseCard({ course }: { course: ChTourCourse }) {
             {nine.map((h) => (
               <li key={h.n} className={h.n === hardest ? 'is-hard' : ''} data-par={h.par}>
                 <span className="ch-sr-only">{`Hole ${h.n}, par ${h.par}${h.yards ? `, ${h.yards} yards` : ''}${h.n === hardest ? ', the hardest hole' : ''}`}</span>
-                {yards && <i aria-hidden="true" style={{ height: `${Math.round((h.yards! / long) * 100)}%` }} />}
+                {yards && <i aria-hidden="true" style={{ '--ch-tour-long': Math.round((h.yards! / long) * 100) / 100 } as CSSProperties} />}
                 <b className="ch-num" aria-hidden="true">
                   {h.par}
                 </b>

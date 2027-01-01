@@ -234,3 +234,9 @@
     outline-offset: -1px;
   }
 }
+/* An event is known by its whole name, so the calendar's rows wrap it rather than cut it. */
+.ch-tour-home-others .ch-lgr__title {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: balance;
+}

@@ -46,7 +46,7 @@ export function parScale(values: readonly number[]): { lo: number; hi: number; t
   return { lo, hi, ticks };
 }
 
-const strokes = (v: number) => (v === 0 ? 'Par' : `${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+export const strokes = (v: number) => (v === 0 ? 'Par' : `${v > 0 ? '+' : '−'}${Math.abs(v)}`);
 
 export function ParChart({ label, groups, average, height = 184, figures = true }: { label: string; groups: readonly ParGroup[]; /** A dashed line to read the bars against, with its own words in the key. */ average?: { value: number; label: ReactNode } | null; height?: number; /** The figure at each bar's end; off where the columns are too many to hold one. */ figures?: boolean }) {
   const values = groups.flatMap((g) => g.bars.map((b) => b.value));

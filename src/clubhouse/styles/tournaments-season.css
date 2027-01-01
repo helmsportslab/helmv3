@@ -1,8 +1,8 @@
 /* P016 Tournaments, the season's widgets and the score-to-par chart (ParChart, SeasonWidgets, and every view that draws
    them): .ch-tour-par, .ch-tour-fig, .ch-tour-carry, .ch-tour-finish, .ch-tour-track, .ch-tour-more. Tokens only.
 
-   Brass marks the one thing to find on a card: the newest or best result, our own place, a hole under par. On paper it is
-   never words. The paper and
+   Brass marks the one thing to find on a card: the newest or best result, our own place, the hardest hole. On paper it is
+   never words. Scores keep one set of colors everywhere: green under par, gray over, amber for a double or more. The paper and
    the green take different brasses, so the pair is named once. */
 
 /* A page's two columns (Events, an event, History). Each column
@@ -58,8 +58,13 @@
 
 /* The chart. The scale's words stand in a gutter at the left; the columns take the rest. */
 .ch-tour-par {
-  --ch-tour-par-gutter: calc(34px * var(--ch-type-scale-read, 1));
-  --ch-tour-par-room: calc(22px * var(--ch-type-scale-read, 1));
+  /* The axis words grow with the reader's text to a point, as a chart's do: past it they would cover each other, and every
+     column says itself in full to a screen reader. */
+  --ch-tour-par-k: min(var(--ch-type-scale-read, 1), 1.3);
+  --ch-type-tour-par-words: calc(12px * var(--ch-tour-par-k));
+  --ch-type-tour-par-figure: calc(13px * var(--ch-tour-par-k));
+  --ch-tour-par-gutter: calc(34px * var(--ch-tour-par-k));
+  --ch-tour-par-room: calc(22px * var(--ch-tour-par-k));
   margin: 0;
 }
 .ch-tour-par__box {
@@ -214,7 +219,18 @@
 }
 .ch-tour-par__x b {
   font: var(--ch-type-12-strong);
+  text-align: center;
+  white-space: normal;
   color: var(--ch-text-primary);
+}
+.ch-tour-par__tick i,
+.ch-tour-par__tick.is-par i,
+.ch-tour-par__x,
+.ch-tour-par__x b {
+  font-size: var(--ch-type-tour-par-words);
+}
+.ch-tour-par__bar > b {
+  font-size: var(--ch-type-tour-par-figure);
 }
 .ch-tour-par__key {
   display: flex;
@@ -320,6 +336,12 @@
   font: var(--ch-type-14-strong);
   color: var(--ch-accent-ink);
   cursor: pointer;
+}
+:is(.ch-tour-more, .ch-tour-open) {
+  transition: opacity var(--ch-dur-press) var(--ch-ease-out);
+}
+:is(.ch-tour-more, .ch-tour-open):is([data-ch-pressed], :active) {
+  opacity: 0.6;
 }
 
 /* A finish on its field. */
@@ -446,8 +468,8 @@
 
 /* What is set and what is not. */
 .ch-tour-ready {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(200px * var(--ch-type-scale-read, 1))), 1fr));
   gap: var(--ch-space-2) var(--ch-space-5);
   margin-top: var(--ch-space-5);
 }
@@ -569,10 +591,10 @@
   border-radius: var(--ch-radius-xs);
 }
 .ch-tour-mix i[data-mix='under'] {
-  background: var(--ch-tour-brass);
+  background: var(--ch-chart-line);
 }
 .ch-tour-mix i[data-mix='par'] {
-  background: var(--ch-chart-line);
+  background: color-mix(in oklab, var(--ch-chart-line) 24%, var(--ch-card-bg));
 }
 .ch-tour-mix i[data-mix='bogey'] {
   background: color-mix(in oklab, var(--ch-chart-line) 34%, var(--ch-chart-flat));
@@ -764,24 +786,36 @@
   font: var(--ch-type-12);
   color: var(--ch-text-secondary);
 }
-.ch-tour-holes[data-drawn] li {
-  height: calc(96px + 34px * var(--ch-type-scale-read, 1));
-}
 .ch-tour-holes li i {
+  flex: none;
   width: 100%;
+  height: calc(96px * var(--ch-tour-long, 1));
   max-width: 18px;
   min-height: 4px;
   border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
-  background: color-mix(in oklab, var(--ch-chart-line) 62%, var(--ch-card-bg));
+  background: color-mix(in oklab, var(--ch-chart-line) 78%, var(--ch-card-bg));
 }
 .ch-tour-holes li[data-par='3'] i {
-  background: color-mix(in oklab, var(--ch-chart-line) 45%, var(--ch-card-bg));
+  background: color-mix(in oklab, var(--ch-chart-line) 64%, var(--ch-card-bg));
 }
 .ch-tour-holes li[data-par='5'] i {
   background: var(--ch-chart-line);
 }
 .ch-tour-holes li.is-hard i {
   background: var(--ch-tour-brass);
+}
+/* A player's own card: a mark a hole against par, over its strokes. */
+.ch-tour-holes.is-card {
+  margin-top: var(--ch-space-4);
+}
+.ch-tour-holes.is-card li i {
+  box-sizing: border-box;
+  height: 14px;
+  max-width: none;
+  border-radius: var(--ch-radius-sample);
+}
+.ch-tour-holes.is-card li i:not([data-d]) {
+  background: transparent;
 }
 .ch-tour-holes li b {
   margin-top: var(--ch-space-1);
@@ -813,24 +847,25 @@
   flex: 0 1 9px;
   height: 12px;
   border-radius: var(--ch-radius-sample);
-  background: var(--ch-border-hairline);
+}
+/* A hole still to play. */
+:is(.ch-tour-strip, .ch-tour-holes.is-card) i:not([data-d]) {
+  border: 1px solid var(--ch-border-strong);
 }
 .ch-tour-strip i:nth-child(10) {
   margin-left: var(--ch-space-1);
 }
-.ch-tour-strip i[data-d='under'] {
-  background: var(--ch-tour-brass);
-}
-.ch-tour-strip i[data-d='par'] {
+:is(.ch-tour-strip, .ch-tour-holes.is-card) i[data-d='under'] {
   background: var(--ch-chart-line);
 }
-.ch-tour-strip i[data-d='bogey'] {
-  border: 1.5px solid var(--ch-chart-line);
-  background: none;
+:is(.ch-tour-strip, .ch-tour-holes.is-card) i[data-d='par'] {
+  background: color-mix(in oklab, var(--ch-chart-line) 24%, var(--ch-card-bg));
 }
-.ch-tour-strip i[data-d='worse'] {
-  border: 1.5px solid var(--ch-chart-loss);
-  background: none;
+:is(.ch-tour-strip, .ch-tour-holes.is-card) i[data-d='bogey'] {
+  background: color-mix(in oklab, var(--ch-chart-line) 34%, var(--ch-chart-flat));
+}
+:is(.ch-tour-strip, .ch-tour-holes.is-card) i[data-d='worse'] {
+  background: var(--ch-chart-loss);
 }
 
 /* Seasons side by side. */
@@ -908,7 +943,7 @@
   padding-top: var(--ch-space-3);
   border-top: var(--ch-hairline-w) solid var(--ch-border-strong);
 }
-.ch-tour-facts dd:has(.ch-tour-dot) {
+:is(.ch-tour-facts, .ch-tour-mix__figs) dd:has(.ch-tour-dot) {
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
@@ -991,4 +1026,20 @@
 .ch-tour-sure i.is-in {
   border-color: var(--ch-tour-brass);
   background: var(--ch-tour-brass);
+}
+
+/* A player's four figures stand as four, or two and two. */
+.ch-tour-facts--foot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(76px * var(--ch-type-scale-read, 1)), 1fr));
+  column-gap: var(--ch-space-3);
+}
+
+/* A chart in waiting. */
+.ch-tour-wait-plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  margin-top: var(--ch-space-4);
+  border-bottom: 1px solid var(--ch-separator-chart);
 }

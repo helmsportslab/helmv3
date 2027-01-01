@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { printScope } from './compare/scope';
-import { formatSigned, formatToPar, plural, recordText, tourDay } from './format';
+import { eventShortName, formatSigned, formatToPar, plural, recordText, tourDay } from './format';
 import { LeadFigure, ParChart } from './ParChart';
 import { TourCard } from './parts';
 import { useTourPaths } from './paths';
@@ -19,7 +19,7 @@ import '../../styles/tournaments-season.css';
  * Every figure is worked out from the finished events the page already holds (season-model.ts), and every one opens the event
  * or the player behind it. A widget with nothing behind it is not drawn.
  */
-const years = (id: string) => `${id.slice(0, 4)}–${id.slice(5)}`;
+export const years = (id: string) => `${id.slice(0, 4)}–${id.slice(5)}`;
 /** "+1.0", "−0.5", and "E" for level par. */
 export const perRound = (v: number) => (Math.abs(v) < 0.05 ? 'E' : formatSigned(v, 1));
 
@@ -40,7 +40,7 @@ export function SeasonScoring({ events, seasonId, current, phone }: { events: re
   return (
     <TourCard id="ch-tour-home-score" title="Team scoring" count={current ? 'This season' : years(seasonId)}>
       <LeadFigure value={perRound(average)} unit="to par, each team round">
-        {before == null ? `${plural(points.length, 'event')} finished` : against(average, before, then)}
+        {before == null ? `Over ${plural(points.length, 'event')}` : against(average, before, then)}
       </LeadFigure>
       <ParChart
         label={`Team score to par, each round, by event${current ? ' this season' : ` in ${years(seasonId)}`}`}
@@ -70,8 +70,11 @@ export function SeasonCarry({ events, players, seasonId, current, phone }: { pho
   const [all, setAll] = useState(false);
   const rows = carryRows(events, players, seasonId);
   if (!rows.length) return null;
+  // The season's own dates: "this season" in Compare is the newest one with an event, which may be the one to come.
+  const from = Number(seasonId.slice(0, 4));
+  const period = { kind: 'range' as const, from: `${from}-08-01`, to: `${from + 1}-07-31` };
   const href = (playerId: string) => {
-    const side = (kind: 'events' | 'qual') => printScope({ subject: { kind: 'player', id: playerId }, context: { kind }, period: { kind: current ? 'season' : 'last-season' }, refine: [] });
+    const side = (kind: 'events' | 'qual') => printScope({ subject: { kind: 'player', id: playerId }, context: { kind }, period, refine: [] });
     const base = paths.compare();
     return `${base}${base.includes('?') ? '&' : '?'}${new URLSearchParams({ a: side('events'), b: side('qual') })}`;
   };
@@ -123,11 +126,11 @@ export function SeasonAgainstField({ events, seasonId, current, phone }: { event
       <ul className="ch-tour-finish" aria-label={`Finishes, ${w + l + t} results`}>
         {shown.map((f) => (
           <li key={f.event.id}>
-            <Link data-ctl="CTL-P016-203" prefetch={false} href={paths.desk(f.event.id)} className="ch-tour-finish__row" aria-label={`${f.event.name}: finished ${f.place} of ${f.of}`}>
+            <Link data-ctl="CTL-P016-203" prefetch={false} href={paths.desk(f.event.id)} className="ch-tour-finish__row" aria-label={`${f.event.name}: finished ${f.place} ${f.words}`}>
               <span className="ch-tour-finish__n">{f.event.short}</span>
               <FinishTrack at={f.at} of={f.of} />
               <span className="ch-tour-finish__v ch-num" aria-hidden="true">
-                <b>{f.place}</b> of {f.of}
+                <b>{f.place}</b> {f.words}
               </span>
             </Link>
           </li>
@@ -184,7 +187,7 @@ export function SeasonsSideBySide({ data, phone }: { data: ChTourHistoryData; ph
                 {x.best && x.field ? (
                   <>
                     <FinishTrack at={x.best.at} of={x.best.of} />
-                    <span>{`Best finish ${x.best.place} of ${x.best.of}, ${x.best.event.short}`}</span>
+                    <span>{`Best finish ${x.best.place} ${x.best.words}, ${x.best.event.short}`}</span>
                     <span>{`${recordText(x.field.record)} against other teams`}</span>
                   </>
                 ) : (
@@ -196,7 +199,7 @@ export function SeasonsSideBySide({ data, phone }: { data: ChTourHistoryData; ph
           return (
             <li key={x.id} className={i === 0 ? 'is-now' : undefined}>
               {x.best ? (
-                <Link data-ctl="CTL-P016-208" prefetch={false} href={paths.desk(x.best.event.id)} className="ch-tour-seasons__row is-link" aria-label={`${name(x.id)}: ${perRound(x.average)} a round over ${plural(x.events, 'event')}. Open the best finish, ${x.best.place} of ${x.best.of} at ${x.best.event.name}`}>
+                <Link data-ctl="CTL-P016-208" prefetch={false} href={paths.desk(x.best.event.id)} className="ch-tour-seasons__row is-link" aria-label={`${name(x.id)}: ${perRound(x.average)} a round over ${plural(x.events, 'event')}. Open the best finish, ${x.best.place} ${x.best.words} at ${x.best.event.name}`}>
                   {body}
                 </Link>
               ) : (
@@ -250,8 +253,42 @@ export function TeamsWeMeet({ data }: { data: ChTourHistoryData }) {
 
 // ── A player's own ─────────────────────────────────────────────────────────────────────────────────────────────
 
+/** What the player has shot on this course at earlier events: the rounds to beat when they go back. */
+export function MyCourse({ rows, course, phone }: { /** Their rows at earlier events (`past`). */ rows: ChTourPlayerData['list']; course: { id: string; name: string }; phone: boolean }) {
+  const paths = useTourPaths();
+  const rounds = myRounds(rows.filter((x) => x.courseId === course.id));
+  const { average, best } = myFigures(rounds);
+  if (average == null || !best) return null;
+  const events = [...new Set(rounds.map((r) => r.eventId))].slice(phone ? -3 : -4);
+  const shown = rounds.filter((r) => events.includes(r.eventId));
+  return (
+    <TourCard id="ch-tour-pl-here" title="My rounds here" count={plural(rounds.length, 'round')}>
+      <LeadFigure value={best.total} unit={`my best at ${course.name}`}>
+        {rounds.length > 1 ? `Averaging ${perRound(average)} to par` : undefined}
+      </LeadFigure>
+      <ParChart
+        label={`My rounds to par at ${course.name}`}
+        height={phone ? 120 : 132}
+        figures={shown.length <= (phone ? 9 : 12)}
+        groups={events.map((id) => {
+          const mine = shown.filter((r) => r.eventId === id);
+          return {
+            key: id,
+            name: eventShortName(mine[0]!.eventName),
+            sub: tourDay(mine[0]!.startDate, { month: 'short', year: 'numeric' }),
+            href: paths.player(id),
+            ctl: 'CTL-P016-213',
+            label: `${mine[0]!.eventName}: ${mine.map((r) => `round ${r.roundNumber}, ${r.total}, ${formatToPar(r.toPar)}`).join('; ')}`,
+            bars: mine.map((r) => ({ key: r.key, value: r.toPar, text: formatToPar(r.toPar), mark: r.key === best.key })),
+          };
+        })}
+      />
+    </TourCard>
+  );
+}
+
 /** A player's own tournament rounds of one season, to par, an event at a time. Only their own scores (D-85). */
-export function MyScoring({ rows, before, season, phone }: { rows: ChTourPlayerData['list']; /** The season before's events, to read the average against. */ before: ChTourPlayerData['list']; season: string; phone: boolean }) {
+export function MyScoring({ rows, before, beforeName, season, phone }: { rows: ChTourPlayerData['list']; /** The events of the season listed before this one, to read the average against, and that season's name. */ before: ChTourPlayerData['list']; beforeName: string; season: string; phone: boolean }) {
   const paths = useTourPaths();
   const rounds = myRounds(rows);
   const { average, best, byRound } = myFigures(rounds);
@@ -259,11 +296,10 @@ export function MyScoring({ rows, before, season, phone }: { rows: ChTourPlayerD
   const then = myFigures(myRounds(before)).average;
   const events = [...new Set(rounds.map((r) => r.eventId))].slice(phone ? -3 : -5);
   const shown = rounds.filter((r) => events.includes(r.eventId));
-  const short = (name: string) => name.split(' ')[0]!;
   return (
     <TourCard id="ch-tour-pl-score" title="My scoring" count={season}>
       <LeadFigure value={perRound(average)} unit={`to par, over ${plural(rounds.length, 'tournament round')}`}>
-        {then != null ? against(average, then, 'last season') : undefined}
+        {then != null ? against(average, then, beforeName) : undefined}
       </LeadFigure>
       <ParChart
         label={`My tournament rounds to par, ${season}`}
@@ -273,7 +309,7 @@ export function MyScoring({ rows, before, season, phone }: { rows: ChTourPlayerD
           const mine = shown.filter((r) => r.eventId === id);
           return {
             key: id,
-            name: short(mine[0]!.eventName),
+            name: eventShortName(mine[0]!.eventName),
             sub: tourDay(mine[0]!.startDate),
             href: paths.player(id),
             ctl: 'CTL-P016-211',
@@ -293,7 +329,7 @@ export function MyScoring({ rows, before, season, phone }: { rows: ChTourPlayerD
         {byRound.length > 1 &&
           byRound.map((r) => (
             <div key={r.round}>
-              <dt>{`Round ${r.round} average`}</dt>
+              <dt>{`R${r.round} average`}</dt>
               <dd className="ch-num">{perRound(r.average)}</dd>
             </div>
           ))}
