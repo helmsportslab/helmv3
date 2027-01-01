@@ -41,7 +41,7 @@ describe('the board', () => {
   });
   it('sums up the players on it, and says nothing for one', () => {
     const { container } = view(PREVIEW_LIVE);
-    expect(card(container, 'CH-16623')!.textContent).toMatch(/^\+3 to par together 5 birdies or better/);
+    expect(card(container, 'CH-16623')!.textContent).toMatch(/^To par together\+3Birdies or better5/);
     cleanup();
     expect(card(view(PREVIEW_LIVE_ONE).container, 'CH-16623')).toBeNull();
   });

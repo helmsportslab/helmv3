@@ -1,5 +1,7 @@
+import { Clock, Eye } from 'lucide-react';
 import { LIVE_COPY } from '@/clubhouse/live/copy';
 import { BoardHead } from '@/clubhouse/live/HoleFigures';
+import { StatFigure } from '@/clubhouse/ui/Brass';
 import { PageHeader } from '@/clubhouse/ui/Header';
 import { PageLoading } from '@/clubhouse/ui/PageLoading';
 import { SkelLine, Skeleton } from '@/clubhouse/ui/States';
@@ -32,11 +34,12 @@ export default function Loading() {
       </div>
       <div className="ch-lv-split" inert aria-hidden="true">
         <div className="ch-lv-groups">
-          <Tile title={<SkelLine line={26} bar={16} width={168} />} flush list className="ch-lv-group ch-lv-board ch-scoreboard">
-            <p className="ch-lv-bline">
-              <SkelLine line={25} bar={14} width={220} />
-              <SkelLine line={25} bar={14} width={168} />
-            </p>
+          <Tile title={<SkelLine line={26} bar={16} width={168} />} rank="lead" flush list className="ch-lv-group ch-lv-board ch-br-green ch-scoreboard">
+            <div className="ch-lv-bline">
+              {[72, 108, 84].map((w) => (
+                <StatFigure key={w} label={<SkelLine line={19} bar={11} width={w} />} value={'\u00a0'} />
+              ))}
+            </div>
             <div className="ch-lv-list">
             <BoardHead holes={[]} pars={new Map()} />
             <ul className="ch-lv-rows">
@@ -74,8 +77,8 @@ export default function Loading() {
         </div>
         <div className="ch-lv-panel">
           <div className="ch-tiles ch-lv-side">
-            <TileLoading title={LIVE_COPY.lookTitle} flush list className="ch-lv-w" rows={3} lead trail />
-            <TileLoading title={LIVE_COPY.lastTitle} flush list className="ch-lv-w" rows={5} lead trail />
+            <TileLoading title={LIVE_COPY.lookTitle} icon={Eye} rank="rim" flush list className="ch-lv-w" rows={3} lead trail />
+            <TileLoading title={LIVE_COPY.lastTitle} icon={Clock} flush list className="ch-lv-w" rows={5} lead trail />
           </div>
         </div>
       </div>

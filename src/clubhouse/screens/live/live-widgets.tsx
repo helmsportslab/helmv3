@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Hourglass, ListChecks, TrendingDown, TrendingUp, WifiOff, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Clock, Eye, Flag, Hourglass, ListChecks, TrendingDown, TrendingUp, Trophy, WifiOff, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { LIVE_COPY } from '../../live/copy';
@@ -13,6 +13,7 @@ import { plural } from '../../lib/plural';
 import { useChClockText } from '../../lib/use-clock';
 import { useHydrated } from '../../lib/use-hydrated';
 import { rebuiltHref } from '../../shell/nav';
+import { StatFigure } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -44,19 +45,11 @@ export function BoardLine({ lanes, now, others }: { lanes: readonly LiveLane[]; 
   const at = now != null && s.lastIn != null ? clock(Math.round(s.lastIn / 300_000) * 300_000) : null;
   const copy = LIVE_COPY.boardLine;
   return (
-    <p className="ch-lv-bline" data-ch-code="CH-16623">
-      <span>
-        <b className="ch-num">{toParText(s.toPar)}</b> {copy.together}
-      </span>{' '}
-      <span>
-        <b className="ch-num">{s.birdies}</b> {copy.birdies(s.birdies)}
-      </span>{' '}
-      {at && (
-        <span className="ch-lv-bline__in">
-          {copy.lastIn} <b className="ch-num">{at}</b>
-        </span>
-      )}
-    </p>
+    <div className="ch-lv-bline" data-ch-code="CH-16623">
+      <StatFigure label={copy.together} value={toParText(s.toPar)} />
+      <StatFigure label={copy.birdies(s.birdies)} value={s.birdies} />
+      {at && <StatFigure label={copy.lastIn} value={at} />}
+    </div>
   );
 }
 
@@ -69,16 +62,16 @@ export function WorthALook({ v }: { v: LiveViewState }) {
   const hydrated = useHydrated();
   if (!v.everyone.length && !rows.length) return null;
   // No reason can be read before the page knows the time, and "nobody needs you" would be a guess.
-  if (v.now == null) return <TileLoading title={LIVE_COPY.lookTitle} flush list className="ch-lv-w" rows={3} lead trail />;
+  if (v.now == null) return <TileLoading title={LIVE_COPY.lookTitle} icon={Eye} rank="rim" flush list className="ch-lv-w" rows={3} lead trail />;
   const shown = rows.slice(0, LOOKS);
   return (
-    <Tile title={LIVE_COPY.lookTitle} flush list code="CH-16624" className="ch-lv-w">
+    <Tile title={LIVE_COPY.lookTitle} icon={Eye} rank="rim" flush list code="CH-16624" className="ch-lv-w">
       {shown.length ? (
         <ul className="ch-lv-wl">
           {shown.map((r) => (
             <li key={r.lane.roundId}>
               <button data-ctl="CTL-P011-280" type="button" className="ch-lv-wrow" onClick={() => v.select(r.lane.roundId)}>
-                <span className="ch-lv-seat" data-kind={r.kind} aria-hidden="true">
+                <span className="ch-lv-wrow__score" aria-hidden="true">
                   <Icon icon={LOOK_ICON[r.kind]} size={18} />
                 </span>
                 <span className="ch-lv-wrow__t">
@@ -95,7 +88,7 @@ export function WorthALook({ v }: { v: LiveViewState }) {
         </ul>
       ) : (
         <div className="ch-lv-calm" data-ch-code="CH-16625">
-          <span className="ch-lv-seat" aria-hidden="true">
+          <span className="ch-lv-wrow__score" aria-hidden="true">
             <Icon icon={CircleCheck} size={18} />
           </span>
           <p>
@@ -120,7 +113,7 @@ export function LastScores({ v, rows: limit }: { v: LiveViewState; rows: number 
   }, [rows]);
   if (!rows.length) return null;
   return (
-    <Tile title={LIVE_COPY.lastTitle} flush list code="CH-16626" className="ch-lv-w">
+    <Tile title={LIVE_COPY.lastTitle} icon={Clock} flush list code="CH-16626" className="ch-lv-w">
       <ol className="ch-lv-wl">
         {rows.map((r) => (
           <li key={r.id} data-new={known && !known.has(r.id) ? '' : undefined}>
@@ -162,7 +155,7 @@ export function CourseNowTile({ v }: { v: LiveViewState }) {
   const rated = c.holes.some((h) => h.avg != null);
   const picks = (['hardest', 'easiest'] as const).flatMap((k) => (c[k] ? [{ k, hole: c[k] }] : []));
   return (
-    <Tile title={LIVE_COPY.courseTitle} meta={c.name ?? undefined} code="CH-16627" className="ch-lv-w ch-lv-course">
+    <Tile title={LIVE_COPY.courseTitle} icon={Flag} meta={c.name ?? undefined} code="CH-16627" className="ch-lv-w ch-lv-course">
       {rated && <p className="ch-lv-note ch-lv-cp__cap">{LIVE_COPY.courseKey}</p>}
       <CoursePicture c={c} rated={rated} />
       {!rated && c.lanes.length > 1 && <p className="ch-lv-note">{LIVE_COPY.courseWait}</p>}
@@ -328,7 +321,7 @@ export function QualifierNowTile({ v }: { v: LiveViewState }) {
   const rows = useMemo(() => qualifiersNow(v.listed, v.now ?? Date.now()), [v.listed, v.now]);
   if (one || !rows.length) return null;
   return (
-    <Tile title={LIVE_COPY.qualifierTitle(rows.length)} flush list code="CH-16629" className="ch-lv-w">
+    <Tile title={LIVE_COPY.qualifierTitle(rows.length)} icon={Trophy} flush list code="CH-16629" className="ch-lv-w">
       <ul className="ch-lv-wl">
         {rows.map((q) => {
           const lead = q.leaders[0];

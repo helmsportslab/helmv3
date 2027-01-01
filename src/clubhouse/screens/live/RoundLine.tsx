@@ -55,8 +55,8 @@ export function RoundLine({ lane }: { lane: LiveLane }) {
       <div ref={ref} className="ch-lv-rl__box">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" role="img" aria-label={`${toParWords(last.toPar)} after ${plural(pts.length, 'hole')}. Best was ${toParWords(best.toPar)}, after hole ${best.n}.`}>
           {ticks.map((t) => (
-            <g key={t} className={'ch-lv-rl__tick' + (t === 0 ? ' is-par' : '')}>
-              <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} />
+            <g key={t} className="ch-lv-rl__tick">
+              <line className={t === 0 ? 'ch-br-ref' : undefined} x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} />
               <ChartText size={12} x={PAD.left - 8} y={y(t) + 4} textAnchor="end">
                 {toParText(t)}
               </ChartText>

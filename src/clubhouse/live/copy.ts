@@ -79,7 +79,7 @@ export const LIVE_COPY = {
   /** CH-16675 */
   finishedNotPosted: 'Finished · not posted',
   /** CH-16623: the board's line, for two players or more. The time comes only when every player's pace is known. */
-  boardLine: { together: 'to par together', birdies: (n: number) => (n === 1 ? 'birdie or better' : 'birdies or better'), lastIn: 'Last card in at about' },
+  boardLine: { together: 'To par together', birdies: (n: number) => (n === 1 ? 'Birdie or better' : 'Birdies or better'), lastIn: 'Last card in, about' },
   /** CH-16624 */
   lookTitle: 'Worth a look',
   /** CH-16624: why this player, in words. */

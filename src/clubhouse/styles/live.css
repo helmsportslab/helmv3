@@ -183,26 +183,26 @@ section.ch-lv-card {
    Sizes the reading roles drew a row's line at twice its own name, ran holes 10 to 18 into each other and cut the Out
    column off, so here they are declared again on the capped scale, as tokens.css does for the bars. The words around them
    (what a round is, its notes, Moments, how to read the card) keep growing. */
-:is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next) {
+:is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next, .ch-lv-bline) {
   --ch-type-footnote: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-caption: var(--ch-fw-500) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-headline: var(--ch-fw-600) calc(16 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next, .ch-lv-bline) {
     --ch-type-headline: var(--ch-fw-600) calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   }
 }
 
 /* On a 1x screen the caption is 13, as tokens.css draws it there. */
 @media (max-resolution: 1.5dppx) {
-  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next, .ch-lv-bline) {
     --ch-type-caption: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(17 * var(--ch-type-k)) var(--ch-font-sans);
   }
 }
 
 /* On a page small lines are 14 at least (ui.css, "Small lines are 14px at least"); a sheet outside it keeps the steps above. */
-main :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next) {
+main :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools, .ch-lv-card__head, .ch-lv-bhead, .ch-lv-wrow, .ch-lv-pick, .ch-lv-calm, .ch-lv-rl, .ch-lv-rest__holes, .ch-lv-next, .ch-lv-bline) {
   --ch-type-footnote: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-caption: 500 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
 }
@@ -1325,12 +1325,6 @@ button.ch-lv-card__more {
   --ch-type-live-token: 600 min(calc(12 * var(--ch-type-k)), 5.6cqi) / 1 var(--ch-font-sans);
   --ch-type-live-axis: 400 calc(14 * var(--ch-type-k)) / 1 var(--ch-font-sans);
   --ch-type-live-seat: 600 calc(16 * var(--ch-type-k)) / 1 var(--ch-font-sans);
-  /* Live's brass, named once: a rim on white here, and on the green board below. */
-  --ch-lv-brass: var(--ch-chart-gilt);
-  --ch-lv-rim: inset 0 0 0 1.5px var(--ch-lv-brass);
-  --ch-lv-rim-over: inset 0 0 0 1.5px var(--ch-chart-loss-fill);
-  --ch-lv-rim-under: inset 0 0 0 1.5px var(--ch-chart-gain);
-  --ch-lv-rule: inset 0 var(--ch-hairline-w) 0 var(--ch-border-subtle);
   --ch-lv-axis-w: calc(32 * var(--ch-type-k));
 }
 
@@ -1360,51 +1354,43 @@ button.ch-lv-card__more {
   --ch-live-bead-eagle: var(--ch-feature-gain-fill);
   --ch-score-birdie-fill: var(--ch-feature-gain-fill);
   --ch-score-double: var(--ch-feature-ink);
-  --ch-lv-brass: var(--ch-band-accent);
-  --ch-lv-rim: inset 0 0 0 1.5px var(--ch-lv-brass);
-  --ch-lv-rule: inset 0 var(--ch-hairline-w) 0 var(--ch-border-subtle);
-  --ch-lv-rings: 0 0 0 1px var(--ch-feature-solid), 0 0 0 2px var(--ch-feature-gain-fill);
+  /* The lead card's keyline, in the brass made for green. */
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card-feature);
 }
 /* One mint for both on green, so an eagle is told from a birdie by a second ring, as the board's own marks do. */
 .ch-lv-board .ch-lv-bead[data-kind='eagle'] {
-  box-shadow: var(--ch-lv-rings);
+  outline: 1px solid var(--ch-feature-gain-fill);
+  outline-offset: 1px;
 }
 /* The hole being played: brass, on the small marks and on the figures. */
 .ch-lv-board .ch-lv-bead[data-current] {
-  border: 2px solid var(--ch-band-accent);
+  border: 2px solid var(--ch-brass-mark);
   background: transparent;
 }
 
+/* A row's own tint stops at the board's inner keyline, and the last row stands clear of it. */
+.ch-lv-board .ch-lv-list {
+  --ch-lv-frame: calc(var(--ch-space-1) + 1px);
+  padding-bottom: var(--ch-space-2);
+}
+.ch-lv-board .ch-lv-lane[data-density='full'] .ch-lv-hit {
+  width: calc(100% - 2 * var(--ch-lv-frame));
+  margin-inline: var(--ch-lv-frame);
+  padding-inline: calc(var(--ch-tile-inset) - var(--ch-lv-frame));
+  border-radius: var(--ch-radius-sm);
+}
 /* The round that is open beside the board. */
 .ch-lv-board .ch-lv-lane.is-selected .ch-lv-hit {
-  box-shadow: var(--ch-lv-rim);
+  box-shadow: var(--ch-brass-ring-green);
 }
 
-/* The line that sums the board up: its figures are the brass ones. */
+/* The figures that sum the board up (ui/Brass StatFigure), in brass. */
 .ch-lv-bline {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ch-space-1) var(--ch-space-5);
-  margin: 0;
+  gap: var(--ch-space-3) var(--ch-space-8);
   padding: 0 var(--ch-tile-inset) var(--ch-space-4);
-  color: var(--ch-feature-ink-2);
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-15);
-}
-.ch-lv-bline > span {
-  white-space: nowrap;
-}
-.ch-lv-bline > .ch-lv-bline__in {
-  white-space: normal;
-}
-.ch-lv-bline b {
-  color: var(--ch-band-accent);
-  font: var(--ch-type-live-sum);
-  font-weight: var(--ch-fw-600);
 }
 
 /* ---- The figures ---- */
@@ -1447,13 +1433,13 @@ button.ch-lv-card__more {
 }
 .ch-lv-fig[data-current]::before {
   position: absolute;
-  inset: calc(4 * var(--ch-type-k)) 1px;
-  border: 1.5px solid var(--ch-lv-brass);
+  inset: calc(4 * var(--ch-type-k)) var(--ch-space-px);
+  border: 1.5px solid var(--ch-brass-mark);
   border-radius: var(--ch-radius-xs);
   content: '';
 }
 .ch-lv-fig[data-current] .ch-lv-fig__open {
-  background: var(--ch-lv-brass);
+  background: var(--ch-brass-mark);
 }
 .ch-lv-fig[data-fresh] {
   animation: ch-in var(--ch-dur-release) var(--ch-ease-ios) both;
@@ -1572,7 +1558,7 @@ button.ch-lv-card__more {
 .ch-lv-wl > li + li,
 .ch-lv-holes > li + li,
 .ch-lv-picks > li + li {
-  box-shadow: var(--ch-lv-rule);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
 }
 .ch-lv-wl > li[data-new] {
   animation: ch-in var(--ch-dur-release) var(--ch-ease-ios) both;
@@ -1657,7 +1643,7 @@ button.ch-lv-card__more {
   align-items: center;
   min-height: 48px;
   padding: 0 var(--ch-tile-inset);
-  box-shadow: var(--ch-lv-rule);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
   color: var(--ch-green-600);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
@@ -1665,17 +1651,6 @@ button.ch-lv-card__more {
   touch-action: manipulation;
 }
 
-/* The seat of a reason: a brass rim, so a row that asks for the coach is found before it is read. */
-.ch-lv-seat {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-full);
-  box-shadow: var(--ch-lv-rim);
-  color: var(--ch-text-primary);
-}
 .ch-lv-calm {
   display: flex;
   gap: var(--ch-space-3);
@@ -1725,12 +1700,12 @@ button.ch-lv-card__more {
 }
 /* Brass is the player on the course, here and in the strip of their own round. */
 :is(.ch-lv-cp, .ch-lv-body) .ch-lv-ribbon__token {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
+  background: var(--ch-brass);
+  color: var(--ch-brass-on);
 }
 .ch-lv-body .ch-lv-ribbon__hole[data-here] {
-  background: transparent;
-  box-shadow: var(--ch-lv-rim);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
 }
 .ch-lv-cp .ch-lv-ribbon__token {
   box-sizing: border-box;
@@ -1753,7 +1728,7 @@ button.ch-lv-card__more {
   text-align: center;
 }
 .ch-lv-cp__hole[data-here] .ch-lv-cp__n {
-  border-top-color: var(--ch-lv-brass);
+  border-top-color: var(--ch-brass-mark);
   color: var(--ch-text-primary);
   font-weight: var(--ch-fw-600);
 }
@@ -1838,7 +1813,7 @@ button.ch-lv-card__more {
     column-gap: var(--ch-space-6);
   }
   .ch-lv-picks > li + li {
-    box-shadow: none;
+    border-top: 0;
   }
 }
 .ch-lv-picks {
@@ -1854,11 +1829,11 @@ button.ch-lv-card__more {
   width: 36px;
   height: 36px;
   border-radius: var(--ch-radius-md);
-  box-shadow: var(--ch-lv-rim-over);
+  border: 1.5px solid var(--ch-chart-loss-fill);
   font: var(--ch-type-live-seat);
 }
 .ch-lv-pick__n[data-kind='easiest'] {
-  box-shadow: var(--ch-lv-rim-under);
+  border-color: var(--ch-chart-gain);
 }
 .ch-lv-else {
   margin-top: var(--ch-space-3);
@@ -1904,7 +1879,7 @@ button.ch-lv-card__more {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ch-lv-quiet .ch-lv-wl > li:nth-child(2) {
-    box-shadow: none;
+    border-top: 0;
   }
 }
 .ch-lv-next {
@@ -1969,10 +1944,10 @@ button.ch-lv-card__more {
   content: '';
 }
 .ch-lv-rest__hole[data-first] > i {
-  box-shadow: var(--ch-lv-rim);
+  border: 1.5px solid var(--ch-brass-mark);
 }
 .ch-lv-rest__hole[data-first] > i::before {
-  background: var(--ch-band-accent);
+  background: var(--ch-brass-mark);
 }
 @container (min-width: 620px) {
   .ch-lv-rest__holes {
@@ -1997,9 +1972,6 @@ button.ch-lv-card__more {
   stroke: var(--ch-border-subtle);
   stroke-width: 1;
 }
-.ch-lv-rl__tick.is-par line {
-  stroke: var(--ch-chart-zero);
-}
 .ch-lv-rl text {
   fill: var(--ch-text-secondary);
 }
@@ -2019,8 +1991,8 @@ button.ch-lv-card__more {
   fill: var(--ch-chart-gain);
 }
 .ch-lv-rl__last {
-  fill: var(--ch-band-accent);
-  stroke: var(--ch-lv-brass);
+  fill: var(--ch-brass-mark);
+  stroke: var(--ch-card-bg);
   stroke-width: 2;
 }
 .ch-lv-rl .ch-lv-rl__now {
@@ -2034,9 +2006,5 @@ button.ch-lv-card__more {
 @media (forced-colors: active) {
   :is(.ch-lv-cp__bar, .ch-lv-cp .ch-lv-ribbon__token, .ch-lv-rl svg) {
     forced-color-adjust: none;
-  }
-  .ch-lv-seat {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
   }
 }

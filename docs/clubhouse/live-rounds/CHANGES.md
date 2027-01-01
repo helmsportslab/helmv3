@@ -163,8 +163,10 @@ is this round going". No migration and no write.
 
 - The players on the course are a green scoreboard. On a desk each hole is a
   column with its score, and the hole being played is ringed in brass. A phone
-  keeps the small marks. One line sums it up: to par together, birdies or
+  keeps the small marks. Three brass figures sum it up: to par together, birdies or
   better, and about when the last card is in (CH-16623).
+- Brass comes from the shared parts (`ui/Brass`, `styles/brass.css`): the board is the lead card, Worth a look the
+  one under it, every card has its icon in a seat, the filter's chosen key is brass, and par is the reference line.
 - Worth a look (CH-16624, CH-16625) lists who has dropped shots, is slow on a
   hole, has gone quiet, has every hole in but has not posted, or is on a run.
   A row opens the round.

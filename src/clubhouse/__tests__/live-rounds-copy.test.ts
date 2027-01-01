@@ -79,7 +79,7 @@ const CASES: Array<[code: string, words: string]> = [
 ];
 
 const EXPECTED: Record<string, string> = {
-  'CH-16623': 'to par together / birdie or better / birdies or better / Last card in at about',
+  'CH-16623': 'To par together / Birdie or better / Birdies or better / Last card in, about',
   'CH-16624': 'Worth a look: Dropped 4 shots over the last 3 holes / 2 under over the last 3 holes / No score for 41 min, playing 12 / All 18 holes in, not posted yet',
   'CH-16625': 'Nobody needs you right now. This fills in when a player drops shots, stalls on a hole, goes quiet or gets on a run.',
   'CH-16626': 'Last scores: Birdie on 7, now −2 / 4 holes in together, through 9, now E',

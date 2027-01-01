@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Flag, Trophy } from 'lucide-react';
+import { ChevronRight, Flag, History, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { LIVE_COPY } from '../../live/copy';
 import { toParText, toParWords } from '../../live/model';
@@ -8,6 +8,7 @@ import type { QuietDay } from '../../live/quiet-day';
 import { useChClockText } from '../../lib/use-clock';
 import { plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
 
@@ -18,9 +19,7 @@ export function NextUp({ next }: { next: NonNullable<QuietDay['next']> }) {
     <section className="ch-lv-next" aria-label={LIVE_COPY.nextUpTitle} data-ch-code="CH-16635">
       <h3>{LIVE_COPY.nextUpTitle}</h3>
       <Link data-ctl="CTL-P011-287" prefetch={false} href={rebuiltHref(next.href, 'coach') ?? next.href} className="ch-lv-wrow">
-        <span className="ch-lv-seat" aria-hidden="true">
-          <Icon icon={next.kind === 'qualifier' ? Flag : Trophy} size={18} />
-        </span>
+        <BrassSeat icon={next.kind === 'qualifier' ? Flag : Trophy} tone="green" />
         <span className="ch-lv-wrow__t">
           <b>{next.title}</b>
           <span className="ch-num">{[next.day, next.time ? clock(next.time) : null].filter(Boolean).join(', ')}</span>
@@ -38,7 +37,7 @@ export function QuietDayCards({ quiet }: { quiet: QuietDay }) {
   if (!last) return null;
   return (
     <div className="ch-tiles ch-lv-quiet">
-        <Tile title={LIVE_COPY.lastOutTitle} meta={last.day} flush list code="CH-16634" className="ch-lv-w">
+        <Tile title={LIVE_COPY.lastOutTitle} icon={History} meta={last.day} flush list code="CH-16634" className="ch-lv-w">
           <ul className="ch-lv-wl">
             {last.rounds.map((r) => (
               <li key={r.id}>
