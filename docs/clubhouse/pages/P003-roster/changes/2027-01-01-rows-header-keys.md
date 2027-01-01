@@ -14,6 +14,6 @@
 - Coach only: the average says how far it is from the team's. The newest round
   is ringed in brass, and a line under the desktop table explains the dots.
 - Export, Invite players, Sort and the roster limit are paper in a brass edge;
-  Invite players leads in green. The search field has the same edge.
-- Fixed: from 1193 to 1404 px with someone out, the table cut off its last
-  columns. It scrolls sideways there. Layout is otherwise unchanged.
+  Invite players leads in green.
+- Fixed: on a laptop-width desktop with someone out, the table cut off its last
+  columns. They close up to fit, and scroll sideways under 1263 px. Layout is otherwise unchanged.

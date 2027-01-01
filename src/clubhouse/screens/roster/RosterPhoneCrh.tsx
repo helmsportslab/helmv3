@@ -31,6 +31,7 @@ import { ClassStatusLine } from '../../ui/ClassStatusLine';
 import { changeTone, formatAvg, formatFixed, formatHcp, formatSigned } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { TERMS } from '../../lib/glossary';
+import { sgBaseline } from '../../lib/sg';
 import { pluralWord, plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
 import { PhoneScreen } from '../../shell/PhoneScreen';
@@ -126,7 +127,7 @@ export function RosterPhoneCrh({
   const { active, inactive } = useRosterSort(players, sortBy);
   const places = useMemo(() => rosterPlaces(players, sortBy), [players, sortBy]);
   // What the figures down the list are measured against, said once in its head.
-  const headLine = data.statsError ? undefined : sortBy === 'sg' ? 'Strokes gained a round against the Tour' : data.teamAvg == null ? undefined : `Scoring average, against the team’s ${formatAvg(data.teamAvg)}`;
+  const headLine = data.statsError ? undefined : sortBy === 'sg' ? `Strokes gained a round against ${sgBaseline(data.sgTour ?? null).name}` : data.teamAvg == null ? undefined : `Scoring average, against the team’s ${formatAvg(data.teamAvg)}`;
   // ROS-1: who can play leads; everyone injured or away sits together under Out, each saying which and since when. They stay
   // active players: the leaders, the top five and the team average count them as before.
   const out = active.filter(isOut);

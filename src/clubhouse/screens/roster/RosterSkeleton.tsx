@@ -146,7 +146,7 @@ function RosterDeskSkeletonCrh() {
       <div className="ch-rs-body has-peek" aria-hidden="true">
         <div className="ch-rs-main">
         <div className="ch-rs-list">
-          <div className="ch-rs-sk-head">
+          <div className="ch-rs-headband">
             <Skeleton width={56} height={13} />
             <Skeleton width={180} height={13} />
           </div>
