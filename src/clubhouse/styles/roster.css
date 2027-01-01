@@ -3741,8 +3741,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rs-list:not(#ch-look) .ch-rs-row--head,
 [data-ch-crh='on'] .ch-rs-list .ch-rs-headband,
 [data-ch-crh='on'] .ch-rsx-sec.is-roll > .ch-surface--card:not(#ch-look) > .ch-surface__head {
-  background: var(--ch-band-bg);
-  box-shadow: inset 0 -1px 0 var(--ch-brass-rim-on-green);
+  background: linear-gradient(var(--ch-brass-rim-on-green), var(--ch-brass-rim-on-green)) 0 100% / 100% 1px no-repeat, var(--ch-band-bg);
+  box-shadow: none;
   color: var(--ch-on-green-2);
 }
 [data-ch-crh='on'] .ch-rs-list:not(#ch-look) .ch-rs-row--head :is(span, button) {
@@ -3861,7 +3861,9 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 /* The newest round wears a brass ring, clear of its own colour. */
 [data-ch-crh='on'] :is(.ch-rs-list, .ch-rsx-row) .ch-formbars.is-dots i:last-child,
 .ch-rs-key__d {
-  box-shadow: 0 0 0 1px var(--ch-card-bg), 0 0 0 2.5px var(--ch-brass-mark);
+  outline: 1.5px solid var(--ch-brass-mark);
+  outline-offset: 1px;
+  box-shadow: var(--ch-brass-halo);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   /* Room for the ring beside the dot before it, and one left edge down the list whatever the figures read. */
@@ -3924,7 +3926,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 /* A laptop's width: the columns close up so the last ones stay in view and the header stays under the top bar. */
 @media (min-width: 1193px) and (max-width: 1344px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ch-crh='on'].ch-rsd .ch-rs-list:not(#ch-look) .ch-rs-row {
-    column-gap: 6px;
+    column-gap: var(--ch-space-1_5);
     padding-inline: var(--ch-space-3);
   }
   [data-ch-crh='on'].ch-rsd .ch-rs-list .ch-formbars {
@@ -3961,11 +3963,11 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   [data-ch-crh='on'] .ch-rsx-sec.is-roll > .ch-surface--card:not(#ch-look) > .ch-surface__head {
     background: none;
     box-shadow: none;
-    color: #000;
+    color: var(--ch-print-ink);
   }
   [data-ch-crh='on'] .ch-rs-list:not(#ch-look) .ch-rs-row--head .ch-rs-sorth.is-on,
   [data-ch-crh='on'] .ch-rsx-sec.is-roll > .ch-surface--card:not(#ch-look) > .ch-surface__head :is(.ch-surface__title, .ch-surface__sub, .ch-rsx-meta) {
-    color: #000;
+    color: var(--ch-print-ink);
   }
   .ch-rs-place,
   .ch-rs-key {

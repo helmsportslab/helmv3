@@ -2552,7 +2552,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   width: 2px;
   background: var(--ch-brass-mark);
   /* The card's own colour either side, so brass never melts into an amber bar. */
-  box-shadow: 0 0 0 1.5px var(--ch-card-bg);
+  outline: 1.5px solid var(--ch-card-bg);
 }
 .ch-htb .br .bt .avg {
   z-index: 1;
@@ -2935,7 +2935,9 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 }
 .ch-htb .spf > div {
   padding: var(--ch-space-2) var(--ch-space-3);
-  box-shadow: -1px -1px 0 var(--ch-brass-rim);
+  margin: calc(-1 * var(--ch-space-px)) 0 0 calc(-1 * var(--ch-space-px));
+  border: solid var(--ch-brass-rim);
+  border-width: 1px 0 0 1px;
 }
 .ch-htb [data-ch-team-card='roster'] .spf {
   margin-top: var(--ch-space-4);
@@ -2989,7 +2991,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   width: 2px;
   translate: -50% 0;
   background: var(--ch-brass-mark);
-  box-shadow: 0 0 0 1.5px var(--ch-card-bg);
+  outline: 1.5px solid var(--ch-card-bg);
 }
 .ch-htb .rg__you {
   top: 50%;
@@ -2998,7 +3000,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   translate: -50% -50%;
   border-radius: 50%;
   background: var(--ch-ink-900);
-  box-shadow: 0 0 0 1.5px var(--ch-card-bg);
+  outline: 1.5px solid var(--ch-card-bg);
 }
 .ch-htb .rg__ky {
   display: inline-block;
