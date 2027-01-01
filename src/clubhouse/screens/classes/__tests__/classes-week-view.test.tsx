@@ -69,7 +69,7 @@ describe('Golf during class', () => {
   const show = (events: ChTeamEvent[], error = false) => render(<TripsTile list={away(events)} term={TERM} error={error} covered={false} />);
   it('lists the trips that meet a class with each class and day, and only counts the ones that meet none', () => {
     show([ev('Cup', 'tournament', ['2026-11-12', 480], ['2026-11-13', 1020]), ev('Qualifier', 'qualifier', ['2026-11-17', 600], ['2026-11-17', 900])]);
-    expect(screen.getByText('1 class meeting affected')).toBeTruthy();
+    expect(screen.getByText('1 class meeting')).toBeTruthy();
     expect(screen.getAllByRole('link').map(plain)).toEqual([expect.stringMatching(/Cup Thu, Nov 12 to Fri 13 STAT 201 Fri$/)]);
     expect(screen.getByText('If you’re going, tell these professors early. Qualifier meets no class.')).toBeTruthy();
   });

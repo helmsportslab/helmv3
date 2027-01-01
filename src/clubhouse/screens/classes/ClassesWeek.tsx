@@ -284,7 +284,7 @@ export function TripsTile({ list, term, error, covered }: { list: readonly ChTri
   const clear = list.filter((t) => !rows.includes(t));
   const shown = all ? rows : rows.slice(0, TRIPS_SHOWN);
   return (
-    <Tile icon={Flag} title="Golf during class" meta={total > 0 ? `${plural(total, 'class meeting')} affected` : undefined} flush list={!error && list.length > 0} className="ch-cl-trips">
+    <Tile icon={Flag} title="Golf during class" meta={total > 0 ? plural(total, 'class meeting') : undefined} flush list={!error && list.length > 0} className="ch-cl-trips">
       {error ? (
         <div className="ch-cl-tilenote">
           <RefreshNotice code="CH-12207" title="The team’s trips didn’t load" body="Your classes are right. The trips and competition that meet them are missing. Try again." covered={covered} />
