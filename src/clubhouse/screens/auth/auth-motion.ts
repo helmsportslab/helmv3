@@ -120,8 +120,9 @@ export const HANDOFF_MS = { lift: 420, navigate: 1000, plain: 520, reducedNaviga
 /**
  * Phone: the welcome carries on by itself once the greeting and the card have landed (the hint lands at 2.8s and takes
  * 0.7s), so sign-in flows into the dashboard with the fold and no tap (owner, 2026-10-01, Q-137). Continue still goes sooner.
+ * 5s, not 3.6s: the card now holds the next event and the last round, which need the time to be read. Touching it stops the clock.
  */
-export const WELCOME_PHONE_AUTO_MS = 3600;
+export const WELCOME_PHONE_AUTO_MS = 5000;
 /** The form leaving on the sign-in page, before the welcome route takes over. */
 export const OPENING_MS = 720;
 /**

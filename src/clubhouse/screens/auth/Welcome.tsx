@@ -1,11 +1,13 @@
 'use client';
 
-import { ArrowRight, CalendarDays, CircleAlert, CircleCheck, ClipboardCheck, Eye, Megaphone, MessageSquare, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronRight, CircleAlert, CircleCheck, ClipboardCheck, Eye, Megaphone, MessageSquare, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { m } from 'motion/react';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { NotificationCategoryId } from '@/app/golf/actions/unified-notifications-model';
+import type { ChArrival } from '../../data/arrival-shape';
 import { isDashboardDestination, welcomeDestination, type ChWelcome, type ChWelcomeItem } from '../../data/welcome-shape';
 import { haptic } from '../../lib/haptics';
 import { useChMotionMode } from '../../lib/reduced-motion';
@@ -15,6 +17,7 @@ import { Icon } from '../../ui/Icon';
 import { dropHandoffCurtain } from '../../lib/handoff';
 import { markBrandWrite } from '../../shell/BrandWord';
 import { HANDOFF_MS, WELCOME_PHONE_AUTO_MS, welcomeBody, welcomeCard, welcomeDate, welcomeHint, welcomeItem, welcomeLine1, welcomeMark, welcomeName, welcomeScrim, type AuthCustom } from './auth-motion';
+import { Arrival, ArrivalShapes, handOver, type ArrivalGo } from './Arrival';
 import { greetingWord, isDarkSky } from './scene-sky';
 import { useLastHereLabel, useLocalDateLabel, useLocalHour, useSkyHour } from './use-hour';
 import { useQueryParam } from './use-query-param';
@@ -41,14 +44,26 @@ function WelcomeIcon({ icon }: { icon: LucideIcon }) {
   );
 }
 
-function Item({ item, custom }: { item: ChWelcomeItem; custom: AuthCustom }) {
-  return (
-    <m.li variants={welcomeItem} custom={custom}>
+function Item({ item, custom, go }: { item: ChWelcomeItem; custom: AuthCustom; go: ArrivalGo }) {
+  const words = (
+    <>
       <WelcomeIcon icon={CATEGORY_ICON[item.category] ?? Sparkles} />
       <span className="ch-au-wl-t">
         <b>{item.title}</b>
         {item.body && <em>{item.body}</em>}
       </span>
+    </>
+  );
+  return (
+    <m.li variants={welcomeItem} custom={custom}>
+      {item.href ? (
+        <Link data-ctl="CTL-P015-112" href={item.href} prefetch={false} className="ch-au-wl-row" data-ch-press="" onClick={handOver(go, item.href)}>
+          {words}
+          <Icon icon={ChevronRight} size={16} className="ch-au-wg__go" />
+        </Link>
+      ) : (
+        <span className="ch-au-wl-row">{words}</span>
+      )}
     </m.li>
   );
 }
@@ -76,7 +91,7 @@ function NewsEmpty({ icon, code, title, body, custom }: { icon: LucideIcon; code
  * (the server draws the reserved lines), and the card is only as true as its
  * reads: a failed read says so.
  */
-export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview and the tests replace where Continue goes. */ navigate?: (to: string) => void }) {
+export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /** The next event, and the last round or the team's week: read beside the greeting and streamed in after it. */ arrival?: Promise<ChArrival | null> | ChArrival | null; /** The preview and the tests replace where Continue goes. */ navigate?: (to: string) => void }) {
   const router = useRouter();
   const stage = useWelcomeStage();
   const next = useQueryParam('next');
@@ -89,12 +104,14 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
   const lastHere = useLastHereLabel(data.lastSeenAt);
   const [armed, setArmed] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // Someone who has touched the cards, or is moving through them by keyboard, is reading: the phone stops going on by itself.
+  const [held, setHeld] = useState(false);
   const started = useRef(false);
   const timer = useRef<number | null>(null);
 
   const destination = welcomeDestination(next, data.isAdmin);
   // The fold lands on the dashboard's canvas, so it is drawn only when that is where this goes and it is Clubhouse.
-  const fold = data.clubhouseDashboard && isDashboardDestination(destination) && !reduced;
+  const clubhouse = data.clubhouseDashboard;
 
   // The destination is known at mount, so it is fetched while the person reads: in full, data and all (owner,
   // 2026-10-16, "fix the login and animation mechanics"). The default prefetch of a dynamic page stops at its loading
@@ -118,38 +135,42 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
   );
 
   /** Idempotent: a double tap, or Return on the focused button, starts one hand-off and no more. */
-  const proceed = useCallback(() => {
+  const leaveFor = useCallback((to: string) => {
     if (started.current) return;
     started.current = true;
+    const folds = clubhouse && isDashboardDestination(to) && !reduced;
     // CH-15604, CH-15705: Continue (or Return) commits once and folds the course into the canvas; a finish, so it
     // answers as one (CONS-25: commit is held for a sheet settling, a shot logged and pull-to-refresh).
     haptic('success');
     // The sidebar's wordmark writes itself in once when the app opens from here (owner, 2026-10-16). Only when the fold
     // hands over to the Clubhouse dashboard: left set on the way anywhere else, the ask waited in the tab and the word
     // wrote itself in on some later visit to the dashboard, out of nowhere.
-    if (fold) markBrandWrite();
+    if (folds) markBrandWrite();
     setLeaving(true);
-    stage.begin(fold ? 'fold' : 'fade');
+    stage.begin(folds ? 'fold' : 'fade');
     timer.current = window.setTimeout(
       () => {
         // The fold has landed on an empty canvas: hold that frame over the route change until the dashboard is drawn.
-        if (fold) dropHandoffCurtain();
-        if (navigate) navigate(destination);
-        else router.replace(destination);
+        if (folds) dropHandoffCurtain();
+        if (navigate) navigate(to);
+        else router.replace(to);
       },
-      reduced ? HANDOFF_MS.reducedNavigate : fold ? HANDOFF_MS.navigate : HANDOFF_MS.plain,
+      reduced ? HANDOFF_MS.reducedNavigate : folds ? HANDOFF_MS.navigate : HANDOFF_MS.plain,
     );
-  }, [destination, fold, navigate, reduced, router, stage]);
+  }, [clubhouse, navigate, reduced, router, stage]);
+  const proceed = useCallback(() => leaveFor(destination), [leaveFor, destination]);
 
   // Phone: sign-in flows into the dashboard without a tap (Q-137); the fold still plays.
   useEffect(() => {
-    if (!armed || !phone) return;
+    if (!armed || !phone || held) return;
     const id = window.setTimeout(proceed, WELCOME_PHONE_AUTO_MS);
     return () => window.clearTimeout(id);
-  }, [armed, phone, proceed]);
+  }, [armed, phone, held, proceed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Return on a card or a news row opens that one, not the dashboard.
+      if (e.target instanceof Element && e.target.closest('a')) return;
       if (e.key === 'Enter' && !e.defaultPrevented && !e.repeat) proceed();
     };
     window.addEventListener('keydown', onKey);
@@ -197,7 +218,12 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
             )}
           </h1>
         </m.div>
-        <m.div className="ch-au-wl-card" variants={welcomeCard} custom={custom}>
+        <m.div className="ch-au-wl-board" variants={welcomeCard} custom={custom} onPointerDown={() => setHeld(true)} onFocus={() => setHeld(true)}>
+          <div className="ch-au-wl-widgets">
+            <Suspense fallback={<ArrivalShapes />}>
+              <Arrival load={arrival} go={leaveFor} />
+            </Suspense>
+          </div>
           <div className="ch-au-wl-news">
             <div className="ch-au-wl-news__h">
               <b>{news.first ? 'Your first time in' : 'Since you last signed in'}</b>
@@ -208,7 +234,7 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
             ) : news.items.length > 0 ? (
               <ul>
                 {news.items.map((item, i) => (
-                  <Item key={item.id} item={item} custom={{ ...custom, index: i }} />
+                  <Item key={item.id} item={item} go={leaveFor} custom={{ ...custom, index: i }} />
                 ))}
               </ul>
             ) : news.first ? (
@@ -217,22 +243,24 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
               <NewsEmpty icon={CircleCheck} code="CH-15301" title={EMPTY_COPY.feedEmpty} body="Messages, posted rounds and RSVPs since your last visit show up here." custom={custom} />
             )}
           </div>
+        </m.div>
+        <m.div className="ch-au-wl-foot" variants={welcomeCard} custom={custom}>
           <div className="ch-au-wl-cta">
             <Button data-ctl="CTL-P015-043" variant="primary" size="lg" rightIcon={ArrowRight} feel={null} onClick={proceed}>
               Continue
             </Button>
             {/* P015-B3: on the phone the welcome goes on by itself; a gilt hairline draws across Continue over the time
                 left, so the page says it will continue, and a tap simply goes now. Still under reduced motion. */}
-            {phone && armed && !leaving && (
+            {phone && armed && !leaving && !held && (
               <span className="ch-au-wl-auto" style={{ ['--ch-au-auto' as string]: `${WELCOME_PHONE_AUTO_MS}ms` }} aria-hidden="true" data-reduced={reduced ? '' : undefined} />
             )}
           </div>
-        </m.div>
-        {!phone && (
+          {!phone && (
           <m.span className="ch-au-wl-hint" variants={welcomeHint} custom={custom}>
             or press <kbd>Return</kbd>
           </m.span>
         )}
+        </m.div>
       </m.main>
     </>
   );

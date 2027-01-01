@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Flag, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -174,19 +174,29 @@ export function SignIn({
           </Swap>
         </div>
         <div className="ch-au-bottom">
-          <div className="ch-au-foot">
-            {/* A player or coach holding a team code starts there: quiet, under sign in. Web only: a team code makes an
-                account, and the app never creates one (owner, 2026-12-14; App Review refused it before). */}
+          {/* The other two ways in, each saying who it is for. Web only: both make an account, and the app never creates one
+              (owner, 2026-12-14; App Review refused it before). */}
+          <div className="ch-au-ways" data-ch-web-only="">
             {!native && (
-              <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-join" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode">
-                Have a team code?
+              <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-way" data-ch-press-scale=".98" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode" aria-labelledby="ch-au-way-code" aria-describedby="ch-au-way-code-s">
+                <span className="ch-au-way__ic">
+                  <Icon icon={Ticket} size={18} />
+                </span>
+                <b id="ch-au-way-code">Have a team code?</b>
+                <em id="ch-au-way-code-s">Join the team your coach set up</em>
               </Link>
             )}
             {!native && (
-              <span data-ch-web-only="">
-                New here? <Link data-ctl="CTL-P015-028" href={signupHref}>Create an account</Link>
-              </span>
+              <Link data-ctl="CTL-P015-028" data-ch-web-only="" href={signupHref} className="ch-au-way" data-ch-press-scale=".98" aria-labelledby="ch-au-way-new" aria-describedby="ch-au-way-new-s">
+                <span className="ch-au-way__ic">
+                  <Icon icon={Flag} size={18} />
+                </span>
+                <b id="ch-au-way-new">Create an account</b>
+                <em id="ch-au-way-new-s">New here? Players and coaches start here</em>
+              </Link>
             )}
+          </div>
+          <div className="ch-au-foot">
             <span className="ch-au-legal">
               <Link data-ctl="CTL-P015-029" href="/privacy">Privacy</Link>
               <span aria-hidden="true">·</span>

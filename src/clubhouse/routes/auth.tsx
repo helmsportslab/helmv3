@@ -13,6 +13,7 @@ import { SignedInReset } from '../screens/auth/SignedInReset';
 import { createClient } from '@/lib/supabase/server';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { SignIn } from '../screens/auth/SignIn';
+import { loadArrival } from '../data/arrival';
 import { Welcome } from '../screens/auth/Welcome';
 import { ChPhoneHintProvider } from '../lib/use-phone';
 import { clockHint, phoneHint } from '../lib/phone-hint';
@@ -54,13 +55,15 @@ export async function ClubhouseSignedInResetRoute() {
 }
 
 export async function WelcomeLoader() {
+  // Not awaited: the greeting never waits for the calendar or the rounds. They stream into their places (Arrival).
+  const arrival = loadArrival();
   const [load, phone, clock] = await Promise.all([loadWelcome(), phoneHint(), clockHint()]);
   // CH-15903: a session the auth server has ruled invalid goes back to sign in, as the current page does.
   if (load.kind === 'signedOut') redirect('/golf/login');
   return (
     <ChPhoneHintProvider phone={phone}>
       <ChClockProvider clock={clock}>
-        <Welcome data={load.data} />
+        <Welcome data={load.data} arrival={arrival} />
       </ChClockProvider>
     </ChPhoneHintProvider>
   );

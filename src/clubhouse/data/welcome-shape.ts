@@ -20,6 +20,8 @@ export interface ChWelcomeItem {
   category: NotificationCategoryId;
   title: string;
   body: string | null;
+  /** Where the bell opens it, when that is a page of ours; null draws the row without a link. */
+  href?: string | null;
 }
 
 export interface ChWelcomeNews {
@@ -71,7 +73,7 @@ export function pickWelcomeItems(feed: readonly UnifiedNotificationItem[]): ChWe
   return feed
     .filter((n) => n.read_at === null && n.title.trim())
     .slice(0, WELCOME_ITEM_LIMIT)
-    .map((n) => ({ id: `${n.source}:${n.id}`, category: n.category, title: n.title.trim(), body: n.body?.trim() || null }));
+    .map((n) => ({ id: `${n.source}:${n.id}`, category: n.category, title: n.title.trim(), body: n.body?.trim() || null, href: isSafeInternalPath(n.action_url) ? n.action_url : null }));
 }
 
 export function shapeWelcomeNews(args: { feed: readonly UnifiedNotificationItem[] | null; lastSeenAt: string | null }): ChWelcomeNews {
