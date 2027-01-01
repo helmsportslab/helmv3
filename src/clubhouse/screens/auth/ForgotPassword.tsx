@@ -1,12 +1,14 @@
 'use client';
 
 import { useIsPresent } from 'motion/react';
+import { Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type RefObject } from 'react';
 import { requestPasswordResetAction } from '@/app/golf/actions/auth';
 import { logError } from '@/lib/error-logging';
 import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
+import { BrassSeat } from '../../ui/Brass';
 import { useHydrationGuard } from '../../lib/use-hydration-guard';
 import { AuthKeyLabel } from './AuthKey';
 import { AuthNotice } from './AuthNotice';
@@ -157,7 +159,8 @@ export function ResetForm({
           <label className="ch-au-label" htmlFor="golf-forgot-email">
             Email
           </label>
-          <div className="ch-au-input" data-invalid={invalid ? 'true' : undefined}>
+          <div className="ch-au-input" data-seat="" data-invalid={invalid ? 'true' : undefined}>
+            <BrassSeat icon={Mail} size={28} />
             <Input
               kind="email"
               ref={emailRef}

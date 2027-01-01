@@ -1,7 +1,7 @@
 'use client';
 
 import { useIsPresent } from 'motion/react';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
@@ -25,6 +25,7 @@ import {
 import { haptic } from '../../lib/haptics';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { Tooltip } from '../../ui/Tooltip';
 import { AuthKeyLabel } from './AuthKey';
@@ -373,7 +374,8 @@ export function SignInForm({
           <label className="ch-au-label" htmlFor="golf-signin-email">
             Email
           </label>
-          <div className="ch-au-input" data-invalid={field === 'email' ? 'true' : undefined}>
+          <div className="ch-au-input" data-seat="" data-invalid={field === 'email' ? 'true' : undefined}>
+            <BrassSeat icon={Mail} size={28} />
             <Input
               kind="email"
               ref={emailRef}
@@ -404,7 +406,8 @@ export function SignInForm({
             Password
           </label>
           {forgot('ch-au-forgot--field')}
-          <div className="ch-au-input" data-invalid={field === 'password' ? 'true' : undefined}>
+          <div className="ch-au-input" data-seat="" data-invalid={field === 'password' ? 'true' : undefined}>
+            <BrassSeat icon={LockKeyhole} size={28} />
             <Input
               kind="password"
               ref={passwordRef}
@@ -452,6 +455,9 @@ export function SignInForm({
             at hydration on every load of sign in, a flash that read as the page changing its mind (auth.css). */}
         <button data-ctl="CTL-P015-034" ref={submitRef} type="submit" id="helm.auth.signin.submit" data-helm-id="helm.auth.signin.submit" className="ch-btn ch-btn--primary ch-btn--lg" disabled={!hydrated || busy} data-ch-prehydrate={hydrated ? undefined : ''} aria-busy={busy || undefined} data-ch-code={busy ? 'CH-15402' : undefined}>
           <AuthKeyLabel busy={busy} idle="Sign in" working="Signing in…" />
+          <span className="ch-au-go" data-busy={busy ? '' : undefined} aria-hidden="true">
+            <Icon icon={ArrowRight} size={16} />
+          </span>
         </button>
       </div>
       {forgot('ch-au-forgot--below', forgotBelowRef, 'helm.auth.signin.forgot')}
