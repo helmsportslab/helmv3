@@ -29,8 +29,8 @@ async function hasNextStepColumns(supabase: Supabase): Promise<boolean> {
   return !(error?.code === '42703' || error?.code === 'PGRST204');
 }
 
-/** The team the page is for, answered from one look at who is signed in: its program, and who is graduating from it. */
-async function teamExtras(supabase: Supabase): Promise<Pick<ChRecruiting, 'program' | 'leaving'>> {
+/** The team the page is for, answered from one look at who is signed in: its program, and who is graduating from it. Null when that look failed. */
+async function teamExtras(supabase: Supabase): Promise<Pick<ChRecruiting, 'program' | 'leaving'> | null> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -38,7 +38,8 @@ async function teamExtras(supabase: Supabase): Promise<Pick<ChRecruiting, 'progr
   const { data: coach, error: coachError } = await supabase.from('golf_coaches').select('id, organization_id').eq('user_id', user.id).maybeSingle();
   // "Program unknown" hides the calendar's program line, so a failed read is reported, not just read as no program.
   if (coachError) chLogServer('recruiting', 'program', coachError, 'recruiting');
-  if (coachError || !coach?.organization_id) return {};
+  if (coachError) return null;
+  if (!coach?.organization_id) return {};
   const teamId = await resolveCoachTeamIdWithCookie(supabase, coach.organization_id, coach.id);
   if (!teamId) return {};
   const [program, leaving] = await Promise.all([

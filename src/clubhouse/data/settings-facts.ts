@@ -77,6 +77,8 @@ async function readRunsOn(supabase: Supabase, members: readonly Member[], coachI
   const owner = await resolveEngineOwner(createAdminClient(), first);
   if (!('coachId' in owner) || owner.coachId === coachId) return null;
   const [settings, coach] = await Promise.all([getPlayerSignalSettings(first), supabase.from('golf_coaches').select('full_name').eq('id', owner.coachId).maybeSingle()]);
+  // Without the name the line still says whose kind of numbers run: another coach's.
+  if (coach.error) chLogServer('settings', 'runsOn', coach.error);
   return { name: coach.data?.full_name?.trim() || null, minRounds: settings.minRoundsForSignal, lookbackDays: settings.patternLookbackDays };
 }
 

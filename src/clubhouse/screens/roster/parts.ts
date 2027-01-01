@@ -61,10 +61,10 @@ export type TeamPart = (typeof ROSTER_PARTS)[number] & {
 
 /**
  * Who leads each part of the game among the active players with a figure and the roster's three counting rounds. A part with fewer
- * than two such players compares nobody, so it is left out.
+ * than two such players compares nobody, so it is left out. Null when the figures did not load.
  */
-export function teamParts(players: readonly ChRosterPlayer[], statsError = false): TeamPart[] {
-  if (statsError) return [];
+export function teamParts(players: readonly ChRosterPlayer[], statsError = false): TeamPart[] | null {
+  if (statsError) return null;
   const pool = players.filter((p) => p.status === 'active' && p.rounds >= ROSTER_EARLY_FLOOR);
   // As each player's own panel prints them, so a leader's figure here is the one on their page.
   const printed = new Map(pool.map((p) => [p.id, partsThatAddUp(p.sgPerRound, p.sgLegs)]));

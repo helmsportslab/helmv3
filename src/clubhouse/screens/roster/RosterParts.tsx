@@ -79,9 +79,11 @@ export function PlayerParts({ p, vs = 'vs Tour' }: { p: ChRosterPlayer; vs?: str
 export function TeamParts({ players, statsError, clock, onOpen, sgBasisUnknown = false }: { players: readonly ChRosterPlayer[]; statsError: boolean; clock: RosterClock; onOpen: (id: string) => void; sgBasisUnknown?: boolean }) {
   const title = useId();
   const parts = teamParts(players, statsError);
+  // A failed read already has its own notice.
+  if (!parts) return null;
   if (parts.length === 0) {
-    // Nothing to compare yet says what fills it; a failed read already has its own notice.
-    if (statsError || players.filter((p) => p.status === 'active').length < 2) return null;
+    // Nothing to compare yet says what fills it.
+    if (players.filter((p) => p.status === 'active').length < 2) return null;
     return (
       <section className="ch-rs-best ch-br-rim" aria-labelledby={title}>
         <header>

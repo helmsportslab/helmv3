@@ -194,6 +194,7 @@ export async function loadNextEvents(sb: Db, who: ChNextFor, now: string, timeZo
       playerId ? sb.from('golf_team_members').select('joined_at').eq('team_id', who.teamId).eq('player_id', playerId).limit(1) : null,
     ]);
     if (own?.error) return unread('loadNextEvents', own.error);
+    if (member?.error) return unread('loadNextEvents', member.error);
     // An event with no row in an answered count invites nobody.
     const countOf = (id: string) => (counts.kind === 'ok' ? (counts.byEvent.get(id) ?? NOBODY) : null);
     const mine = new Map(((own?.data ?? []) as Array<{ event_id: string; status: string | null }>).map((r) => [r.event_id, r.status]));

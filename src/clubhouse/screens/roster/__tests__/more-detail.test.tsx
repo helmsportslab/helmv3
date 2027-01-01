@@ -59,7 +59,7 @@ describe('where the strokes go', () => {
 
 describe('best in each part of the game', () => {
   it('finds the leader of each part, and everyone level with them', () => {
-    const parts = teamParts([ANA, BEN]);
+    const parts = teamParts([ANA, BEN])!;
     expect(parts.map((x) => x.leaders.map((p) => p.id))).toEqual([['a'], ['b'], ['b', 'a'], ['b']]);
     expect(parts[0]!.all).toEqual([-0.2, 0.4]);
   });
@@ -67,7 +67,7 @@ describe('best in each part of the game', () => {
   it('leaves out inactive players, early reads and failed rounds, and compares nobody alone', () => {
     expect(teamParts([ANA, { ...BEN, status: 'inactive' } as ChRosterPlayer])).toEqual([]);
     expect(teamParts([ANA, { ...BEN, rounds: 2 } as ChRosterPlayer])).toEqual([]);
-    expect(teamParts([ANA, BEN], true)).toEqual([]);
+    expect(teamParts([ANA, BEN], true)).toBeNull();
     const { container } = render(<TeamParts players={[ANA, { ...BEN, rounds: 2 } as ChRosterPlayer]} statsError={false} clock={CLOCK} onOpen={() => {}} />);
     expect(container.textContent).toContain('Fills in once two players');
   });
