@@ -29,6 +29,8 @@ import { COACH_DRAFT_KEY, DRAFT_KEY, canGoBack, isCoachStart, readDraft, reduceF
 import { AFTER_ACCOUNT, EMPTY_PROGRAM, FULL_STEPS, PLAN, coachNameProblem, pathOf, programProblem, railOf, teamNameFor } from '../screens/onboard/logic';
 import { cardOf } from '../screens/onboard/MemberCard';
 import { Onboard } from '../screens/onboard/Onboard';
+import qrcode from 'qrcode-generator';
+import { qrPath } from '../screens/onboard/InviteQr';
 import { OnboardWritesContext, type OnboardWrites } from '../screens/onboard/writes-context';
 import { finishCoach } from '../screens/onboard/writes';
 
@@ -219,7 +221,11 @@ describe('the code to share', () => {
     done();
     const code = screen.getByRole('img', { name: 'Code that opens your team’s invite link' });
     await waitFor(() => expect(code).toHaveAttribute('data-ready'));
-    expect(code.querySelector('path')?.getAttribute('d')).toMatch(/^M0 0h1v1h-1z/);
+    // The very link Copy invite link copies.
+    const qr = qrcode(0, 'M');
+    qr.addData(`${window.location.origin}/golf/join/M4RT2KQ9`);
+    qr.make();
+    expect(code.querySelector('path')?.getAttribute('d')).toBe(qrPath(qr).path);
     fireEvent.click(screen.getByRole('button', { name: /Put the first event on the calendar/ }));
     await waitFor(() => expect(router.prefetch).toHaveBeenCalledWith('/golf/dashboard/calendar?new=1'));
   });
