@@ -7,8 +7,8 @@ import { roundHoles, type ChRoundEvent, type ChRoundHoles, type ChRoundsExtras }
 
 /**
  * What the player's Rounds page reads beside its list (data/rounds.ts): each round's holes by result, and the event it was
- * played in. Three reads that wait on nothing, so the page is no deeper for them. Each fails alone: its part is null and the page
- * says so or leaves the name out, and the list is never held up by it. The player's own rows only (row level security, and by id).
+ * played in. Three reads that wait on nothing, beside the list's own, so the page is no deeper for them. Each fails alone: its part is
+ * null and the page says so or leaves the name out, and the list still stands. The player's own rows only (row level security, and by id).
  */
 const log = (what: string, err: unknown) => chLogServer('rounds', what, err);
 

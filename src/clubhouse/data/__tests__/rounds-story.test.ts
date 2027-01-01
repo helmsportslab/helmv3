@@ -58,6 +58,15 @@ describe('recentForm', () => {
     // The holes didn't load: no birdies row, never a zero.
     expect(r.moves.map((m) => m.key)).toEqual(['fairways', 'greens', 'putts']);
   });
+  it('describes the season’s best round even when it is older than the last five', () => {
+    const list = [75, 74, 76, 77, 78, 68].map((s, i) => round(i, s, { putts: s === 68 ? 26 : 33 }));
+    expect(seasonLow(list, {})!.round.id).toBe('r5');
+    expect(recentForm(list, {})!.moves.find((m) => m.key === 'putts')).toMatchObject({ now: 26, before: 33 });
+  });
+  it('gives a part no spread to be judged by when too few rounds stand before', () => {
+    const list = many([70, 71, 72, 70, 72, 78, 79, 77]).map((r, i) => ({ ...r, putts: i < 5 ? 28 + (i % 3) : 34 + i }));
+    expect(recentForm(list, {})!.moves.find((m) => m.key === 'putts')).toMatchObject({ se: null });
+  });
   it('sets the last five against the season before them from the eighth round on', () => {
     expect(recentForm(many([70, 71, 72, 70, 72, 78, 79]), {})!.against).toBe('others');
     const r = recentForm(many([70, 71, 72, 70, 72, 78, 79, 77]), {})!;
@@ -121,5 +130,13 @@ describe('by event and by course', () => {
       { name: 'B', href: '/b', rounds: 3, toPar: 1, best: 72 },
       { name: 'C', href: '/c', rounds: 2, toPar: 0.5, best: 72 },
     ]);
+  });
+});
+
+describe('the season’s best, when it stands alone', () => {
+  it('knows the only counted round from the only one with a score to par', () => {
+    expect(seasonLow([round(0, 72)], {})).toMatchObject({ ahead: null, only: true, by: 'par' });
+    expect(seasonLow([round(0, 72), round(1, 68, { toPar: null })], {})).toMatchObject({ round: { id: 'r0' }, ahead: null, only: false });
+    expect(seasonLow([round(0, 72, { toPar: null }), round(1, 68, { toPar: null })], {})).toMatchObject({ round: { id: 'r1' }, ahead: 4, by: 'strokes' });
   });
 });

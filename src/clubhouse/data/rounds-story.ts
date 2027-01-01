@@ -63,8 +63,8 @@ export interface ChRecent {
   /** The season's counted rounds before them; `avg` null until there are `BEFORE_MIN`. */
   before: { rounds: number; avg: number | null; delta: number | null; se: number | null };
   /**
-   * What each part of the game did. Compared with the rounds before once there are enough of them; until then, the best of
-   * these rounds (`now`) beside the others (`before`), which is a fact about them and never a change (`delta` null).
+   * What each part of the game did. Compared with the rounds before once there are enough of them; until then, the season's
+   * best round (`now`) beside the other counted ones (`before`), which is a fact about them and never a change (`delta` null).
    */
   moves: ChMove[];
   against: 'before' | 'others';
@@ -86,15 +86,16 @@ export function recentForm(counted: readonly ChLibraryRound[], holes: ChRoundsEx
   const was = compare ? diff(scores, before.map((r) => r.score), 'score') : { before: null, delta: null, se: null };
   const PARTS: ReadonlyArray<[ChMoveKey, 'lower' | 'higher', (r: ChLibraryRound) => number | null | undefined]> = [
     ['fairways', 'higher', (r) => (r.fairways && r.fairways.of > 0 ? (r.fairways.hit / r.fairways.of) * 100 : null)],
-    ['greens', 'higher', (r) => (r.greens?.of === 18 ? r.greens.hit : null)],
+    ['greens', 'higher', (r) => (r.greens && r.greens.of > 0 ? (r.greens.hit / r.greens.of) * 100 : null)],
     ['putts', 'lower', (r) => (r.totalOnly ? null : r.putts)],
     ['birdies', 'higher', (r) => holes?.[r.id]?.birdies],
     ['doubles', 'lower', (r) => holes?.[r.id]?.doubles],
   ];
   // A part is said once most of the rounds recorded it: a mean of one round out of five is not "the last five".
   const need = (n: number) => Math.floor(n / 2) + 1;
-  const low = seasonLow(last, holes)!.round;
-  const others = last.filter((r) => r.id !== low.id);
+  // Nothing to compare yet: the season's best beside every other counted round, so this card and the plaque speak of one round.
+  const low = seasonLow(counted, holes)!.round;
+  const others = counted.filter((r) => r.id !== low.id);
   const moves = PARTS.flatMap(([key, better, pick]): ChMove[] => {
     if (!compare) {
       const [now, rest] = [pick(low), values(others, pick)];
@@ -111,8 +112,12 @@ export function recentForm(counted: readonly ChLibraryRound[], holes: ChRoundsEx
 
 export interface ChSeasonLow {
   round: ChLibraryRound;
-  /** Strokes to par (or strokes, with no par) ahead of the next best counted round; null when it is the only one. 0 is a tie. */
+  /** Strokes to par (or strokes, with no par) ahead of the next best counted round; null when it has none to be set against. 0 is a tie. */
   ahead: number | null;
+  /** What `ahead` is measured in: strokes to par, as the season's best is picked, or bare strokes when no round has a par. */
+  by: 'par' | 'strokes';
+  /** The season's only counted round. Several can stand with one score to par between them, so `ahead` can't say it. */
+  only: boolean;
   holes: ChRoundHoles | null;
 }
 
@@ -124,7 +129,7 @@ export function seasonLow(counted: readonly ChLibraryRound[], holes: ChRoundsExt
   const at = (r: ChLibraryRound) => (withPar.length ? r.toPar! : r.score);
   const round = pool.reduce((m, r) => (at(r) < at(m) || (at(r) === at(m) && r.score < m.score) ? r : m));
   const rest = pool.filter((r) => r.id !== round.id).map(at);
-  return { round, ahead: rest.length ? Math.min(...rest) - at(round) : null, holes: holes?.[round.id] ?? null };
+  return { round, ahead: rest.length ? Math.min(...rest) - at(round) : null, by: withPar.length ? 'par' : 'strokes', only: counted.length === 1, holes: holes?.[round.id] ?? null };
 }
 
 export type ChMark = 'birdie' | 'par' | 'bogey' | 'double';

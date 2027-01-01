@@ -296,7 +296,7 @@ export function ParChart({ bars, avg, slots = 9, className, none = 'no rounds ye
   const label =
     bars.length === 0
       ? `Every round against par: ${none}`
-      : `Every round this season against par, oldest to newest: ${bars.map((b) => `${shortDay(b.date)} ${b.score}, ${toParWords(b.toPar)}${b.counted ? '' : ', not counted'}${b.best ? ', season low' : ''}`).join('; ')}${avg == null ? '' : `. Average ${formatToPar(avg, 1)}`}`;
+      : `Every round this season against par, oldest to newest: ${bars.map((b) => `${shortDay(b.date)} ${b.score}, ${toParWords(b.toPar)}${b.counted ? '' : ', not counted'}${b.best ? ', season best' : ''}`).join('; ')}${avg == null ? '' : `. Average ${formatToPar(avg, 1)}`}`;
   return (
     <div ref={root} className={'ch-rd-par' + (few ? ' is-few' : '') + (className ? ` ${className}` : '')} style={vars} role="img" aria-label={label}>
       <div className="ch-rd-par__in">
@@ -316,7 +316,7 @@ export function ParChart({ bars, avg, slots = 9, className, none = 'no rounds ye
               key={b.id}
               className={'ch-rd-par__s ' + (b.toPar < 0 ? 'is-under' : b.toPar > 0 ? 'is-over' : 'is-even') + (b.counted ? '' : ' is-out') + (b.best ? ' is-best' : '') + (!few && crossed(b, avg, span) ? ' is-cut' : '')}
               style={{ '--ch-rd-v': Math.abs(b.toPar) } as CSSProperties}
-              title={`${shortDay(b.date)} · ${b.score} (${formatToPar(b.toPar)}) · ${kindOf(b)}${b.counted ? '' : ' · Not counted'}${b.best ? ' · Season low' : ''}`}
+              title={`${shortDay(b.date)} · ${b.score} (${formatToPar(b.toPar)}) · ${kindOf(b)}${b.counted ? '' : ' · Not counted'}${b.best ? ' · Season best' : ''}`}
             >
               <i className="ch-rd-par__b" />
               <span className="ch-rd-par__n ch-num">

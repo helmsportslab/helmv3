@@ -56,6 +56,9 @@ type Group = 'month' | 'course';
 /** Both reads landed: a library worth keeping while a later refresh of it fails (`useLastGood`). A half-read one is shown as it is, with its own notices. */
 const libraryLanded = (d: ChRoundsLibrary) => !d.rounds.error && !d.unfinished.error;
 
+/** A read beside the list landed (null is one that failed, undefined one that was never asked for). */
+const readLanded = (v: unknown) => v != null;
+
 /** Where each control goes. A target that isn't rebuilt yet isn't drawn (nav.rebuiltHref), never a dead button. */
 export const roundsLinks = {
   newRound: () => rebuiltHref('/golf/dashboard/rounds/new', 'player'),
@@ -302,7 +305,11 @@ export function RoundsLibrary({
   usePageKeys('Rounds', phone ? null : ROW_KEYS);
   // Rule 2: a refresh that fails does not replace what the player was looking at with an error. The last library that landed in full
   // stays (`stale`) and says it may be out of date; a first load that fails, or another player's, is the error as it came.
-  const { value: data, stale } = useLastGood(playerId, fresh, libraryLanded);
+  const { value: landed, stale } = useLastGood(playerId, fresh, libraryLanded);
+  // The two reads beside the list fail on their own, so each keeps its own last good answer and neither holds a new round back.
+  const { value: holes } = useLastGood(playerId, landed.extras?.holes, readLanded);
+  const { value: events } = useLastGood(playerId, landed.extras?.events, readLanded);
+  const data = useMemo(() => (landed.extras ? { ...landed, extras: { holes: holes ?? null, events: events ?? null } } : landed), [landed, holes, events]);
   // Rule 8: the search and the grouping come back with the page when the player returns from a round (the shell's session state, per
   // route and team), and so does the place in the list (RouteFrame restores the scroll on Back). A review opened from here notes it, so its
   // Back is a real Back (screens/rounds/return-state.ts).
@@ -433,7 +440,7 @@ export function RoundsLibrary({
   // One round has no usual, no spread and nothing to compare: its plaque says it all.
   const many = story.recent != null;
   const partCards = many && (
-    <SectionBoundary surface="rounds.parts" label="What your season is made of" code="CH-11203">
+    <SectionBoundary surface="rounds.parts" label="More about your rounds" code="CH-11203">
       <SeasonParts story={story} phone={phone} onAll={showCourses} onRetry={refresh} retrying={refreshing} />
     </SectionBoundary>
   );
@@ -441,8 +448,8 @@ export function RoundsLibrary({
   useEffect(() => {
     openRoundSeen.current = hasPanel;
     groupSeen.current = group;
-    storySeen.current = many;
-  }, [hasPanel, group, many]);
+    storySeen.current = many ? 'many' : told ? 'one' : 'none';
+  }, [hasPanel, group, many, told]);
   const idle = !current && !data.unfinished.error;
   const listed = season.listed ?? season.rounds;
   const roll = (what: string, value: string | number) => <DigitRoll value={value} persistKey={`${seenKey}:${what}`} delay={rollDelay} />;
@@ -559,7 +566,7 @@ export function RoundsLibrary({
         <SectionBoundary surface="rounds.story" label="Your last rounds" code="CH-11203">
           <StoryFault story={story} />
           <div className="ch-rd-story" data-n={story.recent ? 2 : 1}>
-            <RecentRounds story={story} open={opening} />
+            <RecentRounds story={story} open={opening} phone={phone} />
             {story.low && <SeasonLow low={story.low} open={opening} />}
           </div>
         </SectionBoundary>

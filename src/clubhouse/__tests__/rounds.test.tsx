@@ -386,11 +386,11 @@ describe('112401 Rounds library, on screen', () => {
   it('CH-11803 the chart is one labelled image of the season, oldest to newest, with the average', () => {
     show(PREVIEW_ROUNDS_IDLE);
     // Every round of the season (approved I-16): the ones out of the average are drawn as outlines and said to be.
-    const chart = screen.getByRole('img', { name: /^Every round this season against par, oldest to newest: Aug 18 69, three under, season low; Aug 24 77, five over, not counted; .*Sep 26 72, even par\. Average \+1\.3$/ });
+    const chart = screen.getByRole('img', { name: /^Every round this season against par, oldest to newest: Aug 18 69, three under, season best; Aug 24 77, five over, not counted; .*Sep 26 72, even par\. Average \+1\.3$/ });
     const bars = [...chart.querySelectorAll('.ch-rd-par__s')];
     expect(bars).toHaveLength(PREVIEW_ROUNDS_IDLE.rounds.list.length);
     expect(bars.filter((b) => !b.classList.contains('is-out'))).toHaveLength(PREVIEW_ROUNDS_IDLE.season.rounds);
-    expect(bars[0]!.getAttribute('title')).toBe('Aug 18 · 69 (−3) · Qualifier · Season low');
+    expect(bars[0]!.getAttribute('title')).toBe('Aug 18 · 69 (−3) · Qualifier · Season best');
     expect(bars[1]!.getAttribute('title')).toBe('Aug 24 · 77 (+5) · Practice · Not counted');
   });
 

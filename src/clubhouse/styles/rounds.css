@@ -2643,6 +2643,10 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--ch-space-6);
   }
+  /* Scores in a line whether a course takes one line or three. */
+  .ch-rd-tix .ch-rd-tik {
+    padding-top: var(--ch-space-5);
+  }
 }
 .ch-rd-recent__l {
   display: flex;
@@ -2688,14 +2692,15 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: var(--ch-space-1_5);
   min-width: 0;
-  padding: var(--ch-space-2) var(--ch-space-1) var(--ch-space-2);
+  padding: var(--ch-space-2) var(--ch-space-1);
   border: var(--ch-hairline-w) solid var(--ch-border-subtle);
   border-radius: var(--ch-radius-md);
 }
 .ch-rd-tik.is-next {
+  justify-content: center;
+  box-sizing: border-box;
   border: var(--ch-space-px) dashed var(--ch-rd-brass);
 }
 .ch-rd-tik.is-next,
@@ -2714,8 +2719,8 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   text-align: center;
   overflow-wrap: break-word;
 }
@@ -2732,6 +2737,10 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   --ch-rd-mv-v: calc(50 * var(--ch-type-k));
 }
 @container chrdr (max-width: 300px) {
+  /* Month over day in every one, so the scores stay in a line. */
+  .ch-rd-tik__d {
+    width: min-content;
+  }
   .ch-rd-recent__r {
     --ch-rd-mv-seat: 0px;
   }
@@ -2806,25 +2815,33 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   margin-inline-start: auto;
   justify-content: flex-end;
 }
-/* Two lines of events, or three, fill the card as the marks beside them do. */
+/* The change is a note on the figure beside it, at every text size. */
+.ch-rd-move__d > .ch-delta {
+  font: var(--ch-type-13-strong);
+  letter-spacing: var(--ch-track-13);
+}
+/* Three lines fill the card as the marks beside them do; fewer keep their own height. */
 .ch-rd-parts > .ch-tile > .ch-tile__body {
   display: flex;
   flex-direction: column;
 }
 .ch-rd-parts :is(.ch-rd-kinds, .ch-rd-courses) {
   display: grid;
-  flex: 0 1 260px;
-  grid-auto-rows: minmax(0, 88px);
+  flex: 1;
+  grid-auto-rows: minmax(0, 76px);
 }
 .ch-rd-parts :is(.ch-rd-kinds, .ch-rd-courses) > li {
   display: grid;
+}
+.ch-rd-parts :is(.ch-rd-kinds, .ch-rd-courses):has(> :nth-child(3)) {
+  grid-auto-rows: minmax(0, 1fr);
 }
 .ch-rd-parts .ch-rd-allcourses {
   margin-top: auto;
 }
 .ch-rd-parts .ch-rd-usual {
   flex: 1;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .ch-rd-parts .ch-rd-nines {
   align-self: end;
@@ -2880,6 +2897,16 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   background: var(--ch-chart-loss);
   content: '';
 }
+.ch-rd-marks.is-run {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--ch-space-1);
+  min-height: 14px;
+}
+.ch-rd-marks.is-run > i {
+  width: 14px;
+}
 .ch-rd-marks.is-key {
   display: block;
   flex: none;
@@ -2897,17 +2924,17 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 .ch-rd-res {
   display: grid;
-  gap: var(--ch-space-1_5);
+  gap: var(--ch-space-3);
 }
 .ch-rd-res__r {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--ch-space-2);
+  gap: var(--ch-space-1) var(--ch-space-2);
   font: var(--ch-type-15);
   letter-spacing: var(--ch-track-15);
 }
 .ch-rd-res__r > b {
-  margin-inline-start: auto;
   font: var(--ch-type-15-strong);
 }
 .ch-rd-nines {
@@ -3122,9 +3149,16 @@ a.ch-rd-low__go:focus-visible {
 
 /* Its own eighteen, in brass and ivory. */
 .ch-rd-marks.is-low {
-  grid-template-columns: repeat(18, minmax(0, 1fr));
+  display: flex;
   gap: var(--ch-space-0_5);
   margin-top: var(--ch-space-3);
+}
+.ch-rd-marks.is-low > i {
+  flex: 0 1 16px;
+  min-width: 0;
+}
+.ch-rd-marks.is-low > i.is-first {
+  margin-inline-start: var(--ch-space-2);
 }
 .ch-rd-marks.is-low > i.is-birdie {
   border-color: var(--ch-rd-brass);
@@ -3138,20 +3172,19 @@ a.ch-rd-low__go:focus-visible {
   border-color: var(--ch-on-green-ink-meta);
 }
 
-/* The same round in the list. */
 /* A season's first counted round has the row to itself: a low, wide plaque, the figure, the round and its counts side by side. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-rd-story[data-n='1'] .ch-rd-low__go {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: var(--ch-space-6);
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    column-gap: var(--ch-space-8);
     align-items: center;
   }
   .ch-rd-story[data-n='1'] :is(.ch-rd-low__n, .ch-rd-low__f) {
     grid-row: 1 / span 2;
   }
   .ch-rd-story[data-n='1'] .ch-rd-low__f {
-    grid-column: 3;
+    grid-column: 4;
     margin: 0;
     padding: 0;
   }
@@ -3165,9 +3198,13 @@ a.ch-rd-low__go:focus-visible {
     grid-column: 1 / -1;
   }
   .ch-rd-story[data-n='1'] .ch-rd-marks.is-low {
-    display: none;
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    width: 320px;
+    margin: 0;
   }
 }
+/* The same round in the list. */
 .ch-rd-lowmark {
   display: inline-flex;
   align-items: center;
@@ -3254,9 +3291,9 @@ a.ch-rd-low__go:focus-visible {
   .ch-rd-lowmark {
     border: 1px solid CanvasText;
   }
-  .ch-rd-marks > i.is-birdie,
-  .ch-rd-marks > i.is-par::after,
-  .ch-rd-marks > i.is-double::after,
+  .ch-rd-marks.ch-rd-marks > i.is-birdie,
+  .ch-rd-marks.ch-rd-marks > i.is-par::after,
+  .ch-rd-marks.ch-rd-marks > i.is-double::after,
   .ch-rd-kind__bar > i {
     forced-color-adjust: none;
     background: CanvasText;

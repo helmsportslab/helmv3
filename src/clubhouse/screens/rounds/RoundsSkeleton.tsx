@@ -120,8 +120,8 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
           </div>
         }
       />
-      {storySeen.current && <StorySkeleton />}
-      {storySeen.current && !phone && <PartsSkeleton />}
+      {storySeen.current !== 'none' && <StorySkeleton />}
+      {storySeen.current === 'many' && !phone && <PartsSkeleton />}
       <div className="ch-rd-list" aria-hidden="true" inert>
         {!idle && (
           <div className="ch-rd-more">

@@ -38,7 +38,7 @@ describe('the last rounds', () => {
 
   it('never calls an ordinary wobble a change', () => {
     show(season([72, 74, 71, 73, 72, 73, 72, 74]));
-    expect(within(tile('Last 5 counted rounds')).getByText('About the same as 73.0 over the 3 before')).toBeTruthy();
+    expect(within(tile('Last 5 counted rounds')).getByText('No clear change from 73.0 over the 3 before')).toBeTruthy();
   });
 
   it('with too few rounds to compare says when it will, and claims nothing until then', () => {
@@ -47,7 +47,7 @@ describe('the last rounds', () => {
     expect(card.textContent).toContain('70 to 76');
     expect(card.textContent).toContain('5 more counted rounds');
     expect(card.querySelector('.ch-delta')).toBeNull();
-    expect(within(card).getByRole('heading', { name: 'What your low round had' })).toBeTruthy();
+    expect(within(card).getByRole('heading', { name: 'What your best round had' })).toBeTruthy();
   });
 
   it('one counted round is its own plaque and nothing is compared; none at all draws no card', () => {
@@ -60,14 +60,53 @@ describe('the last rounds', () => {
   });
 });
 
+describe('what changed', () => {
+  it('gives no verdict on a part with too few rounds behind it to judge', () => {
+    show(season([70, 71, 72, 70, 72, 78, 79, 77], (i) => ({ putts: i < 5 ? 28 + (i % 3) : 34 + (i % 2) })));
+    const card = tile('Last 5 counted rounds');
+    expect(within(card).getByRole('link', { name: /^Putts/ }).textContent).not.toMatch(/Level|no clear change/);
+    expect(card.querySelector('.ch-rd-moves .ch-delta')).toBeNull();
+  });
+
+  it('on the phone shows three and opens the rest in place', () => {
+    const wide = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width') || q.includes('820'), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      show(season([70, 71, 72, 70, 72, 78, 79, 77]));
+      const card = tile('Last 5 counted rounds');
+      expect(card.querySelectorAll('.ch-rd-move')).toHaveLength(3);
+      fireEvent.click(within(card).getByRole('button', { name: 'Show all 5' }));
+      expect(card.querySelectorAll('.ch-rd-move')).toHaveLength(5);
+      expect(within(card).getByRole('button', { name: 'Show fewer' }).getAttribute('aria-expanded')).toBe('true');
+    } finally {
+      window.matchMedia = wide;
+    }
+  });
+});
+
+describe('a refresh that loses the reads beside the list', () => {
+  it('keeps the hole results and event names it had, and still takes the new list', () => {
+    const data = season([72, 69, 74]);
+    const id = data.rounds.list[0]!.id;
+    const named = { ...data, extras: { ...data.extras!, events: { [id]: { name: 'Fall qualifying', round: 2 } } } };
+    const { rerender } = show(named);
+    rerender(<RoundsLibrary data={{ ...named, extras: { holes: null, events: null } }} playerId="p1" />);
+    expect(tile('Your usual 18').querySelector('.ch-rd-marks')).not.toBeNull();
+    expect(document.querySelector('.ch-rd-book a')!.textContent).toContain('Fall qualifying');
+    // Another player's page keeps nothing of them.
+    rerender(<RoundsLibrary data={{ ...named, extras: { holes: null, events: null } }} playerId="p2" />);
+    expect(tile('Your usual 18').textContent).toContain('didn’t load');
+  });
+});
+
 describe('the season’s low', () => {
   it('opens its round, says how far ahead it is, and is marked in the list', () => {
     const data = season([72, 69, 74]);
     show(data);
-    const low = screen.getByRole('heading', { name: 'Season low' }).closest('section')!;
+    const low = screen.getByRole('heading', { name: 'Season best' }).closest('section')!;
     const link = within(low).getByRole('link');
     expect(link.getAttribute('href')).toBe(`/golf/dashboard/rounds/${data.rounds.list[1]!.id}`);
-    expect(link.textContent).toContain('3 strokes better than your next best');
+    expect(link.textContent).toContain('3 strokes better to par than the next');
     expect(document.querySelectorAll('.ch-rd-lowmark')).toHaveLength(1);
     expect(document.querySelector('.ch-rd-lowmark')!.closest('a')!.getAttribute('href')).toBe(link.getAttribute('href'));
   });

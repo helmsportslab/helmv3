@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Flag } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Flag } from 'lucide-react';
 import type { ChLibraryRound, ChRoundsLibrary, ChRoundType } from '../../data/rounds-shape';
 import { BEFORE_MIN, byKind, countedRounds, RECENT, marksOf, recentForm, seasonLow, topCourses, usualRound, type ChMove, type ChMoveKey, type ChRecent, type ChSeasonLow, type ChUsualRound } from '../../data/rounds-story';
 import { filterFor, statsHref, withTypes } from '../../data/stats-filter';
@@ -18,6 +18,8 @@ import { Segmented } from '../../ui/Segmented';
 import { Skeleton } from '../../ui/States';
 import { Swap } from '../../ui/Swap';
 import { Tile } from '../../ui/Tile';
+import { useChSessionState } from '../../lib/session-state';
+import { Opens } from './EventBoard';
 import { ScorePlate } from './frame/ScorePlate';
 import { shortDay, TYPE_LABEL } from './parts';
 
@@ -39,7 +41,7 @@ const kindHref = (type: ChRoundType) => {
 
 const MOVES: Record<ChMoveKey, { label: string; glyph: GolfGlyphName | 'birdie' | 'double'; section: 'scoring' | 'tee' | 'approach' | 'putting'; digits: number; suffix?: string; spoken: string }> = {
   fairways: { label: 'Fairways', glyph: 'tee', section: 'tee', digits: 0, suffix: '%', spoken: 'of fairways hit' },
-  greens: { label: 'Greens', glyph: 'target', section: 'approach', digits: 1, spoken: 'greens a round' },
+  greens: { label: 'Greens', glyph: 'target', section: 'approach', digits: 0, suffix: '%', spoken: 'of greens hit' },
   putts: { label: 'Putts', glyph: 'putt', section: 'putting', digits: 1, spoken: 'putts a round' },
   birdies: { label: 'Birdies or better', glyph: 'birdie', section: 'scoring', digits: 1, spoken: 'a round' },
   doubles: { label: 'Doubles or worse', glyph: 'double', section: 'scoring', digits: 1, spoken: 'a round' },
@@ -60,7 +62,7 @@ function tell(data: ChRoundsLibrary, courseGroups: CourseGroups) {
     holesFailed: holes === null,
     kinds: data.rounds.error ? [] : byKind(list, data.season),
     courses: topCourses(courseGroups),
-    courseCount: courseGroups.length,
+    courseCount: courseGroups.filter((g) => g.href !== undefined).length,
     /** A round these steps can't read. `StoryFault` throws it inside the cards' own boundary, so it costs them and not the page. */
     fault: undefined as unknown,
   };
@@ -107,7 +109,7 @@ function Go({ href, className, children, onClick, bind, 'data-ctl': ctl }: { hre
 const moveText = (m: ChMove, v: number) => `${formatFixed(v, MOVES[m.key].digits)}${MOVES[m.key].suffix ?? ''}`;
 
 /** One part of the game: what it was, what it is, and whether that is a real change. */
-function MoveRow({ m, against }: { m: ChMove; against: ChRecent['against'] }) {
+function MoveRow({ m, against, sized }: { m: ChMove; against: ChRecent['against']; sized: boolean }) {
   const { label, glyph, section, digits, spoken } = MOVES[m.key];
   return (
     <li>
@@ -128,14 +130,15 @@ function MoveRow({ m, against }: { m: ChMove; against: ChRecent['against'] }) {
         </span>{' '}
         {m.before != null && (
           <span className="ch-rd-move__b ch-num">
-            <span className="ch-sr-only">{against === 'before' ? 'from' : 'in your low round, and in the others'}</span> {moveText(m, m.before)}
+            <span className="ch-sr-only">{against === 'before' ? 'from' : 'in your best round, and in the others'}</span> {moveText(m, m.before)}
           </span>
         )}
-        {m.before != null && against === 'before' && (
+        {/* With too few rounds on a side there is no spread to judge a difference by: both figures stand, and no verdict. */}
+        {against === 'before' && sized && (
           <>
             {' '}
             <span className="ch-rd-move__d">
-              <DeltaChip value={m.delta} se={m.se} better={m.better} unit={m.key === 'fairways' ? 'pts' : 'strokes'} digits={digits} against="against the rounds before" />
+              {m.delta != null && m.se != null && <DeltaChip value={m.delta} se={m.se} better={m.better} unit={MOVES[m.key].suffix ? 'pts' : 'strokes'} digits={digits} against="against the rounds before" />}
             </span>
           </>
         )}
@@ -147,18 +150,34 @@ function MoveRow({ m, against }: { m: ChMove; against: ChRecent['against'] }) {
 /** The comparison in words, which never claim more than the chip does. */
 function recentLine(recent: ChRecent, all: number): string {
   const { before } = recent;
-  if (before.avg == null || before.delta == null) return `${plural(RECENT + BEFORE_MIN - all, 'more counted round')} and your last ${RECENT} are set against the ones before`;
+  if (before.avg == null || before.delta == null) return `${plural(RECENT + BEFORE_MIN - all, 'more counted round')} to see what changed`;
   const state = deltaState(before.delta, before.se, 'lower');
   const was = `${formatFixed(before.avg, 1)} over the ${before.rounds} before`;
-  return state === 'gain' ? `Better than ${was}` : state === 'loss' ? `Up from ${was}` : `About the same as ${was}`;
+  return state === 'gain' ? `Better than ${was}` : state === 'loss' ? `Up from ${was}` : `No clear change from ${was}`;
+}
+
+/** How many changes the phone shows before its list: the clearest ones, the rest one tap away. */
+const FIRST = 3;
+/** The clearest changes first (by how far each clears its own spread), then put back in the card's order. */
+function splitMoves(moves: readonly ChMove[], cut: boolean): [ChMove[], ChMove[]] {
+  if (!cut || moves.length <= FIRST + 1) return [[...moves], []];
+  const clear = (m: ChMove) => (m.delta != null && m.se ? Math.abs(m.delta) / m.se : 0);
+  const top = new Set([...moves].sort((a, b) => clear(b) - clear(a)).slice(0, FIRST));
+  return [moves.filter((m) => top.has(m)), moves.filter((m) => !top.has(m))];
 }
 
 /** The newest counted rounds, oldest first as the chart above reads, with the average they make and what changed in them. */
-export function RecentRounds({ story, open }: { story: SeasonStoryData; open: Opening }) {
+export function RecentRounds({ story, open, phone }: { story: SeasonStoryData; open: Opening; phone: boolean }) {
+  const [all, setAll] = useChSessionState('moves', false);
+  const restId = useId();
   const { recent, counted, holesFailed } = story;
   if (!recent) return null;
   const n = recent.rounds.length;
   const compared = recent.against === 'before';
+  /** Some part's change can be judged, so the rows keep a column for it. */
+  const sized = compared && recent.moves.some((m) => m.delta != null && m.se != null);
+  const [first, rest] = splitMoves(recent.moves, phone);
+  const row = (m: ChMove) => <MoveRow key={m.key} m={m} against={recent.against} sized={sized} />;
   const scores = recent.rounds.map((r) => r.score);
   const [lo, hi] = [Math.min(...scores), Math.max(...scores)];
   return (
@@ -182,26 +201,35 @@ export function RecentRounds({ story, open }: { story: SeasonStoryData; open: Op
                 </Go>
               </li>
             ))}
-            {n < RECENT && (
-              <li aria-hidden="true">
-                <span className="ch-rd-tik is-next">Next</span>
+            {Array.from({ length: RECENT - n }, (_, i) => (
+              <li key={`next-${i}`} aria-hidden="true">
+                <span className="ch-rd-tik is-next">{i === 0 && 'Next'}</span>
               </li>
-            )}
+            ))}
           </ol>
         </div>
         {recent.moves.length > 0 && (
-          <div className={'ch-rd-recent__r' + (compared ? '' : ' is-two')}>
+          <div className={'ch-rd-recent__r' + (sized ? '' : ' is-two')}>
             <div className="ch-rd-moves__h">
-              <h3>{compared ? 'What changed' : 'What your low round had'}</h3>
-              <span aria-hidden="true">{compared ? 'Now' : 'Low'}</span>
+              <h3>{compared ? 'What changed' : 'What your best round had'}</h3>
+              <span aria-hidden="true">{compared ? 'Now' : 'Best'}</span>
               <span aria-hidden="true">{compared ? 'Before' : 'Others'}</span>
-              {compared && <span aria-hidden="true" className="ch-rd-moves__d" />}
+              {sized && <span aria-hidden="true" className="ch-rd-moves__d" />}
             </div>
-            <ul className={'ch-rd-moves' + (compared ? '' : ' is-two')}>
-              {recent.moves.map((m) => (
-                <MoveRow key={m.key} m={m} against={recent.against} />
-              ))}
+            <ul className={'ch-rd-moves' + (sized ? '' : ' is-two')}>
+              {first.map(row)}
             </ul>
+            {rest.length > 0 && (
+              <>
+                <Opens open={all} id={restId}>
+                  <ul className={'ch-rd-moves' + (sized ? '' : ' is-two')}>{rest.map(row)}</ul>
+                </Opens>
+                <button data-ctl="CTL-P011-308" type="button" className="ch-rd-allcourses" aria-expanded={all} aria-controls={all ? restId : undefined} onClick={() => setAll((v) => !v)}>
+                  {all ? 'Show fewer' : `Show all ${recent.moves.length}`}
+                  <Icon icon={all ? ChevronUp : ChevronDown} size={16} />
+                </button>
+              </>
+            )}
             {holesFailed && <p className="ch-rd-quiet">Birdies and doubles didn’t load.</p>}
           </div>
         )}
@@ -211,14 +239,20 @@ export function RecentRounds({ story, open }: { story: SeasonStoryData; open: Op
 }
 
 const aheadText = (low: ChSeasonLow) =>
-  low.ahead == null ? 'The round your season is measured from' : low.ahead === 0 ? 'Matched once more this season' : `${plural(low.ahead, 'stroke')} better than your next best`;
+  low.only
+    ? 'One more counted round starts the comparison'
+    : low.ahead == null
+      ? 'The only counted round with a score to par'
+      : low.ahead === 0
+        ? 'Matched again this season'
+        : `${plural(low.ahead, 'stroke')} better${low.by === 'par' ? ' to par' : ''} than the next`;
 
 /** The season's low on the green plaque: the page's one brass figure. The whole plaque opens the round. */
 export function SeasonLow({ low, open }: { low: ChSeasonLow; open: Opening }) {
   const { round: r, holes } = low;
   return (
     <section className="ch-rd-low" aria-labelledby="ch-rd-low-t">
-      <h2 id="ch-rd-low-t">{low.ahead == null ? 'First counted round' : 'Season low'}</h2>
+      <h2 id="ch-rd-low-t">{low.only ? 'First counted round' : 'Season best'}</h2>
       <Go data-ctl="CTL-P011-303" href={open.href(r)} className="ch-rd-low__go" bind={open.bind(r)} onClick={() => open.onOpen(r)}>
         <span className="ch-rd-low__n">
           <b className="ch-num">{r.score}</b>
@@ -228,8 +262,9 @@ export function SeasonLow({ low, open }: { low: ChSeasonLow; open: Opening }) {
         <span className="ch-rd-low__m ch-num">{[shortDay(r.date), r.type ? TYPE_LABEL[r.type] : null].filter(Boolean).join(', ')}</span>{' '}
         {holes && (
           <span className="ch-rd-marks is-low" aria-hidden="true">
-            {marksOf(holes).map((m, i) => (
-              <i key={i} className={`is-${m}`} />
+            {/* A gap between results, so the run is a tally and not holes 1 to 18. */}
+            {marksOf(holes).map((m, i, all) => (
+              <i key={i} className={`is-${m}${i > 0 && all[i - 1] !== m ? ' is-first' : ''}`} />
             ))}
           </span>
         )}
@@ -266,23 +301,22 @@ const RESULTS: ReadonlyArray<[keyof ChUsualRound['each'], string, string]> = [
   ['doubles', 'double', 'Doubles or worse'],
 ];
 
-/** Eighteen scorecard marks: circles under par, squares over, as a card is marked by hand. */
+/** Eighteen holes as a card is marked by hand, circles under par and squares over, each result's marks beside its own figure: a tally, not an order of play. */
 function Usual({ usual }: { usual: ChUsualRound }) {
   const href = gameHref('scoring');
   return (
     <Go data-ctl="CTL-P011-304" href={href} className="ch-rd-usual">
-      <span className="ch-rd-marks" aria-hidden="true">
-        {usual.marks.map((m, i) => (
-          <i key={i} className={`is-${m}`} />
-        ))}
-      </span>
       <span className="ch-rd-res">
         {RESULTS.map(([k, mark, label]) => (
           <span key={k} className="ch-rd-res__r">
-            <span className="ch-rd-marks is-key" aria-hidden="true">
-              <i className={`is-${mark}`} />
-            </span>
             <span>{label}</span> <b className="ch-num">{formatFixed(usual.each[k], 1)}</b>
+            <span className="ch-rd-marks is-run" aria-hidden="true">
+              {usual.marks
+                .filter((m) => m === mark)
+                .map((m, i) => (
+                  <i key={i} className={`is-${m}`} />
+                ))}
+            </span>
           </span>
         ))}
       </span>
@@ -300,11 +334,22 @@ function Usual({ usual }: { usual: ChUsualRound }) {
   );
 }
 
+/** One scale for a card's lines: the farthest over and under par any of them goes. */
+const parAxis = (toPars: number[]) => ({ over: Math.max(0, ...toPars), under: Math.max(0, ...toPars.map((v) => -v)) });
+/** An average to par drawn from the card's own par line: over to the right, under to the left. */
+function ParLine({ toPar, over, under }: { toPar: number; over: number; under: number }) {
+  const span = Math.max(over + under, 1);
+  return (
+    <span className="ch-rd-kind__bar" aria-hidden="true">
+      <i className={toPar < 0 ? 'is-under' : undefined} style={{ insetInlineStart: `${((toPar < 0 ? under + toPar : under) / span) * 100}%`, width: `${(Math.abs(toPar) / span) * 100}%` }} />
+      <em style={{ insetInlineStart: `${(under / span) * 100}%` }} />
+    </span>
+  );
+}
+
 /** Tournaments, qualifiers and practice on one line from par. */
 function Kinds({ kinds }: { kinds: SeasonStoryData['kinds'] }) {
-  const over = Math.max(0, ...kinds.map((k) => k.toPar));
-  const under = Math.max(0, ...kinds.map((k) => -k.toPar));
-  const span = Math.max(over + under, 1);
+  const axis = parAxis(kinds.map((k) => k.toPar));
   return (
     <ul className="ch-rd-kinds">
       {kinds.map((k) => (
@@ -317,13 +362,7 @@ function Kinds({ kinds }: { kinds: SeasonStoryData['kinds'] }) {
               {k.type === 'practice' ? ', not in your average' : ''}
             </span>{' '}
             <b className="ch-rd-kind__v ch-num">{formatToPar(k.toPar, 1)}</b>
-            <span className="ch-rd-kind__bar" aria-hidden="true">
-              <i
-                className={k.toPar < 0 ? 'is-under' : undefined}
-                style={{ insetInlineStart: `${((k.toPar < 0 ? under + k.toPar : under) / span) * 100}%`, width: `${(Math.abs(k.toPar) / span) * 100}%` }}
-              />
-              <em style={{ insetInlineStart: `${(under / span) * 100}%` }} />
-            </span>
+            <ParLine toPar={k.toPar} {...axis} />
           </Go>
         </li>
       ))}
@@ -332,6 +371,7 @@ function Kinds({ kinds }: { kinds: SeasonStoryData['kinds'] }) {
 }
 
 function Courses({ story, onAll }: { story: SeasonStoryData; onAll: () => void }) {
+  const axis = parAxis(story.courses.flatMap((c) => c.toPar ?? []));
   return (
     <>
       <ul className="ch-rd-courses">
@@ -347,6 +387,7 @@ function Courses({ story, onAll }: { story: SeasonStoryData; onAll: () => void }
                   {formatToPar(c.toPar, 1)} <span className="ch-sr-only">a round</span>
                 </b>
               )}
+              {c.toPar != null && <ParLine toPar={c.toPar} {...axis} />}
             </Go>
           </li>
         ))}
@@ -378,7 +419,7 @@ const PART_TITLE: Record<Part, string> = { holes: 'Your usual 18', kinds: 'By ev
  * say isn't offered.
  */
 export function SeasonParts({ story, phone, onAll, onRetry, retrying }: { story: SeasonStoryData; phone: boolean; onAll: () => void; onRetry: () => void; retrying: boolean }) {
-  const [at, setAt] = useState<Part>('holes');
+  const [[at, from], setAt] = useState<[Part, Part]>(['holes', 'holes']);
   const parts: Part[] = ['holes', ...(story.kinds.length ? (['kinds'] as const) : []), ...(story.courses.length ? (['courses'] as const) : [])];
   const part = parts.includes(at) ? at : 'holes';
   const usualMeta = story.usual ? (story.usual.rounds === story.usual.of ? plural(story.usual.rounds, 'round') : `${story.usual.rounds} of ${plural(story.usual.of, 'round')}`) : undefined;
@@ -399,16 +440,16 @@ export function SeasonParts({ story, phone, onAll, onRetry, retrying }: { story:
       </div>
     );
   return (
-    <Tile className="ch-rd-parts1" title="What your season is made of" list>
+    <Tile className="ch-rd-parts1" title="More about your rounds" list>
       <Segmented
         label="Show"
         block
         redraws
         value={part}
-        onChange={setAt}
+        onChange={(p) => setAt([p, part])}
         options={parts.map((p) => ({ value: p, label: p === 'holes' ? 'Holes' : p === 'kinds' ? 'Events' : 'Courses' }))}
       />
-      <Swap swapKey={part} kind="slide" dir={parts.indexOf(part) > 0 ? 1 : -1}>
+      <Swap swapKey={part} kind="slide" dir={parts.indexOf(part) > parts.indexOf(from) ? 1 : -1}>
         <p className="ch-rd-parts1__k">
           <span>{PART_TITLE[part]}</span> {meta[part] != null && <span className="ch-num">{meta[part]}</span>}
         </p>
@@ -423,18 +464,27 @@ export function LowMark() {
   return (
     <span className="ch-rd-lowmark">
       <Icon icon={Flag} size={12} />
-      Season low
+      Season best
     </span>
   );
 }
 
 /** Whether the page last stood with counted rounds, so its loading page leaves these cards' room, or doesn't. */
-export const storySeen = { current: true };
+export const storySeen: { current: 'many' | 'one' | 'none' } = { current: 'many' };
 
 /** The first two cards in waiting: their own boxes and titles, bars where the figures land. */
 export function StorySkeleton() {
+  if (storySeen.current === 'one')
+    return (
+      <div className="ch-rd-story" data-n={1} aria-hidden="true">
+        <div className="ch-rd-low is-wait">
+          <h2>First counted round</h2>
+          <span className="ch-rd-low__go" />
+        </div>
+      </div>
+    );
   return (
-    <div className="ch-rd-story" aria-hidden="true">
+    <div className="ch-rd-story" data-n={2} aria-hidden="true">
       <Tile className="ch-rd-recent" title={`Last ${RECENT} counted rounds`} list>
         <div className="ch-rd-recent__in">
           <div className="ch-rd-recent__l">
@@ -468,7 +518,7 @@ export function StorySkeleton() {
         </div>
       </Tile>
       <div className="ch-rd-low is-wait">
-        <h2>Season low</h2>
+        <h2>Season best</h2>
         <span className="ch-rd-low__go" />
       </div>
     </div>
