@@ -50,7 +50,7 @@ function seedFor(step: OnboardStep, who: string | undefined): Partial<Draft> {
 }
 
 /** The server calls, faked: `sim` makes the one it names fail the way the design draws it. */
-function fakeWrites(sim: string | undefined): OnboardWrites {
+function fakeWrites(sim: string | undefined, staff: boolean): OnboardWrites {
   return {
     async checkCode(code) {
       await wait(700);
@@ -90,7 +90,8 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
     async firstUp() {
       await wait(500);
       if (sim === 'network') return { status: 'failed' };
-      return PREVIEW_ARRIVAL_PLAYER.next;
+      // A coach is never asked for a reply.
+      return staff && PREVIEW_ARRIVAL_PLAYER.next.status === 'event' ? { ...PREVIEW_ARRIVAL_PLAYER.next, reply: null } : PREVIEW_ARRIVAL_PLAYER.next;
     },
     async askToJoin() {
       await wait(700);
@@ -101,7 +102,7 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
 }
 
 export function PreviewOnboard({ step, who, sim, hour }: { step: OnboardStep; who?: string; sim?: string; hour?: number }) {
-  const writes = useMemo(() => fakeWrites(sim), [sim]);
+  const writes = useMemo(() => fakeWrites(sim, step === 'staffdone'), [sim, step]);
   const seed = useMemo(() => seedFor(step, who), [step, who]);
   return (
     <OnboardWritesContext.Provider value={writes}>

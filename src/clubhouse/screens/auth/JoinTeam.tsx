@@ -89,7 +89,7 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
     <GateFrame
       label={`Join ${team.name}`}
       tall
-      say={{ title: 'You’re invited.', line: team.organization?.name ?? 'Your team on GolfHelm' }}
+      say={{ title: view === 'confirm' ? 'You’re invited.' : 'Good to have you.', line: team.organization?.name ?? 'Your team on GolfHelm' }}
       back={{ href: '/golf/join', label: 'Code' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={view}
@@ -106,7 +106,6 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
               <span>Joining as</span>
               <b>{player.name}</b>
               {classLabel(player.year) && <span>{classLabel(player.year)}</span>}
-              {player.email && <span>{player.email}</span>}
             </div>
             <button data-ctl="CTL-P015-016"
               type="button"
@@ -117,6 +116,7 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
             >
               Not you?
             </button>
+            {player.email && <span className="ch-au-pass__mail">{player.email}</span>}
           </TeamPass>
           {data.currentTeam && (
             <p className="ch-au-body" data-ch-code="CH-15983">

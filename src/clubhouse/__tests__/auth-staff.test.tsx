@@ -93,7 +93,7 @@ describe('the invitation', () => {
     expect(await screen.findByRole('heading', { name: 'You’re on the staff' })).toBeInTheDocument();
     expect(w.redeemStaff).toHaveBeenCalledWith('tok-1');
     expect(router.refresh).toHaveBeenCalled();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(2500)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3500)));
     // The invitation is spent: it leaves the history, so Back from the dashboard never lands on a refusal.
     expect(router.replace).toHaveBeenCalledWith('/golf/dashboard');
     expect(router.push).not.toHaveBeenCalled();

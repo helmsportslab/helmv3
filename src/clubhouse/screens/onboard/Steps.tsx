@@ -1204,7 +1204,7 @@ export function NextRow({ step: [ic, title, why, href], finish }: { step: NextSt
 }
 
 /** The new team's next event, asked for once they are on it. Its place is held while it loads, and goes only if no team could be told. */
-function FirstUp({ finish, role }: { finish: (href: string) => void; role: 'player' | 'coach' }) {
+function FirstUp({ finish, who }: { finish: (href: string) => void; who: 'player' | 'coach' }) {
   const { firstUp } = useOnboardWrites();
   const [next, setNext] = useState<Awaited<ReturnType<typeof firstUp>> | 'loading'>('loading');
   useEffect(() => {
@@ -1217,7 +1217,7 @@ function FirstUp({ finish, role }: { finish: (href: string) => void; role: 'play
     };
   }, [firstUp]);
   if (next === null) return null;
-  return <div className="ch-ox-first">{next === 'loading' ? <NextUpShape /> : <NextUp next={next} role={role} go={finish} />}</div>;
+  return <div className="ch-ox-first">{next === 'loading' ? <NextUpShape /> : <NextUp next={next} role={who} go={finish} />}</div>;
 }
 
 const STAFF_STEPS: NextStep[] = [
@@ -1328,7 +1328,7 @@ export function Done({ d, finish, dir }: StepProps) {
       title={d.joinedTeam ? `You’re on the roster, ${first}.` : `You’re all set, ${first}.`}
       sub="Your member card is ready."
     >
-      {d.joinedTeam && <FirstUp finish={finish} role="player" />}
+      {d.joinedTeam && <FirstUp finish={finish} who="player" />}
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-084" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
@@ -1362,7 +1362,7 @@ export function StaffDone({ d, finish, dir }: StepProps) {
       title={last ? `You’re on staff, Coach ${last}.` : 'You’re on staff.'}
       sub="Your head coach added you as an assistant coach. The roster, calendar and stats are ready for you."
     >
-      <FirstUp finish={finish} role="coach" />
+      <FirstUp finish={finish} who="coach" />
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-086" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard

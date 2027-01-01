@@ -14,7 +14,7 @@
   --ch-au-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ch-au-cam-ease: cubic-bezier(0.22, 0.7, 0.12, 1);
   --ch-au-ivory: #f4f1e8;
-  --ch-au-ring-out: #0b3a25; /* the outer ring of a focus mark drawn over the course */
+  --ch-au-form-w: 360px; /* the form's column beside the course */
   --ch-au-brass: rgb(176 149 96 / 0.4);
 
   /* The frame: the form leaving and the course filling it. */
@@ -38,6 +38,9 @@
   --ch-au-t-kb: 420ms;
   /* The course fading in on sign in's first paint (P015 first run); the quick fade under reduced motion (tokens.css 3.11). */
   --ch-au-t-art: var(--ch-dur-base);
+  /* The brass seal pressed on a pass: once the screen has stopped sliding. */
+  --ch-au-t-stamp: 260ms;
+  --ch-au-t-stamp-wait: 300ms;
   /* Sign in's sheet on the phone (P015 first run, auth.css): its depth over the course, the page colour reaching past
      its foot, the grouped fields' ring, the rows' focus ring and the autofill fill. Declared here on the root, where
      the theme and forced colours set the colours they read (the invalid ring is at the end of the file). */
@@ -108,6 +111,8 @@
     --ch-au-t-panel-move: 1ms;
     --ch-au-t-err: 1ms;
     --ch-au-t-shake: 1ms;
+    --ch-au-t-stamp: 1ms;
+    --ch-au-t-stamp-wait: 0ms;
     --ch-au-t-key: 1ms;
     --ch-au-t-sheet: 1ms;
     --ch-au-t-sheet-fade: 1ms;
@@ -139,6 +144,8 @@
   --ch-au-t-panel-move: 1ms;
   --ch-au-t-err: 1ms;
   --ch-au-t-shake: 1ms;
+  --ch-au-t-stamp: 1ms;
+  --ch-au-t-stamp-wait: 0ms;
   --ch-au-t-key: 1ms;
   --ch-au-t-sheet: 1ms;
   --ch-au-t-sheet-fade: 1ms;

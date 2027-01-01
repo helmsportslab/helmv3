@@ -8,7 +8,7 @@ import { formatToPar } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { chReport } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
-import { BrassSeat } from '../../ui/Brass';
+import { BrassSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 
 /** Leaves the welcome for a page, through the same hand-over Continue uses. */
@@ -26,7 +26,7 @@ const Opens = () => <Icon icon={ChevronRight} size={16} className="ch-au-wg__go"
 /** A widget with no figure yet: it says what is true, never calls a failed read empty, and opens the page that settles it. */
 function Quiet({ icon, feature, k, title, body, failed, code, href, go, 'data-ctl': ctl }: { icon: LucideIcon; /** It holds the green card's place: the board keeps its lead. */ feature?: boolean; k: string; title: string; body: string; failed?: boolean; code: string; href: string; go: ArrivalGo; 'data-ctl': string }) {
   return (
-    <Link data-ctl={ctl} href={href} prefetch={false} className="ch-au-wg" data-quiet="" data-feature={feature ? '' : undefined} data-failed={failed ? '' : undefined} data-ch-code={code} data-ch-press-scale=".98" onClick={handOver(go, href)}>
+    <Link data-ctl={ctl} href={href} prefetch={false} className={feature ? 'ch-au-wg' : 'ch-au-wg ch-br-press'} data-quiet="" data-feature={feature ? '' : undefined} data-failed={failed ? '' : undefined} data-ch-code={code} data-ch-press-scale=".98" onClick={handOver(go, href)}>
       {failed ? (
         <span className="ch-au-wg__warn" aria-hidden="true">
           <Icon icon={CircleAlert} size={16} />
@@ -80,17 +80,14 @@ function LastRound({ round, go }: { round: ChArrivalRound; go: ArrivalGo }) {
   if (round.status === 'unscored') return <Quiet data-ctl="CTL-P015-119" icon={Flag} go={go} href="/golf/dashboard/rounds" k="Your last round" code="CH-15307" title="No score saved" body="Your finished rounds are in Rounds." />;
   const change = changeWords(round.change, round.holes);
   return (
-    <Link data-ctl="CTL-P015-110" href={round.href} prefetch={false} className="ch-au-wg" data-ch-press-scale=".98" onClick={handOver(go, round.href)}>
-      <span className="ch-au-wg__main">
-        <span className="ch-au-wg__k">Your last round</span>
-        <span className="ch-au-wg__fig">
-          <b className="ch-num">{round.score}</b>
-          {round.toPar !== null && <em className="ch-num">{formatToPar(round.toPar)}</em>}
-          {round.holes !== 18 && <i>{plural(round.holes, 'hole')}</i>}
-        </span>
-        <span className="ch-au-wg__s">
-          {round.course} · {round.day}
-        </span>
+    <Link data-ctl="CTL-P015-110" href={round.href} prefetch={false} className="ch-au-wg ch-br-press" data-ch-press-scale=".98" onClick={handOver(go, round.href)}>
+      <div className="ch-au-wg__main">
+        <StatFigure
+          label="Your last round"
+          value={round.score}
+          unit={[round.toPar !== null && formatToPar(round.toPar), round.holes !== 18 && plural(round.holes, 'hole')].filter(Boolean).join(' · ') || null}
+          context={`${round.course} · ${round.day}`}
+        />
         {change && (
           <span className="ch-au-wg__foot">
             <span className="ch-au-wg__s" data-good={round.change !== null && round.change < 0 ? '' : undefined}>
@@ -98,7 +95,7 @@ function LastRound({ round, go }: { round: ChArrivalRound; go: ArrivalGo }) {
             </span>
           </span>
         )}
-      </span>
+      </div>
       <Opens />
     </Link>
   );
@@ -123,18 +120,11 @@ function TeamWeek({ week, go }: { week: ChArrivalWeek; go: ArrivalGo }) {
   if (week.status === 'failed') return <Quiet data-ctl="CTL-P015-117" icon={Flag} go={go} href="/golf/dashboard/rounds" k="Team rounds" failed code="CH-15204" title="Team rounds didn’t load" body="Open Rounds to try again." />;
   if (week.roster === 0) return <Quiet data-ctl="CTL-P015-118" icon={UserPlus} go={go} href="/golf/dashboard/roster" k="Team rounds" code="CH-15306" title="No players yet" body="Invite them from Roster and their rounds show here." />;
   return (
-    <Link data-ctl="CTL-P015-111" href={week.href} prefetch={false} className="ch-au-wg" data-ch-press-scale=".98" onClick={handOver(go, week.href)}>
-      <span className="ch-au-wg__main">
-        <span className="ch-au-wg__k">Team rounds</span>
-        <span className="ch-au-wg__fig">
-          <b className="ch-num">{week.rounds}</b>
-          <i>in 7 days</i>
-        </span>
-        <span className="ch-au-wg__s ch-num">
-          {week.posted} of {plural(week.roster, 'player')} posted
-        </span>
+    <Link data-ctl="CTL-P015-111" href={week.href} prefetch={false} className="ch-au-wg ch-br-press" data-ch-press-scale=".98" onClick={handOver(go, week.href)}>
+      <div className="ch-au-wg__main">
+        <StatFigure label="Team rounds" value={week.rounds} unit="in 7 days" context={`${week.posted} of ${plural(week.roster, 'player')} posted`} />
         <WeekBars days={week.days} />
-      </span>
+      </div>
       <Opens />
     </Link>
   );

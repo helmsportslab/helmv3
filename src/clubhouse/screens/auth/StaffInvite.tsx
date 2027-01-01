@@ -90,7 +90,7 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
     <GateFrame
       label={label}
       tall={preview.valid}
-      say={{ title: preview.valid ? 'You’re invited.' : 'GolfHelm for college golf.', line: preview.valid ? `Invited as ${roleLabel(preview.role).toLowerCase()}` : 'Rounds, stats, travel and qualifiers in one place' }}
+      say={{ title: preview.valid ? (view === 'joined' ? 'Good to have you.' : 'You’re invited.') : 'GolfHelm for college golf.', line: preview.valid ? `Invited as ${roleLabel(preview.role).toLowerCase()}` : 'Rounds, stats, travel and qualifiers in one place' }}
       back={{ href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={preview.valid ? view : 'invalid'}

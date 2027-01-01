@@ -180,14 +180,14 @@ export function SignIn({
               so they step out of it and their place is held. */}
           <div className="ch-au-ways" data-ch-web-only="" data-away={view === 'signin' ? undefined : ''} inert={view !== 'signin'}>
             {!native && (
-              <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-way" data-ch-press-scale=".98" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode" aria-labelledby="ch-au-way-code" aria-describedby="ch-au-way-code-s">
+              <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-way ch-br-rim ch-br-press" data-ch-press-scale=".98" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode" aria-labelledby="ch-au-way-code" aria-describedby="ch-au-way-code-s">
                 <BrassSeat icon={Ticket} />
                 <b id="ch-au-way-code">Have a team code?</b>
                 <em id="ch-au-way-code-s">Join the team your coach set up</em>
               </Link>
             )}
             {!native && (
-              <Link data-ctl="CTL-P015-028" data-ch-web-only="" href={signupHref} className="ch-au-way" data-ch-press-scale=".98" aria-labelledby="ch-au-way-new" aria-describedby="ch-au-way-new-s">
+              <Link data-ctl="CTL-P015-028" data-ch-web-only="" href={signupHref} className="ch-au-way ch-br-rim ch-br-press" data-ch-press-scale=".98" aria-labelledby="ch-au-way-new" aria-describedby="ch-au-way-new-s">
                 <BrassSeat icon={Flag} />
                 <b id="ch-au-way-new">Create an account</b>
                 <em id="ch-au-way-new-s">New here? Players and coaches start here</em>

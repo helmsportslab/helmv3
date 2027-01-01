@@ -781,6 +781,7 @@
   animation: chOxCard var(--ch-ox-t-step) var(--ch-ox-ease) both;
 }
 .ch-ox-team .ch-au-pass {
+  max-width: 400px;
   margin-top: 0;
 }
 
@@ -896,6 +897,9 @@
 .ch-ox-tile[aria-checked='true'] span,
 .ch-ox-tile[aria-checked='true'] .ch-ox-tile__more {
   color: var(--ch-ox-sage);
+}
+.ch-ox-tile[aria-checked='true'] .ch-ox-tick {
+  color: var(--ch-brass-on);
 }
 .ch-ox-tile__more {
   margin-top: calc(var(--ch-space-1) * -1);
@@ -1461,13 +1465,13 @@
 }
 .ch-ox-hold b {
   display: block;
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-headline);
   color: var(--ch-text-primary);
 }
 .ch-ox-hold em {
   display: block;
   margin-top: var(--ch-space-1);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 .ch-ox-qrframe {
@@ -1488,9 +1492,9 @@
 }
 .ch-ox-qr {
   display: block;
-  width: 152px;
-  height: 152px;
-  padding: 18px;
+  width: 144px;
+  height: 144px;
+  padding: 16px;
 }
 /* On a phone the code is the thing being held up: it takes the card's width over its words. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -1498,9 +1502,9 @@
     justify-content: center;
   }
   .ch-ox-qr {
-    width: 216px;
-    height: 216px;
-    padding: 26px;
+    width: 208px;
+    height: 208px;
+    padding: 24px;
   }
 }
 /* The team's first event sits between the way on and the rest, as wide as the list under it. */
@@ -1509,7 +1513,7 @@
   margin-top: var(--ch-space-5);
 }
 .ch-ox-first .ch-au-wg {
-  min-height: 156px;
+  min-height: 116px;
   padding: var(--ch-space-4);
 }
 .ch-ox-first + .ch-ox-act {
@@ -1723,12 +1727,7 @@
   color: #6a5a38;
 }
 .ch-ox-mc__f b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   overflow: hidden;
-  overflow-wrap: anywhere;
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
   line-height: var(--ch-lead-tight);
@@ -1773,6 +1772,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ch-ox-mc__f b > .ch-ox-flash {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .ch-ox-mc__stamp {
   position: absolute;

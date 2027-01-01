@@ -136,6 +136,7 @@ export function CoachPending({ programName, since = null, failed = false, signOu
               seal={<Icon icon={ClipboardList} size={22} />}
               team={programName ?? 'Coaching staff'}
               fields={[['Joining as', 'Assistant coach']]}
+              flat
             >
             <ol className="ch-au-steps" aria-label="Your request">
               <li data-state="done">
@@ -166,7 +167,6 @@ export function CoachPending({ programName, since = null, failed = false, signOu
               </li>
             </ol>
             </Pass>
-            <p className="ch-au-body">Nothing else is needed from you. We check again when you come back to this page.</p>
           </>
         )}
         {signOutFailed && (
@@ -182,6 +182,7 @@ export function CoachPending({ programName, since = null, failed = false, signOu
             {signingOut ? 'Signing out…' : 'Sign out'}
           </button>
         </p>
+        {!failed && <p className="ch-au-body ch-au-body--foot">Nothing else is needed from you. We check again when you come back to this page.</p>}
       </div>
     </GateFrame>
   );
