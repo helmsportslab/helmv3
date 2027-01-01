@@ -342,6 +342,7 @@ export function CoachNote({ p, locked, onSaved, onDirty }: { p: ChRosterPlayer; 
       failed: `Couldn’t save your note about ${p.firstName}`,
       hint: 'Your text is still in the field. Try again.',
       code: 'CH-3004',
+      about: `coach note ${p.id}`,
     },
   );
   const blurSave = useBlurSave(save);
@@ -509,6 +510,7 @@ function AvailabilityNote({ p, onSaved, tz }: { p: ChRosterPlayer; onSaved: (id:
       failed: `Couldn’t save the note about ${p.firstName}`,
       hint: 'Your text is still in the field. Try again.',
       code: 'CH-3011',
+      about: `availability note ${p.id}`,
     },
   );
   const blurSave = useBlurSave(save);

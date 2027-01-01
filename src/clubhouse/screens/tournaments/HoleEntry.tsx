@@ -123,7 +123,7 @@ export function HoleEntry({ open, onClose, data, round: initial }: { open: boole
       failed: 'Couldn’t save the holes',
       hint: 'What you typed is still here. Try again.',
       code: 'CH-16081',
-      about: e.id,
+      about: `holes ${e.id}`,
     },
     (r, c) => {
       // A refined hint is shown as written, so a refusal keeps the server's words ahead of the fallback.

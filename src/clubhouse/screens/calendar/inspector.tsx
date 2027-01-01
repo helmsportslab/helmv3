@@ -473,7 +473,7 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
       else setSent(false);
       return res;
     },
-    () => ({ done: `Accepted · ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010' }),
+    () => ({ done: `Accepted · ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010', about: `accept ${e.id}` }),
   );
   if (e.cancelled) return null;
   // Locked when the server locks it (`replyLock`): at the start, a day after an all-day event's, or past a deadline.
@@ -977,6 +977,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
       failed: "Couldn’t save attendance",
       hint: 'The marks that saved are kept. Try again for the rest.',
       code: 'CH-6011',
+      about: `attendance ${id}`,
     }),
   );
   const give = (next: GivenMarks) => {

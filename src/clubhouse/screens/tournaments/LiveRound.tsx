@@ -148,6 +148,7 @@ function LivePage({ data, phone, turned }: { data: ChTourLiveSnapshot; phone: bo
       failed: to === 'cancelled' ? 'Couldn’t cancel the round' : to === 'final' ? 'Couldn’t finish the round' : to === 'live' ? (r.status === 'final' || r.status === 'official' ? 'Couldn’t reopen the round' : 'Couldn’t start the round') : 'Couldn’t suspend the round',
       hint: 'Nothing was changed. Try again.',
       code: 'CH-16071',
+      about: `round status ${r.roundEventId}`,
     }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
@@ -685,7 +686,7 @@ function ScoreSheet({ data, open, lane, name, onClose, onHoles }: { data: ChTour
       router.refresh();
       return res;
     },
-    (_, was) => ({ done: was.roundId ? `${name}’s round is linked again` : `${name}’s score is back`, failed: was.roundId ? `Couldn’t link ${name}’s round again` : `Couldn’t bring ${name}’s score back`, hint: 'Open the score to enter it again.', code: 'CH-16070' }),
+    (playerId, was) => ({ done: was.roundId ? `${name}’s round is linked again` : `${name}’s score is back`, failed: was.roundId ? `Couldn’t link ${name}’s round again` : `Couldn’t bring ${name}’s score back`, hint: 'Open the score to enter it again.', code: 'CH-16070', about: `score ${data.round.roundEventId} ${playerId}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   const write = useAction<[boolean, ScoreQuestion?, boolean?], unknown>(
@@ -736,7 +737,7 @@ function ScoreSheet({ data, open, lane, name, onClose, onHoles }: { data: ChTour
       }
       return res;
     },
-    (clear) => ({ done: clear ? '' : `${name}’s score is saved`, failed: `Couldn’t save ${name}’s score`, hint: 'Nothing was changed. Try again.', code: 'CH-16070' }),
+    (clear) => ({ done: clear ? '' : `${name}’s score is saved`, failed: `Couldn’t save ${name}’s score`, hint: 'Nothing was changed. Try again.', code: 'CH-16070', about: `score ${data.round.roundEventId} ${lane?.playerId ?? ''}` }),
     (result, c) => (result.success ? c : result.error === 'busy' ? { ...c, quiet: true } : { ...c, hint: result.error ?? c.hint }),
   );
   const keepSaved = () => {

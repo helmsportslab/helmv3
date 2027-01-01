@@ -43,7 +43,7 @@ export function UntimedAsk({
       if (res.success) onSaved();
       return res;
     },
-    (h: number) => ({ done: `Counting ${fmtHours(h)} hours for each untimed event`, failed: 'Couldn’t save the standard', hint: 'Nothing was changed. Try again.', code: 'CH-6080' }),
+    (h: number) => ({ done: `Counting ${fmtHours(h)} hours for each untimed event`, failed: 'Couldn’t save the standard', hint: 'Nothing was changed. Try again.', code: 'CH-6080', about: 'hours settings' }),
   );
   const submit = () => {
     const hours = figure(text);

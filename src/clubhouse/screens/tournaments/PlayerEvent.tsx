@@ -613,7 +613,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
       }
       return res;
     },
-    () => ({ done: 'Reflection saved', failed: 'Couldn’t save your reflection', hint: 'What you wrote is still here. Try again.', code: 'CH-16092' }),
+    () => ({ done: 'Reflection saved', failed: 'Couldn’t save your reflection', hint: 'What you wrote is still here. Try again.', code: 'CH-16092', about: `reflection ${ev.event.id}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (

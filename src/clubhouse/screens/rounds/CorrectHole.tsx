@@ -220,6 +220,7 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
       failed: 'Couldn’t correct the hole',
       hint: 'Your changes are still in the sheet, and the round is unchanged. Try again.',
       code: 'CH-11024',
+      about: `correct hole ${roundId} ${hole.number}`,
     },
     {
       open: showing,

@@ -128,6 +128,7 @@ function WaitingCard({ correction: c, viewer, par, playerFirst, onAsk, onRefused
       failed: viewer === 'coach' ? 'Couldn’t save your answer' : 'Couldn’t take it back',
       hint: 'The round is unchanged. Try again.',
       code: 'CH-11025',
+      about: `correction ${c.id}`,
     }),
     { open: true },
   );

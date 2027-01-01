@@ -206,7 +206,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const save = useAction<[over?: boolean], unknown>(
     'tournaments.lineup.save',
     saveDraft,
-    () => ({ done: 'Lineup saved', failed: 'Couldn’t save the lineup', hint: 'Your changes are still on this page. Try again.', code: 'CH-16062', about: e.id }),
+    () => ({ done: 'Lineup saved', failed: 'Couldn’t save the lineup', hint: 'Your changes are still on this page. Try again.', code: 'CH-16062', about: `lineup ${e.id}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   const publish = useAction<[], { told?: LineupTold }>(
@@ -225,7 +225,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       }
       return res;
     },
-    () => ({ done: 'Lineup published', failed: 'Couldn’t publish the lineup', hint: 'Nothing was published. Try again.', code: 'CH-16063', about: e.id }),
+    () => ({ done: 'Lineup published', failed: 'Couldn’t publish the lineup', hint: 'Nothing was published. Try again.', code: 'CH-16063', about: `lineup ${e.id}` }),
     (result, c) => (result.success ? { ...c, done: PUBLISHED[result.data?.told ?? 'later'] } : { ...c, hint: result.error ?? c.hint }),
   );
   const lock = useAction<[], unknown>(
@@ -239,7 +239,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       if (res.success) router.refresh();
       return res;
     },
-    () => ({ done: 'Lineup locked', failed: 'Couldn’t lock the lineup', hint: 'Nothing was locked. Try again.', code: 'CH-16064', about: e.id }),
+    () => ({ done: 'Lineup locked', failed: 'Couldn’t lock the lineup', hint: 'Nothing was locked. Try again.', code: 'CH-16064', about: `lineup ${e.id}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   const busy = save.pending || publish.pending || lock.pending;

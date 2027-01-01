@@ -181,13 +181,14 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
   );
   const input: ChImportInput | null = useMemo(() => (plan ? importInput(plan, ctx) : null), [plan, ctx]);
 
-  const save = useAction('tournaments.importResults', importTournamentResults, {
+  const save = useAction('tournaments.importResults', importTournamentResults, (sent: ChImportInput) => ({
     // The sheet's own result view is the confirmation: the save ticks (success haptic) and says the rest there.
     done: '',
     failed: 'Couldn’t save the results',
     hint: 'Nothing new was lost. Try again; rounds already saved are left as they are.',
     code: 'CH-16080',
-  });
+    about: `results ${sent.tournamentId}`,
+  }));
 
   // Read results are unsaved until Save, and pasted text is typed work: closing asks before letting them go (I-1).
   const guard = useDiscardGuard({

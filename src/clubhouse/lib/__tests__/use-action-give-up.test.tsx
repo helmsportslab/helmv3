@@ -129,6 +129,47 @@ describe('A failure notice leaves when the same thing is sent again (31 Dec 2026
     await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
     await waitFor(() => expect(code('CH-8001')).toBeNull());
   });
+  it('two saves that write over the same thing share its name: a new value, or another button, takes the old failure down', async () => {
+    const send = vi.fn(async (to: string) => ({ success: to !== 'injured' }));
+    function Keys() {
+      const set = useAction('test.set', send, (to) => ({ done: '', failed: `Couldn’t mark Ava ${to}`, code: 'CH-8001', about: 'availability ava' }));
+      const clear = useAction('test.clear', async () => ({ success: true }), { done: '', failed: 'Couldn’t clear it', about: 'availability ava' });
+      return (
+        <>
+          <button type="button" onClick={() => void set.run('injured')}>injured</button>
+          <button type="button" onClick={() => void set.run('away')}>away</button>
+          <button type="button" onClick={() => void clear.run()}>clear</button>
+        </>
+      );
+    }
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <Keys />
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    for (const next of ['away', 'clear']) {
+      await act(async () => screen.getByRole('button', { name: 'injured' }).click());
+      await waitFor(() => expect(code('CH-8001')).not.toBeNull());
+      await act(async () => screen.getByRole('button', { name: next }).click());
+      await waitFor(() => expect(code('CH-8001')).toBeNull());
+    }
+  });
+  it('a save that fails after a newer one of the same thing went out says so with no Try again, which would put the old value back', async () => {
+    const answers: Array<(r: { success: boolean }) => void> = [];
+    const save = vi.fn((_who: string, _hole: number) => new Promise<{ success: boolean }>((done) => answers.push(done)));
+    const at = sheets(save, true);
+    const { rerender } = render(at('Ava'));
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    rerender(at('Ava', 2));
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    await act(async () => answers[1]!({ success: true }));
+    await act(async () => answers[0]!({ success: false }));
+    await waitFor(() => expect(code('CH-8001')?.textContent).toMatch(/You’ve saved this again since/));
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('The page under a notice', () => {

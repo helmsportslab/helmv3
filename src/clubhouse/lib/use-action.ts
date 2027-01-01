@@ -31,8 +31,9 @@ export interface ActionCopy {
   /** Catalog number of the failure toast (docs/clubhouse/catalog). */
   code?: string;
   /**
-   * Whose thing this is, where neither the first argument nor the words say ("Couldn't save hole 3": whose?), so one
-   * player's failure and its Try again outlive another player's save. Saving the same thing again still takes them down.
+   * The one thing this writes over, named with its id ("hole <round> <player> 3"). Set it wherever the words don't name one
+   * record, or the first argument is the new value: one player's failure and its Try again then outlive another player's
+   * save, and go when this same thing is sent again. Two actions that write over the same thing give it the same name.
    */
   about?: string;
   /**
@@ -75,14 +76,20 @@ const SLOW_SAVE_KEY = 'ch-slow-save';
  */
 const failureNotices = new Map<string, AbortController>();
 /**
- * Which thing a run was for: its words, its id where the action is given one first, and `about`. Where none of them names it,
- * the newest save wins: a Try again left from a form since closed would put an old score back over a newer one.
+ * Which thing a run was for: `about`, or else its words and its id where the action is given one first. Where nothing names
+ * it the newest save wins: a Try again left from a form since closed would put an old score back over a newer one.
  */
 function noticeKey(name: string, c: ActionCopy, args: unknown[]): string {
+  if (c.about) return c.about;
   const first = args[0];
   const id = typeof first === 'object' && first !== null && 'id' in first ? first.id : first;
-  return JSON.stringify([name, c.failed, typeof id === 'number' || (typeof id === 'string' && /^\S{1,64}$/.test(id)) ? id : null, c.about ?? null]);
+  return JSON.stringify([name, c.failed, typeof id === 'number' || (typeof id === 'string' && /^\S{1,64}$/.test(id)) ? id : null]);
 }
+/**
+ * The newest run of each thing that `about` names. A save sent from a form since closed can fail after a newer one has gone
+ * out: it still says it failed, but has no Try again, which would put the old value back, and leaves the newer one's notice be.
+ */
+const newestRun = new Map<string, number>();
 function takeDownFailure(key: string): void {
   if (onShotEntryPage()) return;
   failureNotices.get(key)?.abort();
@@ -145,6 +152,9 @@ export function useAction<A extends unknown[], T>(
       let c = typeof copy === 'function' ? copy(...args) : copy;
       const notice = noticeKey(name, c, args);
       takeDownFailure(notice);
+      const turn = (newestRun.get(notice) ?? 0) + 1;
+      if (c.about) newestRun.set(notice, turn);
+      const overtaken = () => c.about != null && !onShotEntryPage() && newestRun.get(notice) !== turn;
       chTrail(`action ${name}`);
       if ((c.offline ?? isOffline)()) {
         // CH-1903: nothing is sent while offline; say so instead of spinning. A refusal, not a failure: the warning.
@@ -226,6 +236,8 @@ export function useAction<A extends unknown[], T>(
       /** Says how the save ended (the success or the failure pattern), unless another surface owns the outcome. */
       const tell = (result: ActionResult<T>): ActionResult<T> => {
         if (refine) c = refine(result, c);
+        // A run that stopped before it sent anything (a question to answer first) is not a newer save.
+        if (!result.success && result.error === 'busy' && newestRun.get(notice) === turn) newestRun.set(notice, turn - 1);
         record(result);
         // Another surface owns this outcome (a dialog, the page that took over): nothing to say twice.
         if (c.quiet) return result;
@@ -236,14 +248,15 @@ export function useAction<A extends unknown[], T>(
           if (c.done) toast({ title: c.done });
         } else {
           haptic('error');
+          const old = overtaken();
           toast({
             tone: 'error',
             title: c.failed,
-            body: (refine ? c.hint : undefined) ?? friendlyReason(result.error) ?? c.hint ?? 'Try again.',
-            action: c.retry === false ? undefined : { label: c.retry ?? 'Try again', run: () => void run(...args) },
+            body: old ? 'You’ve saved this again since. Check what it says now.' : ((refine ? c.hint : undefined) ?? friendlyReason(result.error) ?? c.hint ?? 'Try again.'),
+            action: old || c.retry === false ? undefined : { label: c.retry ?? 'Try again', run: () => void run(...args) },
             code: c.code,
             reported: true,
-            signal: failureSignal(notice),
+            signal: old ? undefined : failureSignal(notice),
           });
         }
         return result;

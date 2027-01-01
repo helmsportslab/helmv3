@@ -225,6 +225,7 @@ export function AdjustSheet({
       failed: who ? `Couldn’t save ${who.name}’s change` : 'Couldn’t save the change',
       hint: 'Nothing changed. Try again.',
       code: 'CH-09013',
+      about: `adjust ${qualifierId} ${who?.playerId ?? ''} ${mode === 'correct' ? round : 'status'}`,
     }),
     // The notice above has said it; any other failure gives the server's reason. The server always gives one, so a failure
     // without it is an answer that never came: the change may be saved, and sending the same one again is safe.

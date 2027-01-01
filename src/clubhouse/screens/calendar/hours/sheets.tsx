@@ -193,7 +193,7 @@ export function LimitsSheet({
       }
       return res;
     },
-    () => ({ done: 'Limits saved', failed: 'Couldn’t save your limits', hint: 'Your changes are still here. Try again.', code: 'CH-6080' }),
+    () => ({ done: 'Limits saved', failed: 'Couldn’t save your limits', hint: 'Your changes are still here. Try again.', code: 'CH-6080', about: 'hours settings' }),
     { open },
   );
   const submit = () => {
@@ -425,6 +425,7 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
       failed: `Couldn’t save the change to ${title}`,
       hint: 'Your change is still here. Try again.',
       code: 'CH-6081',
+      about: `hours ${input.eventId}`,
     }),
     { open },
   );

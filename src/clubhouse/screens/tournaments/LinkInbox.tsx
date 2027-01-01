@@ -303,7 +303,7 @@ function LinkRow({
       } else taken.hide();
       return res;
     },
-    () => ({ done: `Linked ${name}’s round to ${eventName(eventId)}`, failed: `Couldn’t link ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16038' }),
+    () => ({ done: `Linked ${name}’s round to ${eventName(eventId)}`, failed: `Couldn’t link ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16038', about: `round link ${c.roundId}` }),
     (result, copy) => (result.success ? copy : result.error === 'ask' ? { ...copy, quiet: true } : { ...copy, hint: result.error ?? copy.hint }),
   );
   const dismiss = useAction<[], null>(
@@ -317,7 +317,7 @@ function LinkRow({
       }
       return res;
     },
-    () => ({ done: '', failed: `Couldn’t dismiss ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16039' }),
+    () => ({ done: '', failed: `Couldn’t dismiss ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16039', about: `round link ${c.roundId}` }),
     (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
   );
   const busy = link.pending || dismiss.pending || busyAll;

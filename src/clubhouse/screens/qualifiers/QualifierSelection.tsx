@@ -231,6 +231,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
       failed: `Couldn’t remove ${c.name} as a pick`,
       hint: 'They are still a pick. Try again.',
       code: 'CH-09007',
+      about: `pick ${data.id} ${c.playerId}`,
       destructive: true,
     }),
   );
@@ -359,7 +360,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                 </div>
                 <ol className="ch-qf-list">
                   {tied.map((c) => (
-                    <TieRow key={c.playerId} c={c} stage={stage} full={tieFull} choose={chooseTie} />
+                    <TieRow key={c.playerId} qualifierId={data.id} c={c} stage={stage} full={tieFull} choose={chooseTie} />
                   ))}
                 </ol>
               </section>
@@ -628,6 +629,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         />
       )}
       <PickDialog
+        qualifierId={data.id}
         open={!!choosing}
         fixed={choosing?.playerId ? (cands.find((c) => c.playerId === choosing.playerId) ?? null) : null}
         seed={choosing?.seed ?? null}
@@ -653,7 +655,7 @@ const agrees = (c: ChQCandidate, e: CandEdit) =>
   (e.pick === undefined || (e.pick === null ? c.pick === null : c.pick !== null && c.pick.reasoning === e.pick.reasoning));
 
 /** A player level at the cut, with the one button that gives or takes back their place. The row owns its write, so only it waits. */
-function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2; full: boolean; choose: (c: ChQCandidate, give: boolean, reason?: string) => Promise<ServerResult> }) {
+function TieRow({ qualifierId, c, stage, full, choose }: { qualifierId: string; c: ChQCandidate; stage: 0 | 1 | 2; full: boolean; choose: (c: ChQCandidate, give: boolean, reason?: string) => Promise<ServerResult> }) {
   const [explaining, setExplaining] = useState(false);
   const act = useAction(
     'qualifiers.chooseTie',
@@ -663,6 +665,7 @@ function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2;
       failed: give ? `Couldn’t give ${c.name} the place` : `Couldn’t take the place back from ${c.name}`,
       hint: 'Nothing changed. Try again.',
       code: 'CH-09010',
+      about: `tie ${qualifierId} ${c.playerId}`,
     }),
   );
   return (
@@ -691,13 +694,13 @@ function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2;
           )}
         </div>
       )}
-      <TieReasonDialog c={c} open={explaining} onClose={() => setExplaining(false)} choose={choose} />
+      <TieReasonDialog qualifierId={qualifierId} c={c} open={explaining} onClose={() => setExplaining(false)} choose={choose} />
     </li>
   );
 }
 
 /** Why a level player got the place at the cut. Optional: the players are level, so the place stands without one. */
-function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: boolean; onClose: () => void; choose: (c: ChQCandidate, give: boolean, reason?: string) => Promise<ServerResult> }) {
+function TieReasonDialog({ qualifierId, c, open, onClose, choose }: { qualifierId: string; c: ChQCandidate; open: boolean; onClose: () => void; choose: (c: ChQCandidate, give: boolean, reason?: string) => Promise<ServerResult> }) {
   const [reason, setReason] = useState('');
   useEffect(() => {
     if (open) setReason(c.tieReason ?? '');
@@ -709,7 +712,7 @@ function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: 
       if (normalise(res).success) onClose();
       return res;
     },
-    { done: `Reason saved for ${c.name}`, failed: 'Couldn’t save the reason', hint: 'Nothing changed. Try again.', code: 'CH-09010' },
+    { done: `Reason saved for ${c.name}`, failed: 'Couldn’t save the reason', hint: 'Nothing changed. Try again.', code: 'CH-09010', about: `tie ${qualifierId} ${c.playerId}` },
   );
   return (
     <Modal
@@ -799,6 +802,7 @@ function StageNote({
 
 /** Choose a player for a pick, or change a pick's reason. Nothing is sent until both are there. */
 function PickDialog({
+  qualifierId,
   open,
   fixed,
   seed,
@@ -808,6 +812,7 @@ function PickDialog({
   save,
   onSaved,
 }: {
+  qualifierId: string;
   open: boolean;
   fixed: ChQCandidate | null;
   /** A player chosen from their row, already selected in the list. */
@@ -842,6 +847,7 @@ function PickDialog({
       failed: `Couldn’t pick ${c.name}`,
       hint: 'Nothing changed. Try again.',
       code: 'CH-09006',
+      about: `pick ${qualifierId} ${c.playerId}`,
     }),
   );
   const noWho = tried && !who;

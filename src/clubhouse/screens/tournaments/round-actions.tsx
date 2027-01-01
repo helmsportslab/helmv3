@@ -123,7 +123,7 @@ export function SwapSheet({
       }
       return res;
     },
-    () => ({ done: `${nameOf(inId)} plays for ${nameOf(out)} from round ${roundNumber}`, failed: 'Couldn’t swap the player', hint: 'Nothing was changed. Try again.', code: 'CH-16073' }),
+    () => ({ done: `${nameOf(inId)} plays for ${nameOf(out)} from round ${roundNumber}`, failed: 'Couldn’t swap the player', hint: 'Nothing was changed. Try again.', code: 'CH-16073', about: `swap ${roundEventId} ${out}` }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (
@@ -228,7 +228,7 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
       }
       return res;
     },
-    () => ({ done: 'The field is saved', failed: 'Couldn’t save the field', hint: 'Nothing was changed. Try again.', code: 'CH-16024' }),
+    () => ({ done: 'The field is saved', failed: 'Couldn’t save the field', hint: 'Nothing was changed. Try again.', code: 'CH-16024', about: `field ${event.id}` }),
     (result, c) => (result.success ? c : result.error === 'busy' ? { ...c, quiet: true } : { ...c, hint: result.error ?? c.hint }),
   );
   const guard = useDiscardGuard({ open, dirty: now !== opened, busy: save.pending, onClose });
@@ -354,6 +354,7 @@ export function useOfficial(event: ChTourEvent): OfficialAct | null {
       failed: state === 'official' ? 'Couldn’t mark the results official' : 'Couldn’t reopen the results',
       hint: 'Nothing was changed. Try again.',
       code: 'CH-16074',
+      about: `official ${event.id}`,
     }),
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );

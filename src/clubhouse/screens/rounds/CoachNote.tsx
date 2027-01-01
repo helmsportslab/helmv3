@@ -60,6 +60,7 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
       failed: 'Couldn’t save the note',
       hint: 'What you wrote is still here. Try again.',
       code: 'CH-11023',
+      about: `round note ${roundId}`,
     }),
     { open: editing },
   );

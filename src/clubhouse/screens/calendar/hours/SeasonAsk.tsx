@@ -29,7 +29,7 @@ export function SeasonAsk({
       if (res.success) onSaved();
       return res;
     },
-    () => ({ done: 'Season dates saved', failed: 'Couldn’t save the season dates', hint: 'Nothing was changed. Try again.', code: 'CH-6080' }),
+    () => ({ done: 'Season dates saved', failed: 'Couldn’t save the season dates', hint: 'Nothing was changed. Try again.', code: 'CH-6080', about: 'hours settings' }),
   );
   const range = (r: ChHoursRange) => `${monthDay(r.from)} to ${monthDay(r.to)}`;
   const words = [idea?.fall && `fall ${range(idea.fall)}`, idea?.spring && `spring ${range(idea.spring)}`].filter(Boolean).join(', ');
