@@ -4681,7 +4681,7 @@ a.ch-rd-sc:focus-visible {
    list only: the containment clips what a group draws outside its box, and nothing here does. */
 .ch-rd.is-phone .ch-rd-grp {
   content-visibility: auto;
-  contain-intrinsic-size: auto 320px;
+  contain-intrinsic-size: auto calc(34px + 64px * var(--ch-rd-n, 5));
 }
 /* ----- Dark, more contrast ----- */
 html[data-fw-theme='dark'] .ch-rd-lib[aria-busy='true'] > .ch-rd-list {

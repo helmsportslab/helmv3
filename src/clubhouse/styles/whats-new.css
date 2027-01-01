@@ -303,6 +303,9 @@ button.ch-wn-bars__c:focus-visible {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
+.ch-wn-bars__n::before {
+  content: attr(data-n);
+}
 .ch-wn-bars__bar {
   position: relative;
   width: 100%;

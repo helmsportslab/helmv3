@@ -146,6 +146,21 @@ export function QualifiersSkeleton() {
               <Words>View leaderboard</Words>
             </span>
           </div>
+          <span className="ch-qf-hero__sq">
+            <span>
+              <Words>On score now</Words>
+            </span>
+            <span className="ch-qf-st">
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className="ch-qf-st__n">
+                  <Skeleton width={36} height={36} radius={18} />
+                  <small>
+                    <Words>Name</Words>
+                  </small>
+                </span>
+              ))}
+            </span>
+          </span>
           <div className="ch-qf-lead ch-scoreboard">
             <div className="ch-qf-lead__h ch-num">
               <span>

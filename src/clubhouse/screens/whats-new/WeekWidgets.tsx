@@ -118,7 +118,8 @@ export function WeekCard({ data, onDay, note }: { data: ChWhatsNew; onDay: (key:
           const face = (
             <>
               <span className="ch-wn-bars__bar" style={{ ['--ch-wn-h' as string]: d.count / most }}>
-                <span className="ch-wn-bars__n ch-num">{d.count || ''}</span>
+                {/* Drawn, not text: the button's name starts with the day it shows. */}
+                <span className="ch-wn-bars__n ch-num" data-n={d.count || ''} />
               </span>
               <Day name={d.today ? 'Today' : d.short} />
             </>
@@ -127,7 +128,7 @@ export function WeekCard({ data, onDay, note }: { data: ChWhatsNew; onDay: (key:
           return (
             <li key={d.key}>
               {d.count > 0 ? (
-                <button type="button" className={cls} data-ctl="CTL-P013-421" aria-label={`${d.label}, ${plural(d.count, 'update')}. Go to this day`} onClick={() => onDay(d.key)}>
+                <button type="button" className={cls} data-ctl="CTL-P013-421" aria-label={`${d.today || d.label.startsWith(d.short) ? d.label : `${d.short}, ${d.label}`}, ${plural(d.count, 'update')}. Go to this day`} onClick={() => onDay(d.key)}>
                   {face}
                 </button>
               ) : (

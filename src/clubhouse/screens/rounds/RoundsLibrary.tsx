@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, ChevronRight, Flag, Plus, ScrollText, Trash2 } from 'lucide-react';
 import type { ChLibraryRound, ChRoundsLibrary, ChUnfinishedRound } from '../../data/rounds-shape';
@@ -688,7 +688,7 @@ export function RoundsLibrary({
                   <RoundsTableHead by={group} />
                   <Swap swapKey={group} kind="slide" dir={group === 'course' ? 1 : -1}>
                     {win.shown.map(({ group: g, rows }) => (
-                      <section key={g.href ?? g.key} className="ch-rd-grp" aria-label={g.key}>
+                      <section key={g.href ?? g.key} className="ch-rd-grp" aria-label={g.key} style={{ '--ch-rd-n': rows.length } as CSSProperties}>
                         <div className="ch-rd-grp__band">
                           <GroupHead data-ctl="CTL-P011-054" href={g.href ?? null}>
                             <h2>{group === 'month' ? <MonthName name={g.key} thisYear={data.todayIso.slice(0, 4)} /> : g.key}</h2>
