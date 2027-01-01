@@ -4797,6 +4797,7 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
   --ch-h-brass-fill: var(--ch-band-accent);
   --ch-h-brass-on: var(--ch-on-brass-ink);
   --ch-h-brass-mark: color-mix(in srgb, var(--ch-band-accent) 45%, var(--ch-bell-brass-ink));
+  --ch-h-brass-ink: var(--ch-bell-brass-ink);
   --ch-h-seat-w: 36px;
 }
 .ch-h-board {
@@ -5449,7 +5450,7 @@ a.ch-h-rd__row.is-compact::before {
   margin: 0;
   font: var(--ch-type-13-medium);
   letter-spacing: var(--ch-track-13);
-  color: var(--ch-h-brass-mark);
+  color: var(--ch-h-brass-ink);
 }
 .ch-h-gm__top > span {
   grid-column: 3;

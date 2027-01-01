@@ -20,7 +20,7 @@ The board both roles have, in order. This table is current; where an older secti
 | Card | File | Reads | Opens | Who |
 | --- | --- | --- | --- | --- |
 | Up next | `UpNextSlot.tsx` | `phone.next`, `after` / `next`, `after` | the event, Accept (player), Nudge (coach) | both |
-| Today's plan | `TodaysPlan.tsx` | the Practice loader | Practice | both |
+| Today's plan | `TodaysPlan.tsx` | the Practice loader; with no practice today, the week's next practice from `week.days` | Practice; the next practice opens on Calendar (CTL-P002-116) | both |
 | This week | `WeekTile.tsx` | `week.days[].events` (`loadHomeWeek`, the rows `eventCount` counts) | a day in the calendar (106), an event in the calendar or, for a trip with no event of its own this week, Travel (113, iPhone), the calendar (105) | both; a player never sees a meeting they aren't invited to |
 | Waiting on you | `QueueTile.tsx` | `queue` (`loadCoachQueue`) | a kind's screen (112), the sheet (107), its rows (097) and events (114) | coach |
 | From your coach | `QueueTile.tsx` | `asks` | the sheet, where they are answered | player |

@@ -208,7 +208,7 @@ describe('Today’s plan with no practice today', () => {
 
 describe('what the cards point at', () => {
   it('amber marks the player to look at: each quiet one while they are few, only the longest once half the card is quiet', () => {
-    const rows = PREVIEW_HOME.leaderboard.rows.slice(0, 5).map((r, i) => ({ ...r, availability: null, quietDays: i }));
+    const rows = PREVIEW_HOME.leaderboard.rows.slice(0, 5).map((r, i) => ({ ...r, availability: undefined, quietDays: i }));
     const amber = (quiet: number[]) => {
       render(<PlayersTile rows={rows.map((r, i) => ({ ...r, quietDays: quiet[i]! }))} fail={false} />);
       const n = [...tile('players').querySelectorAll('.is-quiet')].map((e) => e.textContent);
